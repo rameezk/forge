@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, amended by ADR-0095, ADR-0096 and ADR-0098
+Accepted, amended by ADR-0095, ADR-0096, ADR-0098 and ADR-0132
 
 Amends ADR-0034.
 
