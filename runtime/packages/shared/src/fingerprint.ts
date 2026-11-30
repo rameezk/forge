@@ -14,6 +14,8 @@ export interface ConfigFingerprint {
   tools: string | null;
   skills: string | null;
   settings?: string;
+  agents?: string;
+  commands?: string;
   plugin?: string;
   instructions?: string | null;
 }

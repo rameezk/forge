@@ -277,7 +277,7 @@ test(
 );
 
 test(
-  'given the locked claude and two repos that differ only in a skill under .claude/skills, when each runs through runWorkload, then the fingerprints read from the store differ in their skills field and the plugin directory they still hash, and in nothing else',
+  'given the locked claude and two repos that differ only in a skill under .claude/skills, when each runs through runWorkload, then the fingerprints read from the store differ in their skills field and in no other field',
   { skip },
   async () => {
     const skilled = (body: string): Record<string, string> => ({
@@ -289,13 +289,58 @@ test(
     assert.ok(first.fingerprint);
     assert.ok(second.fingerprint);
     assert.notEqual(first.fingerprint.hash, second.fingerprint.hash);
-    const { skills: before, plugin: pluginBefore, ...rest } = first.fingerprint.fingerprint;
-    const { skills: after, plugin: pluginAfter, ...others } = second.fingerprint.fingerprint;
+    const { skills: before, ...rest } = first.fingerprint.fingerprint;
+    const { skills: after, ...others } = second.fingerprint.fingerprint;
     assert.equal(typeof before, 'string');
     assert.equal(typeof after, 'string');
     assert.notEqual(before, after);
-    assert.notEqual(pluginBefore, pluginAfter);
     assert.deepEqual(rest, others);
+  },
+);
+
+for (const [field, path] of [
+  ['agents', '.claude/agents/helper.md'],
+  ['commands', '.claude/commands/hello.md'],
+] as const) {
+  test(
+    `given the locked claude and two repos that differ only in a file under .claude/${field}, when each runs through runWorkload, then the recorded fingerprints differ only in their ${field} field`,
+    { skip },
+    async () => {
+      const edited = (body: string): Record<string, string> => ({
+        '.claude/skills/project-skill/SKILL.md': skillFile('project-skill'),
+        [path]: `${body}\n`,
+      });
+      const first = await runRealClaude({ files: edited('one') });
+      const second = await runRealClaude({ files: edited('two') });
+
+      assert.ok(first.fingerprint);
+      assert.ok(second.fingerprint);
+      const { [field]: before, ...rest } = first.fingerprint.fingerprint;
+      const { [field]: after, ...others } = second.fingerprint.fingerprint;
+      assert.equal(typeof before, 'string');
+      assert.notEqual(before, after);
+      assert.deepEqual(rest, others);
+    },
+  );
+}
+
+test(
+  'given the locked claude and a repo with skills, agents and commands, when a workload runs through runWorkload, then the recorded fingerprint carries skills, agents and commands hashes and no plugin field',
+  { skip },
+  async () => {
+    const { fingerprint } = await runRealClaude({
+      files: {
+        '.claude/skills/project-skill/SKILL.md': skillFile('project-skill'),
+        '.claude/agents/helper.md': 'agent\n',
+        '.claude/commands/hello.md': 'command\n',
+      },
+    });
+
+    assert.ok(fingerprint);
+    for (const field of ['skills', 'agents', 'commands'] as const) {
+      assert.match(fingerprint.fingerprint[field] ?? '', /^[0-9a-f]{64}$/, field);
+    }
+    assert.equal('plugin' in fingerprint.fingerprint, false);
   },
 );
 
