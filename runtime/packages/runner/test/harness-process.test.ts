@@ -19,6 +19,7 @@ const env = process.env;
 writeFileSync(env.STAND_IN_RECORD, JSON.stringify({ pid: process.pid }));
 for (const line of JSON.parse(env.STAND_IN_LINES ?? '[]')) process.stdout.write(line + '\\n');
 process.exitCode = Number(env.STAND_IN_EXIT ?? '0');
+if (env.STAND_IN_CLOSE_STDOUT) process.stdout.end();
 if (env.STAND_IN_LINGER_MS) setTimeout(() => {}, Number(env.STAND_IN_LINGER_MS));
 process.on('exit', (code) => writeFileSync(Number(env.FAKE_BWRAP_STATUS_FD), JSON.stringify({ 'exit-code': code }) + '\\n'));
 `;
@@ -45,6 +46,7 @@ interface Handed {
 interface StreamBehaviour {
   endsAfterFirstEvent?: boolean;
   throwsOnFirstEvent?: Error;
+  throwsAfterOutputEnds?: Error;
 }
 
 class TestStream implements HarnessStream {
@@ -61,6 +63,7 @@ class TestStream implements HarnessStream {
       yield JSON.parse(line) as HarnessEvent;
       if (this.#behaviour.endsAfterFirstEvent === true) return;
     }
+    if (this.#behaviour.throwsAfterOutputEnds !== undefined) throw this.#behaviour.throwsAfterOutputEnds;
   }
 
   result(failure: Error | null, calls: InFlightCalls): HarnessEvent {
@@ -80,6 +83,7 @@ interface Scenario {
   brokerFailsToStart?: boolean;
   brokerDies?: boolean;
   lingerMs?: number;
+  closesStdout?: boolean;
   stop?: 'before' | 'during';
   stream?: StreamBehaviour;
   spawnFails?: boolean;
@@ -109,6 +113,7 @@ const run = async ({
   brokerFailsToStart = false,
   brokerDies = false,
   lingerMs,
+  closesStdout = false,
   stop,
   stream: behaviour,
   spawnFails = false,
@@ -143,6 +148,7 @@ const run = async ({
         STAND_IN_LINES: JSON.stringify(events.map((event) => JSON.stringify(event))),
         STAND_IN_EXIT: String(exit),
         ...(spawnFails ? { UNSPAWNABLE: 'a\0b' } : {}),
+        ...(closesStdout ? { STAND_IN_CLOSE_STDOUT: '1' } : {}),
         ...(lingerMs === undefined ? {} : { STAND_IN_LINGER_MS: String(lingerMs) }),
       },
     },
@@ -340,4 +346,19 @@ test('given read-only paths in the workspace and an extra read-only path for the
   assert.ok(readOnlyBinds(harness).includes('/shared/docs'));
   assert.ok(readOnlyBinds(harness).includes('/harness/owned'));
   assert.ok(!readOnlyBinds(tools).includes('/harness/owned'));
+});
+
+test('given a stream whose events throw after stdout has ended and a harness that lingers, when the harness process runs, then the harness is killed, the tools sandbox stopped, and the error rethrown', { timeout: 10_000 }, async () => {
+  const failure = new Error('the stream broke at its end');
+
+  const outcome = await run({
+    events: [toolCall('t1')],
+    lingerMs: 20_000,
+    closesStdout: true,
+    stream: { throwsAfterOutputEnds: failure },
+  });
+
+  assert.equal(outcome.thrown, failure);
+  assert.equal(stoppedHarness(outcome), true);
+  assert.equal(outcome.brokerDirGone, true);
 });

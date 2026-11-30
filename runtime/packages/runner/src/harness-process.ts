@@ -171,6 +171,7 @@ export async function* runHarnessProcess({
     yield* lines;
     outputEnded = true;
   })();
+  let eventsCompleted = false;
   let exitFailure: Error | null = null;
   try {
     for await (const event of stream.events(tracked)) {
@@ -179,9 +180,10 @@ export async function* runHarnessProcess({
       if (load !== null) yield { type: 'skill_load', ...load };
       yield event;
     }
+    eventsCompleted = true;
   } finally {
     stop.removeEventListener('abort', killOnStop);
-    if (!outputEnded) child.kill('SIGKILL');
+    if (!eventsCompleted || !outputEnded) child.kill('SIGKILL');
     const harnessExit = await exited;
     running = false;
     await toolsSandbox.stop();
