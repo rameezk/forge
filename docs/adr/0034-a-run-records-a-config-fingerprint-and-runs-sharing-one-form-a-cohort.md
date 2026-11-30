@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, amended by ADR-0048, ADR-0057 and ADR-0095
+Accepted, amended by ADR-0048, ADR-0057, ADR-0095, ADR-0131 and ADR-0132
 
 ## Context
 
