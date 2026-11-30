@@ -23,8 +23,8 @@ const extensions = {
 };
 const { piArgs, piEnv, subagentInvocation } = await import(adapter);
 const { agentDirsIn } = await import(join(dirname(adapter), 'agent-dir.ts'));
-const { loadPiSkills, resolveCheckout } = await import(
-  join(dirname(adapter), 'checkout.ts')
+const { loadPiSkills, resolvePiCheckout } = await import(
+  join(dirname(adapter), 'pi-checkout.ts')
 );
 const loadSkills = await loadPiSkills(piPackage);
 const {
@@ -94,7 +94,7 @@ const invocations = targets.flatMap((target) => [
       prompt: '/prompted-skill contract check',
       workDir,
       ...effort,
-      checkout: await resolveCheckout(workDir, loadSkills),
+      piCheckout: await resolvePiCheckout(workDir, loadSkills),
     };
   }),
 ]);
@@ -213,10 +213,10 @@ const startsWithModel = (agentDir) => {
     PATH: process.env.PATH,
     ...piEnv(agentDir),
     [SUBAGENT_INVOCATION_ENV]: JSON.stringify(
-      subagentInvocation(pi, invocation, extensions),
+      subagentInvocation(pi, invocation, extensions, invocation.piCheckout ?? null),
     ),
   };
-  const started = spawnSync(pi, piArgs(invocation, extensions), {
+  const started = spawnSync(pi, piArgs(invocation, extensions, [], invocation.piCheckout ?? null), {
     encoding: 'utf8',
     cwd: planted.workDir,
     env,
@@ -270,10 +270,10 @@ let failed = !readsDeclaredModel();
 for (const invocationIn of invocations) {
   const parent = plant();
   const invocation = await invocationIn(parent.workDir);
-  const child = subagentInvocation(pi, invocation, extensions);
+  const child = subagentInvocation(pi, invocation, extensions, invocation.piCheckout ?? null);
   const parentAccepted = accepts(
     parent,
-    piArgs(invocation, extensions),
+    piArgs(invocation, extensions, [], invocation.piCheckout ?? null),
     { [SUBAGENT_INVOCATION_ENV]: JSON.stringify(child) },
     invocation.agentDir,
   );
