@@ -41,14 +41,18 @@ test('given each .claude/skills entry is a symlink to a skill directory inside t
   assert.deepEqual([...claudeCodeCatalog(root).skills.keys()], ['one']);
 });
 
-test('given .claude/skills entries and a .claude/skills directory that are symlinks resolving outside the checkout, when the catalogue is built, then none of them is listed', () => {
+test('given a .claude/skills entry that is a symlink resolving outside the checkout, when the catalogue is built, then it is not listed', () => {
   const { root, outside } = checkout();
   write(join(outside, 'escaped', 'SKILL.md'));
   link(join(outside, 'escaped'), join(root, '.claude', 'skills', 'escaped'));
-  assert.deepEqual([...claudeCodeCatalog(root).skills.keys()], []);
 
-  const other = checkout();
-  write(join(other.outside, 'skills', 'escaped', 'SKILL.md'));
-  link(join(other.outside, 'skills'), join(other.root, '.claude', 'skills'));
-  assert.deepEqual([...claudeCodeCatalog(other.root).skills.keys()], []);
+  assert.deepEqual([...claudeCodeCatalog(root).skills.keys()], []);
+});
+
+test('given .claude/skills is a symlink to a directory outside the checkout, when the catalogue is built, then none of its skills is listed', () => {
+  const { root, outside } = checkout();
+  write(join(outside, 'skills', 'escaped', 'SKILL.md'));
+  link(join(outside, 'skills'), join(root, '.claude', 'skills'));
+
+  assert.deepEqual([...claudeCodeCatalog(root).skills.keys()], []);
 });
