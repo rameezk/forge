@@ -26,6 +26,7 @@ const { agentDirsIn } = await import(join(dirname(adapter), 'agent-dir.ts'));
 const { loadPiSkills, resolvePiCheckout } = await import(
   join(dirname(adapter), 'pi-checkout.ts')
 );
+const { UNATTENDED_INSTRUCTION } = await import(join(dirname(adapter), 'prompts.ts'));
 const loadSkills = await loadPiSkills(piPackage);
 const {
   default: { pi: REASONING_EFFORTS },
@@ -77,12 +78,14 @@ const invocations = targets.flatMap((target) => [
     ...target,
     prompt: 'contract check',
     workDir: '.',
+    instruction: UNATTENDED_INSTRUCTION,
     reasoningEffort,
   })),
   () => ({
     ...target,
     prompt: 'contract check',
     workDir: '.',
+    instruction: UNATTENDED_INSTRUCTION,
   }),
   ...[{ reasoningEffort: 'high' }, {}].map((effort) => async (workDir) => {
     for (const [path, contents] of Object.entries(checkoutFiles)) {
@@ -93,6 +96,7 @@ const invocations = targets.flatMap((target) => [
       ...target,
       prompt: '/prompted-skill contract check',
       workDir,
+      instruction: UNATTENDED_INSTRUCTION,
       ...effort,
       piCheckout: await resolvePiCheckout(workDir, loadSkills),
     };
@@ -205,6 +209,7 @@ const startsWithModel = (agentDir) => {
     model: MISSING_MODEL,
     prompt: 'contract check',
     workDir: planted.workDir,
+    instruction: UNATTENDED_INSTRUCTION,
     agentDir,
     reasoningEffort: 'high',
   };

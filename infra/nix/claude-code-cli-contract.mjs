@@ -17,7 +17,7 @@ const [adapter, claude, fixtures] = process.argv.slice(2);
 const { claudeCodeArgs, claudeCodeEnv } = await import(adapter);
 const { writeClaudeCodeConfig } = await import(join(dirname(adapter), 'claude-code-config.ts'));
 const { UNATTENDED_INSTRUCTION, NARRATION_INSTRUCTION } = await import(
-  join(dirname(adapter), 'harness.ts')
+  join(dirname(adapter), 'prompts.ts')
 );
 const {
   default: { 'claude-code': REASONING_EFFORTS },
@@ -122,6 +122,7 @@ const runClaude = async (
       model: 'claude-opus-4-5',
       prompt,
       workDir: work,
+      instruction: UNATTENDED_INSTRUCTION,
       ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
     },
     { maxCostUsd: 1, extraArgs, settings: config.settings, plugin: config.plugin },
