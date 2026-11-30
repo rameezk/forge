@@ -120,6 +120,10 @@ _Avoid_: child workload, sub-workload
 The short prose a workload's agent and each of its subagents write between tool calls, saying what they are about to do and why, before their first tool call and whenever their plan changes.
 _Avoid_: commentary, thinking, status updates
 
+**Standing instruction**:
+The fixed text forge appends to the system prompt of a workload and its subagents, saying how to work when no one will answer. Its wording is chosen by the workload's kind - dispatch, revision, conflict resolution, diagnosis or manual workload - and is the same on every harness.
+_Avoid_: forge instructions, unattended instruction
+
 **Trace**:
 The tree of a workload's steps - its setup, generations, tool runs, subagents and compactions - each with when it ran and what it cost, derived from the workload's transcript (ADR-0124).
 _Avoid_: span tree, waterfall, call list
