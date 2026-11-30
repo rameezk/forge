@@ -22,7 +22,7 @@ import {
 } from '@forge/shared';
 import { recordOf } from '@forge/pi-request-record';
 import { claudeCodeCatalog, requireClaudeCodeSkill } from './claude-code-checkout.ts';
-import { claudeCodeInstructionsHash, claudeCodeNormalizer, claudeCodePluginHash, claudeCodeSettingsHash, claudeCodeSkillsHash } from './claude-code-fingerprint.ts';
+import { claudeCodeInstructionsHash, claudeCodeNormalizer, claudeCodeSettingsHash, claudeCodeSkillsHash, claudeCodeAgentsHash, claudeCodeCommandsHash } from './claude-code-fingerprint.ts';
 import { writeClaudeCodeConfig } from './claude-code-config.ts';
 import { underDevShell } from './devshell.ts';
 import {
@@ -839,7 +839,8 @@ class ClaudeCodeRun implements HarnessRun {
     return {
       settings: claudeCodeSettingsHash(),
       skills: checkout === undefined ? null : claudeCodeSkillsHash(workDir),
-      plugin: claudeCodePluginHash(workDir),
+      agents: claudeCodeAgentsHash(workDir),
+      commands: claudeCodeCommandsHash(workDir),
       instructions: { hash: claudeCodeInstructionsHash(workDir) },
       normalize: claudeCodeNormalizer({ workDir, configDir: this.#configDir }),
     };

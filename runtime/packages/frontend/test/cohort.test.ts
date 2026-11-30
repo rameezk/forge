@@ -32,6 +32,8 @@ test('given a cohort, when its page is requested, then it shows the label and ev
     ['tools', 'Tool definitions t'],
     ['skills', 'Skill files k'],
     ['settings', 'Forge settings none'],
+    ['agents', 'Agents none'],
+    ['commands', 'Commands none'],
     ['plugin', 'Plugin directory none'],
     ['instructions', 'Repository instructions not recorded'],
   ]));
@@ -109,6 +111,37 @@ test('given two Claude Code cohorts differing only in their plugin directory has
 
   assert.deepEqual(changedFieldsOf(page), ['plugin']);
   assert.equal(fieldsOf(page).get('plugin'), 'Plugin directory changed p1 p2');
+});
+
+const AGENTED: ConfigFingerprint = { ...CLAUDE_CODE, agents: 'a1', commands: 'm1' };
+
+const REAGENTED: ConfigFingerprint = { ...AGENTED, agents: 'a2' };
+
+test('given two Claude Code cohorts differing only in their agents hash and a pi cohort, when the cohort page compares them, then the agents row is marked changed between the Claude Code cohorts and the pi cohort shows agents and commands as none', async () => {
+  const { app } = dashboard([
+    ...SEEDS,
+    { id: 'c1', fingerprint: AGENTED, seconds: 60, cost: 0, toolCalls: 1, retries: 0 },
+    { id: 'c2', fingerprint: REAGENTED, seconds: 60, cost: 0, toolCalls: 1, retries: 0 },
+  ]);
+
+  const page = await (await app.request(`/cohorts/${fingerprintHash(AGENTED)}?against=${fingerprintHash(REAGENTED)}`)).text();
+  const pi = fieldsOf(await (await app.request(`/cohorts/${fingerprintHash(SONNET)}`)).text());
+
+  assert.deepEqual(changedFieldsOf(page), ['agents']);
+  assert.equal(fieldsOf(page).get('agents'), 'Agents changed a1 a2');
+  assert.equal(fieldsOf(page).get('commands'), 'Commands m1 m1');
+  assert.equal(pi.get('agents'), 'Agents none');
+  assert.equal(pi.get('commands'), 'Commands none');
+});
+
+test('given a Claude Code cohort recorded before agents and commands existed, when its page is shown, then its plugin directory row shows its recorded hash and its agents and commands rows show none', async () => {
+  const { app } = dashboard([{ id: 'c1', fingerprint: PLUGGED, seconds: 60, cost: 0, toolCalls: 1, retries: 0 }]);
+
+  const fields = fieldsOf(await (await app.request(`/cohorts/${fingerprintHash(PLUGGED)}`)).text());
+
+  assert.equal(fields.get('plugin'), 'Plugin directory p1');
+  assert.equal(fields.get('agents'), 'Agents none');
+  assert.equal(fields.get('commands'), 'Commands none');
 });
 
 const INSTRUCTED: ConfigFingerprint = { ...CLAUDE_CODE, instructions: 'i1' };

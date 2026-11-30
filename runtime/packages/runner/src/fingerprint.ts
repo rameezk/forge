@@ -145,7 +145,8 @@ export class FingerprintRecorder {
       tools,
       skills: basis.skills,
       ...(basis.settings === null ? {} : { settings: basis.settings }),
-      ...(basis.plugin === undefined ? {} : { plugin: basis.plugin }),
+      ...(basis.agents === undefined ? {} : { agents: basis.agents }),
+      ...(basis.commands === undefined ? {} : { commands: basis.commands }),
       ...(basis.instructions === undefined ? {} : { instructions: basis.instructions.hash }),
     };
     try {

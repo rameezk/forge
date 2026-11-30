@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { claudeCodeInstructionsHash, claudeCodeNormalizer, claudeCodePluginHash, claudeCodeSettingsHash } from '../src/claude-code-fingerprint.ts';
+import { claudeCodeInstructionsHash, claudeCodeNormalizer, claudeCodeSettingsHash, claudeCodeSkillsHash, claudeCodeAgentsHash, claudeCodeCommandsHash } from '../src/claude-code-fingerprint.ts';
 
 const GIT_STATUS = (branch: string, status: string, commits: string): string =>
   `Intro.\n# gitStatus\nThis is the git status at the start of the conversation. Note that this status is a snapshot in time, and will not update during the conversation.\n\nCurrent branch: ${branch}\n\nMain branch (you will usually use this for PRs): main\n\nGit user: n\n\nStatus:\n${status}\n\nRecent commits:\n${commits}\n\nTrailing text that is part of the prompt.`;
@@ -54,49 +54,60 @@ const content = {
   '.claude/commands/hello.md': 'one\n',
 };
 
-test('given checkouts with and without skills, agents and commands, when their plugin directory is hashed, then none is null, each change to one of them changes the hash, and an identical checkout hashes alike', () => {
-  const hash = claudeCodePluginHash(checkout(content));
+const hashers = {
+  skills: { hash: claudeCodeSkillsHash, file: '.claude/skills/first/SKILL.md', added: '.claude/skills/second/SKILL.md' },
+  agents: { hash: claudeCodeAgentsHash, file: '.claude/agents/helper.md', added: '.claude/agents/other.md' },
+  commands: { hash: claudeCodeCommandsHash, file: '.claude/commands/hello.md', added: '.claude/commands/bye.md' },
+};
 
-  assert.match(claudeCodePluginHash(checkout({})), /^[0-9a-f]{64}$/);
-  assert.notEqual(claudeCodePluginHash(checkout({})), hash);
-  assert.equal(claudeCodePluginHash(checkout(content)), hash);
-  for (const file of Object.keys(content)) {
-    assert.notEqual(claudeCodePluginHash(checkout({ ...content, [file]: 'two\n' })), hash, file);
-  }
-  assert.notEqual(claudeCodePluginHash(checkout({ ...content, '.claude/skills/second/SKILL.md': 'x' })), hash);
+for (const [name, { hash, file, added }] of Object.entries(hashers)) {
+  test(`given checkouts with and without ${name}, when their ${name} are hashed, then none is null, a change to them changes the hash, a change to the other directories does not, and an identical checkout hashes alike`, () => {
+    const before = hash(checkout(content));
+
+    assert.match(hash(checkout({})), /^[0-9a-f]{64}$/);
+    assert.notEqual(hash(checkout({})), before);
+    assert.equal(hash(checkout(content)), before);
+    assert.notEqual(hash(checkout({ ...content, [file]: 'two\n' })), before);
+    assert.notEqual(hash(checkout({ ...content, [added]: 'x' })), before);
+    for (const other of Object.keys(content).filter((path) => path !== file)) {
+      assert.equal(hash(checkout({ ...content, [other]: 'two\n' })), before, other);
+    }
+  });
+}
+
+test('given a checkout with Claude Code settings and hook scripts, when its skills, agents and commands are hashed, then they do not change the hashes, because forge loads neither', () => {
+  const noisy = checkout({
+    ...content,
+    '.claude/settings.json': JSON.stringify({ hooks: { PreToolUse: [] }, env: { LD_PRELOAD: 'x' } }),
+    '.claude/settings.local.json': '{}',
+    '.claude/hooks/check.sh': 'echo one\n',
+  });
+  const plain = checkout(content);
+
+  for (const { hash } of Object.values(hashers)) assert.equal(hash(noisy), hash(plain));
 });
 
-test('given a checkout with Claude Code settings and hook scripts, when its plugin directory is hashed, then they do not change the hash, because forge loads neither', () => {
-  const hash = claudeCodePluginHash(checkout(content));
+for (const [name, { hash }] of Object.entries(hashers)) {
+  test(`given a checkout whose ${name} directory is a symlink, when its ${name} are hashed, then the target is not read, a loop terminates, and retargeting a link changes the hash`, () => {
+    const outside = checkout({ [`${name}/first/SKILL.md`]: 'one\n' });
+    const linked = checkout({});
+    mkdirSync(join(linked, '.claude'));
+    symlinkSync(join(outside, name), join(linked, '.claude', name));
+    const before = hash(linked);
 
-  assert.equal(
-    claudeCodePluginHash(
-      checkout({
-        ...content,
-        '.claude/settings.json': JSON.stringify({ hooks: { PreToolUse: [] }, env: { LD_PRELOAD: 'x' } }),
-        '.claude/settings.local.json': '{}',
-        '.claude/hooks/check.sh': 'echo one\n',
-      }),
-    ),
-    hash,
-  );
-});
+    writeFileSync(join(outside, name, 'first/SKILL.md'), 'two\n');
+    assert.equal(hash(linked), before);
 
-test('given a checkout whose skills, agents or commands directory is a symlink, when its plugin directory is hashed, then the target is not read, a loop terminates, and retargeting a link changes the hash', () => {
-  const outside = checkout({ 'skills/first/SKILL.md': 'one\n' });
-  const linked = checkout({});
-  mkdirSync(join(linked, '.claude'));
-  symlinkSync(join(outside, 'skills'), join(linked, '.claude/skills'));
-  symlinkSync('.', join(linked, '.claude/agents'));
-  const before = claudeCodePluginHash(linked);
+    rmSync(join(linked, '.claude', name));
+    symlinkSync('.', join(linked, '.claude', name));
+    const looped = hash(linked);
+    assert.notEqual(looped, before);
 
-  writeFileSync(join(outside, 'skills/first/SKILL.md'), 'two\n');
-  assert.equal(claudeCodePluginHash(linked), before);
-
-  rmSync(join(linked, '.claude/agents'));
-  symlinkSync('..', join(linked, '.claude/agents'));
-  assert.notEqual(claudeCodePluginHash(linked), before);
-});
+    rmSync(join(linked, '.claude', name));
+    symlinkSync('..', join(linked, '.claude', name));
+    assert.notEqual(hash(linked), looped);
+  });
+}
 
 test('given a skill that is a symlink to a file inside the checkout, when that file changes, then the hash changes, but a link to a file outside the checkout is hashed by its target path alone', () => {
   const outside = checkout({ 'secret.md': 'one\n' });
@@ -105,13 +116,13 @@ test('given a skill that is a symlink to a file inside the checkout, when that f
   mkdirSync(join(root, '.claude/skills/outside'), { recursive: true });
   symlinkSync('../../../shared/SKILL.md', join(root, '.claude/skills/inside/SKILL.md'));
   symlinkSync(join(outside, 'secret.md'), join(root, '.claude/skills/outside/SKILL.md'));
-  const before = claudeCodePluginHash(root);
+  const before = claudeCodeSkillsHash(root);
 
   writeFileSync(join(outside, 'secret.md'), 'two\n');
-  assert.equal(claudeCodePluginHash(root), before);
+  assert.equal(claudeCodeSkillsHash(root), before);
 
   writeFileSync(join(root, 'shared/SKILL.md'), 'two\n');
-  assert.notEqual(claudeCodePluginHash(root), before);
+  assert.notEqual(claudeCodeSkillsHash(root), before);
 });
 
 test('given checkouts with and without AGENTS.md and CLAUDE.md, when their instructions are hashed, then none is null, both files are covered because forge imports both, and each change to either changes the hash', () => {

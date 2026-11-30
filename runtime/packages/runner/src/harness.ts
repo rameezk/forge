@@ -181,7 +181,8 @@ export interface HarnessIdentity {
 export interface FingerprintBasis {
   settings: string | null;
   skills: string | null;
-  plugin?: string;
+  agents?: string;
+  commands?: string;
   instructions?: { hash: string | null };
   normalize(text: string): string;
 }

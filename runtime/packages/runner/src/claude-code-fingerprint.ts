@@ -1,7 +1,7 @@
 import { lstatSync, readdirSync, readlinkSync, realpathSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { canonicalHash } from '@forge/shared';
-import { claudeCodeSettings, INSTRUCTION_FILES, PLUGIN_CONTENT } from './claude-code-config.ts';
+import { claudeCodeSettings, INSTRUCTION_FILES } from './claude-code-config.ts';
 import {
   contentHash,
   realpathOrSelf,
@@ -78,11 +78,14 @@ const contentHashOf = (workDir: string, names: readonly string[]): string => {
   return canonicalHash(hashedEntries(workDir, paths));
 };
 
-export const claudeCodePluginHash = (workDir: string): string =>
-  contentHashOf(workDir, PLUGIN_CONTENT);
-
 export const claudeCodeSkillsHash = (workDir: string): string =>
   contentHashOf(workDir, ['skills']);
+
+export const claudeCodeAgentsHash = (workDir: string): string =>
+  contentHashOf(workDir, ['agents']);
+
+export const claudeCodeCommandsHash = (workDir: string): string =>
+  contentHashOf(workDir, ['commands']);
 
 export const claudeCodeInstructionsHash = (workDir: string): string | null => {
   const entries = hashedEntries(
