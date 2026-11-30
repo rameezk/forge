@@ -371,6 +371,22 @@ test(
 );
 
 test(
+  'given the locked claude and a skill whose SKILL.md is a symlink to a file outside the checkout, when a workload runs through runWorkload with that skill as its prompt, then the skill is not in the catalogue and the run fails as skill-not-found',
+  { skip },
+  async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'forge-outside-'));
+    writeFileSync(join(outside, 'secret.md'), 'secret\n');
+    const { cause, run } = await runRealClaude({
+      links: { '.claude/skills/escaped/SKILL.md': join(outside, 'secret.md') },
+      prompt: '/escaped start the work',
+    });
+
+    assert.ok(cause instanceof SkillNotFound);
+    assert.equal(run.harnessStartTime, null);
+  },
+);
+
+test(
   'given the locked claude and a worker whose prompt is /name of a .claude/commands command, when a workload runs through runWorkload, then claude starts',
   { skip },
   async () => {

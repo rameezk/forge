@@ -179,8 +179,8 @@ const piPrompt = (prompt: string, checkout: PiCheckout | null): string => {
 export const piArgs = (
   invocation: HarnessInvocation,
   extensions: PiExtensions,
-  extraArgs: string[] = [],
-  checkout: PiCheckout | null = null,
+  extraArgs: string[],
+  checkout: PiCheckout | null,
 ): string[] => [
   ...contractArgs(invocation, extensions, checkout),
   '-e',
@@ -205,7 +205,7 @@ export const subagentInvocation = (
   command: string,
   invocation: HarnessInvocation,
   extensions: PiExtensions,
-  checkout: PiCheckout | null = null,
+  checkout: PiCheckout | null,
 ): SubagentInvocation => ({
   argv: [command, ...contractArgs(invocation, extensions, checkout)],
   systemPrompt: SUBAGENT_SYSTEM_PROMPT,

@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import type { SkillCatalog } from '@forge/shared';
 import { SkillNotFound } from './checkout.ts';
 
@@ -7,9 +7,10 @@ const SKILL_COMMAND = /^\/([^ ]+)/;
 
 const SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-const isFile = (path: string): boolean => {
+const isFileWithin = (root: string, path: string): boolean => {
   try {
-    return statSync(path).isFile();
+    const real = realpathSync(path);
+    return (real === root || real.startsWith(root + sep)) && statSync(real).isFile();
   } catch {
     return false;
   }
@@ -38,7 +39,7 @@ export const claudeCodeCatalog = (root: string): SkillCatalog => {
   const names = isDirectory(skillsDir) ? readdirSync(skillsDir).sort() : [];
   for (const name of names) {
     const file = join(skillsDir, name, 'SKILL.md');
-    const lines = isFile(file) ? lineCountOf(file) : null;
+    const lines = isFileWithin(root, file) ? lineCountOf(file) : null;
     if (lines === null) {
       continue;
     }
@@ -56,7 +57,7 @@ export const requireClaudeCodeSkill = (catalog: SkillCatalog, prompt: string): v
   const answered =
     SKILL_NAME.test(name) &&
     (catalog.skills.has(name) ||
-      isFile(join(catalog.root, '.claude', 'commands', `${name}.md`)));
+      isFileWithin(catalog.root, join(catalog.root, '.claude', 'commands', `${name}.md`)));
   if (!answered) {
     throw new SkillNotFound(`skill '${name}' not found in the checkout`);
   }
