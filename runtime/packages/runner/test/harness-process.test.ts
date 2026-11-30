@@ -11,7 +11,7 @@ import {
 } from '../src/harness-process.ts';
 import type { InFlightCall, InFlightCalls } from '../src/in-flight.ts';
 import { SignalDeath } from '../src/sandbox.ts';
-import { isAlive, skillCheckout, writeFakeBroker, writeFakeBwrap, type BwrapCall } from './helpers.ts';
+import { isAlive, writeFakeBroker, writeFakeBwrap, type BwrapCall } from './helpers.ts';
 
 const STAND_IN = `#!${process.execPath}
 import { writeFileSync } from 'node:fs';
@@ -165,7 +165,11 @@ const run = async ({
     skillLoads:
       skill === undefined
         ? null
-        : new SkillLoadTracker(skillCheckout('/checkout', { '.claude/skills/work-on/SKILL.md': 'one\ntwo\nthree' })),
+        : new SkillLoadTracker({
+            root: '/checkout',
+            skills: new Map([['work-on', ['/checkout/.claude/skills/work-on/SKILL.md']]]),
+            skillLines: new Map([['/checkout/.claude/skills/work-on/SKILL.md', 3]]),
+          }),
     prompt: skill === undefined ? 'go' : '/work-on go',
     stop: stopper.signal,
   };

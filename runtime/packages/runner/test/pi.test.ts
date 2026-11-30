@@ -1,10 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { PiHarness } from '../src/index.ts';
-import { PI_EXTENSIONS, writeFakeBroker, writeFakeBwrap, writeFakePi } from './helpers.ts';
+import type { SkillLoader } from '../src/pi-checkout.ts';
+import { NO_SETUP, PI_EXTENSIONS, writeFakeBroker, writeFakeBwrap, writeFakePi } from './helpers.ts';
+
+const noSkills: SkillLoader = () => ({ skills: [], diagnostics: [] });
 
 const FIXTURES = join(import.meta.dirname, 'fixtures', 'pi');
 
@@ -32,6 +35,7 @@ test('given a request record sink that fails to write, when pi records a request
     system: { PATH: process.env.PATH ?? '' },
     env: {},
     commandEnv: {},
+    loadSkills: async () => noSkills,
   });
 
   await assert.rejects(async () => {
@@ -57,6 +61,8 @@ test('given a read of a skill file, when pi reports its result, then each skill 
   const dir = mkdtempSync(join(tmpdir(), 'forge-pi-'));
   const root = join(dir, 'repo');
   const skillFile = join(root, '.claude', 'skills', 'work-on', 'SKILL.md');
+  mkdirSync(dirname(skillFile), { recursive: true });
+  writeFileSync(skillFile, `${'line\n'.repeat(9)}`);
   const harness = new PiHarness({
     command: writeFakePi(dir),
     openAgentDir: () => dir,
@@ -75,28 +81,17 @@ test('given a read of a skill file, when pi reports its result, then each skill 
     system: { PATH: process.env.PATH ?? '' },
     env: {},
     commandEnv: {},
+    loadSkills: async () => () => ({ skills: [{ name: 'work-on', filePath: skillFile }], diagnostics: [] }),
   });
 
   const types: string[] = [];
-  for await (const event of harness
-    .open({ runId: 'run-1', model: 'z-ai/glm-5', listedModel: null })
-    .run(
-      {
-        model: 'z-ai/glm-5',
-        prompt: 'review',
-        workDir: dir,
-        checkout: {
-          root,
-          skillPaths: [],
-          projectInstructions: null,
-          systemPrompt: null,
-          appendSystemPrompt: null,
-          skills: new Map([['work-on', [skillFile]]]),
-          skillLines: new Map([[skillFile, 10]]),
-        },
-      },
-      { stop: new AbortController().signal, rawEvent: () => {}, requestRecord: () => {} },
-    )) {
+  const invocation = { model: 'z-ai/glm-5', prompt: 'review', workDir: dir, checkout: { root } };
+  const run = harness.open({ runId: 'run-1', model: 'z-ai/glm-5', listedModel: null });
+  await run.prepare(invocation, NO_SETUP);
+  for await (const event of run.run(
+    invocation,
+    { stop: new AbortController().signal, rawEvent: () => {}, requestRecord: () => {} },
+  )) {
     types.push(event.type === 'tool_call' ? `call:${event.name}` : event.type);
   }
 

@@ -105,7 +105,7 @@ export interface Scenario {
   harnessEnv?: Record<string, string>;
   maxConcurrent?: number;
   seed?: (store: Store) => void;
-  piPackage?: string;
+  subagentExtension?: string;
   timeoutSeconds?: number;
   pushedHead?: string;
 }
@@ -331,10 +331,10 @@ export const resolve = async (scenario: Scenario = {}): Promise<Outcome> => {
       FORGE_NIX_SYSTEM: 'x86_64-linux',
       FORGE_RUNTIME_CONFIG: configPath,
       FORGE_STATE_DIR: stateDir,
-      FORGE_PI_SUBAGENT_EXTENSION: PI_EXTENSIONS.subagent,
+      FORGE_PI_SUBAGENT_EXTENSION: scenario.subagentExtension ?? PI_EXTENSIONS.subagent,
       FORGE_PI_MODEL_DEFAULT_REASONING_EXTENSION: PI_EXTENSIONS.modelDefaultReasoning,
       FORGE_PI_REQUEST_RECORD_EXTENSION: PI_EXTENSIONS.requestRecord,
-      FORGE_PI_PACKAGE: scenario.piPackage ?? lockedPiPackage(),
+      FORGE_PI_PACKAGE: lockedPiPackage(),
       ...brokerEnv(stateDir),
       FORGE_BWRAP: writeFakeBwrap(stateDir, {
         record: join(stateDir, 'bwrap-call.json'),
@@ -427,7 +427,7 @@ const resolveScenarioOf = (scenario: LifecycleScenario): Scenario => ({
   ...(scenario.checkFails === true ? { failingQuery: 'query PullRequestReadiness' } : {}),
   ...(scenario.beforeFails === true ? { failingClone: 1 } : {}),
   ...(scenario.launchThrows === true
-    ? { piPackage: join(tmpdir(), 'forge-missing-pi-package') }
+    ? { subagentExtension: 'forge-missing-subagent-extension' }
     : {}),
   ...(scenario.hangingClone === true ? { hangingWorkerClone: true } : {}),
   ...(scenario.setupTimeoutSeconds === undefined

@@ -18,8 +18,8 @@ import {
   REVISION_INSTRUCTION,
   revisionContext,
   withContext,
-  type Checkout,
 } from '../src/harness.ts';
+import type { Setup } from '../src/setup.ts';
 import { DEFAULT_SHARED_MEMORY_MAX } from '../src/config.ts';
 import { resourceNote, thisBox } from '../src/resources.ts';
 import type {
@@ -37,26 +37,7 @@ export const DEFAULT_RESOURCE_NOTE = resourceNote(DEFAULT_SHARED_MEMORY_MAX, thi
 export const withResourceNote = (prompt: string): string =>
   withContext(prompt, DEFAULT_RESOURCE_NOTE);
 
-export const skillCheckout = (
-  root: string,
-  files: Record<string, string>,
-): Checkout => {
-  const skills = Object.entries(files).flatMap(([path, content]) => {
-    const name = /^\.claude\/skills\/([^/]+)\/SKILL\.md$/.exec(path)?.[1];
-    return name === undefined
-      ? []
-      : [{ name, file: join(root, path), lines: content.split('\n').length }];
-  });
-  return {
-    root,
-    skillPaths: [],
-    projectInstructions: null,
-    systemPrompt: null,
-    appendSystemPrompt: null,
-    skills: new Map(skills.map(({ name, file }) => [name, [file]])),
-    skillLines: new Map(skills.map(({ file, lines }) => [file, lines])),
-  };
-};
+export const NO_SETUP: Setup = { signal: new AbortController().signal, stage: () => {} };
 
 export const message = (
   overrides: Partial<Omit<MessageEvent, 'type'>> = {},
@@ -100,7 +81,7 @@ export interface FakeHarness extends Harness {
   readonly invocations: HarnessInvocation[];
 }
 
-export const NO_BASIS = { settings: null, normalize: (text: string): string => text };
+export const NO_BASIS = { settings: null, skills: null, normalize: (text: string): string => text };
 
 export const fakeHarness = (
   events: HarnessEvent[],
@@ -113,7 +94,7 @@ export const fakeHarness = (
     invocations,
     open: () => ({
       identity: async () => ({ version: '1.0.0', args: [] }),
-      fingerprintBasis: () => NO_BASIS,
+      prepare: async () => NO_BASIS,
       async *run(invocation: HarnessInvocation): AsyncIterable<HarnessEvent> {
         invocations.push(invocation);
         let index = 0;
@@ -133,7 +114,7 @@ export const throwingHarness = (
 ): Harness => ({
   open: () => ({
     identity: async () => ({ version: '1.0.0', args: [] }),
-    fingerprintBasis: () => NO_BASIS,
+    prepare: async () => NO_BASIS,
     async *run(): AsyncIterable<HarnessEvent> {
       yield* events;
       throw error;

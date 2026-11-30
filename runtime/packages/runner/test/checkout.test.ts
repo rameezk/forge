@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cloneCheckout, resolveCheckout, type SkillLoader } from '../src/checkout.ts';
+import { cloneCheckout } from '../src/checkout.ts';
+import { resolvePiCheckout, type SkillLoader } from '../src/pi-checkout.ts';
 import { boundedBySetupTimeout } from '../src/setup.ts';
 import { alive } from './helpers.ts';
 
@@ -30,7 +31,7 @@ test('given a checkout with a large but allowed skills tree, when its skills are
   }, 1);
 
   try {
-    await resolveCheckout(dir, noSkills);
+    await resolvePiCheckout(dir, noSkills);
   } finally {
     clearInterval(timer);
   }
@@ -43,7 +44,7 @@ test('given a checkout whose skills hold more than 10,000 entries, when its skil
   filesIn(join(dir, '.claude', 'skills', 'big'), 10_001);
 
   await assert.rejects(
-    async () => resolveCheckout(dir, noSkills),
+    async () => resolvePiCheckout(dir, noSkills),
     /more than 10,000 entries/,
   );
 });
@@ -52,7 +53,7 @@ test('given a checkout whose skills hold exactly 10,000 entries, when its skills
   const dir = checkoutWith();
   filesIn(join(dir, '.claude', 'skills', 'big'), 9_999);
 
-  await resolveCheckout(dir, noSkills);
+  await resolvePiCheckout(dir, noSkills);
 });
 
 test('given a checkout whose skills hold 10,000 entries or fewer directly, but more once its safe links are followed, when its skills are resolved, then setup fails naming the cap', async () => {
@@ -62,7 +63,7 @@ test('given a checkout whose skills hold 10,000 entries or fewer directly, but m
   symlinkSync('../../docs', join(dir, '.claude', 'skills', 'shared'));
 
   await assert.rejects(
-    async () => resolveCheckout(dir, noSkills),
+    async () => resolvePiCheckout(dir, noSkills),
     /more than 10,000 entries/,
   );
 });

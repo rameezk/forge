@@ -20,7 +20,6 @@ import {
   billedAt,
   claudeReplay,
   commandPath,
-  skillCheckout,
   writeFakeBwrap,
   writeFakeBroker,
   writeFakeClaude,
@@ -30,6 +29,7 @@ import {
   FAKE_BROKER_BASH,
   FAKE_BROKER_CLIENT,
   FAKE_GIT_SHIM_DIR,
+  NO_SETUP,
   withResourceNote,
   withoutArrivals,
 } from './helpers.ts';
@@ -764,18 +764,18 @@ const replayedSkillLoads = async (
     env: {},
     commandEnv: {},
   });
+  for (const [path, contents] of Object.entries(CLAUDE_SKILL_FILES)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), contents);
+  }
+  const invocation = { model: MODEL, prompt, workDir: dir, checkout: { root } };
+  const run = harness.open({ runId: 'run-1', model: MODEL, listedModel: null });
+  await run.prepare(invocation, NO_SETUP);
   const loads: SkillLoadEvent[] = [];
-  for await (const event of harness
-    .open({ runId: 'run-1', model: MODEL, listedModel: null })
-    .run(
-      {
-        model: MODEL,
-        prompt,
-        workDir: dir,
-        checkout: skillCheckout(root, CLAUDE_SKILL_FILES),
-      },
-      { stop: new AbortController().signal, rawEvent: () => {}, requestRecord: () => {} },
-    )) {
+  for await (const event of run.run(
+    invocation,
+    { stop: new AbortController().signal, rawEvent: () => {}, requestRecord: () => {} },
+  )) {
     if (event.type === 'skill_load') loads.push(event);
   }
   return loads;

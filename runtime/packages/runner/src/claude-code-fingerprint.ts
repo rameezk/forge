@@ -69,14 +69,20 @@ const PLACEHOLDER_SHELL = { bash: '<shell>', client: '<shell prefix>' };
 export const claudeCodeSettingsHash = (): string =>
   canonicalHash(JSON.stringify(claudeCodeSettings(PLACEHOLDER_SHELL)));
 
-export const claudeCodePluginHash = (workDir: string): string => {
+const contentHashOf = (workDir: string, names: readonly string[]): string => {
   const claudeDir = join(workDir, '.claude');
   const paths =
     kindOf(claudeDir) === 'symlink'
       ? [claudeDir]
-      : PLUGIN_CONTENT.flatMap((name) => contentEntries(join(claudeDir, name)));
+      : names.flatMap((name) => contentEntries(join(claudeDir, name)));
   return canonicalHash(hashedEntries(workDir, paths));
 };
+
+export const claudeCodePluginHash = (workDir: string): string =>
+  contentHashOf(workDir, PLUGIN_CONTENT);
+
+export const claudeCodeSkillsHash = (workDir: string): string =>
+  contentHashOf(workDir, ['skills']);
 
 export const claudeCodeInstructionsHash = (workDir: string): string | null => {
   const entries = hashedEntries(

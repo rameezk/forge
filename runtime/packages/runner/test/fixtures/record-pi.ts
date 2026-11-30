@@ -62,7 +62,7 @@ const runPi = async (
       HOME: home,
       [REQUEST_RECORD_FD_ENV]: String(REQUEST_RECORD_FD),
       [SUBAGENT_INVOCATION_ENV]: JSON.stringify(
-        subagentInvocation(pi, invocation, PI_EXTENSIONS),
+        subagentInvocation(pi, invocation, PI_EXTENSIONS, null),
       ),
       ...(key === undefined
         ? {}
@@ -119,7 +119,7 @@ const record = async (
       INVOCATION,
       respond,
       childArgs(
-        subagentInvocation(pi, INVOCATION, PI_EXTENSIONS),
+        subagentInvocation(pi, INVOCATION, PI_EXTENSIONS, null),
         SUBAGENT_TASKS.alpha,
       ),
       join(childOutDir, `${name}.jsonl`),
@@ -144,7 +144,7 @@ const record = async (
       respond,
       [
         ...(warms ? ['-e', FORCE_CACHE_WARM_EXTENSION] : []),
-        ...piArgs({ ...INVOCATION, prompt }, PI_EXTENSIONS, messages),
+        ...piArgs({ ...INVOCATION, prompt }, PI_EXTENSIONS, messages, null),
       ],
       join(outDir, `${name}.jsonl`),
       files,
@@ -157,7 +157,7 @@ const record = async (
     INVOCATION,
     'http://127.0.0.1:9/v1',
     undefined,
-    piArgs(INVOCATION, PI_EXTENSIONS),
+    piArgs(INVOCATION, PI_EXTENSIONS, [], null),
   );
   writeFileSync(join(outDir, 'preflight.jsonl'), preflight.stdout);
   writeFileSync(join(outDir, 'preflight.stderr'), preflight.stderr);

@@ -563,7 +563,7 @@ interface Scenario {
   readiness?: Readiness;
   forgeLabels?: boolean;
   approvals?: (before: string | null) => ApprovalResponse;
-  piPackage?: string;
+  subagentExtension?: string;
   failing?: boolean;
   seed?: (store: Store) => void;
   prompt?: string;
@@ -806,10 +806,10 @@ const dispatch = async (scenario: Scenario = {}): Promise<Outcome> => {
       FORGE_NIX_SYSTEM: 'x86_64-linux',
       FORGE_RUNTIME_CONFIG: configPath,
       FORGE_STATE_DIR: stateDir,
-      FORGE_PI_SUBAGENT_EXTENSION: EXTENSION,
+      FORGE_PI_SUBAGENT_EXTENSION: scenario.subagentExtension ?? EXTENSION,
       FORGE_PI_MODEL_DEFAULT_REASONING_EXTENSION: REASONING_EXTENSION,
       FORGE_PI_REQUEST_RECORD_EXTENSION: REQUEST_RECORD_EXTENSION,
-      FORGE_PI_PACKAGE: scenario.piPackage ?? lockedPiPackage(),
+      FORGE_PI_PACKAGE: lockedPiPackage(),
       ...brokerEnv(stateDir),
       FORGE_BWRAP: writeFakeBwrap(stateDir, {
         record: bwrapRecord,
@@ -2104,9 +2104,9 @@ test('given GitHub fails to set forge:done after a run that left an open pull re
   );
 });
 
-test('given the locked pi package cannot be loaded, when forge-dispatch runs, then it fails, and the dispatch fails as errored because the workload could not start', async () => {
+test('given the pi subagent extension is not an absolute path, when forge-dispatch runs, then it fails, and the dispatch fails as errored because the workload could not start', async () => {
   const { failure, pi, dispatches } = await dispatch({
-    piPackage: join(tmpdir(), 'forge-no-pi-package'),
+    subagentExtension: 'forge-no-subagent-extension',
     failing: true,
   });
 

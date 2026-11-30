@@ -15,7 +15,7 @@ const registryOf = (script: Script): HarnessRegistry => ({
   scripted: () => ({
     open: () => ({
       identity: async () => ({ version: '1.0.0', args: [] }),
-      fingerprintBasis: () => NO_BASIS,
+      prepare: async () => NO_BASIS,
       run: (_invocation, sinks) => script(sinks.stop),
     }),
   }),
