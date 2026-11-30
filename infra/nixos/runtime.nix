@@ -174,7 +174,7 @@ let
         type = lib.types.nullOr lib.types.str;
         default = null;
         example = "resolver";
-        description = "Worker that resolves merge conflicts on this repository's pull requests in a fresh clone of the pull request's head branch, or null to turn conflict resolutions off for the repository. `forge-resolve-conflicts` starts it by hand. Its prompt is a template filled in for each pull request as for `on.feedback`, and it must hold `{pr}` or `{url}`. A leading `/<name>` runs the branch's skill of that name, and the conflict resolution fails before the harness starts if the branch has none. Forge first trial-merges the default branch into the branch: a clean merge ends the conflict resolution ok without starting the worker. Otherwise the prompt ends with the pull request, the default branch, the sha it must merge and the files that conflicted. The conflict resolution is ok only once GitHub reports the pull request's head as containing that sha and not conflicting with it. Any other outcome leaves the pull request open and untouched. Budget and timeout come from the worker.";
+        description = "Worker that resolves merge conflicts on this repository's pull requests in a fresh clone of the pull request's head branch, or null to turn conflict resolutions off for the repository. The dispatch pass starts conflict resolutions, and `forge-resolve-conflicts` starts one by hand. Its prompt is a template filled in for each pull request as for `on.feedback`, and it must hold `{pr}` or `{url}`. A leading `/<name>` runs the branch's skill of that name, and the conflict resolution fails before the harness starts if the branch has none. Forge first trial-merges the default branch into the branch: a clean merge ends the conflict resolution ok without starting the worker. Otherwise the prompt ends with the pull request, the default branch, the sha it must merge and the files that conflicted. The conflict resolution is ok only once GitHub reports the pull request's head as containing that sha and not conflicting with it. Any other outcome leaves the pull request open and untouched. Budget and timeout come from the worker.";
       };
       grading = lib.mkOption {
         type = lib.types.bool;
@@ -254,12 +254,12 @@ let
     workload.setupTimeoutSeconds = timeSpanSeconds cfg.workload.setupTimeout;
     workload.sharedMemoryMax = cfg.workload.sharedMemoryMax;
   }
-  // lib.optionalAttrs (hasDispatch || hasRevision || hasConflictResolution) {
+  // lib.optionalAttrs (declaredTriggers != { }) {
     dispatch = {
       inherit (cfg.dispatch) maxConcurrent maxOpenPullRequests order;
     };
   }
-  // lib.optionalAttrs hasRevision {
+  // lib.optionalAttrs triggerSet.feedback.declared {
     feedback.quietPeriodSeconds = timeSpanSeconds cfg.feedback.quietPeriod;
   }
   // lib.optionalAttrs hasDiagnosis {
@@ -284,12 +284,7 @@ let
   hasWorkers = cfg.workers != { };
   hasRepositories = cfg.repositories != { };
   hasDashboard = hasWorkers || hasRepositories;
-  dispatchedRepositories = lib.filterAttrs (_: r: r.on.ticket != null) cfg.repositories;
-  hasDispatch = dispatchedRepositories != { };
-  revisedRepositories = lib.filterAttrs (_: r: r.on.feedback != null) cfg.repositories;
-  hasRevision = revisedRepositories != { };
-  resolvedRepositories = lib.filterAttrs (_: r: r.on.conflict != null) cfg.repositories;
-  hasConflictResolution = resolvedRepositories != { };
+  triggers = import ../nix/triggers.nix;
   hasDiagnosis = cfg.diagnosis.worker != null;
   gradedRepositories = lib.filterAttrs (_: r: r.grading) cfg.repositories;
   hasGrading = gradedRepositories != { };
@@ -338,41 +333,19 @@ let
       serviceConfig.TimeoutStartSec = backstopSeconds w;
     }
   ) (lib.filterAttrs (_: w: w.timeout != null) cfg.workers);
-  dispatchingBackstops = map (r: backstopSeconds cfg.workers.${r.on.ticket}) (
-    lib.attrValues dispatchedRepositories
-  );
-  dispatchBackstop =
-    if lib.elem null dispatchingBackstops || dispatchingBackstops == [ ] then
-      null
-    else
-      lib.foldl' lib.max 0 dispatchingBackstops;
-
-  revisionBackstop =
+  longestBackstop =
+    workers:
     let
-      backstops = map (r: backstopSeconds cfg.workers.${r.on.feedback}) (lib.attrValues revisedRepositories);
+      backstops = map backstopSeconds workers;
     in
     if lib.elem null backstops || backstops == [ ] then null else lib.foldl' lib.max 0 backstops;
 
-  conflictResolutionBackstop =
-    let
-      backstops = map (r: backstopSeconds cfg.workers.${r.on.conflict}) (lib.attrValues resolvedRepositories);
-    in
-    if lib.elem null backstops || backstops == [ ] then null else lib.foldl' lib.max 0 backstops;
-
-  diagnosisBackstop =
-    let
-      backstops = map backstopSeconds (lib.attrValues cfg.workers);
-    in
-    if lib.elem null backstops || backstops == [ ] then null else lib.foldl' lib.max 0 backstops;
+  diagnosisBackstop = longestBackstop (lib.attrValues cfg.workers);
 
   diagnosisWorkerAssertion = {
     assertion = !hasDiagnosis || cfg.workers ? ${cfg.diagnosis.worker};
     message = "forge.runtime.diagnosis.worker names '${toString cfg.diagnosis.worker}', which is not declared in forge.runtime.workers";
   };
-
-  hasPullRequestPlaceholder = prompt: lib.hasInfix "{pr}" prompt || lib.hasInfix "{url}" prompt;
-
-  hasTicketPlaceholder = prompt: lib.hasInfix "{issue}" prompt || lib.hasInfix "{url}" prompt;
 
   removedGitIdentityAssertion = {
     assertion = cfg.dispatch.gitIdentity == null;
@@ -434,77 +407,87 @@ let
     message = "forge.runtime.repositories.${name}.worker was removed: name the worker per trigger with forge.runtime.repositories.${name}.on.ticket instead";
   }) cfg.repositories;
 
-  dispatchAssertions = lib.concatLists (
-    lib.mapAttrsToList (
-      name: r:
-      let
-        option = "forge.runtime.repositories.${name}.on.ticket";
-        declared = cfg.workers ? ${r.on.ticket};
-      in
-      [
-        {
-          assertion = builtins.match "[A-Za-z0-9_-]+" name != null;
-          message = "forge.runtime.repositories.${name} declares on.ticket, so its name must use only letters, digits, `_` and `-`: it names the repository in forge-dispatch and its unit";
-        }
-        {
-          assertion = declared;
-          message = "${option} names undeclared worker '${r.on.ticket}'";
-        }
-        {
-          assertion = !declared || hasTicketPlaceholder cfg.workers.${r.on.ticket}.prompt;
-          message = "worker '${r.on.ticket}', named by ${option}, has no ticket placeholder: its prompt must hold {issue} or {url}";
-        }
-      ]
-    ) dispatchedRepositories
-  );
+  mkTrigger =
+    key: t:
+    let
+      repositories = lib.filterAttrs (_: r: r.on.${key} != null) cfg.repositories;
+      workerOf = r: r.on.${key};
+    in
+    {
+      declared = repositories != { };
+      assertions = lib.concatLists (
+        lib.mapAttrsToList (
+          name: r:
+          let
+            option = "forge.runtime.repositories.${name}.on.${key}";
+            worker = workerOf r;
+            declared = cfg.workers ? ${worker};
+          in
+          [
+            {
+              assertion = builtins.match "[A-Za-z0-9_-]+" name != null;
+              message = "forge.runtime.repositories.${name} declares on.${key}, so its name must use only letters, digits, `_` and `-`: it names the repository in ${t.name} and its unit";
+            }
+            {
+              assertion = declared;
+              message = "${option} names undeclared worker '${worker}'";
+            }
+            {
+              assertion =
+                !declared
+                || lib.hasInfix "{${t.placeholder}}" cfg.workers.${worker}.prompt
+                || lib.hasInfix "{url}" cfg.workers.${worker}.prompt;
+              message = "worker '${worker}', named by ${option}, has no ${t.subject} placeholder: its prompt must hold {${t.placeholder}} or {url}";
+            }
+          ]
+        ) repositories
+      );
+      backstop = longestBackstop (map (r: cfg.workers.${workerOf r}) (lib.attrValues repositories));
+      unitPattern = "${t.name}@(?:${lib.concatStringsSep "|" (lib.attrNames repositories)})";
+      instance = pkgs.writeShellScript "${t.name}-instance" ''
+        exec ${cfg.package}/bin/${t.name} "''${1%:*}" "''${1##*:}"
+      '';
+      command = pkgs.callPackage ../nix/trigger-command.nix { trigger = t; };
+    };
+  triggerSet = lib.mapAttrs mkTrigger triggers;
+  declaredTriggers = lib.filterAttrs (_: trigger: trigger.declared) triggerSet;
 
-  revisionAssertions = lib.concatLists (
-    lib.mapAttrsToList (
-      name: r:
-      let
-        option = "forge.runtime.repositories.${name}.on.feedback";
-        declared = cfg.workers ? ${r.on.feedback};
-      in
-      [
-        {
-          assertion = builtins.match "[A-Za-z0-9_-]+" name != null;
-          message = "forge.runtime.repositories.${name} declares on.feedback, so its name must use only letters, digits, `_` and `-`: it names the repository in forge-revise and its unit";
-        }
-        {
-          assertion = declared;
-          message = "${option} names undeclared worker '${r.on.feedback}'";
-        }
-        {
-          assertion = !declared || hasPullRequestPlaceholder cfg.workers.${r.on.feedback}.prompt;
-          message = "worker '${r.on.feedback}', named by ${option}, has no pull request placeholder: its prompt must hold {pr} or {url}";
-        }
-      ]
-    ) revisedRepositories
-  );
-
-  conflictResolutionAssertions = lib.concatLists (
-    lib.mapAttrsToList (
-      name: r:
-      let
-        option = "forge.runtime.repositories.${name}.on.conflict";
-        declared = cfg.workers ? ${r.on.conflict};
-      in
-      [
-        {
-          assertion = builtins.match "[A-Za-z0-9_-]+" name != null;
-          message = "forge.runtime.repositories.${name} declares on.conflict, so its name must use only letters, digits, `_` and `-`: it names the repository in forge-resolve-conflicts and its unit";
-        }
-        {
-          assertion = declared;
-          message = "${option} names undeclared worker '${r.on.conflict}'";
-        }
-        {
-          assertion = !declared || hasPullRequestPlaceholder cfg.workers.${r.on.conflict}.prompt;
-          message = "worker '${r.on.conflict}', named by ${option}, has no pull request placeholder: its prompt must hold {pr} or {url}";
-        }
-      ]
-    ) resolvedRepositories
-  );
+  workloadUnit =
+    {
+      description,
+      instance,
+      backstop,
+    }:
+    {
+      inherit description;
+      after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
+      restartIfChanged = false;
+      stopIfChanged = false;
+      path = lib.mkForce cfg.toolset;
+      serviceConfig = {
+        Type = "oneshot";
+        User = cfg.user;
+        Group = cfg.user;
+        WorkingDirectory = cfg.stateDir;
+        EnvironmentFile = [
+          (envFile "forge-runner.env")
+          (envFile "forge-github-app.env")
+        ];
+        Environment = [
+          "FORGE_RUNTIME_CONFIG=${cfg.configFile}"
+          "FORGE_STATE_DIR=${cfg.stateDir}"
+          credentialToolsVariable
+          appKeyFileVariable
+        ]
+        ++ forgeGitShaVariable;
+        ExecStart = "${instance} %i";
+      }
+      // startTimeout backstop
+      // workloadMemory
+      // appKeyCredential
+      // workloadHardening;
+    };
 
   runtimeUser = config.users.users.${cfg.user};
   runtimeGroups = lib.unique (
@@ -540,10 +523,7 @@ let
     message = "${cfg.user} must never be a trusted nix user, by name, by group or through a wildcard in nix.settings.trusted-users or nix.settings.extra-trusted-users, and nix.extraOptions must not set either, since evaluation cannot check it there: a trusted user can add unsigned paths and change substituters, so one workload could plant a tool for a later one through the store";
   };
 
-  pullRequestUnits =
-    lib.optional hasDispatch "forge-dispatch@(?:${lib.concatStringsSep "|" (lib.attrNames dispatchedRepositories)})"
-    ++ lib.optional hasRevision "forge-revise@(?:${lib.concatStringsSep "|" (lib.attrNames revisedRepositories)})"
-    ++ lib.optional hasConflictResolution "forge-resolve-conflicts@(?:${lib.concatStringsSep "|" (lib.attrNames resolvedRepositories)})";
+  pullRequestUnits = lib.mapAttrsToList (_: trigger: trigger.unitPattern) declaredTriggers;
   pullRequestUnitPattern = "${
     if lib.length pullRequestUnits == 1 then
       lib.head pullRequestUnits
@@ -565,18 +545,6 @@ let
       *:*) exec ${cfg.package}/bin/forge-diagnose-run --rerun "''${1%:*}" "''${1##*:}" ;;
       *) exec ${cfg.package}/bin/forge-diagnose-run "$1" ;;
     esac
-  '';
-
-  reviseInstance = pkgs.writeShellScript "forge-revise-instance" ''
-    exec ${cfg.package}/bin/forge-revise "''${1%:*}" "''${1##*:}"
-  '';
-
-  resolveConflictsInstance = pkgs.writeShellScript "forge-resolve-conflicts-instance" ''
-    exec ${cfg.package}/bin/forge-resolve-conflicts "''${1%:*}" "''${1##*:}"
-  '';
-
-  dispatchInstance = pkgs.writeShellScript "forge-dispatch-instance" ''
-    exec ${cfg.package}/bin/forge-dispatch "''${1%:*}" "''${1##*:}"
   '';
 
   usesAnthropic = lib.any (worker: worker.provider == "anthropic") (lib.attrValues cfg.workers);
@@ -937,9 +905,7 @@ in
       ++ workerNameAssertions
       ++ workerPairingAssertions
       ++ removedWorkerAssertions
-      ++ dispatchAssertions
-      ++ revisionAssertions
-      ++ conflictResolutionAssertions
+      ++ lib.concatMap (trigger: trigger.assertions) (lib.attrValues triggerSet)
       ++ gradingAssertions
       ++ autoMergeAssertions
       ++ [ diagnosisWorkerAssertion ];
@@ -1248,39 +1214,14 @@ in
         (pkgs.callPackage ../nix/diagnose-command.nix { diagnosisWorker = if hasDiagnosis then cfg.diagnosis.worker else null; })
       ];
 
-      systemd.services."forge-diagnose@" = {
+      systemd.services."forge-diagnose@" = workloadUnit {
         description = "Forge diagnosis %i";
-        after = [ "network-online.target" ];
-        wants = [ "network-online.target" ];
-        restartIfChanged = false;
-        stopIfChanged = false;
-        path = lib.mkForce cfg.toolset;
-        serviceConfig = {
-          Type = "oneshot";
-          User = cfg.user;
-          Group = cfg.user;
-          WorkingDirectory = cfg.stateDir;
-          EnvironmentFile = [
-            (envFile "forge-runner.env")
-            (envFile "forge-github-app.env")
-          ];
-          Environment = [
-            "FORGE_RUNTIME_CONFIG=${cfg.configFile}"
-            "FORGE_STATE_DIR=${cfg.stateDir}"
-            credentialToolsVariable
-            appKeyFileVariable
-          ]
-          ++ forgeGitShaVariable;
-          ExecStart = "${diagnoseInstance} %i";
-        }
-        // startTimeout diagnosisBackstop
-        // workloadMemory
-        // appKeyCredential
-        // workloadHardening;
+        instance = diagnoseInstance;
+        backstop = diagnosisBackstop;
       };
     })
 
-    (lib.mkIf (hasWorkers && (hasDispatch || hasRevision || hasConflictResolution)) {
+    (lib.mkIf (hasWorkers && declaredTriggers != { }) {
       security.polkit.enable = true;
       security.polkit.extraConfig = ''
         polkit.addRule(function (action, subject) {
@@ -1301,7 +1242,7 @@ in
       };
 
       systemd.services.forge-dispatch-pass = {
-        description = "Forge dispatch pass: start a forge-dispatch@ unit for each forge:ready frontier ticket and a forge-revise@ unit for each pull request whose feedback has gone quiet, up to dispatch.maxConcurrent";
+        description = "Forge dispatch pass: start the dispatch, revision and conflict resolution units that are due, up to dispatch.maxConcurrent: a forge-dispatch@ unit for each forge:ready frontier ticket, a forge-revise@ unit for each pull request whose feedback has gone quiet and a forge-resolve-conflicts@ unit for each pull request whose conflict is due";
         serviceConfig = {
           Type = "oneshot";
           User = cfg.user;
@@ -1331,116 +1272,23 @@ in
       };
     })
 
-    (lib.mkIf (hasWorkers && hasDispatch) {
-      environment.systemPackages = [
-        (pkgs.callPackage ../nix/dispatch-command.nix { })
-      ];
+    (lib.mkMerge (
+      lib.mapAttrsToList (
+        key: t:
+        let
+          trigger = triggerSet.${key};
+        in
+        lib.mkIf (hasWorkers && trigger.declared) {
+          environment.systemPackages = [ trigger.command ];
 
-      systemd.services."forge-dispatch@" = {
-        description = "Forge dispatch of ticket %i";
-        after = [ "network-online.target" ];
-        wants = [ "network-online.target" ];
-        restartIfChanged = false;
-        stopIfChanged = false;
-        path = lib.mkForce cfg.toolset;
-        serviceConfig = {
-          Type = "oneshot";
-          User = cfg.user;
-          Group = cfg.user;
-          WorkingDirectory = cfg.stateDir;
-          EnvironmentFile = [
-            (envFile "forge-runner.env")
-            (envFile "forge-github-app.env")
-          ];
-          Environment = [
-            "FORGE_RUNTIME_CONFIG=${cfg.configFile}"
-            "FORGE_STATE_DIR=${cfg.stateDir}"
-            credentialToolsVariable
-            appKeyFileVariable
-          ]
-          ++ forgeGitShaVariable;
-          ExecStart = "${dispatchInstance} %i";
+          systemd.services."${t.name}@" = workloadUnit {
+            description = "Forge ${t.noun} of ${t.subject} %i";
+            instance = trigger.instance;
+            backstop = trigger.backstop;
+          };
         }
-        // startTimeout dispatchBackstop
-        // workloadMemory
-        // appKeyCredential
-        // workloadHardening;
-      };
-    })
-
-    (lib.mkIf (hasWorkers && hasRevision) {
-      environment.systemPackages = [
-        (pkgs.callPackage ../nix/revise-command.nix { })
-      ];
-
-      systemd.services."forge-revise@" = {
-        description = "Forge revision of pull request %i";
-        after = [ "network-online.target" ];
-        wants = [ "network-online.target" ];
-        restartIfChanged = false;
-        stopIfChanged = false;
-        path = lib.mkForce cfg.toolset;
-        serviceConfig = {
-          Type = "oneshot";
-          User = cfg.user;
-          Group = cfg.user;
-          WorkingDirectory = cfg.stateDir;
-          EnvironmentFile = [
-            (envFile "forge-runner.env")
-            (envFile "forge-github-app.env")
-          ];
-          Environment = [
-            "FORGE_RUNTIME_CONFIG=${cfg.configFile}"
-            "FORGE_STATE_DIR=${cfg.stateDir}"
-            credentialToolsVariable
-            appKeyFileVariable
-          ]
-          ++ forgeGitShaVariable;
-          ExecStart = "${reviseInstance} %i";
-        }
-        // startTimeout revisionBackstop
-        // workloadMemory
-        // appKeyCredential
-        // workloadHardening;
-      };
-    })
-
-    (lib.mkIf (hasWorkers && hasConflictResolution) {
-      environment.systemPackages = [
-        (pkgs.callPackage ../nix/resolve-conflicts-command.nix { })
-      ];
-
-      systemd.services."forge-resolve-conflicts@" = {
-        description = "Forge conflict resolution of pull request %i";
-        after = [ "network-online.target" ];
-        wants = [ "network-online.target" ];
-        restartIfChanged = false;
-        stopIfChanged = false;
-        path = lib.mkForce cfg.toolset;
-        serviceConfig = {
-          Type = "oneshot";
-          User = cfg.user;
-          Group = cfg.user;
-          WorkingDirectory = cfg.stateDir;
-          EnvironmentFile = [
-            (envFile "forge-runner.env")
-            (envFile "forge-github-app.env")
-          ];
-          Environment = [
-            "FORGE_RUNTIME_CONFIG=${cfg.configFile}"
-            "FORGE_STATE_DIR=${cfg.stateDir}"
-            credentialToolsVariable
-            appKeyFileVariable
-          ]
-          ++ forgeGitShaVariable;
-          ExecStart = "${resolveConflictsInstance} %i";
-        }
-        // startTimeout conflictResolutionBackstop
-        // workloadMemory
-        // appKeyCredential
-        // workloadHardening;
-      };
-    })
+      ) triggers
+    ))
 
     (lib.mkIf hasDashboard {
       environment.systemPackages = [ pkgs.sqlite ];
