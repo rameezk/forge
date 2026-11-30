@@ -8,7 +8,6 @@ import {
   rmSync,
 } from 'node:fs';
 import { basename, join } from 'node:path';
-import { createInterface } from 'node:readline';
 import {
   SkillLoadTracker,
   type CompactionEvent,
@@ -39,12 +38,13 @@ import {
   NON_JSON_EXCERPT_CHARS,
   nonEmpty,
   realCommand,
+  runHarnessProcess,
   versionOutput,
+  type HarnessStream,
 } from './harness-process.ts';
 import type { ClaudeToolsConfig } from './environment.ts';
 import { InFlightCalls, signalDeathField, signalDeathReport } from './in-flight.ts';
-import { spawnSandboxed, type Sandbox } from './sandbox.ts';
-import { startToolsSandbox } from './tools-sandbox.ts';
+import type { Sandbox } from './sandbox.ts';
 import { tokenCount } from './token-count.ts';
 
 const FORBIDDEN_TOOLS = ['AskUserQuestion'];
@@ -369,7 +369,7 @@ const scoped = <
   scope: string | null,
 ): T => (scope === null ? event : { ...event, subagent: scope });
 
-class ClaudeCodeStream {
+class ClaudeCodeStream implements HarnessStream {
   readonly #rawEvent: HarnessSinks['rawEvent'];
   readonly #requestRecord: HarnessSinks['requestRecord'];
   readonly #defined = new Set<string>();
@@ -401,7 +401,32 @@ class ClaudeCodeStream {
     this.#malformed ??= reason;
   }
 
-  async *translate(line: string): AsyncGenerator<HarnessEvent> {
+  async *events(lines: AsyncIterable<string>): AsyncGenerator<HarnessEvent> {
+    const iterator = lines[Symbol.asyncIterator]();
+    const arm = (): Promise<IteratorResult<string>> => {
+      const pending = iterator.next();
+      pending.catch(() => undefined);
+      return pending;
+    };
+    let next = arm();
+    for (;;) {
+      const read = this.#pending
+        ? await Promise.race([next, sleep(BODIES_POLL_MS).then(() => null)])
+        : await next;
+      if (read === null) {
+        yield* this.#advance();
+        if (this.malformed !== null) return;
+        continue;
+      }
+      if (read.done === true) break;
+      next = arm();
+      yield* this.#translate(read.value);
+      if (this.malformed !== null) return;
+    }
+    yield* this.#finish();
+  }
+
+  async *#translate(line: string): AsyncGenerator<HarnessEvent> {
     if (line.trim() === '') return;
     const parsed = parseJson(line) as ClaudeLine | null;
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
@@ -430,10 +455,10 @@ class ClaudeCodeStream {
         };
         break;
     }
-    yield* this.advance();
+    yield* this.#advance();
   }
 
-  async *finish(): AsyncGenerator<HarnessEvent> {
+  async *#finish(): AsyncGenerator<HarnessEvent> {
     this.#endAll('the end of the stream');
     yield* this.#drainAll();
     while (this.malformed === null && this.#bodies.hasUnclaimedCompactions()) {
@@ -442,11 +467,11 @@ class ClaudeCodeStream {
     }
   }
 
-  get pending(): boolean {
+  get #pending(): boolean {
     return this.#queue.length > 0;
   }
 
-  async *advance(): AsyncGenerator<HarnessEvent> {
+  async *#advance(): AsyncGenerator<HarnessEvent> {
     yield* this.#release();
     this.#audit();
   }
@@ -470,7 +495,7 @@ class ClaudeCodeStream {
 
   async *#drainAll(): AsyncGenerator<HarnessEvent> {
     while (this.#queue.length > 0 && this.malformed === null) {
-      yield* this.advance();
+      yield* this.#advance();
       if (this.#queue.length === 0 || this.malformed !== null) return;
       await sleep(BODIES_POLL_MS);
     }
@@ -750,19 +775,6 @@ const killedWithItsCommand = ({ isError, text }: ToolResultEvent): boolean => {
   return code > 128;
 };
 
-async function* withSkillLoads(
-  skillLoads: SkillLoadTracker | null,
-  calls: InFlightCalls,
-  events: AsyncIterable<HarnessEvent>,
-): AsyncGenerator<HarnessOutput> {
-  for await (const event of events) {
-    calls.observe(event);
-    const load = skillLoads?.observe(event) ?? null;
-    if (load !== null) yield { type: 'skill_load', ...load };
-    yield event;
-  }
-}
-
 export interface ClaudeCodeHarnessOptions {
   command: string;
   runsDir: string;
@@ -843,14 +855,6 @@ class ClaudeCodeRun implements HarnessRun {
       workDir: invocation.workDir,
       shell: { bash: tools.bash, client: tools.client },
     });
-    const skillLoads =
-      invocation.checkout === undefined
-        ? null
-        : new SkillLoadTracker(invocation.checkout);
-    const promptLoad = skillLoads?.observePrompt(invocation.prompt) ?? null;
-    if (promptLoad !== null) yield { type: 'skill_load', ...promptLoad };
-    const stream = new ClaudeCodeStream(sinks, new RecordedBodies(bodiesDir));
-    const inFlight = new InFlightCalls(killedWithItsCommand);
     const harnessOnly = claudeCodeEnv({}, configDir, bodiesDir, {
       CLAUDE_CODE_TMPDIR: sharedDir,
       CLAUDE_CODE_SHELL: tools.bash,
@@ -858,51 +862,42 @@ class ClaudeCodeRun implements HarnessRun {
       CLAUDE_CODE_USE_BEDROCK: '0',
       CLAUDE_CODE_USE_VERTEX: '0',
     });
-    const toolsSandbox = startToolsSandbox({
-      sandbox,
-      tools,
-      workDir: invocation.workDir,
-      writableDirs: [sharedDir],
-      ...(invocation.readOnlyPaths === undefined ? {} : { readOnlyPaths: invocation.readOnlyPaths }),
-      env: underDevShell(invocation.devShell, system, withoutCredentials(commandEnv)),
-      withheld: [
-        ...Object.keys(harnessOnly),
-        ...Object.keys(env).filter((name) => !(name in commandEnv)),
-      ],
-    });
-    let exitFailure: Error | null = null;
-    let drained = false;
+    const harnessEnv = underDevShell(
+      undefined,
+      system,
+      claudeCodeEnv(env, configDir, bodiesDir, harnessOnly),
+    );
     try {
-      try {
-        await toolsSandbox.ready;
-      } catch (cause) {
-        yield stream.result(cause instanceof Error ? cause : new Error(String(cause)), inFlight);
-        return;
-      }
-      const harnessEnv = underDevShell(
-        undefined,
-        system,
-        claudeCodeEnv(env, configDir, bodiesDir, harnessOnly),
-      );
-      const { child, stdout, exited: exit } = spawnSandboxed(
+      yield* runHarnessProcess({
         sandbox,
-        realCommand(command),
-        claudeCodeArgs(invocation, {
-          maxCostUsd,
-          extraArgs,
-          settings: owned.settings,
-          plugin: owned.plugin,
-        }),
-        {
-          name: 'claude',
+        workspace: {
           workDir: invocation.workDir,
-          writableDirs: [configDir, bodiesDir, sharedDir],
-          readOnlyPaths: [ownedDir, ...(invocation.readOnlyPaths ?? [])],
+          ...(invocation.readOnlyPaths === undefined ? {} : { readOnlyPaths: invocation.readOnlyPaths }),
+        },
+        tools: {
+          config: tools,
+          env: underDevShell(invocation.devShell, system, withoutCredentials(commandEnv)),
+          withheld: [
+            ...Object.keys(harnessOnly),
+            ...Object.keys(env).filter((name) => !(name in commandEnv)),
+          ],
+          writableDirs: [sharedDir],
+        },
+        harness: {
+          name: 'claude',
+          command: realCommand(command),
+          args: claudeCodeArgs(invocation, {
+            maxCostUsd,
+            extraArgs,
+            settings: owned.settings,
+            plugin: owned.plugin,
+          }),
           env: {
             ...harnessEnv,
             PATH: [tools.gitShimDir, harnessEnv.PATH].filter((entry) => entry !== undefined).join(':'),
           },
-          broker: { dir: toolsSandbox.dir, role: 'workload' },
+          writableDirs: [configDir, bodiesDir, sharedDir],
+          readOnlyPaths: [ownedDir],
           input: invocation.prompt,
           layout: {
             readOnlyHome: true,
@@ -912,60 +907,15 @@ class ClaudeCodeRun implements HarnessRun {
             ],
           },
         },
-      );
-      stdout.on('error', () => undefined);
-      let toolsFailure: Error | null = null;
-      let running = true;
-      void toolsSandbox.exited.then((failure) => {
-        if (!running) return;
-        toolsFailure = new Error(
-          `the tools sandbox ended while the run was still going: ${failure?.message ?? 'its command broker exited'}`,
-        );
-        child.kill('SIGKILL');
+        stream: new ClaudeCodeStream(sinks, new RecordedBodies(bodiesDir)),
+        cutBy: killedWithItsCommand,
+        skillLoads:
+          invocation.checkout === undefined ? null : new SkillLoadTracker(invocation.checkout),
+        prompt: invocation.prompt,
+        stop: sinks.stop,
       });
-      const killOnStop = (): void => {
-        child.kill('SIGKILL');
-      };
-      if (sinks.stop.aborted) killOnStop();
-      sinks.stop.addEventListener('abort', killOnStop, { once: true });
-      try {
-        const lines = createInterface({ input: stdout, crlfDelay: Infinity })[
-          Symbol.asyncIterator
-        ]();
-        const arm = (): Promise<IteratorResult<string>> => {
-          const pending = lines.next();
-          pending.catch(() => undefined);
-          return pending;
-        };
-        let next = arm();
-        for (;;) {
-          const read = stream.pending
-            ? await Promise.race([next, sleep(BODIES_POLL_MS).then(() => null)])
-            : await next;
-          if (read === null) {
-            yield* withSkillLoads(skillLoads, inFlight, stream.advance());
-            continue;
-          }
-          if (read.done === true) break;
-          next = arm();
-          yield* withSkillLoads(skillLoads, inFlight, stream.translate(read.value));
-          if (stream.malformed !== null) break;
-        }
-        if (stream.malformed === null) {
-          yield* withSkillLoads(skillLoads, inFlight, stream.finish());
-        }
-        drained = stream.malformed === null;
-      } finally {
-        sinks.stop.removeEventListener('abort', killOnStop);
-        if (!drained) child.kill('SIGKILL');
-        const harnessExit = await exit;
-        running = false;
-        exitFailure = toolsFailure ?? harnessExit;
-      }
     } finally {
-      await toolsSandbox.stop();
       rmSync(this.#dir, { recursive: true, force: true });
     }
-    yield stream.result(exitFailure, inFlight);
   }
 }
