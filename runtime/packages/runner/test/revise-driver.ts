@@ -257,7 +257,7 @@ export interface Scenario {
   maxConcurrent?: number;
   botLookupFails?: boolean;
   permissions?: Record<string, string>;
-  piPackage?: string;
+  subagentExtension?: string;
   timeoutSeconds?: number;
   piLingerMs?: number;
   viewerKind?: 'read' | 'write';
@@ -409,10 +409,10 @@ export const revise = async (scenario: Scenario = {}): Promise<Outcome> => {
       FORGE_NIX_SYSTEM: 'x86_64-linux',
       FORGE_RUNTIME_CONFIG: configPath,
       FORGE_STATE_DIR: stateDir,
-      FORGE_PI_SUBAGENT_EXTENSION: PI_EXTENSIONS.subagent,
+      FORGE_PI_SUBAGENT_EXTENSION: scenario.subagentExtension ?? PI_EXTENSIONS.subagent,
       FORGE_PI_MODEL_DEFAULT_REASONING_EXTENSION: PI_EXTENSIONS.modelDefaultReasoning,
       FORGE_PI_REQUEST_RECORD_EXTENSION: PI_EXTENSIONS.requestRecord,
-      FORGE_PI_PACKAGE: scenario.piPackage ?? lockedPiPackage(),
+      FORGE_PI_PACKAGE: lockedPiPackage(),
       ...brokerEnv(stateDir),
       FORGE_BWRAP: writeFakeBwrap(stateDir, {
         record: join(stateDir, 'bwrap-call.json'),
@@ -488,7 +488,7 @@ const lifecycleScenarioOf = (scenario: LifecycleScenario): Scenario => {
         }
       : {}),
     ...(scenario.launchThrows === true
-      ? { piPackage: 'forge-missing-pi-package' }
+      ? { subagentExtension: 'forge-missing-subagent-extension' }
       : {}),
     ...(scenario.hangingClone === true ? { hangingClone: true } : {}),
     ...(scenario.setupTimeoutSeconds === undefined

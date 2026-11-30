@@ -41,7 +41,6 @@ const piFactory: HarnessFactory = ({
     );
   }
   const tools = toolsOf(env);
-  const piPackage = absolutePath(env, 'FORGE_PI_PACKAGE');
   return new PiHarness({
     command: config.command,
     openAgentDir: agentDirsIn(join(stateDir, 'agent'), tools.client),
@@ -62,7 +61,7 @@ const piFactory: HarnessFactory = ({
       ...harnessEnv,
     },
     commandEnv: harnessEnv,
-    loadSkills: () => loadPiSkills(piPackage),
+    loadSkills: () => loadPiSkills(absolutePath(env, 'FORGE_PI_PACKAGE')),
   });
 };
 
