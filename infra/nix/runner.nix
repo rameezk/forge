@@ -78,7 +78,8 @@ buildNpmPackage {
         ${sandboxFlags} \
         --set FORGE_PI_PACKAGE "${piPackage}" \
         --set FORGE_NIX_SYSTEM "${stdenv.hostPlatform.system}"
-    '') (lib.attrValues triggers)}    makeWrapper ${nodejs}/bin/node "$out/bin/forge-diagnose-run" \
+    '') (lib.attrValues triggers)}
+    makeWrapper ${nodejs}/bin/node "$out/bin/forge-diagnose-run" \
       --add-flags "$out/lib/forge-runtime/packages/runner/src/diagnose-main.ts" \
       --set FORGE_PI_SUBAGENT_EXTENSION "$out/${subagentExtension}" \
       --set FORGE_PI_MODEL_DEFAULT_REASONING_EXTENSION "$out/${modelDefaultReasoningExtension}" \

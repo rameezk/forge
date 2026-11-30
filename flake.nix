@@ -1258,31 +1258,34 @@
             ) "only the frontier sync, the diagnosis unit and every trigger's unit may be given the App private key, and no unit may load it as an EnvironmentFile: it is read only as data";
           triggerBackstopCoversSlowestWorker =
             let
+              slowestHours = key: 2 + lib.lists.findFirstIndex (other: other == key) null triggerKeys;
               hostWithSlowest =
-                slowest:
+                unlimited:
                 backstopHost {
                   workers = {
                     short.timeout = "1h";
-                    long.timeout = "3h";
                     forever.timeout = null;
                     idle.timeout = null;
-                  };
+                  }
+                  // lib.genAttrs triggerKeys (key: {
+                    timeout = "${toString (slowestHours key)}h";
+                  });
                   repositories = {
                     alpha = lib.genAttrs triggerKeys (_: "short");
-                    beta = lib.genAttrs triggerKeys (_: slowest);
+                    beta = lib.genAttrs triggerKeys (key: if unlimited then "forever" else key);
                   };
                 };
-              bounded = hostWithSlowest "long";
-              unbounded = hostWithSlowest "forever";
+              bounded = hostWithSlowest false;
+              unbounded = hostWithSlowest true;
             in
             lib.asserts.assertMsg (
               forAllTriggers (
-                _: t:
-                startTimeoutOf bounded "${t.name}@" == 13500
+                key: t:
+                startTimeoutOf bounded "${t.name}@" == 1800 + 3600 * slowestHours key + 900
                 && hasTriggerUnit unbounded t
                 && startTimeoutOf unbounded "${t.name}@" == null
               )
-            ) "every trigger's unit must stop 15 minutes past the setup timeout plus the longest timeout of the workers its repositories name, a worker no repository uses must not count, and a unit has no start timeout when any of those workers is unlimited";
+            ) "every trigger's unit must stop 15 minutes past the setup timeout plus the longest timeout of the workers its own repositories name, a worker no repository uses must not count, and a unit has no start timeout when any of those workers is unlimited";
           triggerCommandsOnPath = lib.asserts.assertMsg (
             forAllTriggers (
               key: t:
@@ -2112,7 +2115,7 @@
             assert appCredentialsFromSops;
             assert noHandPlacedTokens;
             pkgs.runCommand "runtime-dispatch" { } ''
-              echo "a repository's worker wires a forge-dispatch@ oneshot, the forge-dispatch command, the GitHub App credentials from sops, and a dispatch pass after every frontier sync that may start only forge-dispatch@ units, bounded by dispatch.maxConcurrent; a worker without a ticket placeholder fails evaluation" > $out
+              echo "a repository's worker is carried into the runtime config, the GitHub App credentials come from sops, the dispatch limits reach the runtime config and the dashboard, and a dispatch pass follows every frontier sync as a hardened oneshot" > $out
             '';
 
           runtime-trigger-declared =
