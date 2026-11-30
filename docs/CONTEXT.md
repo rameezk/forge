@@ -64,6 +64,10 @@ _Avoid_: harness cost, pi cost
 Where a worker's model is served from: `openrouter`, billed per generation, or `anthropic`, drawn from the operator's Claude subscription. Set per worker, defaulting to `openrouter`; `openrouter` runs only on `pi` and `anthropic` only on Claude Code. A workload's subagents use its provider (ADR-0054).
 _Avoid_: backend, vendor
 
+**Served model**:
+The model that actually answered a generation, as the harness reported it or as billing later confirmed it, as opposed to the model its worker is configured with. A generation that neither names has no served model.
+_Avoid_: requested model, model id
+
 **List-price equivalent**:
 What a subscription workload's generations would have cost at the model's list price, from the harness's token counts and OpenRouter's list price for the model. Never billed, and always shown apart from billed and estimated cost (ADR-0047, ADR-0056).
 _Avoid_: subscription cost, saved cost
