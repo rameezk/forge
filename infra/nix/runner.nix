@@ -13,6 +13,7 @@
   stdenv,
 }:
 let
+  triggers = import ./triggers.nix;
   subagentExtension = "lib/forge-runtime/packages/pi-subagent/src";
   modelDefaultReasoningExtension = "lib/forge-runtime/packages/pi-model-default-reasoning/src";
   requestRecordExtension = "lib/forge-runtime/packages/pi-request-record/src";
@@ -68,30 +69,16 @@ buildNpmPackage {
       --set FORGE_PI_MODEL_DEFAULT_REASONING_EXTENSION "$out/${modelDefaultReasoningExtension}" \
       --set FORGE_PI_REQUEST_RECORD_EXTENSION "$out/${requestRecordExtension}" \
       ${sandboxFlags}
-    makeWrapper ${nodejs}/bin/node "$out/bin/forge-dispatch" \
-      --add-flags "$out/lib/forge-runtime/packages/runner/src/dispatch-main.ts" \
-      --set FORGE_PI_SUBAGENT_EXTENSION "$out/${subagentExtension}" \
-      --set FORGE_PI_MODEL_DEFAULT_REASONING_EXTENSION "$out/${modelDefaultReasoningExtension}" \
-      --set FORGE_PI_REQUEST_RECORD_EXTENSION "$out/${requestRecordExtension}" \
-      ${sandboxFlags} \
-      --set FORGE_PI_PACKAGE "${piPackage}" \
-      --set FORGE_NIX_SYSTEM "${stdenv.hostPlatform.system}"
-    makeWrapper ${nodejs}/bin/node "$out/bin/forge-revise" \
-      --add-flags "$out/lib/forge-runtime/packages/runner/src/revise-main.ts" \
-      --set FORGE_PI_SUBAGENT_EXTENSION "$out/${subagentExtension}" \
-      --set FORGE_PI_MODEL_DEFAULT_REASONING_EXTENSION "$out/${modelDefaultReasoningExtension}" \
-      --set FORGE_PI_REQUEST_RECORD_EXTENSION "$out/${requestRecordExtension}" \
-      ${sandboxFlags} \
-      --set FORGE_PI_PACKAGE "${piPackage}" \
-      --set FORGE_NIX_SYSTEM "${stdenv.hostPlatform.system}"
-    makeWrapper ${nodejs}/bin/node "$out/bin/forge-resolve-conflicts" \
-      --add-flags "$out/lib/forge-runtime/packages/runner/src/resolve-conflicts-main.ts" \
-      --set FORGE_PI_SUBAGENT_EXTENSION "$out/${subagentExtension}" \
-      --set FORGE_PI_MODEL_DEFAULT_REASONING_EXTENSION "$out/${modelDefaultReasoningExtension}" \
-      --set FORGE_PI_REQUEST_RECORD_EXTENSION "$out/${requestRecordExtension}" \
-      ${sandboxFlags} \
-      --set FORGE_PI_PACKAGE "${piPackage}" \
-      --set FORGE_NIX_SYSTEM "${stdenv.hostPlatform.system}"
+    ${lib.concatMapStrings (trigger: ''
+      makeWrapper ${nodejs}/bin/node "$out/bin/${trigger.name}" \
+        --add-flags "$out/lib/forge-runtime/packages/runner/src/${lib.removePrefix "forge-" trigger.name}-main.ts" \
+        --set FORGE_PI_SUBAGENT_EXTENSION "$out/${subagentExtension}" \
+        --set FORGE_PI_MODEL_DEFAULT_REASONING_EXTENSION "$out/${modelDefaultReasoningExtension}" \
+        --set FORGE_PI_REQUEST_RECORD_EXTENSION "$out/${requestRecordExtension}" \
+        ${sandboxFlags} \
+        --set FORGE_PI_PACKAGE "${piPackage}" \
+        --set FORGE_NIX_SYSTEM "${stdenv.hostPlatform.system}"
+    '') (lib.attrValues triggers)}
     makeWrapper ${nodejs}/bin/node "$out/bin/forge-diagnose-run" \
       --add-flags "$out/lib/forge-runtime/packages/runner/src/diagnose-main.ts" \
       --set FORGE_PI_SUBAGENT_EXTENSION "$out/${subagentExtension}" \

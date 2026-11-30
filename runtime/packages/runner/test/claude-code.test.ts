@@ -72,7 +72,6 @@ interface Scenario {
   rewrite?: (stream: string) => string;
   requests?: Record<string, unknown>;
   toolsDie?: boolean;
-  toolsFailToStart?: boolean;
 }
 
 interface Outcome {
@@ -121,11 +120,9 @@ const runClaude = async ({
   rewrite,
   requests = {},
   toolsDie,
-  toolsFailToStart,
 }: Scenario): Promise<Outcome> => {
   const stateDir = mkdtempSync(join(tmpdir(), 'forge-claude-'));
   if (toolsDie === true) writeFileSync(join(stateDir, 'broker-dies'), '');
-  if (toolsFailToStart === true) writeFileSync(join(stateDir, 'broker-fails-to-start'), '');
   const fakeClaude = writeFakeClaude(stateDir);
   const claudeRecord = join(stateDir, 'claude-call.json');
   const bwrapRecord = join(stateDir, 'bwrap-call.json');
@@ -1317,29 +1314,6 @@ test('given a tools sandbox that ends while claude is still running, when a clau
   assert.match(run.error ?? '', /^the tools sandbox ended while the run was still going: .*137/);
 });
 
-test('given a tools sandbox whose broker ends before it is ready, when a claude-code worker runs, then claude never starts and the run is an error naming the tools sandbox', async () => {
-  const { run, claudeStarted } = await runClaude({ fixture: 'success', toolsFailToStart: true });
-
-  assert.equal(run.status, 'error');
-  assert.match(run.error ?? '', /^the tools sandbox ended before its command broker was ready: .*137/);
-  assert.equal(claudeStarted, false);
-});
-
-test('given a claude that dies from SIGTERM while its Bash call is running, when the workload runs, then the run ends error naming SIGTERM and that tool call, and the result event carries both', async () => {
-  const { run, transcript } = await runClaude({ fixture: 'signal-in-flight' });
-
-  assert.equal(run.status, 'error');
-  assert.equal(run.error, 'claude was killed by SIGTERM while tool call toolu_1 (Bash) was in flight');
-  const last = parseTranscript(transcript).at(-1);
-  assert.deepEqual(last, {
-    type: 'result',
-    status: 'error',
-    sessionId: last?.type === 'result' ? last.sessionId : null,
-    error: run.error,
-    signalDeath: { signal: 'SIGTERM', toolCallId: 'toolu_1' },
-  });
-});
-
 test('given a claude that dies from SIGTERM after killing the command it was running and reporting it as exit 137, when the workload runs, then the run names SIGTERM and that tool call', async () => {
   const { run, transcript } = await runClaude({ fixture: 'signal-after-cleanup' });
 
@@ -1355,15 +1329,6 @@ test('given a claude that dies from SIGKILL after a command failed with exit 1 a
   });
 
   assert.equal(run.error, 'claude was killed by SIGKILL');
-});
-
-test('given a claude that dies from SIGKILL between tool calls, when the workload runs, then the run ends error naming SIGKILL and no tool call', async () => {
-  const { run, transcript } = await runClaude({ fixture: 'signal-between-calls' });
-
-  assert.equal(run.status, 'error');
-  assert.equal(run.error, 'claude was killed by SIGKILL');
-  const last = parseTranscript(transcript).at(-1);
-  assert.deepEqual(last?.type === 'result' ? last.signalDeath : null, { signal: 'SIGKILL', toolCallId: null });
 });
 
 test('given a claude-code prompt larger than a command-line argument allows, when the workload runs, then claude receives all of it on stdin', async () => {

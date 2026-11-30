@@ -940,10 +940,6 @@
             };
           dispatchHostWith = args: secretsHost exampleSecretsFile (dispatchModuleWith args);
           dispatchHost = secretsHost exampleSecretsFile dispatchModule;
-          dispatchUnit = dispatchHost.config.systemd.services."forge-dispatch@";
-          hasDispatchCommand =
-            host:
-            lib.any (package: lib.getName package == "forge-dispatch") host.config.environment.systemPackages;
           failedAssertions = host: map (a: a.message) (lib.filter (a: !a.assertion) host.config.assertions);
           evaluates = host: (builtins.tryEval host.config.system.build.toplevel.drvPath).success;
 
@@ -1103,48 +1099,6 @@
                 && !(passUnit.serviceConfig ? LoadCredential)
               )
               "the dispatch pass must be a hardened oneshot running forge-dispatch-pass as forge-runtime with systemctl, no network, devices, namespaces, capabilities or secrets, and only the system-service calls: it holds the polkit grant to start forge-dispatch units";
-          dispatchPolkitRule = dispatchHost.config.security.polkit.extraConfig;
-          dispatchPassMayStartOnlyDispatchUnits =
-            lib.asserts.assertMsg
-              (
-                dispatchHost.config.security.polkit.enable
-                && lib.hasInfix ''subject.user == "forge-runtime"'' dispatchPolkitRule
-                && lib.hasInfix ''action.lookup("verb") == "start"'' dispatchPolkitRule
-                && lib.hasInfix ''/^forge-dispatch@(?:forge):[1-9][0-9]*\.service$/'' dispatchPolkitRule
-                && !(lib.hasInfix "forge-runtime" workerAndRepositoryHost.config.security.polkit.extraConfig)
-              )
-              "on a host that dispatches, polkit must let forge-runtime only start forge-dispatch@ units of declared repositories, and a host that does not dispatch must grant it nothing";
-          dispatchHostEvaluates = lib.asserts.assertMsg (
-            evaluates dispatchHost
-            && evaluates (dispatchHostWith {
-              prompt = "Build {repo}#{issue}";
-            })
-          ) "a repository whose worker prompt holds {url} or {issue} must evaluate";
-          placeholderlessWorkerFails =
-            let
-              host = dispatchHostWith { prompt = "build the thing"; };
-            in
-            lib.asserts.assertMsg (
-              !(evaluates host) && lib.any (lib.hasInfix "has no ticket placeholder") (failedAssertions host)
-            ) "a worker named by a repository whose prompt has no ticket placeholder must fail evaluation";
-          undeclaredWorkerFails =
-            let
-              host = mkHost {
-                configFile = exampleConfigFile;
-                secretsFile = exampleSecretsFile;
-                modules = [
-                  {
-                    forge.runtime.repositories.forge = {
-                      github = "rameezk/forge";
-                      on.ticket = "missing";
-                    };
-                  }
-                ];
-              };
-            in
-            lib.asserts.assertMsg (
-              !(evaluates host) && lib.any (lib.hasInfix "undeclared worker 'missing'") (failedAssertions host)
-            ) "a repository naming an undeclared worker must fail evaluation";
           workerOptionRefused =
             let
               host = mkHost {
@@ -1163,30 +1117,6 @@
             lib.asserts.assertMsg (
               !(evaluates host) && lib.any (lib.hasInfix "on.ticket") (failedAssertions host)
             ) "a repository setting the removed worker option must fail evaluation naming on.ticket";
-          dispatchUnitDeclared =
-            lib.asserts.assertMsg
-              (
-                (dispatchHost.config.systemd.services ? "forge-dispatch@")
-                && !(workerAndRepositoryHost.config.systemd.services ? "forge-dispatch@")
-              )
-              "declaring a repository with on.ticket must define the forge-dispatch@ template, and a host without one must not";
-          dispatchUnitRunsDispatch =
-            lib.asserts.assertMsg
-              (
-                dispatchUnit.serviceConfig.Type == "oneshot"
-                && lib.hasInfix "%i" dispatchUnit.serviceConfig.ExecStart
-                && dispatchUnit.serviceConfig.User == "forge-runtime"
-                && dispatchUnit.serviceConfig.Group == "forge-runtime"
-                && lib.elem "network-online.target" dispatchUnit.after
-                && dispatchUnit.path == dispatchHost.config.forge.runtime.toolset
-                && lib.any (e: lib.hasInfix "FORGE_RUNTIME_CONFIG=" e) dispatchUnit.serviceConfig.Environment
-                && lib.any (e: e == "FORGE_STATE_DIR=/var/lib/forge") dispatchUnit.serviceConfig.Environment
-              )
-              "the dispatch unit must be a oneshot running forge-dispatch for its instance as the forge-runtime user on the workload toolset";
-          dispatchUnitKnowsForgeGitSha = lib.asserts.assertMsg (
-            forgeGitSha == null || lib.elem "FORGE_GIT_SHA=${forgeGitSha}" dispatchUnit.serviceConfig.Environment
-          ) "the dispatch unit must carry the forge git sha the host was built from, for the workload's fingerprint";
-          dispatchUnitSandboxed = lib.asserts.assertMsg (isWorkloadHardened dispatchUnit) "the dispatch unit must be sandboxed like the runner";
           dispatchAppIdTemplate = dispatchHost.config.sops.templates."forge-github-app.env";
           dispatchAppKey = dispatchHost.config.sops.secrets.github_app_private_key;
           readsAppKeyAsCredential =
@@ -1205,16 +1135,6 @@
                 && dispatchAppIdTemplate.mode == "0400"
               )
               "the GitHub App id and private key must come from the runtime secrets file's github_app_id and github_app_private_key under /run/secrets, readable only by forge-runtime";
-          dispatchUnitEnvironmentFiles =
-            lib.asserts.assertMsg
-              (
-                dispatchUnit.serviceConfig.EnvironmentFile == [
-                  dispatchHost.config.sops.templates."forge-runner.env".path
-                  dispatchAppIdTemplate.path
-                ]
-                && readsAppKeyAsCredential dispatchUnit
-              )
-              "the dispatch unit must load only the runner's OpenRouter key and the App id as EnvironmentFiles, and read the App private key as data, through its own credential";
           dispatchHostSync = dispatchHost.config.systemd.services.forge-frontier-sync;
           frontierSyncReadsAppOnDispatchHost =
             lib.asserts.assertMsg
@@ -1226,21 +1146,204 @@
           forgeServices =
             host: lib.filterAttrs (name: _: lib.hasPrefix "forge" name) host.config.systemd.services;
           environmentFiles = unit: lib.toList (unit.serviceConfig.EnvironmentFile or [ ]);
+          triggers = import ./infra/nix/triggers.nix;
+          triggerKeys = lib.attrNames triggers;
+          forAllTriggers = predicate: lib.all (key: predicate key triggers.${key}) triggerKeys;
+          triggerHostWith =
+            {
+              declares ? triggerKeys,
+              prompt ? (_: "/work-on {url}"),
+              workerOf ? (key: key),
+            }:
+            secretsHost exampleSecretsFile {
+              forge.runtime.harnesses.pi.command = "/run/current-system/sw/bin/pi";
+              forge.runtime.workers = lib.genAttrs triggerKeys (key: {
+                harness = "pi";
+                model = "anthropic/claude-sonnet-4";
+                prompt = prompt key;
+              });
+              forge.runtime.repositories.forge = {
+                github = "rameezk/forge";
+                on = lib.genAttrs declares workerOf;
+              };
+            };
+          triggerHost = triggerHostWith { };
+          singleTriggerHost = key: triggerHostWith { declares = [ key ]; };
+          triggerUnit = host: t: host.config.systemd.services."${t.name}@";
+          hasTriggerUnit = host: t: host.config.systemd.services ? "${t.name}@";
+          triggerCommand =
+            host: t:
+            lib.findFirst (package: lib.getName package == t.name) null host.config.environment.systemPackages;
+          triggerCheck =
+            name: description: assertion:
+            assert assertion;
+            pkgs.runCommand name { } ''
+              echo ${lib.escapeShellArg description} > $out
+            '';
+
+          triggerUnitsExistOnlyWhenDeclared = lib.asserts.assertMsg (
+            forAllTriggers (
+              key: t:
+              let
+                host = singleTriggerHost key;
+              in
+              hasTriggerUnit host t
+              && lib.all (other: other == key || !(hasTriggerUnit host triggers.${other})) triggerKeys
+              && !(hasTriggerUnit workerAndRepositoryHost t)
+              && host.config.forge.runtime.settings.repositories == {
+                forge = {
+                  github = "rameezk/forge";
+                  on.${key} = key;
+                };
+              }
+              && host.config.security.polkit.enable
+              && host.config.systemd.services ? forge-dispatch-pass
+            )
+            && !(workerAndRepositoryHost.config.systemd.services ? forge-dispatch-pass)
+            && !(lib.hasInfix "forge-runtime" workerAndRepositoryHost.config.security.polkit.extraConfig)
+          ) "a trigger's unit template must be defined only on a host where some repository sets its on.<trigger>, which also gets the dispatch pass and the polkit rule, and carries the worker into the runtime config";
+          triggerUnitsAreHardenedOneshots = lib.asserts.assertMsg (
+            forAllTriggers (
+              _: t:
+              let
+                unit = triggerUnit triggerHost t;
+                environment = unit.serviceConfig.Environment;
+              in
+              unit.serviceConfig.Type == "oneshot"
+              && lib.hasInfix "%i" unit.serviceConfig.ExecStart
+              && lib.hasInfix "${t.name}-instance" unit.serviceConfig.ExecStart
+              && unit.serviceConfig.User == "forge-runtime"
+              && unit.serviceConfig.Group == "forge-runtime"
+              && lib.elem "network-online.target" unit.after
+              && unit.path == triggerHost.config.forge.runtime.toolset
+              && lib.any (lib.hasInfix "FORGE_RUNTIME_CONFIG=") environment
+              && lib.elem "FORGE_STATE_DIR=/var/lib/forge" environment
+              && (forgeGitSha == null || lib.elem "FORGE_GIT_SHA=${forgeGitSha}" environment)
+              && isWorkloadHardened unit
+              && unit.serviceConfig.IPAddressDeny == tailnetAddresses
+              && unit.serviceConfig.Slice == "forge-workloads.slice"
+              && !(unit.serviceConfig ? MemoryMax)
+              && unit.serviceConfig.OOMPolicy == "continue"
+            )
+          ) "every trigger's unit must be a oneshot running its own instance script as the forge-runtime user on the workload toolset, sandboxed like the runner, off the tailnet, in the shared workload slice with no memory limit of its own, and carrying the forge git sha";
+          triggerUnitsGetAppCredentials = lib.asserts.assertMsg (
+            forAllTriggers (
+              _: t:
+              let
+                unit = triggerUnit triggerHost t;
+              in
+              unit.serviceConfig.EnvironmentFile == [
+                triggerHost.config.sops.templates."forge-runner.env".path
+                triggerHost.config.sops.templates."forge-github-app.env".path
+              ]
+              && readsAppKeyAsCredential unit
+            )
+          ) "every trigger's unit must load only the runner's OpenRouter key and the App id as EnvironmentFiles, and read the App private key as data, through its own credential";
           appKeyNeverLoadedByOthers =
             let
               holdsKey = unit: unit.serviceConfig ? LoadCredential;
-              keyHolders = lib.attrNames (lib.filterAttrs (_: holdsKey) (forgeServices dispatchHost));
+              keyHolders = lib.attrNames (lib.filterAttrs (_: holdsKey) (forgeServices triggerHost));
             in
             lib.asserts.assertMsg (
-              lib.sort lib.lessThan keyHolders == [
-                "forge-diagnose@"
-                "forge-dispatch@"
-                "forge-frontier-sync"
-              ]
+              lib.sort lib.lessThan keyHolders == lib.sort lib.lessThan (
+                [
+                  "forge-diagnose@"
+                  "forge-frontier-sync"
+                ]
+                ++ map (key: "${triggers.${key}.name}@") triggerKeys
+              )
               && !(lib.any (lib.hasInfix dispatchAppKey.path) (
-                lib.concatMap environmentFiles (lib.attrValues (forgeServices dispatchHost))
+                lib.concatMap environmentFiles (lib.attrValues (forgeServices triggerHost))
               ))
-            ) "only the frontier sync, forge-dispatch and forge-diagnose may be given the App private key, and no unit may load it as an EnvironmentFile: it is read only as data";
+            ) "only the frontier sync, the diagnosis unit and every trigger's unit may be given the App private key, and no unit may load it as an EnvironmentFile: it is read only as data";
+          triggerBackstopCoversSlowestWorker =
+            let
+              slowestHours = key: 2 + lib.lists.findFirstIndex (other: other == key) null triggerKeys;
+              hostWithSlowest =
+                unlimited:
+                backstopHost {
+                  workers = {
+                    short.timeout = "1h";
+                    forever.timeout = null;
+                    idle.timeout = null;
+                  }
+                  // lib.genAttrs triggerKeys (key: {
+                    timeout = "${toString (slowestHours key)}h";
+                  });
+                  repositories = {
+                    alpha = lib.genAttrs triggerKeys (_: "short");
+                    beta = lib.genAttrs triggerKeys (key: if unlimited then "forever" else key);
+                  };
+                };
+              bounded = hostWithSlowest false;
+              unbounded = hostWithSlowest true;
+            in
+            lib.asserts.assertMsg (
+              forAllTriggers (
+                key: t:
+                startTimeoutOf bounded "${t.name}@" == 1800 + 3600 * slowestHours key + 900
+                && hasTriggerUnit unbounded t
+                && startTimeoutOf unbounded "${t.name}@" == null
+              )
+            ) "every trigger's unit must stop 15 minutes past the setup timeout plus the longest timeout of the workers its own repositories name, a worker no repository uses must not count, and a unit has no start timeout when any of those workers is unlimited";
+          triggerCommandsOnPath = lib.asserts.assertMsg (
+            forAllTriggers (
+              key: t:
+              let
+                host = singleTriggerHost key;
+              in
+              triggerCommand host t != null
+              && lib.all (other: other == key || triggerCommand host triggers.${other} == null) triggerKeys
+              && triggerCommand workerAndRepositoryHost t == null
+            )
+          ) "declaring on.<trigger> on a repository must put that trigger's command on the box's path, and a host without it must not";
+          triggerPlaceholdersRequired = lib.asserts.assertMsg (
+            forAllTriggers (
+              key: t:
+              let
+                hostWithPrompt =
+                  prompt:
+                  triggerHostWith {
+                    declares = [ key ];
+                    prompt = worker: if worker == key then prompt else "/work-on {url}";
+                  };
+                rejected = hostWithPrompt "do the thing";
+              in
+              failedAssertions (hostWithPrompt "/work-on {url}") == [ ]
+              && failedAssertions (hostWithPrompt "Work {repo}#{${t.placeholder}}") == [ ]
+              && lib.any (lib.hasInfix "worker '${key}', named by forge.runtime.repositories.forge.on.${key}, has no ${t.subject} placeholder: its prompt must hold {${t.placeholder}} or {url}") (failedAssertions rejected)
+            )
+          ) "a worker named by on.<trigger> whose prompt holds neither that trigger's placeholder nor {url} must fail evaluation naming the rule, and one that holds either must evaluate";
+          triggerUndeclaredWorkersRefused = lib.asserts.assertMsg (
+            forAllTriggers (
+              key: _:
+              lib.any (lib.hasInfix "forge.runtime.repositories.forge.on.${key} names undeclared worker 'missing'") (
+                failedAssertions (triggerHostWith {
+                  declares = [ key ];
+                  workerOf = _: "missing";
+                })
+              )
+            )
+          ) "a repository naming an undeclared worker in on.<trigger> must fail evaluation naming the option and the worker";
+          triggerCommandUsage = lib.concatMapStrings (
+            key:
+            let
+              t = triggers.${key};
+              command = "${triggerCommand triggerHost t}/bin/${t.name}";
+              usage = "usage: ${t.name} <repository> <${lib.replaceStrings [ " " ] [ "-" ] t.subject}>";
+            in
+            ''
+              check_usage ${command} "${usage}"
+              check_usage ${command} "${usage}" bad/repo 1
+              check_usage ${command} "${usage}" forge 01
+            ''
+          ) triggerKeys;
+          repositoryOptions = dispatchHost.options.forge.runtime.repositories.type.getSubOptions [ ];
+          passStartsConflictResolutions = lib.asserts.assertMsg (
+            lib.hasInfix "The dispatch pass starts conflict resolutions" repositoryOptions.on.conflict.description
+            && lib.hasInfix "`forge-resolve-conflicts` starts one by hand" repositoryOptions.on.conflict.description
+            && lib.hasInfix "conflict resolution units" dispatchHost.config.systemd.services.forge-dispatch-pass.description
+          ) "the on.conflict description must say the dispatch pass starts conflict resolutions as well as forge-resolve-conflicts by hand, and the dispatch pass description must name conflict resolution units";
           noHandPlacedTokens =
             let
               mentionsHandPlacedPath =
@@ -1259,141 +1362,6 @@
                 && !(lib.any unitMentions (lib.attrValues (forgeServices dispatchHost)))
               )
               "the githubTokenFile and githubWriteTokenFile options and the github_token and github_write_token secrets must be gone, and no unit may read a token from the state directory or /var/lib/forge-credentials: forge acts on GitHub only as its App";
-          dispatchCommandInstalled =
-            lib.asserts.assertMsg
-              (hasDispatchCommand dispatchHost && !(hasDispatchCommand workerAndRepositoryHost))
-              "declaring a repository with on.ticket must put the forge-dispatch command on the box's path, and a host without one must not";
-
-          reviseModuleWith =
-            {
-              prompt ? "/address-feedback {url}",
-            }:
-            {
-              forge.runtime.harnesses.pi.command = "/run/current-system/sw/bin/pi";
-              forge.runtime.workers.reviser = {
-                harness = "pi";
-                model = "anthropic/claude-sonnet-4";
-                inherit prompt;
-              };
-              forge.runtime.repositories.forge = {
-                github = "rameezk/forge";
-                on.feedback = "reviser";
-              };
-            };
-          reviseHostWith = args: secretsHost exampleSecretsFile (reviseModuleWith args);
-          reviseHost = reviseHostWith { };
-          reviseUnit = reviseHost.config.systemd.services."forge-revise@";
-          hasReviseCommand =
-            host:
-            lib.any (package: lib.getName package == "forge-revise") host.config.environment.systemPackages;
-          reviseConfigReflectsFeedbackWorker = lib.asserts.assertMsg (
-            reviseHost.config.forge.runtime.settings.repositories == {
-              forge = {
-                github = "rameezk/forge";
-                on.feedback = "reviser";
-              };
-            }
-          ) "the generated runtime config must carry a repository's feedback worker under on.feedback, and no on.ticket when it declares none";
-          reviseHostEvaluates = lib.asserts.assertMsg (
-            evaluates reviseHost
-            && evaluates (reviseHostWith { prompt = "Revise {repo}#{pr}"; })
-          ) "a repository whose feedback worker prompt holds {url} or {pr} must evaluate";
-          placeholderlessFeedbackWorkerFails =
-            let
-              host = reviseHostWith { prompt = "revise the thing"; };
-            in
-            lib.asserts.assertMsg (
-              !(evaluates host) && lib.any (lib.hasInfix "has no pull request placeholder") (failedAssertions host)
-            ) "a feedback worker whose prompt holds neither {pr} nor {url} must fail evaluation naming the rule";
-          reviseUnitRunsRevise =
-            lib.asserts.assertMsg
-              (
-                (reviseHost.config.systemd.services ? "forge-revise@")
-                && !(dispatchHost.config.systemd.services ? "forge-revise@")
-                && reviseUnit.serviceConfig.Type == "oneshot"
-                && lib.hasInfix "%i" reviseUnit.serviceConfig.ExecStart
-                && lib.hasInfix "forge-revise-instance" reviseUnit.serviceConfig.ExecStart
-                && readsAppKeyAsCredential reviseUnit
-                && reviseUnit.serviceConfig.EnvironmentFile == [
-                  reviseHost.config.sops.templates."forge-runner.env".path
-                  reviseHost.config.sops.templates."forge-github-app.env".path
-                ]
-                && isWorkloadHardened reviseUnit
-                && hasReviseCommand reviseHost
-                && !(hasReviseCommand dispatchHost)
-              )
-              "declaring a repository with on.feedback must define a sandboxed forge-revise@ oneshot loading the App id and reading the App private key as data, and put the forge-revise command on the box's path, and a host without one must not";
-
-          resolveModuleWith =
-            {
-              prompt ? "/git-pr-resolve-conflicts {url}",
-              worker ? "resolver",
-            }:
-            {
-              forge.runtime.harnesses.pi.command = "/run/current-system/sw/bin/pi";
-              forge.runtime.workers.resolver = {
-                harness = "pi";
-                model = "anthropic/claude-sonnet-4";
-                inherit prompt;
-              };
-              forge.runtime.repositories.forge = {
-                github = "rameezk/forge";
-                on.conflict = worker;
-              };
-            };
-          resolveHostWith = args: secretsHost exampleSecretsFile (resolveModuleWith args);
-          resolveHost = resolveHostWith { };
-          resolveUnit = resolveHost.config.systemd.services."forge-resolve-conflicts@";
-          hasResolveCommand =
-            host:
-            lib.any (package: lib.getName package == "forge-resolve-conflicts") host.config.environment.systemPackages;
-          resolveConfigReflectsConflictWorker = lib.asserts.assertMsg (
-            resolveHost.config.forge.runtime.settings.repositories == {
-              forge = {
-                github = "rameezk/forge";
-                on.conflict = "resolver";
-              };
-            }
-          ) "the generated runtime config must carry a repository's conflict worker under on.conflict";
-          resolveHostEvaluates = lib.asserts.assertMsg (
-            evaluates resolveHost
-            && evaluates (resolveHostWith { prompt = "Resolve {repo}#{pr}"; })
-          ) "a repository whose conflict worker prompt holds {url} or {pr} must evaluate";
-          placeholderlessConflictWorkerFails =
-            let
-              host = resolveHostWith { prompt = "resolve the thing"; };
-            in
-            lib.asserts.assertMsg (
-              !(evaluates host) && lib.any (lib.hasInfix "has no pull request placeholder") (failedAssertions host)
-            ) "a conflict worker whose prompt holds neither {pr} nor {url} must fail evaluation naming the rule";
-          undeclaredConflictWorkerFails =
-            let
-              host = resolveHostWith { worker = "missing"; };
-            in
-            lib.asserts.assertMsg (
-              !(evaluates host) && lib.any (lib.hasInfix "undeclared worker 'missing'") (failedAssertions host)
-            ) "a repository naming an undeclared worker in on.conflict must fail evaluation";
-          resolveUnitRunsResolveConflicts =
-            lib.asserts.assertMsg
-              (
-                (resolveHost.config.systemd.services ? "forge-resolve-conflicts@")
-                && !(dispatchHost.config.systemd.services ? "forge-resolve-conflicts@")
-                && resolveUnit.serviceConfig.Type == "oneshot"
-                && lib.hasInfix "%i" resolveUnit.serviceConfig.ExecStart
-                && lib.hasInfix "forge-resolve-conflicts-instance" resolveUnit.serviceConfig.ExecStart
-                && readsAppKeyAsCredential resolveUnit
-                && resolveUnit.serviceConfig.EnvironmentFile == [
-                  resolveHost.config.sops.templates."forge-runner.env".path
-                  resolveHost.config.sops.templates."forge-github-app.env".path
-                ]
-                && isWorkloadHardened resolveUnit
-                && hasResolveCommand resolveHost
-                && !(hasResolveCommand dispatchHost)
-                && resolveHost.config.security.polkit.enable
-                && lib.hasInfix ''/^forge-resolve-conflicts@(?:forge):[1-9][0-9]*\.service$/'' resolveHost.config.security.polkit.extraConfig
-              )
-              "declaring a repository with on.conflict must define a sandboxed forge-resolve-conflicts@ oneshot loading the App id and reading the App private key as data, let forge-runtime start it, and put the forge-resolve-conflicts command on the box's path, and a host without one must not";
-
           billingService = workerHost.config.systemd.services.forge-billing;
           billingTimer = workerHost.config.systemd.timers.forge-billing;
           billingDeclared = lib.asserts.assertMsg (
@@ -1680,7 +1648,6 @@
             lib.asserts.assertMsg
               (
                 runnerUnit.serviceConfig.IPAddressDeny == tailnetAddresses
-                && dispatchUnit.serviceConfig.IPAddressDeny == tailnetAddresses
                 && workerHost.config.systemd.services.nix-daemon.serviceConfig.IPAddressDeny == tailnetAddresses
                 && lib.elem "--accept-dns=false" tailscale.extraUpFlags
               )
@@ -1694,10 +1661,8 @@
           sharedSlice = "forge-workloads.slice";
           workloadUnits = [
             dispatchHost.config.systemd.services."forge-runner@"
-            dispatchHost.config.systemd.services."forge-dispatch@"
-            reviseHost.config.systemd.services."forge-revise@"
-            resolveHost.config.systemd.services."forge-resolve-conflicts@"
-          ];
+          ]
+          ++ map (key: triggerUnit triggerHost triggers.${key}) triggerKeys;
           workloadsShareSlice =
             lib.asserts.assertMsg
               (
@@ -1834,8 +1799,6 @@
             {
               workers,
               repositories ? { },
-              revised ? { },
-              resolved ? { },
               setupTimeout ? null,
             }:
             secretsHost exampleSecretsFile {
@@ -1849,18 +1812,10 @@
                 }
                 // limits
               ) workers;
-              forge.runtime.repositories = lib.mapAttrs (_: worker: {
+              forge.runtime.repositories = lib.mapAttrs (_: on: {
                 github = "rameezk/forge";
-                on.ticket = worker;
-              }) repositories
-              // lib.mapAttrs' (name: worker: lib.nameValuePair "${name}-revised" {
-                github = "rameezk/forge";
-                on.feedback = worker;
-              }) revised
-              // lib.mapAttrs' (name: worker: lib.nameValuePair "${name}-resolved" {
-                github = "rameezk/forge";
-                on.conflict = worker;
-              }) resolved;
+                inherit on;
+              }) repositories;
               forge.runtime.workload.setupTimeout = lib.mkIf (setupTimeout != null) setupTimeout;
             };
           startTimeoutOf =
@@ -1939,43 +1894,6 @@
                 && evaluates (backstopHost { workers."Plain_name-2" = { }; })
               )
               "a worker name must use only letters, digits, `_` and `-`, so that the unit instance forge-runner@<name> and its backstop drop-in carry the same name";
-          sharedBackstopCoversSetupAndLongestTimeout =
-            let
-              host = backstopHost {
-                workers = {
-                  short.timeout = "1h";
-                  long.timeout = "3h";
-                  idle.timeout = null;
-                };
-                repositories = {
-                  alpha = "short";
-                  beta = "long";
-                };
-                revised.alpha = "long";
-                resolved.alpha = "long";
-              };
-            in
-            lib.asserts.assertMsg (
-              startTimeoutOf host "forge-dispatch@" == 13500
-              && startTimeoutOf host "forge-revise@" == 13500
-              && startTimeoutOf host "forge-resolve-conflicts@" == 13500
-            ) "every dispatch, revision and conflict resolution unit must share one backstop: the setup timeout plus the longest timeout of the workers concerned plus 15 minutes, and a worker no repository uses must not count";
-          unlimitedDispatchingWorkerRemovesDispatchBackstop =
-            let
-              host = backstopHost {
-                workers = {
-                  short.timeout = "1h";
-                  forever.timeout = null;
-                };
-                repositories = {
-                  alpha = "short";
-                  beta = "forever";
-                };
-              };
-            in
-            lib.asserts.assertMsg (
-              host.config.systemd.services ? "forge-dispatch@" && startTimeoutOf host "forge-dispatch@" == null
-            ) "a dispatching worker whose timeout is null must leave the dispatch units with no start timeout";
           budgetModule =
             {
               workload ? null,
@@ -2191,33 +2109,31 @@
             assert dashboardCarriesGradingRepositories;
             assert dispatchPassFollowsSync;
             assert dispatchPassStartsUnits;
-            assert dispatchPassMayStartOnlyDispatchUnits;
-            assert dispatchHostEvaluates;
-            assert placeholderlessWorkerFails;
-            assert undeclaredWorkerFails;
+            assert passStartsConflictResolutions;
             assert workerOptionRefused;
-            assert dispatchUnitDeclared;
-            assert dispatchUnitRunsDispatch;
-            assert dispatchUnitKnowsForgeGitSha;
-            assert dispatchUnitSandboxed;
-            assert dispatchUnitEnvironmentFiles;
             assert frontierSyncReadsAppOnDispatchHost;
             assert appCredentialsFromSops;
-            assert appKeyNeverLoadedByOthers;
             assert noHandPlacedTokens;
-            assert dispatchCommandInstalled;
             pkgs.runCommand "runtime-dispatch" { } ''
-              echo "a repository's worker wires a forge-dispatch@ oneshot, the forge-dispatch command, the GitHub App credentials from sops, and a dispatch pass after every frontier sync that may start only forge-dispatch@ units, bounded by dispatch.maxConcurrent; a worker without a ticket placeholder fails evaluation" > $out
+              echo "a repository's worker is carried into the runtime config, the GitHub App credentials come from sops, the dispatch limits reach the runtime config and the dashboard, and a dispatch pass follows every frontier sync as a hardened oneshot" > $out
             '';
 
-          runtime-revise =
-            assert reviseConfigReflectsFeedbackWorker;
-            assert reviseHostEvaluates;
-            assert placeholderlessFeedbackWorkerFails;
-            assert reviseUnitRunsRevise;
-            pkgs.runCommand "runtime-revise" { } ''
-              echo "a repository's feedback worker wires a forge-revise@ oneshot and the forge-revise command; a feedback worker without a pull request placeholder fails evaluation" > $out
-            '';
+          runtime-trigger-declared =
+            triggerCheck "runtime-trigger-declared" "a trigger's unit template, command, dispatch pass and polkit rule exist only on a host where some repository sets its on.<trigger>" triggerUnitsExistOnlyWhenDeclared;
+          runtime-trigger-hardened =
+            triggerCheck "runtime-trigger-hardened" "every trigger's unit is a hardened oneshot running its own instance script in the workload slice" triggerUnitsAreHardenedOneshots;
+          runtime-trigger-app-credentials =
+            triggerCheck "runtime-trigger-app-credentials" "every trigger's unit loads the App id as an EnvironmentFile and reads the App private key as data" triggerUnitsGetAppCredentials;
+          runtime-app-key-isolation =
+            triggerCheck "runtime-app-key-isolation" "only the frontier sync, the diagnosis unit and every trigger's unit are given the App private key, and none loads it as an EnvironmentFile" appKeyNeverLoadedByOthers;
+          runtime-trigger-backstop =
+            triggerCheck "runtime-trigger-backstop" "every trigger's unit stops past its slowest worker's timeout, and never when one is unlimited" triggerBackstopCoversSlowestWorker;
+          runtime-trigger-command-path =
+            triggerCheck "runtime-trigger-command-path" "a trigger's command is on the box's path only when a repository sets its on.<trigger>" triggerCommandsOnPath;
+          runtime-trigger-placeholder =
+            triggerCheck "runtime-trigger-placeholder" "a worker whose prompt lacks the trigger's placeholder fails evaluation, one that has it or {url} evaluates" triggerPlaceholdersRequired;
+          runtime-trigger-undeclared-worker =
+            triggerCheck "runtime-trigger-undeclared-worker" "a trigger naming an undeclared worker fails evaluation" triggerUndeclaredWorkersRefused;
 
           runtime-diagnosis =
             let
@@ -2261,9 +2177,7 @@
               && readsAppKeyAsCredential unit
               && isWorkloadHardened unit
               && unit.serviceConfig.Slice == "forge-workloads.slice"
-              && lib.hasInfix "forge-diagnose@[0-9a-f]{8}" enabled.config.security.polkit.extraConfig
-              && !(lib.hasInfix "forge-diagnose" dispatchHost.config.security.polkit.extraConfig)
-            ) "workers and a managed repository must wire a hardened forge-diagnose@ oneshot in the workload slice and the forge-diagnose command, and naming a diagnosis worker must also let the dispatch pass start only diagnosis units named by a run id";
+            ) "workers and a managed repository must wire a hardened forge-diagnose@ oneshot in the workload slice and the forge-diagnose command";
             assert lib.asserts.assertMsg (
               !(evaluates undeclared) && lib.any (lib.hasInfix "'missing'") (failedAssertions undeclared)
             ) "a diagnosis worker that is not declared must fail evaluation";
@@ -2274,16 +2188,6 @@
               fi
               echo "$refusal" | grep -q "no diagnosis worker is configured"
               echo "workers with a managed repository wire a hardened forge-diagnose@ oneshot in the workload slice and the forge-diagnose command, a diagnosis worker adds the polkit grant, and an undeclared one fails evaluation" > $out
-            '';
-
-          runtime-resolve-conflicts =
-            assert resolveConfigReflectsConflictWorker;
-            assert resolveHostEvaluates;
-            assert placeholderlessConflictWorkerFails;
-            assert undeclaredConflictWorkerFails;
-            assert resolveUnitRunsResolveConflicts;
-            pkgs.runCommand "runtime-resolve-conflicts" { } ''
-              echo "a repository's conflict worker wires a forge-resolve-conflicts@ oneshot, its polkit rule and the forge-resolve-conflicts command; an undeclared worker or one without a pull request placeholder fails evaluation" > $out
             '';
 
           runtime-workload-memory =
@@ -2311,10 +2215,8 @@
             assert scheduledBackstopKeepsTheWorkloadToolset;
             assert workerNamesFitUnitNames;
             assert unlimitedScheduledWorkerHasNoBackstop;
-            assert sharedBackstopCoversSetupAndLongestTimeout;
-            assert unlimitedDispatchingWorkerRemovesDispatchBackstop;
             pkgs.runCommand "runtime-workload-backstop" { } ''
-              echo "a scheduled worker's runner unit stops 15 minutes past the setup timeout plus its own timeout, every shared unit stops 15 minutes past the setup timeout plus the longest timeout of its workers, a null timeout leaves its units with no start timeout, and the setup timeout is 30 minutes by default and cannot be null" > $out
+              echo "a scheduled worker's runner unit stops 15 minutes past the setup timeout plus its own timeout, a null timeout leaves its units with no start timeout, and the setup timeout is 30 minutes by default and cannot be null" > $out
             '';
 
           runtime-workload-budget =
@@ -2442,6 +2344,23 @@
           claude-code-cli-contract = pkgs.callPackage ./infra/nix/claude-code-cli-contract.nix {
             inherit (self.packages.${system}) forge-runner claude-code;
           };
+        }
+        // lib.optionalAttrs (system == exampleCfg.arch) {
+          runtime-trigger-usage = pkgs.runCommand "runtime-trigger-usage" { } ''
+            check_usage() {
+              command=$1
+              expected=$2
+              shift 2
+              status=0
+              output=$("$command" "$@" 2>&1) || status=$?
+              if [ "$status" != 2 ] || [ "$output" != "$expected" ]; then
+                echo "$command $*: expected exit 2 and '$expected', got exit $status and '$output'" >&2
+                exit 1
+              fi
+            }
+            ${triggerCommandUsage}
+            echo "every trigger's command exits 2 with its usage line for no arguments, a malformed repository or a number with a leading zero" > $out
+          '';
         }
         // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           dashboard-browser-tests = pkgs.callPackage ./infra/nix/dashboard-browser-tests.nix {

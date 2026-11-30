@@ -37,18 +37,15 @@ import {
   NON_JSON_EXCERPT_CHARS,
   nonEmpty,
   realCommand,
+  runHarnessProcess,
   versionOutput,
+  type HarnessStream,
 } from './harness-process.ts';
 import type { OpenAgentDir } from './agent-dir.ts';
 import { PI_PROVIDER } from './provider.ts';
-import {
-  REQUEST_RECORD_FD,
-  spawnSandboxed,
-  type Sandbox,
-} from './sandbox.ts';
+import { REQUEST_RECORD_FD, type Sandbox } from './sandbox.ts';
 import { InFlightCalls, signalDeathField, signalDeathReport } from './in-flight.ts';
 import type { Setup } from './setup.ts';
-import { startToolsSandbox } from './tools-sandbox.ts';
 import { tokenCount } from './token-count.ts';
 import {
   NARRATION_INSTRUCTION,
@@ -450,7 +447,7 @@ const isStreamed = (event: PiLine | undefined): boolean =>
   (event?.type === 'tool_execution_update' &&
     event.toolName !== SUBAGENT_TOOL);
 
-class PiStream {
+class PiStream implements HarnessStream {
   readonly #rawEvents: RawEventSink;
   #sessionId: string | null = null;
   #ended = false;
@@ -461,11 +458,15 @@ class PiStream {
     this.#rawEvents = rawEvents;
   }
 
-  get malformed(): boolean {
-    return this.#malformed !== null;
+  async *events(lines: AsyncIterable<string>): AsyncGenerator<HarnessEvent> {
+    for await (const line of lines) {
+      const events = this.#translate(line);
+      if (this.#malformed !== null) return;
+      yield* events;
+    }
   }
 
-  translate(line: string): HarnessEvent[] {
+  #translate(line: string): HarnessEvent[] {
     if (line.trim().length === 0) {
       return [];
     }
@@ -674,115 +675,41 @@ class PiRun implements HarnessRun {
     invocation: HarnessInvocation,
     sinks: HarnessSinks,
   ): AsyncIterable<HarnessOutput> {
-    const skillLoads =
-      this.#checkout === null ? null : new SkillLoadTracker(this.#checkout);
-    const promptLoad = skillLoads?.observePrompt(invocation.prompt) ?? null;
-    if (promptLoad !== null) yield { type: 'skill_load', ...promptLoad };
-    const stream = new PiStream(sinks.rawEvent);
-    const inFlight = new InFlightCalls();
     const command = realCommand(this.#command);
     warnUnloadedProjectConfig(this.#checkout);
-    const args = piArgs(invocation, this.#extensions, this.#extraArgs, this.#checkout);
     const harnessOnly = {
       ...piEnv(this.#agentDir),
       [SUBAGENT_INVOCATION_ENV]: JSON.stringify(
         subagentInvocation(command, invocation, this.#extensions, this.#checkout),
       ),
     };
-    const tools = startToolsSandbox({
+    yield* runHarnessProcess({
       sandbox: this.#sandbox,
-      tools: this.#tools,
-      workDir: invocation.workDir,
-      ...(invocation.readOnlyPaths === undefined ? {} : { readOnlyPaths: invocation.readOnlyPaths }),
-      env: underDevShell(invocation.devShell, this.#system, this.#commandEnv),
-      withheld: [
-        ...Object.keys(harnessOnly),
-        ...Object.keys(this.#env).filter((name) => !(name in this.#commandEnv)),
-      ],
-    });
-    try {
-      await tools.ready;
-    } catch (cause) {
-      await tools.stop();
-      yield stream.result(cause instanceof Error ? cause : new Error(String(cause)), inFlight);
-      return;
-    }
-    let spawned: ReturnType<typeof spawnSandboxed>;
-    try {
-      spawned = spawnSandboxed(this.#sandbox, command, args, {
-        name: 'pi',
+      workspace: {
         workDir: invocation.workDir,
-        agentDir: this.#agentDir,
         ...(invocation.readOnlyPaths === undefined ? {} : { readOnlyPaths: invocation.readOnlyPaths }),
-        env: underDevShell(undefined, this.#system, {
-          ...this.#env,
-          ...harnessOnly,
-        }),
-        broker: { dir: tools.dir, role: 'workload' },
-      });
-    } catch (cause) {
-      await tools.stop();
-      throw cause;
-    }
-    const { child, stdout, requestRecord, exited: exit } = spawned;
-    let toolsFailure: Error | null = null;
-    let running = true;
-    void tools.exited.then((failure) => {
-      if (!running) return;
-      toolsFailure = new Error(
-        `the tools sandbox ended while the run was still going: ${failure?.message ?? 'its command broker exited'}`,
-      );
-      child.kill('SIGKILL');
-    });
-
-    const recordFailure = recordLines(requestRecord, sinks.requestRecord).then(
-      () => null,
-      (error: unknown) => {
-        child.kill('SIGKILL');
-        return { error };
       },
-    );
-    const killOnStop = (): void => {
-      child.kill('SIGKILL');
-    };
-    if (sinks.stop.aborted) killOnStop();
-    sinks.stop.addEventListener('abort', killOnStop, { once: true });
-    let drained = false;
-    let exitFailure: Error | null = null;
-    try {
-      const lines = createInterface({
-        input: stdout,
-        crlfDelay: Infinity,
-      });
-      for await (const line of lines) {
-        const events = stream.translate(line);
-        if (stream.malformed) {
-          break;
-        }
-        for (const event of events) {
-          inFlight.observe(event);
-          const load = skillLoads?.observe(event) ?? null;
-          if (load !== null) yield { type: 'skill_load', ...load };
-          yield event;
-        }
-      }
-      drained = !stream.malformed;
-    } finally {
-      sinks.stop.removeEventListener('abort', killOnStop);
-      if (!drained) {
-        child.kill('SIGKILL');
-      }
-      const harnessExit = await exit;
-      running = false;
-      await tools.stop();
-      exitFailure = toolsFailure ?? harnessExit;
-      await recordFailure;
-    }
-
-    const failure = await recordFailure;
-    if (failure !== null) {
-      throw failure.error;
-    }
-    yield stream.result(exitFailure, inFlight);
+      tools: {
+        config: this.#tools,
+        env: underDevShell(invocation.devShell, this.#system, this.#commandEnv),
+        withheld: [
+          ...Object.keys(harnessOnly),
+          ...Object.keys(this.#env).filter((name) => !(name in this.#commandEnv)),
+        ],
+      },
+      harness: {
+        name: 'pi',
+        command,
+        args: piArgs(invocation, this.#extensions, this.#extraArgs, this.#checkout),
+        env: underDevShell(undefined, this.#system, { ...this.#env, ...harnessOnly }),
+        agentDir: this.#agentDir,
+      },
+      stream: new PiStream(sinks.rawEvent),
+      skillLoads:
+        this.#checkout === null ? null : new SkillLoadTracker(this.#checkout),
+      prompt: invocation.prompt,
+      stop: sinks.stop,
+      alongside: ({ requestRecord }) => recordLines(requestRecord, sinks.requestRecord),
+    });
   }
 }
