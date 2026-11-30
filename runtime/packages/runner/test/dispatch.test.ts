@@ -2104,9 +2104,9 @@ test('given GitHub fails to set forge:done after a run that left an open pull re
   );
 });
 
-test('given the locked pi package cannot be loaded, when forge-dispatch runs, then it fails, and the dispatch fails as errored because the workload could not start', async () => {
+test('given the locked pi package is not an absolute path, when forge-dispatch runs, then it fails, and the dispatch fails as errored because the workload could not start', async () => {
   const { failure, pi, dispatches } = await dispatch({
-    piPackage: join(tmpdir(), 'forge-no-pi-package'),
+    piPackage: 'forge-no-pi-package',
     failing: true,
   });
 

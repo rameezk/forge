@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import type { ServerResponse } from 'node:http';
@@ -20,13 +21,16 @@ import type {
   HarnessEvent,
   MessageEvent,
   RunFingerprint,
+  RunRecord,
   TicketContext,
 } from '@forge/shared';
+import { Store } from '@forge/shared';
 import { SUBAGENT_TOOL } from '@forge/pi-subagent';
 import { PiHarness, piModelsJson } from '../src/index.ts';
 import type { ListedModel } from '../src/openrouter.ts';
-import { loadPiSkills, resolveCheckout } from '../src/checkout.ts';
-import { FingerprintRecorder } from '../src/fingerprint.ts';
+import { resolveCheckout } from '../src/checkout.ts';
+import { loadPiSkills } from '../src/pi-checkout.ts';
+import { runWorkload, type WorkloadResult } from '../src/runner.ts';
 import {
   dispatchContext,
   NARRATION_INSTRUCTION,
@@ -54,6 +58,8 @@ import {
   type Usage,
 } from './fixtures/fake-provider.ts';
 import {
+  arrayTranscripts,
+  unlisted,
   FORCE_CACHE_WARM_EXTENSION,
   PI_EXTENSIONS,
   PASSTHROUGH_BWRAP,
@@ -134,13 +140,15 @@ const unreadCacheDetail =
 
 type Workload = (
   workDir: string,
-) => Promise<Pick<HarnessInvocation, 'prompt' | 'checkout' | 'instruction'>>;
+) => Promise<Pick<HarnessInvocation, 'prompt' | 'instruction'>>;
 
 const echoForge: Workload = () =>
   Promise.resolve({ prompt: 'Run echo forge, then say what it printed.' });
 
 interface RealPiRun {
   fingerprint: RunFingerprint | null;
+  cause: unknown;
+  run: RunRecord;
   events: HarnessEvent[];
   agentDir: string[];
   rawEvents: unknown[];
@@ -230,54 +238,52 @@ const runRealPi = async (
     system: { PATH: process.env.PATH ?? '' },
     env: { OPENROUTER_API_KEY: 'sk-fake' },
     commandEnv: {},
+    loadSkills: () => loadPiSkills(piPackage as string),
     extraArgs: [...(warms ? ['-e', FORCE_CACHE_WARM_EXTENSION] : []), ...messages],
   });
-  const events: HarnessEvent[] = [];
   const rawEvents: unknown[] = [];
   const requestRecord: unknown[] = [];
-  let fingerprint: RunFingerprint | null = null;
+  const transcripts = arrayTranscripts();
+  const store = Store.open(join(root, 'forge.db'));
+  let result: WorkloadResult;
   try {
-    const invocation: HarnessInvocation = {
-      model,
-      workDir,
-      ...effort,
-      ...(await workload(workDir)),
-    };
-    const run = harness.open({ runId: 'run-1', model, listedModel: null });
-    const recorder = new FingerprintRecorder({
+    const prepared = await workload(workDir);
+    result = await runWorkload({
+      runs: store.runs,
+      harness,
       worker: {
         name: 'builder',
         harness: 'pi',
         provider: 'openrouter',
         model,
-        prompt: invocation.prompt,
+        prompt: prepared.prompt,
         promptTemplate: 'work the ticket',
+        ...effort,
       },
-      identity: await run.identity(),
-      basis: run.fingerprintBasis(invocation),
-      skills: null,
-      baseCommit: null,
-      forgeGitSha: null,
-      record: (recorded) => {
-        fingerprint = recorded;
-      },
+      openTranscript: transcripts.open,
+      openRawEvents: () => ({ append: (event) => rawEvents.push(event), close: () => {} }),
+      openRequestRecord: () => ({ append: (line) => requestRecord.push(line), close: () => {} }),
+      openWorkspace: () => ({
+        workDir,
+        checkout: resolveCheckout(workDir),
+        ...(prepared.instruction === undefined ? {} : { instruction: prepared.instruction }),
+      }),
+      now: () => new Date().toISOString(),
+      newId: () => 'run-1',
+      lookUpModel: unlisted,
     });
-    for await (const event of run.run(invocation, {
-      stop: new AbortController().signal,
-      rawEvent: (event) => rawEvents.push(event),
-      requestRecord: (line) => {
-        recorder.observe(line);
-        requestRecord.push(line);
-      },
-    })) {
-      if (event.type !== 'skill_load') events.push(event);
-    }
   } finally {
     server.close();
     await once(server, 'close');
   }
+  const events = transcripts.events(result.id);
+  const fingerprint = store.runs.getFingerprint(result.id);
+  const run = store.runs.getRun(result.id) as RunRecord;
+  store.close();
   return {
-    fingerprint: fingerprint as RunFingerprint | null,
+    fingerprint,
+    cause: result.cause,
+    run,
     events,
     agentDir: readdirSync(agentDir),
     rawEvents,
@@ -419,13 +425,7 @@ const delegateSkill: Workload = async (workDir) => {
     mkdirSync(dirname(join(workDir, path)), { recursive: true });
     writeFileSync(join(workDir, path), contents);
   }
-  return {
-    prompt: '/delegate both tasks',
-    checkout: await resolveCheckout(
-      workDir,
-      await loadPiSkills(piPackage as string),
-    ),
-  };
+  return { prompt: '/delegate both tasks' };
 };
 
 const ticketWorkload =
@@ -492,10 +492,7 @@ const withInstructions =
   (instructions: string): Workload =>
   async (workDir) => {
     writeFileSync(join(workDir, 'AGENTS.md'), instructions);
-    return {
-      prompt: 'Run echo forge, then say what it printed.',
-      checkout: await resolveCheckout(workDir, await loadPiSkills(piPackage as string)),
-    };
+    return { prompt: 'Run echo forge, then say what it printed.' };
   };
 
 test(
@@ -514,6 +511,52 @@ test(
     assert.notEqual(before, after);
     assert.equal('instructions' in first.fingerprint.fingerprint, false);
     assert.deepEqual(rest, others);
+  },
+);
+
+const withPiSkill =
+  (body: string): Workload =>
+  async (workDir) => {
+    mkdirSync(join(workDir, '.pi', 'skills', 'local'), { recursive: true });
+    writeFileSync(
+      join(workDir, '.pi', 'skills', 'local', 'SKILL.md'),
+      `---\nname: local\ndescription: A local skill.\n---\n\n${body}\n`,
+    );
+    return { prompt: 'Run echo forge, then say what it printed.' };
+  };
+
+test(
+  'given the locked pi and two repos that differ only in a file under .pi/skills, when each runs through runWorkload, then the recorded fingerprints differ in their skills field and nothing else',
+  { skip },
+  async () => {
+    const first = await runRealPi(replies, { workload: withPiSkill('Do one.') });
+    const second = await runRealPi(replies, { workload: withPiSkill('Do two.') });
+
+    assert.ok(first.fingerprint);
+    assert.ok(second.fingerprint);
+    const { skills: before, ...rest } = first.fingerprint.fingerprint;
+    const { skills: after, ...others } = second.fingerprint.fingerprint;
+    assert.equal(typeof before, 'string');
+    assert.notEqual(before, after);
+    assert.deepEqual(rest, others);
+  },
+);
+
+test(
+  'given the locked pi and a repo whose .pi/skills holds a symlink that resolves outside the checkout, when a workload runs through runWorkload, then it is refused naming the link and pi never starts',
+  { skip },
+  async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'forge-outside-'));
+    const { cause, run } = await runRealPi(replies, {
+      workload: async (workDir) => {
+        mkdirSync(join(workDir, '.pi', 'skills'), { recursive: true });
+        symlinkSync(outside, join(workDir, '.pi', 'skills', 'escape'));
+        return { prompt: 'Run echo forge, then say what it printed.' };
+      },
+    });
+
+    assert.match(String(cause), /'\.pi\/skills\/escape' in the checkout's skills links outside the checkout/);
+    assert.equal(run.harnessStartTime, null);
   },
 );
 

@@ -8,7 +8,7 @@ import {
   type RunTicket,
 } from '@forge/shared';
 import type { RuntimeConfig } from './config.ts';
-import { cloneCheckout, headCommit, loadPiSkills, resolveCheckout } from './checkout.ts';
+import { cloneCheckout, headCommit, resolveCheckout } from './checkout.ts';
 import { enterDevShell } from './devshell.ts';
 import { gitEnvironment } from './git.ts';
 import { boundedBySetupTimeout, type Setup } from './setup.ts';
@@ -17,7 +17,6 @@ import { RerunChannel } from './rerun.ts';
 import type { Worker } from './harness.ts';
 import { withoutCredentials } from './provider.ts';
 import {
-  absolutePath,
   launchWorkload,
   sandboxOf,
   stateDirOf,
@@ -66,7 +65,6 @@ export const launchInCheckout = async ({
   pullRequest: () => Promise<number | null>;
   conflictResolution?: boolean;
 }): Promise<LaunchResult> => {
-  const loadSkills = await loadPiSkills(absolutePath(env, 'FORGE_PI_PACKAGE'));
   const nixSystem = nixSystemOf(env);
   const hostEnv = withoutCredentials(env);
   const redactions: string[] = [];
@@ -119,8 +117,7 @@ export const launchInCheckout = async ({
       });
       const baseCommit = await headCommit(workDir, { ...hostEnv, ...gitEnv }, setup.signal);
       setup.signal.throwIfAborted();
-      setup.stage('skills');
-      const checkout = await resolveCheckout(workDir, loadSkills);
+      const checkout = resolveCheckout(workDir);
       setup.signal.throwIfAborted();
       setup.stage('devShell');
       const devShell = await enterDevShell({

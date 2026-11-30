@@ -8,20 +8,24 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type {
-  HarnessEvent,
-  MessageEvent,
-  RunFingerprint,
-  SkillLoadEvent,
+import {
+  Store,
+  type HarnessEvent,
+  type MessageEvent,
+  type RunFingerprint,
+  type RunRecord,
+  type RunSkillLoad,
 } from '@forge/shared';
 import { ClaudeCodeHarness } from '../src/index.ts';
-import { FingerprintRecorder } from '../src/fingerprint.ts';
-import { OWN_CONTEXT_CASES, PASSTHROUGH_BWRAP, skillCheckout, ticketContextOf, writeFakeBroker } from './helpers.ts';
+import { resolveCheckout, SkillNotFound } from '../src/checkout.ts';
+import { runWorkload, type WorkloadResult } from '../src/runner.ts';
+import { arrayTranscripts, OWN_CONTEXT_CASES, PASSTHROUGH_BWRAP, ticketContextOf, unlisted, writeFakeBroker } from './helpers.ts';
 import { standInShell, standInShellCalls } from './fixtures/stand-in-shell.ts';
 import { anthropicReply, anthropicSse, anthropicUsage } from './fixtures/fake-provider.ts';
 import {
@@ -55,7 +59,9 @@ const skip =
 
 interface RealClaudeRun {
   events: HarnessEvent[];
-  loads: SkillLoadEvent[];
+  loads: RunSkillLoad[];
+  cause: unknown;
+  run: RunRecord;
   rawEvents: Record<string, unknown>[];
   requests: MessagesRequest[];
   requestRecord: Record<string, unknown>[];
@@ -74,6 +80,7 @@ interface RealClaudeOptions {
   prompt?: string;
   args?: string[];
   untracked?: Record<string, string>;
+  links?: Record<string, string>;
   requestIdSuffix?: string;
   instruction?: string;
 }
@@ -101,6 +108,7 @@ const runRealClaude = async ({
   prompt = 'Run echo forge, then say what it printed.',
   args = [],
   untracked,
+  links = {},
   requestIdSuffix = '',
   instruction,
 }: RealClaudeOptions = {}): Promise<RealClaudeRun> => {
@@ -113,6 +121,10 @@ const runRealClaude = async ({
   const runsDir = join(root, 'runs');
   for (const dir of [home, workDir, runsDir]) mkdirSync(dir);
   writeAll(workDir, files);
+  for (const [path, target] of Object.entries(links)) {
+    mkdirSync(dirname(join(workDir, path)), { recursive: true });
+    symlinkSync(target, join(workDir, path));
+  }
   if (untracked !== undefined) {
     git(workDir, 'init', '-q', '-b', 'main');
     git(workDir, 'add', '-A');
@@ -137,49 +149,40 @@ const runRealClaude = async ({
     },
     commandEnv: {},
   });
-  const events: HarnessEvent[] = [];
-  const loads: SkillLoadEvent[] = [];
   const rawEvents: Record<string, unknown>[] = [];
   const requestRecord: Record<string, unknown>[] = [];
-  let fingerprint: RunFingerprint | null = null;
+  const transcripts = arrayTranscripts();
+  const store = Store.open(join(root, 'forge.db'));
+  let result: WorkloadResult;
   try {
-    const invocation = {
-      model: 'claude-opus-4-5',
-      workDir,
-      prompt,
-      checkout: skillCheckout(workDir, files),
-      ...(instruction === undefined ? {} : { instruction }),
-    };
-    const run = harness.open({ runId: 'run-1', model: 'claude-opus-4-5', listedModel: null });
-    const recorder = new FingerprintRecorder({
+    result = await runWorkload({
+      runs: store.runs,
+      harness,
       worker: { name: 'refiner', harness: 'claude-code', provider: 'anthropic', model: 'claude-opus-4-5', prompt, promptTemplate: 'work the ticket' },
-      identity: await run.identity(),
-      basis: run.fingerprintBasis(invocation),
-      skills: null,
-      baseCommit: null,
-      forgeGitSha: null,
-      record: (recorded) => {
-        fingerprint = recorded;
-      },
+      openTranscript: transcripts.open,
+      openRawEvents: () => ({ append: (event) => rawEvents.push(event as Record<string, unknown>), close: () => {} }),
+      openRequestRecord: () => ({ append: (line) => requestRecord.push(line as Record<string, unknown>), close: () => {} }),
+      openWorkspace: () => ({
+        workDir,
+        checkout: resolveCheckout(workDir),
+        ...(instruction === undefined ? {} : { instruction }),
+      }),
+      now: () => new Date().toISOString(),
+      newId: () => 'run-1',
+      lookUpModel: unlisted,
     });
-    for await (const event of run.run(invocation, {
-      stop: new AbortController().signal,
-      rawEvent: (event) => rawEvents.push(event as Record<string, unknown>),
-      requestRecord: (line) => {
-        recorder.observe(line);
-        requestRecord.push(line as Record<string, unknown>);
-      },
-    })) {
-      if (event.type === 'skill_load') loads.push(event);
-      else events.push(event);
-    }
   } finally {
     server.close();
     await once(server, 'close');
   }
+  const events = transcripts.events(result.id).slice(1);
+  const loads = store.runs.listSkillLoads(result.id);
+  const fingerprint = store.runs.getFingerprint(result.id);
+  const run = store.runs.getRun(result.id) as RunRecord;
+  store.close();
   const calls = standInShellCalls(root);
   const shellCalls = existsSync(calls) ? readFileSync(calls, 'utf8').split('\n').filter((line) => line !== '') : [];
-  return { events, loads, rawEvents, requests, requestRecord, fingerprint: fingerprint as RunFingerprint | null, workDir, home, runsDir, shellCalls };
+  return { events, loads, rawEvents, requests, requestRecord, fingerprint, cause: result.cause, run, workDir, home, runsDir, shellCalls };
 };
 
 const assistantMessages = (events: HarnessEvent[]): MessageEvent[] =>
@@ -274,7 +277,7 @@ test(
 );
 
 test(
-  'given the locked claude and two repos that differ only in a skill, when each runs, then the fingerprints differ in their plugin directory and nothing else',
+  'given the locked claude and two repos that differ only in a skill under .claude/skills, when each runs through runWorkload, then the fingerprints read from the store differ in their skills field and the plugin directory they still hash, and in nothing else',
   { skip },
   async () => {
     const skilled = (body: string): Record<string, string> => ({
@@ -286,11 +289,99 @@ test(
     assert.ok(first.fingerprint);
     assert.ok(second.fingerprint);
     assert.notEqual(first.fingerprint.hash, second.fingerprint.hash);
-    const { plugin: before, ...rest } = first.fingerprint.fingerprint;
-    const { plugin: after, ...others } = second.fingerprint.fingerprint;
+    const { skills: before, plugin: pluginBefore, ...rest } = first.fingerprint.fingerprint;
+    const { skills: after, plugin: pluginAfter, ...others } = second.fingerprint.fingerprint;
+    assert.equal(typeof before, 'string');
+    assert.equal(typeof after, 'string');
     assert.notEqual(before, after);
-    assert.notEqual(before, undefined);
+    assert.notEqual(pluginBefore, pluginAfter);
     assert.deepEqual(rest, others);
+  },
+);
+
+for (const dir of ['.pi/skills', '.agents/skills']) {
+  test(
+    `given the locked claude and two repos that differ only in a file under ${dir}, when each runs through runWorkload, then both recorded fingerprints hash alike`,
+    { skip },
+    async () => {
+      const piOnly = (body: string): Record<string, string> => ({
+        '.claude/skills/project-skill/SKILL.md': skillFile('project-skill'),
+        [`${dir}/other/SKILL.md`]: skillFile('other', body),
+      });
+      const first = await runRealClaude({ files: piOnly('Do one.') });
+      const second = await runRealClaude({ files: piOnly('Do two.') });
+
+      assert.ok(first.fingerprint);
+      assert.ok(second.fingerprint);
+      assert.equal(first.fingerprint.hash, second.fingerprint.hash);
+      assert.equal(typeof first.fingerprint.fingerprint.skills, 'string');
+    },
+  );
+}
+
+test(
+  'given the locked claude and a repo whose .claude/skills holds the skill the run loads and whose .pi/skills holds another, when a workload runs through runWorkload, then the recorded skill loads name the .claude skill with its coverage and never the pi one',
+  { skip },
+  async () => {
+    const { loads } = await runRealClaude({
+      files: {
+        '.claude/skills/project-skill/SKILL.md': skillFile('project-skill'),
+        '.pi/skills/pi-skill/SKILL.md': skillFile('pi-skill'),
+      },
+      prompt: '/project-skill start the work',
+    });
+
+    assert.deepEqual(
+      loads.map(({ skill, source, coverage }) => [skill, source, coverage]),
+      [['project-skill', 'prompt', { coveredLines: 7, totalLines: 7 }]],
+    );
+  },
+);
+
+test(
+  'given the locked claude and a repo whose .pi/skills holds a symlink that resolves outside the checkout, when a workload runs through runWorkload, then it is not refused',
+  { skip },
+  async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'forge-outside-'));
+    const { run, cause } = await runRealClaude({
+      files: { '.claude/skills/project-skill/SKILL.md': skillFile('project-skill') },
+      links: { '.pi/skills/escape': outside },
+    });
+
+    assert.equal(cause, null);
+    assert.equal(run.status, 'success');
+  },
+);
+
+test(
+  'given the locked claude and a worker whose prompt is /name with no .claude skill or command of that name, when a workload runs through runWorkload, then it fails before claude starts with a skill-not-found error naming the skill',
+  { skip },
+  async () => {
+    const { cause, run, requests } = await runRealClaude({
+      files: { '.claude/skills/project-skill/SKILL.md': skillFile('project-skill') },
+      prompt: '/missing-skill start the work',
+    });
+
+    assert.ok(cause instanceof SkillNotFound);
+    assert.match(String(cause), /skill 'missing-skill' not found/);
+    assert.equal(run.status, 'error');
+    assert.equal(run.harnessStartTime, null);
+    assert.equal(requests.length, 0);
+  },
+);
+
+test(
+  'given the locked claude and a worker whose prompt is /name of a .claude/commands command, when a workload runs through runWorkload, then claude starts',
+  { skip },
+  async () => {
+    const { cause, run, requests } = await runRealClaude({
+      files: { '.claude/commands/hello.md': 'Run the hello command.\n' },
+      prompt: '/hello start the work',
+    });
+
+    assert.equal(cause, null);
+    assert.notEqual(run.harnessStartTime, null);
+    assert.ok(requests.length > 0);
   },
 );
 
@@ -431,7 +522,6 @@ test(
       loads.map(({ skill, source, subagent }) => [skill, source, subagent]),
       [
         ['first-skill', 'prompt', null],
-        ['other-skill', 'read', 'toolu_alpha'],
         ['other-skill', 'read', 'toolu_alpha'],
       ],
     );

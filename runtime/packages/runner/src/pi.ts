@@ -23,7 +23,13 @@ import {
   type SubagentUpdate,
 } from '@forge/pi-subagent';
 import { REQUEST_RECORD_FD_ENV } from '@forge/pi-request-record';
-import { requireSkill } from './checkout.ts';
+import {
+  piSkillsHash,
+  requireSkill,
+  resolvePiCheckout,
+  type PiCheckout,
+  type SkillLoader,
+} from './pi-checkout.ts';
 import { replacingPaths } from './fingerprint.ts';
 import { underDevShell } from './devshell.ts';
 import type { ToolsConfig } from './environment.ts';
@@ -41,12 +47,12 @@ import {
   type Sandbox,
 } from './sandbox.ts';
 import { InFlightCalls, signalDeathField, signalDeathReport } from './in-flight.ts';
+import type { Setup } from './setup.ts';
 import { startToolsSandbox } from './tools-sandbox.ts';
 import { tokenCount } from './token-count.ts';
 import {
   NARRATION_INSTRUCTION,
   UNATTENDED_INSTRUCTION,
-  type Checkout,
   type Harness,
   type FingerprintBasis,
   type HarnessIdentity,
@@ -68,7 +74,7 @@ const projectInstructionArgs = (path: string): string[] => [
   ...appended('</project_instructions>\n\n</project_context>'),
 ];
 
-const checkoutArgs = (checkout: Checkout, instruction: string): string[] => [
+const checkoutArgs = (checkout: PiCheckout, instruction: string): string[] => [
   ...checkout.skillPaths.flatMap((path) => ['--skill', path]),
   ...(checkout.systemPrompt === null
     ? []
@@ -99,6 +105,7 @@ const reasoningArgs = (
 const contractArgs = (
   invocation: HarnessInvocation,
   extensions: PiExtensions,
+  checkout: PiCheckout | null,
 ): string[] => [
   '--mode',
   'json',
@@ -117,11 +124,11 @@ const contractArgs = (
   ...reasoningArgs(invocation, extensions),
   '-e',
   extensions.requestRecord,
-  ...(invocation.checkout === undefined
+  ...(checkout === null
     ? invocation.instruction === undefined
       ? []
       : appended(invocation.instruction)
-    : checkoutArgs(invocation.checkout, invocation.instruction ?? UNATTENDED_INSTRUCTION)),
+    : checkoutArgs(checkout, invocation.instruction ?? UNATTENDED_INSTRUCTION)),
   ...appended(NARRATION_INSTRUCTION),
 ];
 
@@ -142,8 +149,8 @@ const present = (path: string): boolean => {
   }
 };
 
-const warnUnloadedProjectConfig = (checkout: Checkout | undefined): void => {
-  if (checkout === undefined) {
+const warnUnloadedProjectConfig = (checkout: PiCheckout | null): void => {
+  if (checkout === null) {
     return;
   }
   for (const path of UNTRUSTED_PROJECT_CONFIG) {
@@ -157,26 +164,29 @@ const warnUnloadedProjectConfig = (checkout: Checkout | undefined): void => {
 
 const SKILL_COMMAND = /^\/([^ ]+)([\s\S]*)$/;
 
-const piPrompt = ({ prompt, checkout }: HarnessInvocation): string => {
+const skillCommandIn = (prompt: string): { name: string; rest: string } | null => {
   const command = SKILL_COMMAND.exec(prompt);
-  if (checkout === undefined || command === null) {
-    return prompt;
-  }
-  const [, name = '', rest = ''] = command;
-  requireSkill(checkout, name);
-  return `/skill:${name}${rest}`;
+  return command === null ? null : { name: command[1] ?? '', rest: command[2] ?? '' };
+};
+
+const piPrompt = (prompt: string, checkout: PiCheckout | null): string => {
+  const command = skillCommandIn(prompt);
+  return checkout === null || command === null
+    ? prompt
+    : `/skill:${command.name}${command.rest}`;
 };
 
 export const piArgs = (
   invocation: HarnessInvocation,
   extensions: PiExtensions,
   extraArgs: string[] = [],
+  checkout: PiCheckout | null = null,
 ): string[] => [
-  ...contractArgs(invocation, extensions),
+  ...contractArgs(invocation, extensions, checkout),
   '-e',
   extensions.subagent,
   ...extraArgs,
-  piPrompt(invocation),
+  piPrompt(invocation.prompt, checkout),
 ];
 
 export const piEnv = (agentDir: string): NodeJS.ProcessEnv => ({
@@ -195,8 +205,9 @@ export const subagentInvocation = (
   command: string,
   invocation: HarnessInvocation,
   extensions: PiExtensions,
+  checkout: PiCheckout | null = null,
 ): SubagentInvocation => ({
-  argv: [command, ...contractArgs(invocation, extensions)],
+  argv: [command, ...contractArgs(invocation, extensions, checkout)],
   systemPrompt: SUBAGENT_SYSTEM_PROMPT,
   requestRecordFd: REQUEST_RECORD_FD,
 });
@@ -587,6 +598,7 @@ export interface PiHarnessOptions {
   system: Record<string, string>;
   env: Record<string, string>;
   commandEnv: Record<string, string>;
+  loadSkills: () => Promise<SkillLoader>;
   extraArgs?: string[];
 }
 
@@ -618,8 +630,11 @@ class PiRun implements HarnessRun {
   readonly #env: Record<string, string>;
   readonly #commandEnv: Record<string, string>;
   readonly #agentDir: string;
+  readonly #loadSkills: () => Promise<SkillLoader>;
+  #checkout: PiCheckout | null = null;
 
   constructor(options: PiHarnessOptions, agentDir: string) {
+    this.#loadSkills = options.loadSkills;
     this.#command = options.command;
     this.#extensions = options.extensions;
     this.#sandbox = options.sandbox;
@@ -639,8 +654,20 @@ class PiRun implements HarnessRun {
     return { version: version === '' ? null : version, args: [...this.#extraArgs] };
   }
 
-  fingerprintBasis({ workDir }: HarnessInvocation): FingerprintBasis {
-    return { settings: null, normalize: replacingPaths([[workDir, '<work dir>']]) };
+  async prepare({ workDir, checkout, prompt }: HarnessInvocation, setup: Setup): Promise<FingerprintBasis> {
+    const normalize = replacingPaths([[workDir, '<work dir>']]);
+    if (checkout === undefined) {
+      return { settings: null, skills: null, normalize };
+    }
+    const loadSkills = await this.#loadSkills();
+    setup.signal.throwIfAborted();
+    const resolved = await resolvePiCheckout(checkout.root, loadSkills);
+    const command = skillCommandIn(prompt);
+    if (command !== null) {
+      requireSkill(resolved, command.name);
+    }
+    this.#checkout = resolved;
+    return { settings: null, skills: piSkillsHash(resolved), normalize };
   }
 
   async *run(
@@ -648,20 +675,18 @@ class PiRun implements HarnessRun {
     sinks: HarnessSinks,
   ): AsyncIterable<HarnessOutput> {
     const skillLoads =
-      invocation.checkout === undefined
-        ? null
-        : new SkillLoadTracker(invocation.checkout);
+      this.#checkout === null ? null : new SkillLoadTracker(this.#checkout);
     const promptLoad = skillLoads?.observePrompt(invocation.prompt) ?? null;
     if (promptLoad !== null) yield { type: 'skill_load', ...promptLoad };
     const stream = new PiStream(sinks.rawEvent);
     const inFlight = new InFlightCalls();
     const command = realCommand(this.#command);
-    warnUnloadedProjectConfig(invocation.checkout);
-    const args = piArgs(invocation, this.#extensions, this.#extraArgs);
+    warnUnloadedProjectConfig(this.#checkout);
+    const args = piArgs(invocation, this.#extensions, this.#extraArgs, this.#checkout);
     const harnessOnly = {
       ...piEnv(this.#agentDir),
       [SUBAGENT_INVOCATION_ENV]: JSON.stringify(
-        subagentInvocation(command, invocation, this.#extensions),
+        subagentInvocation(command, invocation, this.#extensions, this.#checkout),
       ),
     };
     const tools = startToolsSandbox({

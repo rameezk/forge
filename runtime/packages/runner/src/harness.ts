@@ -2,15 +2,10 @@ import type { ContextIssue, FeedbackItem, HarnessOutput, TicketContext } from '@
 import type { DevShell } from './devshell.ts';
 import type { ListedModel } from './openrouter.ts';
 import type { Provider } from './provider.ts';
+import type { Setup } from './setup.ts';
 
 export interface Checkout {
   root: string;
-  skillPaths: string[];
-  projectInstructions: string | null;
-  systemPrompt: string | null;
-  appendSystemPrompt: string | null;
-  skills: ReadonlyMap<string, readonly string[]>;
-  skillLines: ReadonlyMap<string, number>;
 }
 
 const CHECK_RULE = [
@@ -185,6 +180,7 @@ export interface HarnessIdentity {
 
 export interface FingerprintBasis {
   settings: string | null;
+  skills: string | null;
   plugin?: string;
   instructions?: { hash: string | null };
   normalize(text: string): string;
@@ -198,7 +194,7 @@ export interface HarnessRunSetup {
 
 export interface HarnessRun {
   identity(): Promise<HarnessIdentity>;
-  fingerprintBasis(invocation: HarnessInvocation): FingerprintBasis;
+  prepare(invocation: HarnessInvocation, setup: Setup): Promise<FingerprintBasis>;
   run(
     invocation: HarnessInvocation,
     sinks: HarnessSinks,

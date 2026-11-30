@@ -427,7 +427,7 @@ const resolveScenarioOf = (scenario: LifecycleScenario): Scenario => ({
   ...(scenario.checkFails === true ? { failingQuery: 'query PullRequestReadiness' } : {}),
   ...(scenario.beforeFails === true ? { failingClone: 1 } : {}),
   ...(scenario.launchThrows === true
-    ? { piPackage: join(tmpdir(), 'forge-missing-pi-package') }
+    ? { piPackage: 'forge-missing-pi-package' }
     : {}),
   ...(scenario.hangingClone === true ? { hangingWorkerClone: true } : {}),
   ...(scenario.setupTimeoutSeconds === undefined

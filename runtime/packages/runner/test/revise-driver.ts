@@ -488,7 +488,7 @@ const lifecycleScenarioOf = (scenario: LifecycleScenario): Scenario => {
         }
       : {}),
     ...(scenario.launchThrows === true
-      ? { piPackage: join(tmpdir(), 'forge-missing-pi-package') }
+      ? { piPackage: 'forge-missing-pi-package' }
       : {}),
     ...(scenario.hangingClone === true ? { hangingClone: true } : {}),
     ...(scenario.setupTimeoutSeconds === undefined

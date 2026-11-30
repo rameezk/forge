@@ -12,6 +12,7 @@ import {
 } from './environment.ts';
 import type { Harness, Worker } from './harness.ts';
 import { PiHarness } from './pi.ts';
+import { loadPiSkills } from './pi-checkout.ts';
 import { PI_PROVIDER, providerSpec } from './provider.ts';
 
 export interface HarnessContext {
@@ -40,6 +41,7 @@ const piFactory: HarnessFactory = ({
     );
   }
   const tools = toolsOf(env);
+  const piPackage = absolutePath(env, 'FORGE_PI_PACKAGE');
   return new PiHarness({
     command: config.command,
     openAgentDir: agentDirsIn(join(stateDir, 'agent'), tools.client),
@@ -60,6 +62,7 @@ const piFactory: HarnessFactory = ({
       ...harnessEnv,
     },
     commandEnv: harnessEnv,
+    loadSkills: () => loadPiSkills(piPackage),
   });
 };
 

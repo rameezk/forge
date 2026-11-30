@@ -20,7 +20,7 @@ import {
   type Worker,
   type Workspace,
 } from './harness.ts';
-import { FingerprintRecorder, skillsHash } from './fingerprint.ts';
+import { FingerprintRecorder } from './fingerprint.ts';
 import type { LookUpModel } from './openrouter.ts';
 import { DEFAULT_SETUP_TIMEOUT_SECONDS } from './config.ts';
 import { providerSpec } from './provider.ts';
@@ -232,13 +232,15 @@ export const runWorkload = async (
       async (setup) => {
         const workspace = await openWorkspace(id, setup);
         setup.signal.throwIfAborted();
-        setup.stage('harness');
+        setup.stage('skills');
         const invocation = invocationFor(worker, workspace);
+        const basis = await harnessRun.prepare(invocation, setup);
+        setup.signal.throwIfAborted();
+        setup.stage('harness');
         const recorder = new FingerprintRecorder({
           worker,
           identity: await harnessRun.identity(),
-          basis: harnessRun.fingerprintBasis(invocation),
-          skills: skillsHash(invocation.checkout),
+          basis,
           baseCommit: invocation.baseCommit ?? null,
           forgeGitSha: options.forgeGitSha ?? null,
           record: (recorded) => runs.recordFingerprint(id, recorded),

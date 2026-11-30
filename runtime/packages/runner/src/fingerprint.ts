@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import {
   errorMessage,
   canonicalHash,
@@ -12,10 +12,10 @@ import {
   type ConfigFingerprint,
   type RunFingerprint,
 } from '@forge/shared';
-import type { Checkout, FingerprintBasis, HarnessIdentity, Worker } from './harness.ts';
+import type { FingerprintBasis, HarnessIdentity, Worker } from './harness.ts';
 import { DEFAULT_PROVIDER } from './provider.ts';
 
-const filesUnder = (dir: string): string[] =>
+export const filesUnder = (dir: string): string[] =>
   readdirSync(dir)
     .sort()
     .flatMap((name) => {
@@ -38,15 +38,6 @@ export const contentHash = (path: string): string => {
     return UNREADABLE;
   }
 };
-
-export const skillsHash = (checkout: Checkout | undefined): string | null =>
-  checkout === undefined
-    ? null
-    : canonicalHash(
-        checkout.skillPaths
-          .flatMap(filesUnder)
-          .map((path) => [relative(checkout.root, path), contentHash(path)]),
-      );
 
 export const realpathOrSelf = (path: string): string => {
   try {
@@ -109,7 +100,6 @@ export interface FingerprintInputs {
   worker: Worker;
   identity: HarnessIdentity;
   basis: FingerprintBasis;
-  skills: string | null;
   baseCommit: string | null;
   forgeGitSha: string | null;
   record: (fingerprint: RunFingerprint) => void;
@@ -142,7 +132,7 @@ export class FingerprintRecorder {
   #record({ systemPrompt, tools }: Definitions): void {
     if (this.#recorded) return;
     this.#recorded = true;
-    const { worker, identity, basis, skills, baseCommit, forgeGitSha, record } = this.#inputs;
+    const { worker, identity, basis, baseCommit, forgeGitSha, record } = this.#inputs;
     const fingerprint: ConfigFingerprint = {
       ...(worker.provider === DEFAULT_PROVIDER ? {} : { provider: worker.provider }),
       ...(worker.harness === DEFAULT_HARNESS ? {} : { harness: worker.harness }),
@@ -153,7 +143,7 @@ export class FingerprintRecorder {
       promptTemplate: sha256(worker.promptTemplate ?? worker.prompt),
       systemPrompt,
       tools,
-      skills,
+      skills: basis.skills,
       ...(basis.settings === null ? {} : { settings: basis.settings }),
       ...(basis.plugin === undefined ? {} : { plugin: basis.plugin }),
       ...(basis.instructions === undefined ? {} : { instructions: basis.instructions.hash }),

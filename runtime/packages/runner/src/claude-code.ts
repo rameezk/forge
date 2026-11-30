@@ -11,6 +11,7 @@ import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import {
   SkillLoadTracker,
+  type SkillCatalog,
   type CompactionEvent,
   type HarnessEvent,
   type HarnessOutput,
@@ -21,7 +22,8 @@ import {
   type ToolResultEvent,
 } from '@forge/shared';
 import { recordOf } from '@forge/pi-request-record';
-import { claudeCodeInstructionsHash, claudeCodeNormalizer, claudeCodePluginHash, claudeCodeSettingsHash } from './claude-code-fingerprint.ts';
+import { claudeCodeCatalog, requireClaudeCodeSkill } from './claude-code-checkout.ts';
+import { claudeCodeInstructionsHash, claudeCodeNormalizer, claudeCodePluginHash, claudeCodeSettingsHash, claudeCodeSkillsHash } from './claude-code-fingerprint.ts';
 import { writeClaudeCodeConfig } from './claude-code-config.ts';
 import { underDevShell } from './devshell.ts';
 import {
@@ -791,6 +793,7 @@ export class ClaudeCodeHarness implements Harness {
 class ClaudeCodeRun implements HarnessRun {
   readonly #options: ClaudeCodeHarnessOptions;
   readonly #dir: string;
+  #catalog: SkillCatalog | null = null;
 
   constructor(options: ClaudeCodeHarnessOptions, dir: string) {
     this.#options = options;
@@ -804,9 +807,15 @@ class ClaudeCodeRun implements HarnessRun {
     return { version: version === '' ? null : version, args: [...extraArgs] };
   }
 
-  fingerprintBasis({ workDir }: HarnessInvocation): FingerprintBasis {
+  async prepare({ workDir, checkout, prompt }: HarnessInvocation): Promise<FingerprintBasis> {
+    if (checkout !== undefined) {
+      const catalog = claudeCodeCatalog(checkout.root);
+      requireClaudeCodeSkill(catalog, prompt);
+      this.#catalog = catalog;
+    }
     return {
       settings: claudeCodeSettingsHash(),
+      skills: checkout === undefined ? null : claudeCodeSkillsHash(workDir),
       plugin: claudeCodePluginHash(workDir),
       instructions: { hash: claudeCodeInstructionsHash(workDir) },
       normalize: claudeCodeNormalizer({ workDir, configDir: this.#configDir }),
@@ -844,9 +853,7 @@ class ClaudeCodeRun implements HarnessRun {
       shell: { bash: tools.bash, client: tools.client },
     });
     const skillLoads =
-      invocation.checkout === undefined
-        ? null
-        : new SkillLoadTracker(invocation.checkout);
+      this.#catalog === null ? null : new SkillLoadTracker(this.#catalog);
     const promptLoad = skillLoads?.observePrompt(invocation.prompt) ?? null;
     if (promptLoad !== null) yield { type: 'skill_load', ...promptLoad };
     const stream = new ClaudeCodeStream(sinks, new RecordedBodies(bodiesDir));
