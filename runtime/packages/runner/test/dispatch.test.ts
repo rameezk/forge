@@ -2439,6 +2439,27 @@ test('given a worker prompt /work-on {url} and a checkout with no work-on skill,
   );
 });
 
+test('given a claude-code worker whose prompt is /work-on {url} and a checkout with no .claude work-on skill or command, when forge-dispatch runs, then claude never starts and the ticket becomes forge:failed with skill not found as the reason', async () => {
+  const { code, runs, dispatches, labelWrites } = await dispatch({
+    subscription: true,
+    origin: originWith({
+      '.pi/skills/work-on/SKILL.md': SKILL,
+      '.claude/skills/review/SKILL.md': SKILL.replace('work-on', 'review'),
+    }),
+    pullRequests: closing('no-pull-request'),
+  });
+
+  assert.equal(code, 1);
+  assert.equal(runs[0]?.status, 'error');
+  assert.equal(runs[0]?.error, "skill 'work-on' not found in the checkout");
+  assert.equal(runs[0]?.harnessStartTime, null);
+  assert.deepEqual(labelWrites.slice(2), finalLabelWrites('forge:failed').map((write) => ({ ...write, piStarted: false })));
+  assert.deepEqual(
+    dispatches.map(({ state, reason, detail }) => ({ state, reason, detail })),
+    [{ state: 'failed', reason: 'skill-not-found', detail: "skill 'work-on' not found in the checkout" }],
+  );
+});
+
 test('given a checkout whose skills directory and AGENTS.md are symlinks to outside the checkout, when forge-dispatch runs, then neither is passed and the work-on skill they would bring is not found', async () => {
   const outside = mkdtempSync(join(tmpdir(), 'forge-outside-'));
   mkdirSync(join(outside, 'skills', 'work-on'), { recursive: true });
