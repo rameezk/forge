@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { Store } from '@forge/shared';
-import { UNATTENDED_INSTRUCTION } from '../src/harness.ts';
+import { UNATTENDED_INSTRUCTION } from '../src/prompts.ts';
 import { BOT_EMAIL, BOT_LOGIN } from '../../shared/test/fixtures/fake-github-app.ts';
 import { git, DEFAULT_RESOURCE_NOTE, assertRepositoryNeutralCheckRule } from './helpers.ts';
 import { PULL_REQUEST_URL, SKILL, originWith, OWNER, feedbackWindow, conversationComment, FORGE_APP, reactedWith, thumbsUp, noReactions, feedbackAnswers, repliedBy, instructionOf, userMessageOf, revise } from './revise-driver.ts';

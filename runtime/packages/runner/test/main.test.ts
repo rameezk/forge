@@ -49,7 +49,7 @@ import {
   withoutArrivals,
 } from './helpers.ts';
 import { main as bill } from '../src/billing-main.ts';
-import { NARRATION_INSTRUCTION } from '../src/harness.ts';
+import { MANUAL_INSTRUCTION, NARRATION_INSTRUCTION, UNATTENDED_INSTRUCTION } from '../src/prompts.ts';
 import { main } from '../src/main.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures', 'pi');
@@ -1799,6 +1799,8 @@ test('given workers with and without a reasoning effort and a harness with opera
     '-e',
     REQUEST_RECORD_EXTENSION,
     '--append-system-prompt',
+    MANUAL_INSTRUCTION,
+    '--append-system-prompt',
     NARRATION_INSTRUCTION,
     '-e',
     EXTENSION,
@@ -1811,6 +1813,8 @@ test('given workers with and without a reasoning effort and a harness with opera
     REASONING_EXTENSION,
     '-e',
     REQUEST_RECORD_EXTENSION,
+    '--append-system-prompt',
+    MANUAL_INSTRUCTION,
     '--append-system-prompt',
     NARRATION_INSTRUCTION,
     '-e',
@@ -1850,6 +1854,8 @@ test('given workers with and without a reasoning effort and a harness with opera
     '-e',
     REQUEST_RECORD_EXTENSION,
     '--append-system-prompt',
+    MANUAL_INSTRUCTION,
+    '--append-system-prompt',
     NARRATION_INSTRUCTION,
   ]);
   assert.deepEqual(withoutEffortChild.argv.slice(1), [
@@ -1859,8 +1865,13 @@ test('given workers with and without a reasoning effort and a harness with opera
     '-e',
     REQUEST_RECORD_EXTENSION,
     '--append-system-prompt',
+    MANUAL_INSTRUCTION,
+    '--append-system-prompt',
     NARRATION_INSTRUCTION,
   ]);
+  assert.match(MANUAL_INSTRUCTION, /no human will answer/);
+  assert.doesNotMatch(MANUAL_INSTRUCTION, /ticket|spec|forge-rerun-ci|full suite/);
+  assert.notEqual(MANUAL_INSTRUCTION, UNATTENDED_INSTRUCTION);
   assert.match(NARRATION_INSTRUCTION, /before your first tool call/);
   assert.match(NARRATION_INSTRUCTION, /changes your plan/);
   assert.match(withEffortChild.systemPrompt, /sub-agent/);

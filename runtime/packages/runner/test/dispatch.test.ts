@@ -32,12 +32,7 @@ import {
   type FakeGithubApp,
   tokenFor,
 } from '../../shared/test/fixtures/fake-github-app.ts';
-import {
-  dispatchContext,
-  NARRATION_INSTRUCTION,
-  UNATTENDED_INSTRUCTION,
-  REVISION_INSTRUCTION,
-} from '../src/harness.ts';
+import { dispatchContext, NARRATION_INSTRUCTION, UNATTENDED_INSTRUCTION, REVISION_INSTRUCTION } from '../src/prompts.ts';
 import {
   COVERAGE_PROMPT,
   COVERAGE_SKILL_FILES,

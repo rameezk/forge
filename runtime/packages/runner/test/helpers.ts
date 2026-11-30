@@ -12,13 +12,7 @@ import type {
   Store,
   TicketContext,
 } from '@forge/shared';
-import {
-  CONFLICT_INSTRUCTION,
-  conflictBrief,
-  REVISION_INSTRUCTION,
-  revisionContext,
-  withContext,
-} from '../src/harness.ts';
+import { CONFLICT_INSTRUCTION, conflictBrief, REVISION_INSTRUCTION, revisionContext, withContext } from '../src/prompts.ts';
 import type { Setup } from '../src/setup.ts';
 import { DEFAULT_SHARED_MEMORY_MAX } from '../src/config.ts';
 import { resourceNote, thisBox } from '../src/resources.ts';
@@ -31,6 +25,8 @@ import type {
   TranscriptWriter,
   Worker,
 } from '../src/index.ts';
+
+export const STANDING_INSTRUCTION = 'Stand by for the work.';
 
 export const DEFAULT_RESOURCE_NOTE = resourceNote(DEFAULT_SHARED_MEMORY_MAX, thisBox());
 

@@ -31,13 +31,8 @@ import type { ListedModel } from '../src/openrouter.ts';
 import { resolveCheckout } from '../src/checkout.ts';
 import { loadPiSkills } from '../src/pi-checkout.ts';
 import { runWorkload, type WorkloadResult } from '../src/runner.ts';
-import {
-  dispatchContext,
-  NARRATION_INSTRUCTION,
-  UNATTENDED_INSTRUCTION,
-  withEffort,
-  type HarnessInvocation,
-} from '../src/harness.ts';
+import { withEffort, type HarnessInvocation } from '../src/harness.ts';
+import { dispatchContext, NARRATION_INSTRUCTION, UNATTENDED_INSTRUCTION } from '../src/prompts.ts';
 import {
   alphaChild,
   bash,
@@ -140,7 +135,7 @@ const unreadCacheDetail =
 
 type Workload = (
   workDir: string,
-) => Promise<Pick<HarnessInvocation, 'prompt' | 'instruction'>>;
+) => Promise<Pick<HarnessInvocation, 'prompt'> & Partial<Pick<HarnessInvocation, 'instruction'>>>;
 
 const echoForge: Workload = () =>
   Promise.resolve({ prompt: 'Run echo forge, then say what it printed.' });
@@ -266,7 +261,7 @@ const runRealPi = async (
       openWorkspace: () => ({
         workDir,
         checkout: resolveCheckout(workDir),
-        ...(prepared.instruction === undefined ? {} : { instruction: prepared.instruction }),
+        instruction: prepared.instruction ?? UNATTENDED_INSTRUCTION,
       }),
       now: () => new Date().toISOString(),
       newId: () => 'run-1',

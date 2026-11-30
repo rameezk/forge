@@ -14,7 +14,7 @@ import type { HarnessRegistry, RuntimeConfig } from '../src/index.ts';
 import { builtInHarnesses, harnessFor } from '../src/harnesses.ts';
 import { launchWorkload } from '../src/workload.ts';
 import { resolveWorker } from '../src/config.ts';
-import { fakeOpenRouter, LISTED_MODELS, billedAt } from './helpers.ts';
+import { fakeOpenRouter, LISTED_MODELS, billedAt, STANDING_INSTRUCTION } from './helpers.ts';
 
 const SYSTEM_PROMPT = 'You are the scripted harness.';
 
@@ -75,7 +75,7 @@ test('given a test-only harness registered by name that emits its own events, re
         OPENROUTER_BASE_URL: openRouter.baseUrl,
         OPENROUTER_API_KEY: 'sk-or-test',
       },
-      openWorkspace: (workDir) => ({ workDir }),
+      openWorkspace: (workDir) => ({ workDir, instruction: STANDING_INSTRUCTION }),
       harnesses: scripted,
     });
 

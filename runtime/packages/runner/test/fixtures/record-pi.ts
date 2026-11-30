@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { childArgs, SUBAGENT_INVOCATION_ENV } from '@forge/pi-subagent';
 import type { HarnessInvocation } from '../../src/harness.ts';
+import { UNATTENDED_INSTRUCTION } from '../../src/prompts.ts';
 import { piArgs, subagentInvocation } from '../../src/pi.ts';
 import { PI_PROVIDER, providerSpec } from '../../src/provider.ts';
 import { REQUEST_RECORD_FD_ENV } from '@forge/pi-request-record';
@@ -24,6 +25,7 @@ import {
 const INVOCATION: HarnessInvocation = {
   model: 'z-ai/glm-5',
   prompt: 'Run echo forge, then say what it printed.',
+  instruction: UNATTENDED_INSTRUCTION,
   workDir: '.',
   reasoningEffort: 'high',
 };

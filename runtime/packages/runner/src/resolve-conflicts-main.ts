@@ -11,7 +11,7 @@ import {
 } from '@forge/shared';
 import { setupTimeoutOf } from './config.ts';
 import { inspectCheckout } from './checkout-workload.ts';
-import { CONFLICT_INSTRUCTION, conflictBrief } from './harness.ts';
+import { CONFLICT_INSTRUCTION, conflictBrief } from './prompts.ts';
 import { conflictedFiles, containsCommit } from './merge.ts';
 import { runPullRequestWorkload, type PullRequestKind } from './pull-request-workload.ts';
 

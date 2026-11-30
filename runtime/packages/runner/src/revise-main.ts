@@ -4,7 +4,7 @@ import {
   queryUnansweredFeedback,
   type Fetch,
 } from '@forge/shared';
-import { REVISION_INSTRUCTION, revisionContext } from './harness.ts';
+import { REVISION_INSTRUCTION, revisionContext } from './prompts.ts';
 import { runPullRequestWorkload, type PullRequestKind } from './pull-request-workload.ts';
 
 const revision: PullRequestKind<'feedback'> = {

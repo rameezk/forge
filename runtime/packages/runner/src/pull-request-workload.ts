@@ -27,7 +27,7 @@ import {
   type RuntimeConfig,
 } from './config.ts';
 import { gitEnvironment } from './git.ts';
-import { withContext } from './harness.ts';
+import { withContext } from './prompts.ts';
 import { SetupTimedOut } from './setup.ts';
 import { readRuntimeConfig, stateDirOf, type LaunchResult } from './workload.ts';
 
