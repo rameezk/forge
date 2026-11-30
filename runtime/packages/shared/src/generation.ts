@@ -8,6 +8,7 @@ export interface NewGeneration {
   subagent: string | null;
   kind: GenerationKind;
   usage: TokenUsage;
+  servedModel?: string | null;
   estimatedCostUsd: number | null;
   listPriceEquivalentUsd?: number | null;
   givenUpBecause?: string;
@@ -15,7 +16,7 @@ export interface NewGeneration {
 }
 
 export interface GenerationRecord
-  extends Omit<NewGeneration, 'usage' | 'listPriceEquivalentUsd' | 'givenUpBecause'> {
+  extends Omit<NewGeneration, 'usage' | 'servedModel' | 'listPriceEquivalentUsd' | 'givenUpBecause'> {
   usage: TokenUsage | null;
   listPriceEquivalentUsd: number | null;
   billedCostUsd: number | null;

@@ -588,6 +588,100 @@ test('given a subscription run whose cache is warmed, when the workload ends, th
   assert.equal(store.runs.getRun('run-1')?.costStatus, 'subscription');
 });
 
+const zeroUsage = { inputTokens: 1000, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0 };
+
+const runWithModels = async (events: Parameters<typeof fakeHarness>[0], subscription: boolean) => {
+  const store = Store.open(':memory:');
+  await runWorkload({
+    runs: store.runs,
+    harness: fakeHarness([...events, result({ status: 'success' })]),
+    worker: aWorker(subscription ? { harness: 'claude-code', provider: 'anthropic' } : {}),
+    openTranscript: arrayTranscripts().open,
+    openRawEvents: discardLines,
+    openRequestRecord: discardLines,
+    openWorkspace: () => ({ workDir: '/work/run-1' }),
+    now: fixedClock(['2026-09-21T10:00:00.000Z', '2026-09-21T10:00:05.000Z']),
+    newId: () => 'run-1',
+    ...withoutModelEntry,
+    lookUpModel: pricedModel,
+  });
+  return store;
+};
+
+test('given a subscription workload whose harness yields a message, a compaction and a cache warm each carrying a model, when the run ends, then each generation records that model and only a list-price equivalent', async () => {
+  const store = await runWithModels(
+    [
+      message({ generationId: 'req-1', model: 'claude-opus-5-5' }),
+      {
+        type: 'compaction',
+        reason: 'auto',
+        tokensBefore: 190000,
+        tokensAfter: 1000,
+        summary: null,
+        error: null,
+        calls: [{ generationId: 'req-summary', usage: zeroUsage, model: 'claude-haiku-5-5' }],
+      },
+      { type: 'cache_warm', generationId: 'req-warm', usage: zeroUsage, model: 'claude-opus-5-5' },
+    ],
+    true,
+  );
+
+  const generations = store.runs.listGenerations('run-1');
+  assert.deepEqual(
+    generations.map(({ generationId, servedModel }) => [generationId, servedModel]),
+    [
+      ['req-1', 'claude-opus-5-5'],
+      ['req-summary', 'claude-haiku-5-5'],
+      ['req-warm', 'claude-opus-5-5'],
+    ],
+  );
+  assert.deepEqual(
+    generations.map(({ billedCostUsd, estimatedCostUsd }) => [billedCostUsd, estimatedCostUsd]),
+    [[null, null], [null, null], [null, null]],
+  );
+  assert.ok(generations.every(({ listPriceEquivalentUsd }) => listPriceEquivalentUsd !== null));
+});
+
+test('given a generation whose harness named no model, when the run ends, then it has no served model', async () => {
+  const store = await runWithModels([message({ generationId: 'req-1' })], true);
+
+  assert.equal(store.runs.listGenerations('run-1')[0]?.servedModel, null);
+});
+
+const billing = (model: string | null) => ({
+  costUsd: 0.001,
+  usage: null,
+  reasoningTokens: null,
+  provider: null,
+  model,
+});
+
+test('given an OpenRouter generation recorded with the harness\'s model, when billing settles it with a model, then the served model is the one billing returned', async () => {
+  const store = await runWithModels([message({ generationId: 'gen-1', model: 'claude-opus-5-5' })], false);
+  const [pending] = store.runs.unsettledGenerations();
+  assert.ok(pending);
+
+  store.runs.recordLookups([{ id: pending.id, billing: billing('anthropic/claude-opus-5.5') }], '2026-09-21T10:01:00.000Z');
+
+  assert.equal(store.runs.listGenerations('run-1')[0]?.servedModel, 'anthropic/claude-opus-5.5');
+});
+
+for (const [name, result] of [
+  ['returns no model', { billing: billing(null) }],
+  ['fails', { error: 'timeout', givenUp: false }],
+  ['gives up', { error: 'never billed', givenUp: true }],
+] as const) {
+  test(`given a generation recorded with the harness's model, when its billing lookup ${name}, then it keeps that served model`, async () => {
+    const store = await runWithModels([message({ generationId: 'gen-1', model: 'claude-opus-5-5' })], false);
+    const [pending] = store.runs.unsettledGenerations();
+    assert.ok(pending);
+
+    store.runs.recordLookups([{ id: pending.id, ...result }], '2026-09-21T10:01:00.000Z');
+
+    assert.equal(store.runs.listGenerations('run-1')[0]?.servedModel, 'claude-opus-5-5');
+  });
+}
+
 const hangingSetup = async (
   worker: Parameters<typeof aWorker>[0],
   stage: string,

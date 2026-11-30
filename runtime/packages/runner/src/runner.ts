@@ -59,6 +59,7 @@ interface BilledCall {
   generationId: string | null;
   subagent: string | null;
   usage: TokenUsage;
+  model: string | null;
 }
 
 const hasUsage = (usage: TokenUsage): boolean =>
@@ -69,24 +70,25 @@ const callOf = (
   generationId: string | null,
   subagent: string | undefined,
   usage: TokenUsage,
+  model: string | undefined,
 ): BilledCall[] =>
   generationId !== null || hasUsage(usage)
-    ? [{ kind, generationId, subagent: subagent ?? null, usage }]
+    ? [{ kind, generationId, subagent: subagent ?? null, usage, model: model ?? null }]
     : [];
 
 const billedCalls = (event: HarnessEvent): BilledCall[] => {
   if (event.type === 'message') {
     return event.role === 'assistant'
-      ? callOf('message', event.generationId, event.subagent, event.usage)
+      ? callOf('message', event.generationId, event.subagent, event.usage, event.model)
       : [];
   }
   if (event.type === 'compaction') {
-    return (event.calls ?? []).flatMap(({ generationId, usage }) =>
-      callOf('compaction', generationId, event.subagent, usage),
+    return (event.calls ?? []).flatMap(({ generationId, usage, model }) =>
+      callOf('compaction', generationId, event.subagent, usage, model),
     );
   }
   if (event.type === 'cache_warm') {
-    return callOf('cache_warm', event.generationId, event.subagent, event.usage);
+    return callOf('cache_warm', event.generationId, event.subagent, event.usage, event.model);
   }
   return [];
 };
@@ -188,6 +190,7 @@ export const runWorkload = async (
       subagent: call.subagent,
       kind: call.kind,
       usage: call.usage,
+      servedModel: call.model,
       estimatedCostUsd: subscription ? null : priced,
       listPriceEquivalentUsd: subscription ? priced : null,
       ...(givenUpBecause === null ? {} : { givenUpBecause }),

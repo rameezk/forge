@@ -419,6 +419,67 @@ test('given a claude-code worker on a two-request recording, when its workload r
   assert.equal(run.cacheWriteTokens, 1200);
 });
 
+const onAssistantLines = (change: (line: { message: Record<string, unknown>; parent_tool_use_id?: string | null }) => void) =>
+  (stream: string): string =>
+    stream
+      .split('\n')
+      .map((text) => {
+        if (text === '') return text;
+        const line = JSON.parse(text) as { type: string; message: Record<string, unknown>; parent_tool_use_id?: string | null };
+        if (line.type === 'assistant') change(line);
+        return JSON.stringify(line);
+      })
+      .join('\n');
+
+test('given a claude-code worker on a two-request recording whose assistant messages name their model, when its workload runs, then each generation records the model claude reported, not the worker\'s', async () => {
+  const { generations } = await runClaude({ fixture: 'success' });
+
+  assert.deepEqual(
+    generations.map(({ servedModel }) => servedModel),
+    ['anthropic/claude-opus-4.5', 'anthropic/claude-opus-4.5'],
+  );
+});
+
+test('given a claude-code worker on a recording of two parallel subagents whose messages report another model, when its workload runs, then the subagents\' generations record that model and the parent\'s keep its own', async () => {
+  const { generations } = await runClaude({
+    fixture: 'subagents',
+    rewrite: onAssistantLines((line) => {
+      if (line.parent_tool_use_id) line.message.model = 'claude-haiku-5-5';
+    }),
+  });
+
+  const byScope = new Set(
+    generations.map(({ subagent, servedModel }) => `${subagent === null ? 'parent' : 'subagent'}:${servedModel}`),
+  );
+  assert.deepEqual(
+    [...byScope].sort(),
+    ['parent:anthropic/claude-opus-4.5', 'subagent:claude-haiku-5-5'],
+  );
+});
+
+test('given a claude-code worker on a recording whose assistant messages name no model, when its workload runs, then its generations record no model', async () => {
+  const { generations } = await runClaude({
+    fixture: 'success',
+    rewrite: onAssistantLines((line) => {
+      delete line.message.model;
+    }),
+  });
+
+  assert.deepEqual(
+    generations.map(({ servedModel }) => servedModel),
+    [null, null],
+  );
+});
+
+test('given a claude-code worker on a recording where claude compacted its context, when its workload runs, then the compaction request records the model claude reported for it', async () => {
+  const { generations } = await runClaude({ fixture: 'compaction' });
+
+  assert.deepEqual(
+    generations.map(({ servedModel }) => servedModel),
+    ['anthropic/claude-opus-4.5', 'anthropic/claude-opus-4.5', 'anthropic/claude-opus-4.5'],
+  );
+});
+
 test('given a claude-code worker on a two-request recording, when its workload runs, then the transcript reads in order with thinking, text, the tool call and its result, the stop reasons and usage, and the session id and harness version are recorded', async () => {
   const { run, transcript } = await runClaude({ fixture: 'success' });
 
