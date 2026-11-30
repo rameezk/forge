@@ -2580,7 +2580,7 @@ test('given a finished run whose generations carry pi\'s token counts, and OpenR
   }
 });
 
-test('given a finished run whose first generation OpenRouter bills as served by a model other than the worker\'s, and a second it has not billed, when the billing service fires, then the first records the serving model and the second records none', async () => {
+test('given a finished run whose first generation OpenRouter bills as served by a model other than the worker\'s, and a second it has not billed, when the billing service fires, then the first records the serving model billing named and the second keeps the one its harness reported', async () => {
   const openRouter = await fakeOpenRouter((id) =>
     id === 'gen-success-1'
       ? { status: 200, body: { data: { id, total_cost: 0.0125, model: 'z-ai/glm-5.1' } } }
@@ -2595,7 +2595,7 @@ test('given a finished run whose first generation OpenRouter bills as served by 
       storedGenerations(stateDir, run.id).map(({ generationId, servedModel }) => ({ generationId, servedModel })),
       [
         { generationId: 'gen-success-1', servedModel: 'z-ai/glm-5.1' },
-        { generationId: 'gen-success-2', servedModel: null },
+        { generationId: 'gen-success-2', servedModel: 'z-ai/glm-5' },
       ],
     );
   } finally {

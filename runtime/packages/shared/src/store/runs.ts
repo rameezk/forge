@@ -471,11 +471,11 @@ export class Runs {
           `INSERT INTO generations (
             run_id, generation_id, subagent, kind,
             input_tokens, output_tokens, cache_read_tokens, cache_write_tokens,
-            estimated_cost_usd, list_price_equivalent_usd, last_error, given_up_at, created_at
+            served_model, estimated_cost_usd, list_price_equivalent_usd, last_error, given_up_at, created_at
           ) VALUES (
             $run_id, $generation_id, $subagent, $kind,
             $input_tokens, $output_tokens, $cache_read_tokens, $cache_write_tokens,
-            $estimated_cost_usd, $list_price_equivalent_usd, $last_error, $given_up_at, $created_at
+            $served_model, $estimated_cost_usd, $list_price_equivalent_usd, $last_error, $given_up_at, $created_at
           )
           ON CONFLICT (run_id, generation_id) DO NOTHING`,
         )
@@ -488,6 +488,7 @@ export class Runs {
           output_tokens: generation.usage.outputTokens,
           cache_read_tokens: generation.usage.cacheReadTokens,
           cache_write_tokens: generation.usage.cacheWriteTokens,
+          served_model: generation.servedModel ?? null,
           estimated_cost_usd: generation.estimatedCostUsd,
           list_price_equivalent_usd: generation.listPriceEquivalentUsd ?? null,
           last_error: lastError,
@@ -628,7 +629,7 @@ export class Runs {
           END,
           reasoning_tokens = $reasoning_tokens,
           provider = $provider,
-          served_model = $served_model,
+          served_model = COALESCE($served_model, served_model),
           last_error = $last_error,
           given_up_at = $given_up_at
         WHERE id = $id AND billed_cost_usd IS NULL AND given_up_at IS NULL

@@ -221,6 +221,7 @@ interface PiMessage {
   stopReason: string;
   errorMessage?: string;
   responseId?: unknown;
+  model?: unknown;
   timestamp?: unknown;
 }
 
@@ -230,6 +231,7 @@ interface PiToolResult {
 
 interface PiSummaryCall {
   responseId?: unknown;
+  model?: unknown;
   usage?: Partial<PiUsage>;
 }
 
@@ -244,6 +246,7 @@ interface PiUsageEntry {
   kind?: string;
   usage?: Partial<PiUsage>;
   responseId?: unknown;
+  model?: unknown;
 }
 
 interface PiLine {
@@ -310,6 +313,7 @@ const assistantMessage = (
     ...(error === null ? {} : { error }),
     usage: tokenUsage(message.usage),
     generationId: generationIdOf(message.responseId),
+    ...modelOf(message.model),
     ...scoped(subagent),
   };
 };
@@ -374,6 +378,11 @@ const tokenUsage = (usage: Partial<PiUsage> | undefined): TokenUsage => ({
 const generationIdOf = (responseId: unknown): string | null =>
   typeof responseId === 'string' && responseId.length > 0 ? responseId : null;
 
+const modelOf = (model: unknown): { model?: string } => {
+  const named = nonEmpty(model);
+  return named === null ? {} : { model: named };
+};
+
 const compactionCalls = (calls: unknown): CompactionCall[] =>
   (Array.isArray(calls) ? (calls as PiSummaryCall[]) : []).flatMap((call) =>
     typeof call === 'object' && call !== null
@@ -381,6 +390,7 @@ const compactionCalls = (calls: unknown): CompactionCall[] =>
           {
             generationId: generationIdOf(call.responseId),
             usage: tokenUsage(call.usage),
+            ...modelOf(call.model),
           },
         ]
       : [],
@@ -413,6 +423,7 @@ const cacheWarm = (
           type: 'cache_warm',
           generationId: generationIdOf(entry.responseId),
           usage: tokenUsage(entry.usage),
+          ...modelOf(entry.model),
           ...scoped(subagent),
         },
       ]

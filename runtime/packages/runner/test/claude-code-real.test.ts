@@ -520,6 +520,7 @@ test(
           cacheReadTokens: 0,
           cacheWriteTokens: 0,
         },
+        model: 'anthropic/claude-opus-4.5',
       },
     ]);
   },

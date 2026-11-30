@@ -164,6 +164,7 @@ interface ClaudeLine {
 }
 
 interface ClaudeBody {
+  model?: unknown;
   stop_reason?: unknown;
   content?: unknown;
   usage?: Record<string, unknown>;
@@ -175,6 +176,7 @@ interface IndexEntry {
   request_file?: unknown;
   response_file?: unknown;
   query_source?: unknown;
+  model?: unknown;
 }
 
 interface Recorded {
@@ -182,6 +184,7 @@ interface Recorded {
   contentBlocks: number;
   requestId: string | null;
   stopReason: string | null;
+  model: string | null;
   usage: TokenUsage;
 }
 
@@ -297,6 +300,7 @@ class RecordedBodies {
       contentBlocks: blocksOf(body?.content).length,
       requestId: nonEmpty(entry.request_id),
       stopReason: nonEmpty(body?.stop_reason),
+      model: nonEmpty(body?.model) ?? nonEmpty(entry.model),
       usage: {
         inputTokens,
         outputTokens,
@@ -580,7 +584,13 @@ class ClaudeCodeStream implements HarnessStream {
       tokensAfter: known.tokensAfter ?? null,
       summary: null,
       error: null,
-      calls: [{ generationId: recorded.requestId, usage }],
+      calls: [
+        {
+          generationId: recorded.requestId,
+          usage,
+          ...(recorded.model === null ? {} : { model: recorded.model }),
+        },
+      ],
     };
     yield scoped(compaction, entry.scope);
     return true;
@@ -762,6 +772,7 @@ class ClaudeCodeStream implements HarnessStream {
       ...(recorded.stopReason === null ? {} : { stopReason: recorded.stopReason }),
       usage: recorded.usage,
       generationId: recorded.requestId ?? turn.requestId ?? turn.messageId,
+      ...(turn.model === null ? {} : { model: turn.model }),
     };
     yield scoped(message, scope);
     for (const call of turn.calls) yield scoped(call, scope);

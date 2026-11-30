@@ -15,6 +15,7 @@ export interface MessageEvent {
   error?: string;
   usage: TokenUsage;
   generationId: string | null;
+  model?: string;
   subagent?: string;
 }
 
@@ -46,6 +47,7 @@ export interface RetryEvent {
 export interface CompactionCall {
   generationId: string | null;
   usage: TokenUsage;
+  model?: string;
 }
 
 export interface CompactionEvent {
@@ -63,6 +65,7 @@ export interface CacheWarmEvent {
   type: 'cache_warm';
   generationId: string | null;
   usage: TokenUsage;
+  model?: string;
   subagent?: string;
 }
 
