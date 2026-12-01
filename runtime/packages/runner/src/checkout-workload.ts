@@ -55,7 +55,7 @@ export const launchInCheckout = async ({
   github: string;
   workflows: boolean;
   branch?: string;
-  instruction?: string;
+  instruction: string;
   app: GithubApp;
   gitEnv: Record<string, string>;
   identity: BotIdentity;
@@ -131,7 +131,7 @@ export const launchInCheckout = async ({
         workDir,
         baseCommit,
         checkout,
-        ...(instruction === undefined ? {} : { instruction }),
+        instruction,
         ...(devShell === undefined ? {} : { devShell }),
       };
     },

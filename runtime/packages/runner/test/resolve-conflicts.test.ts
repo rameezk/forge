@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { main } from '../src/resolve-conflicts-main.ts';
-import { CONFLICT_INSTRUCTION } from '../src/harness.ts';
+import { CONFLICT_INSTRUCTION } from '../src/prompts.ts';
 import { textOf } from '../../frontend/test/html.ts';
 import { tokenFor } from '../../shared/test/fixtures/fake-github-app.ts';
 import { alive, git, DEFAULT_RESOURCE_NOTE, assertRepositoryNeutralCheckRule } from './helpers.ts';

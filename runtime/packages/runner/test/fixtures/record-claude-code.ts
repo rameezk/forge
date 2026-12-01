@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { UNATTENDED_INSTRUCTION } from '../../src/prompts.ts';
 import { claudeCodeArgs, claudeCodeEnv } from '../../src/claude-code.ts';
 import { prepareClaudeConfig } from './stand-in-shell.ts';
 import {
@@ -40,7 +41,7 @@ const record = async (
   }
   const owned = prepareClaudeConfig({ dir: mkdtempSync(join(tmpdir(), 'forge-record-owned-')), workDir: work, configDir: config });
   const args = claudeCodeArgs(
-    { workDir: work, model: 'claude-opus-4-5', prompt },
+    { workDir: work, model: 'claude-opus-4-5', prompt, instruction: UNATTENDED_INSTRUCTION },
     { maxCostUsd: null, extraArgs, settings: owned.settings, plugin: owned.plugin },
   );
   const child = spawn(claude, args, {

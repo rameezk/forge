@@ -7,7 +7,7 @@ import type { HarnessOutput } from '@forge/shared';
 import type { HarnessRegistry, RuntimeConfig } from '../src/index.ts';
 import { launchWorkload, type LaunchResult } from '../src/workload.ts';
 import { resolveWorker } from '../src/config.ts';
-import { fakeOpenRouter, LISTED_MODELS, billedAt, NO_BASIS } from './helpers.ts';
+import { fakeOpenRouter, LISTED_MODELS, billedAt, NO_BASIS, STANDING_INSTRUCTION } from './helpers.ts';
 
 type Script = (stop: AbortSignal) => AsyncIterable<HarnessOutput>;
 
@@ -53,7 +53,7 @@ const launch = async (
         OPENROUTER_BASE_URL: openRouter.baseUrl,
         OPENROUTER_API_KEY: 'sk-or-test',
       },
-      openWorkspace: (workDir) => ({ workDir }),
+      openWorkspace: (workDir) => ({ workDir, instruction: STANDING_INSTRUCTION }),
       harnesses: registryOf(script),
       log: (line) => lines.push(line),
     });

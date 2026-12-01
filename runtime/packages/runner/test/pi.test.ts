@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { PiHarness } from '../src/index.ts';
 import type { SkillLoader } from '../src/pi-checkout.ts';
-import { NO_SETUP, PI_EXTENSIONS, writeFakeBroker, writeFakeBwrap, writeFakePi } from './helpers.ts';
+import { NO_SETUP, STANDING_INSTRUCTION, PI_EXTENSIONS, writeFakeBroker, writeFakeBwrap, writeFakePi } from './helpers.ts';
 
 const noSkills: SkillLoader = () => ({ skills: [], diagnostics: [] });
 
@@ -44,6 +44,7 @@ test('given a request record sink that fails to write, when pi records a request
         model: 'z-ai/glm-5',
         prompt: 'refine',
         workDir: dir,
+        instruction: STANDING_INSTRUCTION,
       },
       {
         stop: new AbortController().signal,
@@ -85,7 +86,7 @@ test('given a read of a skill file, when pi reports its result, then each skill 
   });
 
   const types: string[] = [];
-  const invocation = { model: 'z-ai/glm-5', prompt: 'review', workDir: dir, checkout: { root } };
+  const invocation = { model: 'z-ai/glm-5', prompt: 'review', workDir: dir, instruction: STANDING_INSTRUCTION, checkout: { root } };
   const run = harness.open({ runId: 'run-1', model: 'z-ai/glm-5', listedModel: null });
   await run.prepare(invocation, NO_SETUP);
   for await (const event of run.run(

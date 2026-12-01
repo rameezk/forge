@@ -39,7 +39,7 @@ import {
   type RepositoryConfig,
 } from './config.ts';
 import { gitEnvironment } from './git.ts';
-import { dispatchContext, withContext } from './harness.ts';
+import { UNATTENDED_INSTRUCTION, dispatchContext, withContext } from './prompts.ts';
 import { SkillNotFound } from './checkout.ts';
 import { launchInCheckout } from './checkout-workload.ts';
 import { DevShellFailed, nixErrorOf } from './devshell.ts';
@@ -285,6 +285,7 @@ export const main = async (
           },
           github: repository.github,
           workflows: repository.workflows,
+          instruction: UNATTENDED_INSTRUCTION,
           app,
           gitEnv,
           identity,

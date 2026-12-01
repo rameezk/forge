@@ -17,7 +17,7 @@ import {
   type RunRecord,
 } from '@forge/shared';
 import { diagnosisWorkerOf, resolveWorker, type RuntimeConfig } from './config.ts';
-import { DIAGNOSIS_INSTRUCTION, diagnosisContext, withContext, type DiagnosisBrief } from './harness.ts';
+import { DIAGNOSIS_INSTRUCTION, diagnosisContext, withContext, type DiagnosisBrief } from './prompts.ts';
 import { GithubTokenFile, keepFresh, revokingQuietly } from './github-token-file.ts';
 import { launchWorkload, readRuntimeConfig, stateDirOf, type LaunchResult } from './workload.ts';
 

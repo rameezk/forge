@@ -25,9 +25,8 @@ import { claudeCodeCatalog, requireClaudeCodeSkill } from './claude-code-checkou
 import { claudeCodeInstructionsHash, claudeCodeNormalizer, claudeCodeSettingsHash, claudeCodeSkillsHash, claudeCodeAgentsHash, claudeCodeCommandsHash } from './claude-code-fingerprint.ts';
 import { writeClaudeCodeConfig } from './claude-code-config.ts';
 import { underDevShell } from './devshell.ts';
+import { NARRATION_INSTRUCTION } from './prompts.ts';
 import {
-  NARRATION_INSTRUCTION,
-  UNATTENDED_INSTRUCTION,
   type Harness,
   type FingerprintBasis,
   type HarnessIdentity,
@@ -101,7 +100,7 @@ export interface ClaudeCodeArgsOptions {
 }
 
 const forgeInstructions = (invocation: HarnessInvocation): string =>
-  [invocation.instruction ?? UNATTENDED_INSTRUCTION, NARRATION_INSTRUCTION].join('\n\n');
+  [invocation.instruction, NARRATION_INSTRUCTION].join('\n\n');
 
 export const claudeCodeArgs = (
   invocation: HarnessInvocation,

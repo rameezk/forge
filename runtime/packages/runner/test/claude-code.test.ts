@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { MANUAL_INSTRUCTION, NARRATION_INSTRUCTION } from '../src/prompts.ts';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -32,6 +33,7 @@ import {
   NO_SETUP,
   withResourceNote,
   withoutArrivals,
+  STANDING_INSTRUCTION,
 } from './helpers.ts';
 import { CLAUDE_SKILL_FILES, CLAUDE_TOKEN } from './fixtures/fake-anthropic.ts';
 
@@ -771,7 +773,7 @@ const replayedSkillLoads = async (
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), contents);
   }
-  const invocation = { model: MODEL, prompt, workDir: dir, checkout: { root } };
+  const invocation = { model: MODEL, prompt, workDir: dir, instruction: STANDING_INSTRUCTION, checkout: { root } };
   const run = harness.open({ runId: 'run-1', model: MODEL, listedModel: null });
   await run.prepare(invocation, NO_SETUP);
   const loads: SkillLoadEvent[] = [];
@@ -1198,8 +1200,11 @@ test('given a claude-code worker with an effort and a budget, when its workload 
   assert.equal(after('--effort'), 'ultracode');
   assert.equal(after('--disallowedTools'), 'AskUserQuestion');
   assert.equal(after('--max-budget-usd'), '1');
-  assert.match(after('--append-system-prompt') ?? '', /running unattended/);
-  assert.match(after('--append-system-prompt') ?? '', /Narrate your work/);
+  assert.equal(
+    after('--append-system-prompt'),
+    [MANUAL_INSTRUCTION, NARRATION_INSTRUCTION].join('\n\n'),
+  );
+  assert.doesNotMatch(after('--append-system-prompt') ?? '', /ticket|forge-rerun-ci|full suite/);
   assert.equal(after('--append-subagent-system-prompt'), after('--append-system-prompt'));
   assert.equal(argv.includes('--system-prompt'), false);
   assert.equal(argv.includes('--bare'), false);
@@ -1284,7 +1289,7 @@ const runInCheckout = async (
   for await (const event of harness
     .open({ runId: 'run-1', model: MODEL, listedModel: null })
     .run(
-      { model: MODEL, prompt: 'go', workDir, ...(devShell === undefined ? {} : { devShell }) },
+      { model: MODEL, prompt: 'go', workDir, instruction: STANDING_INSTRUCTION, ...(devShell === undefined ? {} : { devShell }) },
       { stop: new AbortController().signal, rawEvent: () => {}, requestRecord: () => {} },
     )) {
     void event;

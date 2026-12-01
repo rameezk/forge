@@ -28,11 +28,7 @@ import { runWorkload, type WorkloadResult } from '../src/runner.ts';
 import { arrayTranscripts, OWN_CONTEXT_CASES, PASSTHROUGH_BWRAP, ticketContextOf, unlisted, writeFakeBroker } from './helpers.ts';
 import { standInShell, standInShellCalls } from './fixtures/stand-in-shell.ts';
 import { anthropicReply, anthropicSse, anthropicUsage } from './fixtures/fake-provider.ts';
-import {
-  dispatchContext,
-  NARRATION_INSTRUCTION,
-  UNATTENDED_INSTRUCTION,
-} from '../src/harness.ts';
+import { dispatchContext, NARRATION_INSTRUCTION, UNATTENDED_INSTRUCTION } from '../src/prompts.ts';
 import {
   CLAUDE_SKILL_FILES,
   CLAUDE_TOKEN,
@@ -165,7 +161,7 @@ const runRealClaude = async ({
       openWorkspace: () => ({
         workDir,
         checkout: resolveCheckout(workDir),
-        ...(instruction === undefined ? {} : { instruction }),
+        instruction: instruction ?? UNATTENDED_INSTRUCTION,
       }),
       now: () => new Date().toISOString(),
       newId: () => 'run-1',

@@ -47,9 +47,8 @@ import { REQUEST_RECORD_FD, type Sandbox } from './sandbox.ts';
 import { InFlightCalls, signalDeathField, signalDeathReport } from './in-flight.ts';
 import type { Setup } from './setup.ts';
 import { tokenCount } from './token-count.ts';
+import { NARRATION_INSTRUCTION } from './prompts.ts';
 import {
-  NARRATION_INSTRUCTION,
-  UNATTENDED_INSTRUCTION,
   type Harness,
   type FingerprintBasis,
   type HarnessIdentity,
@@ -122,10 +121,8 @@ const contractArgs = (
   '-e',
   extensions.requestRecord,
   ...(checkout === null
-    ? invocation.instruction === undefined
-      ? []
-      : appended(invocation.instruction)
-    : checkoutArgs(checkout, invocation.instruction ?? UNATTENDED_INSTRUCTION)),
+    ? appended(invocation.instruction)
+    : checkoutArgs(checkout, invocation.instruction)),
   ...appended(NARRATION_INSTRUCTION),
 ];
 

@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { resolveWorker } from './config.ts';
+import { MANUAL_INSTRUCTION } from './prompts.ts';
 import { launchWorkload, readRuntimeConfig } from './workload.ts';
 
 export const main = async (
@@ -18,7 +19,7 @@ export const main = async (
     env,
     openWorkspace: (workDir) => {
       mkdirSync(workDir, { recursive: true });
-      return { workDir };
+      return { workDir, instruction: MANUAL_INSTRUCTION };
     },
   });
   return run.status === 'error' || run.status === 'exceeded' ? 1 : 0;
