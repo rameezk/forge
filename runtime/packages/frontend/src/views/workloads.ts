@@ -1,16 +1,10 @@
 import { html } from 'hono/html';
-import { DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, isGithubUrl, type DiagnosisCategory, type ListPriceEquivalent, type RunRecord, type DispatchState, type PullRequestWorkloadRecord, type RunPullRequestWorkload, type DispatchRecord } from '@forge/shared';
+import { DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, type DiagnosisCategory, type ListPriceEquivalent, type RunRecord, type DispatchState, type PullRequestWorkloadRecord, type RunPullRequestWorkload, type DispatchRecord } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { ANY_TIME, ANY_TIME_LABEL, filterWorkloads, isFiltered, paginate, RANGE_PRESETS, STATUSES, type Page, workloadsHref, type WorkloadFilter } from '../workload-filter.ts';
+import { renderWorkloadCell } from './workload-cell.ts';
 import { formatCost, formatTotal, isSubscription, pendingCount, totalCost, totalUnconfirmedEstimate } from '../format.ts';
-import { type Rendered, type RunOutcome, externalLink, renderRunCost, SUBSCRIPTION_BADGE, PARTIAL_BADGE, TD, NUMERIC, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, CLICKABLE_ROW, STRETCHED_LINK, LINK, renderRunTicket, configuredEffort, renderTimestamp, renderDuration, renderRunLead, renderCacheHitRate, runOutcomeOf, runReasonOf, reasonLine, runStateOf, NUMERIC_WRAPPING, layout, renderTile, pendingBadge, UNCONFIRMED_ESTIMATE_TITLE } from './shared.ts';
-
-const renderRunPullRequest = (pullRequestWorkload: PullRequestWorkloadRecord | undefined): Rendered =>
-  pullRequestWorkload === undefined
-    ? ''
-    : html`<span class="text-muted">${pullRequestWorkload.repository}</span> ${isGithubUrl(pullRequestWorkload.url)
-    ? externalLink(pullRequestWorkload.url, `PR #${pullRequestWorkload.number}`)
-    : html`PR #${pullRequestWorkload.number}`}`;
+import { type Rendered, type RunOutcome, renderRunCost, SUBSCRIPTION_BADGE, PARTIAL_BADGE, TD, NUMERIC, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, CLICKABLE_ROW, STRETCHED_LINK, LINK, configuredEffort, renderTimestamp, renderDuration, renderRunLead, renderCacheHitRate, runOutcomeOf, runReasonOf, reasonLine, runStateOf, NUMERIC_WRAPPING, layout, renderTile, pendingBadge, UNCONFIRMED_ESTIMATE_TITLE } from './shared.ts';
 
 const renderReasonLine = (run: RunRecord, outcome: RunOutcome | null): Rendered => {
   const reason = runReasonOf(run, outcome);
@@ -182,18 +176,6 @@ const renderPager = (paged: Page<RunRecord>, filter: WorkloadFilter): Rendered =
     ${renderPageLink('older', 'Older', paged.hasOlder ? workloadsHref(filter, paged.page + 1) : undefined)}
   </nav>`;
 
-const WORKLOAD_KIND_LABEL = { revision: 'revision', 'conflict-resolution': 'conflict resolution' } as const;
-
-const workloadKindOf = (runWorkload: RunPullRequestWorkload | undefined, dispatch: DispatchRecord | undefined, diagnosis: boolean): string | null =>
-  diagnosis ? 'diagnosis' : runWorkload !== undefined ? WORKLOAD_KIND_LABEL[runWorkload.kind] : dispatch !== undefined ? 'dispatch' : null;
-
-const renderTicketCell = (run: RunRecord, runWorkload: RunPullRequestWorkload | undefined, dispatch: DispatchRecord | undefined, diagnosis: boolean): Rendered => {
-  const pullRequestWorkload = runWorkload?.workload;
-  if (run.ticket === null && pullRequestWorkload === undefined) return html`<span class="text-muted">manual</span>`;
-  const kind = workloadKindOf(runWorkload, dispatch, diagnosis);
-  return html`<div>${renderRunTicket(run.ticket)}${renderRunPullRequest(pullRequestWorkload)}</div>${kind === null ? '' : html`<div class="text-[0.85rem] text-muted" data-workload-kind>${kind}</div>`}`;
-};
-
 const renderRunCard = (run: RunRecord, runWorkload: RunPullRequestWorkload | undefined, dispatch: DispatchRecord | undefined, diagnosis: boolean, equivalents: Map<string, ListPriceEquivalent>, timeZone: string): Rendered => {
   const pullRequestWorkload = runWorkload?.workload;
   const outcome = runOutcomeOf(pullRequestWorkload, dispatch);
@@ -201,7 +183,7 @@ const renderRunCard = (run: RunRecord, runWorkload: RunPullRequestWorkload | und
     <a href="/runs/${run.id}" class="absolute -inset-px rounded-lg" aria-label="Open ${run.worker} workload" data-card-link></a>
     <div class="flex items-center justify-between gap-3">${renderTimestamp(run.startTime, timeZone)}<div class="flex flex-wrap items-center justify-end gap-1.5">${renderRunLead(run.status, outcome)}</div></div>
     ${renderReasonLine(run, outcome)}
-    <div class="flex flex-wrap items-baseline justify-between gap-x-3"><div class="relative" data-run-ticket>${renderTicketCell(run, runWorkload, dispatch, diagnosis)}</div><span class="font-semibold">${run.worker}</span></div>
+    <div class="flex flex-wrap items-baseline justify-between gap-x-3"><div class="relative" data-run-ticket>${renderWorkloadCell(run.ticket, runWorkload, dispatch, diagnosis)}</div><span class="font-semibold">${run.worker}</span></div>
     <div class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="wrap-anywhere text-muted">${run.model}</span><span data-effort>${configuredEffort(run)}</span></div>
     <dl class="m-0 grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-5 gap-y-1 border-t border-line pt-2">
       <div class="flex flex-col gap-0.5"><dt class="${LABEL}">Duration</dt><dd class="m-0 tabular-nums" data-duration>${renderDuration(run)}</dd></div>
@@ -259,7 +241,7 @@ export const renderList = (
                 ${paged.items.map(
                   (run) => html`<tr class="${CLICKABLE_ROW}" data-run="${run.id}">
                     <td class="${TD}">${renderTimestamp(run.startTime, display.timeZone)}</td>
-                    <td class="${TD} whitespace-nowrap tabular-nums" data-run-ticket>${renderTicketCell(run, pullRequestWorkloads.get(run.id), dispatches.get(run.id), diagnoses.has(run.id))}</td>
+                    <td class="${TD} whitespace-nowrap tabular-nums" data-run-ticket>${renderWorkloadCell(run.ticket, pullRequestWorkloads.get(run.id), dispatches.get(run.id), diagnoses.has(run.id))}</td>
                     <td class="${TD}">${renderStatusCell(run, pullRequestWorkloads.get(run.id)?.workload, dispatches.get(run.id))}</td>
                     <td class="${TD} whitespace-nowrap"><a href="/runs/${run.id}" class="${LINK} ${STRETCHED_LINK}" data-row-link>${run.worker}</a></td>
                     <td class="${TD} wrap-anywhere text-muted">${run.model}</td>

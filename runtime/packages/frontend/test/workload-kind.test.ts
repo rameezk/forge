@@ -56,7 +56,7 @@ const dashboard = () => {
 const body = async (): Promise<string> => (await dashboard().request('/workloads?range=any')).text();
 const row = (page: string, id: string): string => page.match(new RegExp(`<tr[^>]*\\sdata-run="${id}"[\\s\\S]*?</tr>`))?.[0] ?? 'missing';
 const card = (page: string, id: string): string => page.match(new RegExp(`<article[^>]*\\sdata-run-card="${id}"[\\s\\S]*?</article>`))?.[0] ?? 'missing';
-const kindOf = (html: string): string | undefined => html.match(/<div[^>]*\sdata-workload-kind[^>]*>[\s\S]*?<\/div>/)?.[0];
+const kindOf = (html: string): string | undefined => html.match(/<span[^>]*\sdata-workload-kind[^>]*>[\s\S]*?<\/span>/)?.[0];
 
 const EXPECTED: [string, string, string][] = [
   ['dispatched', 'dispatch', 'forge #7'],

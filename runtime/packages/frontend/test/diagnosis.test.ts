@@ -100,7 +100,7 @@ test('given a diagnosis run, when /workloads is requested, then its row and card
   const row = body.match(/<tr[^>]*\sdata-run="diagnosis"[\s\S]*?<\/tr>/)?.[0] ?? 'missing';
   const card = body.match(/<article[^>]*\sdata-run-card="diagnosis"[\s\S]*?<\/article>/)?.[0] ?? 'missing';
   for (const html of [row, card]) {
-    assert.match(textOf(html.match(/<div[^>]*\sdata-workload-kind[^>]*>[\s\S]*?<\/div>/)?.[0] ?? ''), /^diagnosis$/);
+    assert.match(textOf(html.match(/<span[^>]*\sdata-workload-kind[^>]*>[\s\S]*?<\/span>/)?.[0] ?? ''), /^diagnosis$/);
   }
 });
 

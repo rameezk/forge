@@ -418,9 +418,6 @@ export const renderWorkloadOutcome = (workload: PullRequestWorkloadRecord): Html
 export const renderRunOutcome = ({ state, tone }: RunOutcome): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<span class="${PILL} ${tone}" data-outcome="${state}" title="${OUTCOME_TITLE[state]}">${state}</span>`;
 
-export const renderRevisionPill = (): HtmlEscapedString | Promise<HtmlEscapedString> =>
-  html`<span class="${PILL} bg-warning-soft text-warning" data-revision-pill>revision</span>`;
-
 export const renderStatus = (status: RunStatus, label: string = status): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<span class="${PILL} ${STATUS_TONE[status]}" data-status="${status}" title="${STATUS_TITLE[status]}">${label}</span>`;
 
