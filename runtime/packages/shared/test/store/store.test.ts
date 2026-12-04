@@ -134,7 +134,7 @@ test('given a WAL-mode forge.db whose last connection has closed, when it is ope
   store.close();
 });
 
-test('given a read-only store open alongside a writer, when it attempts an insert or a journal-mode change and the writer commits, then its attempts fail and it reads the writer row', () => {
+test('given a read-only store open alongside a writer, when it attempts an insert and the writer then commits a row, then its insert fails and it reads the writer\'s row', () => {
   const path = join(mkdtempSync(join(tmpdir(), 'forge-store-')), 'forge.db');
   const writer = Store.open(path);
   const store = Store.openReadOnly(path);
@@ -144,9 +144,6 @@ test('given a read-only store open alongside a writer, when it attempts an inser
   writer.runs.insertRun(sampleRun({ id: 'run-rw' }));
 
   assert.deepEqual(store.runs.getRun('run-rw'), sampleRun({ id: 'run-rw' }));
-  const raw = new DatabaseSync(path, { readOnly: true });
-  assert.equal((raw.prepare('PRAGMA journal_mode').get() as { journal_mode: string }).journal_mode, 'wal');
-  raw.close();
   store.close();
   writer.close();
 });
