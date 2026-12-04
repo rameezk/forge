@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { Store } from '@forge/shared';
 import type { FrontierView, ManagedRepositoryView, RepositoryView, RunRecord, RunningView, Ticket, TicketView } from '@forge/shared';
 import { createApp, FileTranscriptSource } from '../src/index.ts';
@@ -93,10 +94,30 @@ test('given a ticket with an attempt that opened a pull request, when its JSON r
   store.workloads.endDispatch(dispatch.started, { state: 'done', pullRequest: { number: 12, url: PULL.url } }, '2026-11-01T10:03:20.000Z');
 
   const ticket = (await (await appOver(store).request('/api/tickets/forge/7')).json()) as TicketView;
-  assert.equal(ticket.outcome, 'open');
+  assert.equal(ticket.outcome, 'done');
   assert.equal(ticket.failureReason, null);
   assert.deepEqual(ticket.pullRequest, { number: 12, url: PULL.url, state: 'open' });
   assert.equal(ticket.diagnosis, null);
+});
+
+test('given a ticket whose latest dispatch failed while its pull request is open, when its JSON route is requested, then the ticket and the attempt report failed and the pull request reports open', async () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'forge-store-')), 'store.db');
+  const store = Store.open(path);
+  store.runs.insertRun(aRun('checked', 'builder'));
+  const dispatch = store.workloads.startDispatch(TICKET, 'checked', '2026-11-01T10:00:00.000Z', 10, null);
+  assert.ok('started' in dispatch);
+  store.workloads.endDispatch(dispatch.started, { state: 'done', pullRequest: { number: 12, url: PULL.url } }, '2026-11-01T10:03:20.000Z');
+  const raw = new DatabaseSync(path);
+  raw.prepare(`UPDATE dispatches SET state = 'failed', reason = 'check-failed' WHERE run_id = 'checked'`).run();
+  raw.close();
+
+  const ticket = (await (await appOver(store).request('/api/tickets/forge/7')).json()) as TicketView;
+
+  assert.equal(ticket.outcome, 'failed');
+  assert.equal(ticket.attempts[0]?.outcome, 'failed');
+  assert.equal(ticket.failureReason, 'check-failed');
+  assert.equal(ticket.pullRequest?.state, 'open');
+  assert.equal(ticket.attempts[0]?.pullRequest?.state, 'open');
 });
 
 test('given a ticket whose earlier attempt failed and whose latest opened a pull request, when its JSON route is requested, then the ticket carries the latest attempt first', async () => {
@@ -109,7 +130,7 @@ test('given a ticket whose earlier attempt failed and whose latest opened a pull
 
   const ticket = (await (await appOver(store).request('/api/tickets/forge/7')).json()) as TicketView;
   assert.deepEqual(ticket.attempts.map(({ runId }) => runId), ['retry', 'failed']);
-  assert.equal(ticket.outcome, 'open');
+  assert.equal(ticket.outcome, 'done');
   assert.equal(ticket.failureReason, null);
   assert.equal(ticket.pullRequest?.number, 12);
 });
