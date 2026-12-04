@@ -1,8 +1,7 @@
-import type { TicketAttempt } from './attempts.ts';
 import type { RevisedPullRequest } from './revision.ts';
 import type { DiagnosisCategory, DiagnosisEvidence, DiagnosisRecord, DiagnosisState } from './diagnosis.ts';
 import type { Assignee, PollFailure } from './frontier.ts';
-import type { DispatchFailure, DispatchTicket, PullRequestRecord } from './dispatch.ts';
+import type { DispatchFailure, DispatchState, DispatchTicket, PullRequestRecord } from './dispatch.ts';
 
 export const BOX_API_PREFIX = '/api';
 
@@ -20,15 +19,6 @@ export const ticketRoute = (repository: string, number: number): string =>
 
 export const ticketPath = (repository: string, number: number): string =>
   `/tickets/${encodeURIComponent(repository)}/${number}`;
-
-export type AttemptOutcome = PullRequestRecord['state'] | 'running' | 'interrupted' | 'exceeded' | 'failed';
-
-export const attemptOutcome = ({ run, pullRequest }: Pick<TicketAttempt, 'run' | 'pullRequest'>): AttemptOutcome => {
-  if (pullRequest !== null) return pullRequest.state;
-  if (run.endTime === null) return 'running';
-  if (run.status === 'interrupted' || run.status === 'exceeded') return run.status;
-  return 'failed';
-};
 
 export interface DiagnosisView {
   state: DiagnosisState;
@@ -52,7 +42,7 @@ export interface AttemptView {
   runId: string;
   startedAt: string;
   endedAt: string | null;
-  outcome: AttemptOutcome;
+  outcome: DispatchState;
   failureReason: DispatchFailure | null;
   failureDetail: string | null;
   pullRequest: PullRequestView | null;
@@ -65,7 +55,7 @@ export interface TicketView {
   number: number;
   url: string | null;
   dashboard: string;
-  outcome: AttemptOutcome | null;
+  outcome: DispatchState | null;
   failureReason: DispatchFailure | null;
   failureDetail: string | null;
   pullRequest: PullRequestView | null;

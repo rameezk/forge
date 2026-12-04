@@ -311,7 +311,6 @@ export type {
   DiagnosisVerdict,
 } from './diagnosis.ts';
 export {
-  attemptOutcome,
   BOX_API_PREFIX,
   diagnosisView,
   FRONTIER_ROUTE,
@@ -322,7 +321,6 @@ export {
   ticketRoute,
 } from './box-api.ts';
 export type {
-  AttemptOutcome,
   AttemptView,
   DiagnosisView,
   FrontierTicketView,

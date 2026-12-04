@@ -1,34 +1,8 @@
 import { html, raw } from 'hono/html';
-import { attemptOutcome as outcomeOf, isGithubUrl, type AttemptOutcome, type AttemptConflictResolution, type AttemptRevision, type PullRequestWorkloadRecord, type RunFingerprint, type RunRecord, type RunCounters, type TicketAttempt } from '@forge/shared';
+import { isGithubUrl, type AttemptConflictResolution, type AttemptRevision, type PullRequestRecord, type PullRequestWorkloadRecord, type RunFingerprint, type RunRecord, type RunCounters, type TicketAttempt } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatDuration } from '../format.ts';
-import { FAILED_TONE, renderWorkloadOutcome, renderStatusBeside, PULL_REQUEST_TONE, pullRequestFailureText, type Rendered, PILL, NOT_RECORDED, SHORT_SHA_LENGTH, ROW, CLICKABLE_ROW, STRETCHED_LINK, TD, LINK, renderDate, renderCohortLink, NUMERIC, renderRunCost, externalLink, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, layout } from './shared.ts';
-
-const ATTEMPT_TITLE: Record<AttemptOutcome, string> = {
-  open: 'The attempt opened a pull request that is still open',
-  merged: 'The attempt opened a pull request that was merged',
-  closed: 'The attempt opened a pull request that was closed without merging',
-  running: 'The attempt is still in progress',
-  interrupted: 'The attempt was stopped before it finished',
-  exceeded: 'The attempt was stopped at its budget or timeout',
-  failed: 'The attempt did not open a pull request',
-};
-
-const OUTCOME_TONE: Record<AttemptOutcome, string> = {
-  open: PULL_REQUEST_TONE.open,
-  merged: PULL_REQUEST_TONE.merged,
-  closed: PULL_REQUEST_TONE.closed,
-  running: 'bg-raised text-fg',
-  interrupted: 'bg-warning-soft text-warning',
-  exceeded: 'bg-warning-soft text-warning',
-  failed: FAILED_TONE,
-};
-
-const renderOutcome = (attempt: TicketAttempt): Rendered => {
-  const label = outcomeOf(attempt);
-  const tone = OUTCOME_TONE[label];
-  return html`<span class="${PILL} ${tone}" data-outcome="${label}" title="${ATTEMPT_TITLE[label]}">${label}</span>`;
-};
+import { renderWorkloadOutcome, renderRunOutcome, renderStatusBeside, PULL_REQUEST_TONE, WORKLOAD_TONE, dispatchFailureText, pullRequestFailureText, type Rendered, PILL, NOT_RECORDED, SHORT_SHA_LENGTH, ROW, CLICKABLE_ROW, STRETCHED_LINK, TD, LINK, renderDate, renderCohortLink, NUMERIC, renderRunCost, externalLink, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, layout } from './shared.ts';
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
@@ -47,11 +21,17 @@ const renderBaseCommit = (config: RunFingerprint | null): Rendered =>
     ? NOT_RECORDED
     : html`<span title="${config.baseCommit}">${config.baseCommit.slice(0, SHORT_SHA_LENGTH)}</span>`;
 
-const renderWorkloadFailure = (workload: PullRequestWorkloadRecord): Rendered => {
-  const text = pullRequestFailureText(workload);
+const renderFailureLine = (text: string | null): Rendered => {
   if (text === null) return '';
   return html`<p class="m-0 mt-1 max-w-64 text-xs wrap-anywhere whitespace-pre-line text-muted" data-workload-failure>${text}</p>`;
 };
+
+const renderWorkloadFailure = (workload: PullRequestWorkloadRecord): Rendered => renderFailureLine(pullRequestFailureText(workload));
+
+const renderPullRequest = (pullRequest: PullRequestRecord | null): Rendered =>
+  pullRequest === null
+    ? ''
+    : html`${isGithubUrl(pullRequest.url) ? externalLink(pullRequest.url, `#${pullRequest.number}`) : html`#${pullRequest.number}`} <span class="${PILL} ${PULL_REQUEST_TONE[pullRequest.state]}" data-pull-request-state="${pullRequest.state}">${pullRequest.state}</span>`;
 
 const renderWorkload = (
   kind: 'revision' | 'conflict resolution',
@@ -93,20 +73,16 @@ const renderConflictResolution = ({ conflictResolution, run }: AttemptConflictRe
     : renderWorkload('conflict resolution', conflictResolution, run, timeZone);
 
 const renderAttempt = (attempt: TicketAttempt, timeZone: string): HtmlEscapedString | Promise<HtmlEscapedString> => {
-  const { run, config, pullRequest } = attempt;
+  const { run, config, pullRequest, dispatch } = attempt;
   return html`<tr class="${CLICKABLE_ROW}" data-attempt="${run.id}">
-    <td class="${TD} whitespace-nowrap" data-field="run"><a href="/runs/${encodeURIComponent(run.id)}" class="${LINK} ${STRETCHED_LINK}" data-row-link>${renderDate(run.startTime, timeZone)}</a></td>
+    <td class="${TD} whitespace-nowrap" data-field="run"><a href="/runs/${encodeURIComponent(run.id)}" class="${LINK} ${STRETCHED_LINK}" data-row-link>${renderDate(run.startTime, timeZone)}</a> <span class="text-muted">dispatch</span></td>
     <td class="${TD}" data-field="cohort">${renderCohortLink(config?.hash ?? null, config?.fingerprint ?? null)}</td>
     <td class="${TD} whitespace-nowrap tabular-nums" data-field="base-commit">${renderBaseCommit(config)}</td>
-    <td class="${TD}" data-field="outcome">${renderOutcome(attempt)}</td>
+    <td class="${TD}" data-field="outcome"><div class="flex items-center gap-1.5">${renderRunOutcome({ state: dispatch.state, tone: WORKLOAD_TONE[dispatch.state], reason: null })}${renderStatusBeside(run.status)}</div>${renderFailureLine(dispatchFailureText(dispatch))}</td>
     <td class="${TD} ${NUMERIC}" data-field="cost">${renderRunCost(run)}</td>
     <td class="${TD} ${NUMERIC}" data-field="duration">${formatDuration(run.startTime, run.endTime)}</td>
     <td class="${TD} min-w-56 tabular-nums" data-field="counters">${renderAttemptCounters(run.counters)}</td>
-    <td class="${TD} whitespace-nowrap" data-field="pull-request">${pullRequest === null
-      ? ''
-      : isGithubUrl(pullRequest.url)
-        ? externalLink(pullRequest.url, `#${pullRequest.number}`)
-        : html`#${pullRequest.number}`}</td>
+    <td class="${TD} whitespace-nowrap" data-field="pull-request">${renderPullRequest(pullRequest)}</td>
   </tr>${attempt.revisions.map((revision) => renderRevision(revision, timeZone))}${attempt.conflictResolutions.map((resolution) => renderConflictResolution(resolution, timeZone))}`;
 };
 
