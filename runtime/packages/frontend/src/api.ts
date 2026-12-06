@@ -1,6 +1,5 @@
 import type { Hono } from 'hono';
 import {
-  attemptOutcome,
   BOX_API_PREFIX,
   diagnosisView,
   FRONTIER_ROUTE,
@@ -30,15 +29,15 @@ const runPath = (runId: string): string => `/runs/${encodeURIComponent(runId)}`;
 export const ticketView = (store: Store, ticket: { repository: string; number: number }, now: string): TicketView => {
   const records = store.workloads.listAttempts(ticket, now);
   const attempts = records.map((attempt): AttemptView => {
-    const dispatch = store.workloads.dispatchOfRun(attempt.run.id, now);
+    const { dispatch } = attempt;
     const diagnosis = store.diagnoses.diagnosesOf(attempt.run.id, now)[0];
     return {
       runId: attempt.run.id,
       startedAt: attempt.run.startTime,
       endedAt: attempt.run.endTime,
-      outcome: attemptOutcome(attempt),
-      failureReason: dispatch?.reason ?? null,
-      failureDetail: dispatch?.detail ?? null,
+      outcome: dispatch.state,
+      failureReason: dispatch.reason,
+      failureDetail: dispatch.detail,
       pullRequest: attempt.pullRequest === null ? null : { number: attempt.pullRequest.number, url: attempt.pullRequest.url, state: attempt.pullRequest.state },
       diagnosis: diagnosis === undefined ? null : diagnosisView(diagnosis),
       dashboard: runPath(attempt.run.id),

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { fingerprintHash, Store } from '@forge/shared';
 import type { ConfigFingerprint, PullRequestState, ConflictResolutionFailureRecord, RevisionFailureRecord, RunRecord, RunStatus } from '@forge/shared';
 import { createApp, FileTranscriptSource } from '../src/index.ts';
@@ -167,9 +168,9 @@ test('given three dispatches of one ticket under two cohorts with different outc
   assert.equal(textOf(b!['cohort']!), `pi · glm-5 · default · prompt#9b1e · ${fingerprintHash(GLM).slice(0, 8)}`);
   assert.equal(textOf(a!['base-commit']!), 'aaaaaaa');
   assert.equal(textOf(c!['base-commit']!), 'not recorded');
-  assert.equal(textOf(a!['outcome']!), 'closed');
-  assert.equal(textOf(b!['outcome']!), 'failed');
-  assert.equal(textOf(c!['outcome']!), 'merged');
+  assert.equal(textOf(a!['outcome']!), 'done');
+  assert.equal(textOf(b!['outcome']!), 'failed harness error No pull request');
+  assert.equal(textOf(c!['outcome']!), 'done');
   assert.equal(textOf(a!['cost']!), '$1.500000');
   assert.equal(textOf(a!['duration']!), '10m 0s');
   assert.deepEqual(
@@ -177,6 +178,8 @@ test('given three dispatches of one ticket under two cohorts with different outc
     ['10 tool calls', '5 failed', '3 retries', '1 compaction'],
   );
   assert.match(a!['pull-request']!, /<a href="https:\/\/github\.com\/rameezk\/forge\/pull\/7"[^>]*>#7<\/a>/);
+  assert.equal(textOf(a!['pull-request']!), '#7 closed');
+  assert.equal(textOf(c!['pull-request']!), '#9 merged');
   assert.equal(textOf(b!['pull-request']!), '');
   assert.match(a!['run']!, /<a href="\/runs\/run-a"/);
 });
@@ -215,7 +218,7 @@ test('given a manual workload with no ticket, when its run detail page is reques
   assert.doesNotMatch(detail, /data-attempts/);
 });
 
-test('given attempts that ended interrupted and exceeded without a pull request, when the ticket attempts view is requested, then each outcome names how it ended', async () => {
+test('given attempts whose runs were interrupted and exceeded, when the ticket attempts view is requested, then each dispatch reads failed with the run status beside it and its reason line', async () => {
   const { app } = dashboard([
     { ...THREE[1]!, id: 'run-i', status: 'interrupted' },
     { ...THREE[1]!, id: 'run-x', status: 'exceeded', start: '2026-09-24T10:00:00.000Z' },
@@ -223,8 +226,47 @@ test('given attempts that ended interrupted and exceeded without a pull request,
 
   const rows = attemptRows(await (await app.request('/tickets/forge/42')).text());
 
-  assert.equal(textOf(rows.get('run-i')!['outcome']!), 'interrupted');
-  assert.equal(textOf(rows.get('run-x')!['outcome']!), 'exceeded');
+  assert.equal(textOf(rows.get('run-i')!['outcome']!), 'failed interrupted No pull request');
+  assert.equal(textOf(rows.get('run-x')!['outcome']!), 'failed exceeded No pull request');
+});
+
+test('given a dispatch whose run has not ended, when the ticket attempts view is requested, then its outcome reads running', async () => {
+  const { app, store } = dashboard([]);
+  const now = new Date().toISOString();
+  store.runs.insertRun({ ...runOf({ ...THREE[0]!, id: 'live', start: now }), endTime: null, status: 'running' });
+  const started = store.workloads.startDispatch(TICKET, 'live', now, 100, null);
+  assert.ok('started' in started);
+
+  const rows = attemptRows(await (await app.request('/tickets/forge/42')).text());
+
+  assert.equal(textOf(rows.get('live')!['outcome']!), 'running');
+});
+
+test('given a dispatch that failed on a check while its pull request is still open, when the ticket attempts view is requested, then it reads failed with its reason and the pull request number carries an open pill', async () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'forge-store-')), 'store.db');
+  const store = Store.open(path);
+  seed(store, [{ ...THREE[2]!, id: 'checked', pullRequest: { number: 9, state: 'open' } }]);
+  const raw = new DatabaseSync(path);
+  raw.prepare(`UPDATE dispatches SET state = 'failed', reason = 'check-failed' WHERE run_id = 'checked'`).run();
+  raw.close();
+  const app = createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '' });
+
+  const row = attemptRows(await (await app.request('/tickets/forge/42')).text()).get('checked')!;
+
+  assert.equal(textOf(row['outcome']!), 'failed Required check failed');
+  assert.equal(textOf(row['pull-request']!), '#9 open');
+});
+
+test('given a dispatch with a revision and a conflict resolution under it, when the ticket attempts view is requested, then the rows are labelled dispatch, revision and conflict resolution', async () => {
+  const { app, store } = dashboard([{ ...THREE[2]!, id: 'second', pullRequest: { number: 9, state: 'open' } }]);
+  revise(store, 'rev-ok', '2026-09-24T10:00:00.000Z', 'done');
+  resolve(store, 'res-ok', '2026-09-25T10:00:00.000Z', 'done');
+
+  const page = await (await app.request('/tickets/forge/42')).text();
+
+  assert.match(textOf(attemptRows(page).get('second')!['run']!), /dispatch$/);
+  assert.match(textOf(revisionRows(page).get('rev-ok')!['run']!), /revision$/);
+  assert.match(textOf(conflictResolutionRows(page).get('res-ok')!['run']!), /conflict resolution$/);
 });
 
 test('given a ticket number that is not a plain positive integer, when its attempts view is requested, then it is not found', async () => {

@@ -188,21 +188,20 @@ export class Workloads {
   }
 
   listAttempts(ticket: { repository: string; number: number }, now: string): TicketAttempt[] {
-    const rows = this.#db
-      .prepare(
-        `SELECT d.id AS id, d.run_id AS run_id FROM dispatches d
-        JOIN runs r ON r.id = d.run_id
-        WHERE d.repository = $repository AND d.number = $number
-        ORDER BY d.id DESC`,
-      )
-      .all({ repository: ticket.repository, number: ticket.number }) as { id: number; run_id: string }[];
-    return rows.map(({ id, run_id }) => ({
-      run: this.#runs.getRun(run_id)!,
-      config: this.#runs.getFingerprint(run_id),
-      pullRequest: this.pullRequestOfRun(run_id),
-      revisions: this.#revisionsOf(id, now),
-      conflictResolutions: this.#conflictResolutionsOf(id, now),
-    }));
+    return this.#selectDispatches(
+      'WHERE d.repository = $repository AND d.number = $number AND EXISTS (SELECT 1 FROM runs WHERE id = d.run_id)',
+      { repository: ticket.repository, number: ticket.number },
+      now,
+    )
+      .reverse()
+      .map((dispatch) => ({
+        dispatch,
+        run: this.#runs.getRun(dispatch.runId!)!,
+        config: this.#runs.getFingerprint(dispatch.runId!),
+        pullRequest: dispatch.pullRequest,
+        revisions: this.#revisionsOf(dispatch.id, now),
+        conflictResolutions: this.#conflictResolutionsOf(dispatch.id, now),
+      }));
   }
 
   attemptedTickets(): Set<string> {
@@ -1091,7 +1090,7 @@ export class Workloads {
       });
   }
 
-  #selectDispatches(where: string, params: Record<string, string>, now: string): DispatchRecord[] {
+  #selectDispatches(where: string, params: Record<string, string | number>, now: string): DispatchRecord[] {
     const rows = this.#db
       .prepare(
         `SELECT
