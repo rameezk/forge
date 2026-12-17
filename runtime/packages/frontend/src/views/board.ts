@@ -511,7 +511,7 @@ const renderCard = (repository: string, github: string, card: BoardCard, grouped
   const { ticket } = card;
   const { attempted, runs } = context;
   const parent = grouped || card.column === 'to-refine' ? null : card.ticket.parent;
-  return html`<article data-ticket="${ticket.number}" class="relative rounded-md border border-line bg-surface p-2 text-sm ${CARD_HOVER} ${INNER_LINKS}">
+  return html`<article data-ticket="${ticket.number}" class="relative isolate rounded-md border border-line bg-surface p-2 text-sm ${CARD_HOVER} ${INNER_LINKS}">
     ${renderCardLink(destinationOf(card, runs))}
     <div class="flex items-start justify-between gap-2">
       <p class="m-0 tabular-nums">${isGithubUrl(ticket.url) ? externalLink(ticket.url, `#${ticket.number}`) : html`#${ticket.number}`}${attempted.has(ticketKey(repository, ticket.number))

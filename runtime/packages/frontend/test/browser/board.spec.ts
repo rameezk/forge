@@ -284,6 +284,68 @@ test.describe('the board box', () => {
     expect(await page.locator('html').evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0);
   });
 
+  const attemptedCrowd = (store: Store, count: number) => {
+    store.frontier.replaceFrontier({
+      repository: 'forge',
+      github: 'rameezk/forge',
+      polledAt: '2026-09-21T10:00:00.000Z',
+      closed: [],
+      requests: [],
+      tickets: Array.from({ length: count }, (_, index) => ({
+        ...ticket(index + 1),
+        assignees: [{ login: 'octocat', avatarUrl: 'https://avatars.githubusercontent.com/u/583231' }],
+      })),
+    });
+    for (let number = 1; number <= count; number += 1) {
+      store.runs.insertRun(runRecord(`run-${number}`));
+      const started = store.workloads.startDispatch({ repository: 'forge', number, url: `https://github.com/rameezk/forge/issues/${number}` }, `run-${number}`, new Date().toISOString(), 100, null);
+      if (!('started' in started)) throw new Error('dispatch refused');
+    }
+  };
+
+  const CARD_CONTENTS = '[data-ticket] a:not([data-card-link]), [data-ticket] [data-assignee]';
+
+  test('given a Board whose cards have ticket links, attempts links and assignee avatars, when the box is scrolled down by 500px, then wherever the column header row sits over one of them the browser draws the header', async ({ dashboard, page }) => {
+    attemptedCrowd(dashboard.store, 40);
+    await page.goto('/');
+
+    await page.locator('[data-board]').evaluate((element) => element.scrollTo({ top: 500 }));
+
+    const covered = await page.locator('[data-column-header]').first().evaluate((first, selector) => {
+      const row = first.parentElement!.getBoundingClientRect();
+      return [...first.ownerDocument.querySelectorAll(selector)].flatMap((element) => {
+        const box = element.getBoundingClientRect();
+        const left = Math.max(box.left, row.left);
+        const right = Math.min(box.right, row.right);
+        const top = Math.max(box.top, row.top);
+        const bottom = Math.min(box.bottom, row.bottom);
+        if (left >= right || top >= bottom) return [];
+        const drawn = first.ownerDocument.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+        return [{ element: element.tagName, drawnByCard: drawn!.closest('[data-ticket]') !== null, drawnByHeader: first.parentElement!.contains(drawn) }];
+      });
+    }, CARD_CONTENTS);
+
+    expect(covered.length).toBeGreaterThan(0);
+    expect(covered.filter((point) => point.drawnByCard || !point.drawnByHeader)).toEqual([]);
+  });
+
+  test('given a Board card with a ticket link, an attempts link and an assignee avatar, when the Board has not been scrolled, then at each of them the browser draws the element itself and not the full-card click target', async ({ dashboard, page }) => {
+    attemptedCrowd(dashboard.store, 3);
+    await page.goto('/');
+
+    const drawn = await page.locator('[data-ticket="1"]').evaluate((card) => {
+      const contents = [...card.querySelectorAll('a[href^="https://github.com/"], [data-attempts], [data-assignee]')];
+      return contents.map((element) => {
+        const box = element.getBoundingClientRect();
+        const top = card.ownerDocument.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return { element: element.tagName, itself: top !== null && element.contains(top) };
+      });
+    });
+
+    expect(drawn.map((point) => point.element).sort()).toEqual(['A', 'A', 'IMG']);
+    expect(drawn.filter((point) => !point.itself)).toEqual([]);
+  });
+
   test('given the Board on a desktop screen, when it is opened, then the board box ends at the bottom padding above the footer', async ({ dashboard, page }) => {
     crowd(dashboard.store, 'forge', 40);
     await page.goto('/');
