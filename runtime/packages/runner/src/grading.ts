@@ -15,6 +15,7 @@ import {
   type RiskLevel,
   type Grades,
 } from '@forge/shared';
+import { isLockfileOrGenerated } from './measure.ts';
 
 export const DEFAULT_CONFIDENCE_THRESHOLD = 0.6;
 
@@ -77,9 +78,6 @@ export const MAX_CHANGED_FILES = FILES_PAGE_SIZE * MAX_FILES_PAGES;
 
 const DECISION_TIMEOUT_MS = 300_000;
 
-export const LEFT_OUT =
-  /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|go\.sum|[^/]*\.lock)$|\.min\.(js|css)$|\.generated\.|(^|\/)generated\/|\.pb\.go$|_pb2\.py$/;
-
 export interface ChangedFile {
   filename: string;
   additions: number;
@@ -90,7 +88,7 @@ export interface ChangedFile {
 }
 
 export const shownToJev = ({ filename, additions, deletions, patch, status }: ChangedFile): boolean =>
-  !LEFT_OUT.test(filename) &&
+  !isLockfileOrGenerated(filename) &&
   (patch !== undefined || (status === 'renamed' && additions + deletions === 0));
 
 export const gradingInput = (
@@ -106,11 +104,11 @@ export const gradingInput = (
     `# Changed files\n\n${files
       .map(
         ({ filename, additions, deletions }) =>
-          `${filename} +${additions} -${deletions}${LEFT_OUT.test(filename) ? ' (diff left out)' : ''}`,
+          `${filename} +${additions} -${deletions}${isLockfileOrGenerated(filename) ? ' (diff left out)' : ''}`,
       )
       .join('\n')}`,
     `# Diff\n\n${files
-      .filter(({ filename, patch }) => !LEFT_OUT.test(filename) && patch !== undefined)
+      .filter(({ filename, patch }) => !isLockfileOrGenerated(filename) && patch !== undefined)
       .map(({ filename, patch }) => `--- ${filename}\n${patch}`)
       .join('\n\n')}`,
   ].join('\n\n');
