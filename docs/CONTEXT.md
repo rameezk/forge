@@ -143,6 +143,14 @@ _Avoid_: idea, draft, ticket
 A unit of buildable work in a managed repository's tracker, sliced from a spec and carrying a status (`ready-for-agent`, `ready-for-human`, or done) and blocking edges to other tickets. On GitHub, a ticket is an issue: its status is a label, done means closed, and its edges are native issue dependencies.
 _Avoid_: issue (the tracker's container, not the concept), job, task
 
+**Reviewable size**:
+How much of a pull request a reviewer has to read: its changed lines without lockfiles or generated files, with moved code counted once, and with recorded test data counted apart (ADR-0133).
+_Avoid_: PR size, diff size
+
+**Review budget**:
+The reviewable size, about 300 lines, that slicing aims each ticket at. It is guidance for whoever slices a spec, ranks below the rule that every ticket is a complete vertical slice, and is never written onto a ticket (ADR-0133).
+_Avoid_: size cap (the auto-merge gate), size limit
+
 **Frontier**:
 The set of tickets that can be picked up now: open, marked ready, and with no open blockers. Forge's frontier is the agent frontier - frontier tickets labelled `ready-for-agent` - since forge cannot act on `ready-for-human` work.
 _Avoid_: backlog, queue
