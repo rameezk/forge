@@ -1249,13 +1249,14 @@
                 [
                   "forge-diagnose@"
                   "forge-frontier-sync"
+                  "forge-pr-size"
                 ]
                 ++ map (key: "${triggers.${key}.name}@") triggerKeys
               )
               && !(lib.any (lib.hasInfix dispatchAppKey.path) (
                 lib.concatMap environmentFiles (lib.attrValues (forgeServices triggerHost))
               ))
-            ) "only the frontier sync, the diagnosis unit and every trigger's unit may be given the App private key, and no unit may load it as an EnvironmentFile: it is read only as data";
+            ) "only the frontier sync, the pull request size pass, the diagnosis unit and every trigger's unit may be given the App private key, and no unit may load it as an EnvironmentFile: it is read only as data";
           triggerBackstopCoversSlowestWorker =
             let
               slowestHours = key: 2 + lib.lists.findFirstIndex (other: other == key) null triggerKeys;
@@ -2158,7 +2159,7 @@
           runtime-trigger-app-credentials =
             triggerCheck "runtime-trigger-app-credentials" "every trigger's unit loads the App id as an EnvironmentFile and reads the App private key as data" triggerUnitsGetAppCredentials;
           runtime-app-key-isolation =
-            triggerCheck "runtime-app-key-isolation" "only the frontier sync, the diagnosis unit and every trigger's unit are given the App private key, and none loads it as an EnvironmentFile" appKeyNeverLoadedByOthers;
+            triggerCheck "runtime-app-key-isolation" "only the frontier sync, the pull request size pass, the diagnosis unit and every trigger's unit are given the App private key, and none loads it as an EnvironmentFile" appKeyNeverLoadedByOthers;
           runtime-trigger-backstop =
             triggerCheck "runtime-trigger-backstop" "every trigger's unit stops past its slowest worker's timeout, and never when one is unlimited" triggerBackstopCoversSlowestWorker;
           runtime-trigger-command-path =
