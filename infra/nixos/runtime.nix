@@ -186,6 +186,11 @@ let
         default = false;
         description = "Whether forge's Reviewer App auto-merges this repository's trivial and low risk pull requests (ADR-0115, ADR-0116). Off by default, and no repository is treated specially. On, `forge-auto-merge` approves and merges, pinned to the head commit it checked, every forge pull request whose current head is graded trivial or low and not uncertain, is settled (not a draft, no forge workload running on it), has every required check green, has no open feedback and no unresolved review thread, touches no protected path (`protectedPaths` adds to forge's defaults), changes at most `autoMergeSizeCap` lines (300 by default) and had every changed file's content in Jev's input, so a lockfile or generated file never auto-merges. The merge is a squash merge. The Reviewer App comments on the pull request with the grade, the head commit and the gates it passed, closes the open issues in this repository that the pull request closes (ADR-0130), and the grade settles as `auto-merged`, which counts neither for nor against it. A maintainer's `forge:hold` label stops it auto-merging a pull request until the label is removed, and forge removes a `forge:hold` anyone without write access applied. Needs `grading` on for the repository, and the Reviewer App (`github_reviewer_app_id` and `github_reviewer_app_private_key`, Issues: read and write, Pull requests: write, Contents: write, Checks: write and Commit statuses: read) installed on it. Turning it off stops all auto-merge in the repository on the next pass.";
       };
+      trackReviewableSize = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether forge measures the reviewable size of every ticket pull request it opened in this repository once the pull request closes, merged or not (ADR-0134). `forge-pr-size` fetches the pull request's base and final head into a clone it keeps under the state directory and records the changed lines with lockfiles and generated files left out, and those lines apart. Only pull requests closing after the pass first ran for the repository are measured, with no backfill, and pull requests opened by hand, docs pull requests and dependency bumps never are. Turning it off stops the measuring from the next pass and keeps the rows already recorded. Turning it on again starts from the next pass, so pull requests that closed meanwhile are never measured.";
+      };
       protectedPaths = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
@@ -239,6 +244,7 @@ let
       { inherit (r) github; }
       // lib.optionalAttrs r.grading { grading = true; }
       // lib.optionalAttrs r.autoMerge { autoMerge = true; }
+      // lib.optionalAttrs (!r.trackReviewableSize) { trackReviewableSize = false; }
       // lib.optionalAttrs (r.protectedPaths != [ ]) { inherit (r) protectedPaths; }
       // lib.optionalAttrs (r.autoMergeSizeCap != null) { inherit (r) autoMergeSizeCap; }
       // lib.optionalAttrs (r.description != null) { inherit (r) description; }
@@ -688,7 +694,7 @@ in
       type = lib.types.package;
       default = pkgs.forge-runner;
       defaultText = lib.literalExpression "pkgs.forge-runner";
-      description = "Runtime package providing the forge-run, forge-dispatch, forge-revise, forge-resolve-conflicts, forge-dispatch-pass, forge-billing, forge-grading, forge-auto-merge, forge-migrate, forge-frontier and forge-frontend entry points.";
+      description = "Runtime package providing the forge-run, forge-dispatch, forge-revise, forge-resolve-conflicts, forge-dispatch-pass, forge-billing, forge-grading, forge-auto-merge, forge-pr-size, forge-migrate, forge-frontier and forge-frontend entry points.";
     };
 
     dashboard.timeZone = lib.mkOption {
@@ -1121,6 +1127,37 @@ in
         timerConfig = {
           OnBootSec = "1min";
           OnUnitActiveSec = cfg.frontier.pollInterval;
+        };
+      };
+
+      systemd.services.forge-pr-size = {
+        description = "Forge pull request size: measure the reviewable size of closed forge ticket pull requests";
+        after = [ "network-online.target" ];
+        wants = [ "network-online.target" ];
+        path = [ pkgs.git ];
+        serviceConfig = {
+          Type = "oneshot";
+          User = cfg.user;
+          Group = cfg.user;
+          WorkingDirectory = cfg.stateDir;
+          EnvironmentFile = envFile "forge-github-app.env";
+          Environment = [
+            "FORGE_RUNTIME_CONFIG=${cfg.configFile}"
+            "FORGE_STATE_DIR=${cfg.stateDir}"
+            appKeyFileVariable
+          ];
+          ExecStart = "${cfg.package}/bin/forge-pr-size";
+        }
+        // appKeyCredential
+        // hardening;
+      };
+
+      systemd.timers.forge-pr-size = {
+        description = "Measure the reviewable size of closed forge ticket pull requests";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnBootSec = "2min";
+          OnUnitActiveSec = "5min";
         };
       };
     })

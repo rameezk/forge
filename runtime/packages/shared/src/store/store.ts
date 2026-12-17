@@ -7,6 +7,7 @@ import { AutoMerge } from './auto-merge.ts';
 import { Diagnoses } from './diagnoses.ts';
 import { Frontier } from './frontier.ts';
 import { Insights } from './insights.ts';
+import { PullRequestSizes } from './pr-sizes.ts';
 import { Runs } from './runs.ts';
 import { Urgency } from './urgency.ts';
 
@@ -20,6 +21,7 @@ export class Store {
   readonly urgency: Urgency;
   readonly frontier: Frontier;
   readonly insights: Insights;
+  readonly pullRequestSizes: PullRequestSizes;
 
   private constructor(db: Connection) {
     this.#db = db;
@@ -34,6 +36,7 @@ export class Store {
     this.urgency = new Urgency(db);
     this.frontier = new Frontier(db, this.workloads);
     this.insights = new Insights(db);
+    this.pullRequestSizes = new PullRequestSizes(db);
   }
 
   static open(path: string): Store {

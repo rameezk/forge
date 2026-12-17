@@ -28,6 +28,7 @@ export interface RepositoryConfig {
   on?: { ticket?: string; feedback?: string; conflict?: string };
   grading?: boolean;
   autoMerge?: boolean;
+  trackReviewableSize?: boolean;
   protectedPaths?: string[];
   autoMergeSizeCap?: number;
   description?: string;

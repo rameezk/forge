@@ -1086,6 +1086,28 @@ long-context mode with no extra request header. A failure never blocks or
 changes a dispatch, a revision or a conflict resolution, and never counts
 against the review limit.
 
+## Reviewable size
+
+Forge measures every ticket pull request it opened once the pull request
+closes, merged or not (ADR-0134). `forge-pr-size` runs on its own timer, apart
+from dispatch and grading, and needs only the GitHub App. It fetches the pull
+request's base and final head into a clone it keeps under the state directory
+and records the changed lines with lockfiles and generated files left out
+(the reviewable lines), and those lines apart, with whether it merged.
+
+Only ticket pull requests forge opened are measured, so pull requests opened by
+hand, docs pull requests and dependency bumps never are. There is no backfill:
+a repository is measured only for pull requests that close after the pass first
+ran for it. It is on by default, and one repository can opt out:
+
+```nix
+forge.runtime.repositories.forge.trackReviewableSize = false;
+```
+
+Off, the pass stops measuring the repository from its next run and keeps the
+rows already recorded. Turning it on again starts from the next run, so pull
+requests that closed meanwhile are never measured.
+
 ## Auto-merge
 
 Forge's Reviewer App approves and merges a forge pull request graded trivial or
