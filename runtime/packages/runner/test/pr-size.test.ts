@@ -285,3 +285,15 @@ test('given a pull request whose head cannot be fetched, when the pass runs, the
     [22],
   );
 });
+
+test('given a merged pull request listed without a usable merge commit, when the pass runs, then it fails and records nothing so the next pass tries again', async () => {
+  const world = forge();
+  world.openedByForge(23);
+  const head = world.pullRequest(23, { 'src/m.ts': lines('m', 2) });
+  await world.run(FIRST_RUN);
+  world.setPulls([{ number: 23, merged: true, closedAt: T1, head }]);
+  assert.equal(await world.run(SECOND_RUN), 1);
+  world.setPulls([{ number: 23, merged: true, closedAt: T1, head, mergeCommit: '--output=/tmp/x' }]);
+  assert.equal(await world.run(SECOND_RUN), 1);
+  assert.deepEqual(world.sizes(), []);
+});

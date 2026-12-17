@@ -15,8 +15,12 @@ const MAX_DIFF_BYTES = 256 * 1024 * 1024;
 const DIFF_TIMEOUT_MS = 10 * 60 * 1000;
 
 const numstat = (repository: string, base: string, head: string): string[] =>
-  execFileSync('git', ['diff', '--numstat', '-z', '--find-renames', `${base}...${head}`], {
+  execFileSync('git', ['diff', '--numstat', '-z', '--find-renames', '--no-ext-diff', '--no-textconv', `${base}...${head}`], {
     cwd: repository,
+    env: {
+      ...(process.env.PATH === undefined ? {} : { PATH: process.env.PATH }),
+      ...(process.env.HOME === undefined ? {} : { HOME: process.env.HOME }),
+    },
     encoding: 'utf8',
     maxBuffer: MAX_DIFF_BYTES,
     timeout: DIFF_TIMEOUT_MS,

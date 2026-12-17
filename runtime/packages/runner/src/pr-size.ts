@@ -76,7 +76,7 @@ const closedSince = async (
           closedAt: pull.closed_at,
           updatedAt: pull.updated_at,
           baseRef: pull.base.ref,
-          mergeCommit: pull.merged_at === null ? null : pull.merge_commit_sha,
+          mergeCommit: pull.merge_commit_sha,
         });
       }
     }
@@ -123,6 +123,15 @@ const cloneOf = (stateDir: string, repository: string): string => {
   return directory;
 };
 
+const FULL_SHA = /^[0-9a-f]{40}$/;
+
+const mergeCommitOf = (pull: ClosedPullRequest): string => {
+  if (pull.mergeCommit === null || !FULL_SHA.test(pull.mergeCommit)) {
+    throw new Error('GitHub listed it merged without a usable merge commit');
+  }
+  return pull.mergeCommit;
+};
+
 const measureOne = (
   options: TrackPullRequestSizesOptions,
   name: string,
@@ -145,7 +154,7 @@ const measureOne = (
     token,
   );
   const tip = git(clone, ['rev-parse', 'refs/forge/base']);
-  const base = pull.mergeCommit === null ? tip : git(clone, ['rev-parse', `${pull.mergeCommit}^1`]);
+  const base = pull.merged ? git(clone, ['rev-parse', `${mergeCommitOf(pull)}^1`]) : tip;
   const head = git(clone, ['rev-parse', 'refs/forge/head']);
   const { reviewableLines, lockfileGeneratedLines } = measure(clone, base, head);
   options.sizes.recordSize({
