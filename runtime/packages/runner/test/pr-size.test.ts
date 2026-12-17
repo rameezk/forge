@@ -194,13 +194,13 @@ test('given a repository whose ticket pull requests all closed before the pass f
   world.openedByForge(13, 14);
   const early = world.pullRequest(13, { 'src/early.ts': lines('early', 5) });
   const late = world.pullRequest(14, { 'src/late.ts': lines('late', 6) });
-  world.setPulls([{ number: 13, merged: true, closedAt: T0, head: early }]);
+  world.setPulls([{ number: 13, merged: false, closedAt: T0, head: early }]);
   assert.equal(await world.run(FIRST_RUN), 0);
   assert.equal(world.startOf(), FIRST_RUN);
   assert.deepEqual(world.sizes(), []);
   world.setPulls([
-    { number: 13, merged: true, closedAt: T0, head: early },
-    { number: 14, merged: true, closedAt: T1, head: late },
+    { number: 13, merged: false, closedAt: T0, head: early },
+    { number: 14, merged: false, closedAt: T1, head: late },
   ]);
   await world.run(SECOND_RUN);
   assert.deepEqual(
@@ -218,9 +218,9 @@ test('given a closed pull request opened by hand and one forge never recorded, w
   const docs = world.pullRequest(17, { 'docs/specs/x.md': lines('doc', 9) });
   await world.run(FIRST_RUN);
   world.setPulls([
-    { number: 15, merged: true, closedAt: T1, head: ticket },
-    { number: 16, merged: true, closedAt: T1, head: byHand },
-    { number: 17, merged: true, closedAt: T1, head: docs },
+    { number: 15, merged: false, closedAt: T1, head: ticket },
+    { number: 16, merged: false, closedAt: T1, head: byHand },
+    { number: 17, merged: false, closedAt: T1, head: docs },
   ]);
   await world.run(SECOND_RUN);
   assert.deepEqual(
@@ -236,14 +236,14 @@ test('given a repository with trackReviewableSize off and a ticket pull request 
   const skipped = world.pullRequest(19, { 'src/b.ts': lines('b', 3) });
   const regained = world.pullRequest(20, { 'src/c.ts': lines('c', 4) });
   await world.run(FIRST_RUN);
-  world.setPulls([{ number: 18, merged: true, closedAt: T1, head: measured }]);
+  world.setPulls([{ number: 18, merged: false, closedAt: T1, head: measured }]);
   await world.run(SECOND_RUN);
   assert.equal(world.sizes().length, 1);
 
   world.writeConfig(false);
   world.setPulls([
-    { number: 18, merged: true, closedAt: T1, head: measured },
-    { number: 19, merged: true, closedAt: '2026-12-05T00:00:00Z', head: skipped },
+    { number: 18, merged: false, closedAt: T1, head: measured },
+    { number: 19, merged: false, closedAt: '2026-12-05T00:00:00Z', head: skipped },
   ]);
   await world.run('2026-12-06T00:00:00.000Z');
   assert.deepEqual(
@@ -259,9 +259,9 @@ test('given a repository with trackReviewableSize off and a ticket pull request 
     [18],
   );
   world.setPulls([
-    { number: 18, merged: true, closedAt: T1, head: measured },
-    { number: 19, merged: true, closedAt: '2026-12-05T00:00:00Z', head: skipped },
-    { number: 20, merged: true, closedAt: '2026-12-08T00:00:00Z', head: regained },
+    { number: 18, merged: false, closedAt: T1, head: measured },
+    { number: 19, merged: false, closedAt: '2026-12-05T00:00:00Z', head: skipped },
+    { number: 20, merged: false, closedAt: '2026-12-08T00:00:00Z', head: regained },
   ]);
   await world.run('2026-12-09T00:00:00.000Z');
   assert.deepEqual(
@@ -276,8 +276,8 @@ test('given a pull request whose head cannot be fetched, when the pass runs, the
   const good = world.pullRequest(22, { 'src/g.ts': lines('g', 2) });
   await world.run(FIRST_RUN);
   world.setPulls([
-    { number: 21, merged: true, closedAt: T1, head: 'a'.repeat(40) },
-    { number: 22, merged: true, closedAt: T1, head: good },
+    { number: 21, merged: false, closedAt: T1, head: 'a'.repeat(40) },
+    { number: 22, merged: false, closedAt: T1, head: good },
   ]);
   assert.equal(await world.run(SECOND_RUN), 1);
   assert.deepEqual(
