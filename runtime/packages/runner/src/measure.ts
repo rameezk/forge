@@ -10,13 +10,16 @@ export interface SizeBreakdown {
   lockfileGeneratedLines: number;
 }
 
-const MAX_DIFF_BYTES = 1024 * 1024 * 1024;
+const MAX_DIFF_BYTES = 256 * 1024 * 1024;
+
+const DIFF_TIMEOUT_MS = 10 * 60 * 1000;
 
 const numstat = (repository: string, base: string, head: string): string[] =>
   execFileSync('git', ['diff', '--numstat', '-z', '--find-renames', `${base}...${head}`], {
     cwd: repository,
     encoding: 'utf8',
     maxBuffer: MAX_DIFF_BYTES,
+    timeout: DIFF_TIMEOUT_MS,
   }).split('\0');
 
 export const measure = (repository: string, base: string, head: string): SizeBreakdown => {

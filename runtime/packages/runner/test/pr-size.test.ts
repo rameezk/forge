@@ -16,6 +16,7 @@ interface FakePull {
   head: string;
   base?: string;
   ref?: string;
+  mergeCommit?: string;
 }
 
 const T0 = '2026-12-01T00:00:00Z';
@@ -67,6 +68,7 @@ const forge = (options: { track?: boolean } = {}) => {
           number: pull.number,
           state: 'closed',
           merged_at: pull.merged ? pull.closedAt : null,
+          merge_commit_sha: pull.mergeCommit ?? null,
           closed_at: pull.closedAt,
           updated_at: pull.closedAt,
           head: { sha: pull.head, ref: `branch-${pull.number}` },
@@ -105,6 +107,19 @@ const forge = (options: { track?: boolean } = {}) => {
     git(origin.path, 'checkout', '-q', '-B', 'main', main);
     return head;
   };
+  const mergeInto = (head: string, how: 'squash' | 'merge-commit'): string => {
+    git(origin.path, 'checkout', '-q', 'main');
+    if (how === 'squash') {
+      git(origin.path, 'merge', '--squash', head);
+      git(origin.path, 'commit', '-q', '-m', 'squash');
+    } else {
+      git(origin.path, 'merge', '--no-ff', '-q', '-m', 'merge', head);
+    }
+    const merged = origin.head();
+    origin.write({ 'src/later.ts': lines('later', 50) });
+    origin.commit('main moves on');
+    return merged;
+  };
   const run = (at: string): Promise<number> =>
     measurePullRequests(env, fetch, { cloneUrl: () => origin.path, now: () => at });
   return {
@@ -117,21 +132,24 @@ const forge = (options: { track?: boolean } = {}) => {
     listings,
     openedByForge,
     pullRequest,
+    mergeInto,
     run,
     sizes: () => withStore((store) => store.pullRequestSizes.sizes()),
     startOf: () => withStore((store) => store.pullRequestSizes.startOf('forge')),
   };
 };
 
-test('given a ticket pull request forge opened that merged after the pass first ran, when the pass runs twice, then one row records its breakdown, its final head and that it merged', async () => {
+const mergedPullRequestIsMeasuredOnce = async (how: 'squash' | 'merge-commit'): Promise<void> => {
   const world = forge();
   world.openedByForge(11);
+  const forkPoint = world.origin.revision('main');
   const head = world.pullRequest(11, {
     'src/app.ts': lines('app', 10) + lines('feature', 40),
     'package-lock.json': lines('lock', 1500),
   });
   assert.equal(await world.run(FIRST_RUN), 0);
-  world.setPulls([{ number: 11, merged: true, closedAt: T1, head }]);
+  const mergeCommit = world.mergeInto(head, how);
+  world.setPulls([{ number: 11, merged: true, closedAt: T1, head, mergeCommit }]);
   assert.equal(await world.run(SECOND_RUN), 0);
   assert.equal(await world.run(SECOND_RUN), 0);
   assert.deepEqual(world.sizes(), [
@@ -139,7 +157,7 @@ test('given a ticket pull request forge opened that merged after the pass first 
       repository: 'forge',
       number: 11,
       headSha: head,
-      baseSha: world.origin.revision('main'),
+      baseSha: forkPoint,
       merged: true,
       closedAt: T1,
       measuredAt: SECOND_RUN,
@@ -147,6 +165,14 @@ test('given a ticket pull request forge opened that merged after the pass first 
       lockfileGeneratedLines: 1500,
     },
   ]);
+};
+
+test('given a ticket pull request forge opened that squash merged after the pass first ran, when the pass runs twice, then one row records its breakdown, its final head and that it merged', async () => {
+  await mergedPullRequestIsMeasuredOnce('squash');
+});
+
+test('given a ticket pull request forge opened that merged with a merge commit, when the pass runs, then it is measured against the base before the merge, not as an empty diff', async () => {
+  await mergedPullRequestIsMeasuredOnce('merge-commit');
 });
 
 test('given a ticket pull request closed without merging after the pass first ran, when the pass runs, then it is recorded with its breakdown and as closed unmerged', async () => {

@@ -50,12 +50,13 @@ export class PullRequestSizes {
     return row?.started_at ?? null;
   }
 
-  recordStart(repository: string, startedAt: string): void {
+  recordStart(repository: string, startedAt: string): string {
     this.#db
       .prepare(
         `INSERT OR IGNORE INTO pull_request_size_starts (repository, started_at) VALUES ($repository, $started_at)`,
       )
       .run({ repository, started_at: startedAt });
+    return this.startOf(repository) as string;
   }
 
   forgetStart(repository: string): void {

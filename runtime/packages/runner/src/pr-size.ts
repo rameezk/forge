@@ -29,11 +29,13 @@ export interface ClosedPullRequest {
   closedAt: string;
   updatedAt: string;
   baseRef: string;
+  mergeCommit: string | null;
 }
 
 interface ListedPullRequest {
   number: number;
   merged_at: string | null;
+  merge_commit_sha: string | null;
   closed_at: string | null;
   updated_at: string;
   base: { ref: string };
@@ -74,6 +76,7 @@ const closedSince = async (
           closedAt: pull.closed_at,
           updatedAt: pull.updated_at,
           baseRef: pull.base.ref,
+          mergeCommit: pull.merged_at === null ? null : pull.merge_commit_sha,
         });
       }
     }
@@ -83,26 +86,40 @@ const closedSince = async (
   return closed;
 };
 
-const git = (directory: string, args: readonly string[], token: string): string =>
+const GIT_TIMEOUT_MS = 10 * 60 * 1000;
+
+const git = (directory: string, args: readonly string[], token?: string): string =>
   execFileSync('git', [...args], {
     cwd: directory,
     encoding: 'utf8',
+    timeout: GIT_TIMEOUT_MS,
+    maxBuffer: 16 * 1024 * 1024,
     env: {
-      ...process.env,
+      ...(process.env.PATH === undefined ? {} : { PATH: process.env.PATH }),
+      ...(process.env.HOME === undefined ? {} : { HOME: process.env.HOME }),
       GIT_TERMINAL_PROMPT: '0',
-      GIT_CONFIG_COUNT: '2',
-      GIT_CONFIG_KEY_0: 'credential.https://github.com.helper',
-      GIT_CONFIG_VALUE_0: '',
-      GIT_CONFIG_KEY_1: 'credential.https://github.com.helper',
-      GIT_CONFIG_VALUE_1: CREDENTIAL_HELPER,
-      [GIT_TOKEN_VARIABLE]: token,
+      ...(token === undefined
+        ? {}
+        : {
+            GIT_CONFIG_COUNT: '2',
+            GIT_CONFIG_KEY_0: 'credential.https://github.com.helper',
+            GIT_CONFIG_VALUE_0: '',
+            GIT_CONFIG_KEY_1: 'credential.https://github.com.helper',
+            GIT_CONFIG_VALUE_1: CREDENTIAL_HELPER,
+            [GIT_TOKEN_VARIABLE]: token,
+          }),
     },
   }).trim();
 
+const REPOSITORY_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
 const cloneOf = (stateDir: string, repository: string): string => {
+  if (!REPOSITORY_NAME.test(repository) || repository.split('/').some((part) => part === '.' || part === '..')) {
+    throw new Error(`${repository} is not an owner/name repository`);
+  }
   const directory = join(stateDir, 'pr-size', ...repository.split('/'));
   mkdirSync(directory, { recursive: true });
-  git(directory, ['init', '--bare', '-q'], '');
+  git(directory, ['init', '--bare', '-q']);
   return directory;
 };
 
@@ -127,14 +144,15 @@ const measureOne = (
     ],
     token,
   );
-  const base = git(clone, ['rev-parse', 'refs/forge/base'], token);
-  const head = git(clone, ['rev-parse', 'refs/forge/head'], token);
+  const tip = git(clone, ['rev-parse', 'refs/forge/base']);
+  const base = pull.mergeCommit === null ? tip : git(clone, ['rev-parse', `${pull.mergeCommit}^1`]);
+  const head = git(clone, ['rev-parse', 'refs/forge/head']);
   const { reviewableLines, lockfileGeneratedLines } = measure(clone, base, head);
   options.sizes.recordSize({
     repository: name,
     number: pull.number,
     headSha: head,
-    baseSha: git(clone, ['merge-base', base, head], token),
+    baseSha: git(clone, ['merge-base', base, head]),
     merged: pull.merged,
     closedAt: pull.closedAt,
     measuredAt: options.now(),
@@ -150,8 +168,7 @@ export const trackPullRequestSizes = async (options: TrackPullRequestSizesOption
       options.sizes.forgetStart(name);
       continue;
     }
-    options.sizes.recordStart(name, options.now());
-    const since = options.sizes.startOf(name) as string;
+    const since = options.sizes.recordStart(name, options.now());
     try {
       const token = await options.tokens(repository, 'read');
       const ticketPullRequests = new Set(options.workloads.ticketPullRequests(name));
