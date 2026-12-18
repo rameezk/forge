@@ -71,3 +71,38 @@ test('given a recorded pull request whose dispatch holds a URL that is not on Gi
   assert.equal(lead!.pr, 'forge#1');
   assert.equal(lead!.href, undefined);
 });
+
+const againstCriteriaOf = (page: string): Map<string, string[]> =>
+  new Map(
+    [...page.matchAll(/<g\s([^>]*\bdata-criteria-point\b[^>]*)>/g)].map(([, tag]) => [attribute(tag!, 'data-pr'), [attribute(tag!, 'data-criteria'), attribute(tag!, 'data-lines')]]),
+  );
+
+const CRITERIA: Seed[] = [
+  { ...base, id: 'a1', pullRequest: { state: 'merged', rework: 0 }, size: { number: 1, reviewable: 120, criteria: 2 } },
+  { ...base, id: 'a2', pullRequest: { state: 'merged', rework: 0 }, size: { number: 2, reviewable: 280, criteria: 4 } },
+  { ...base, id: 'a3', pullRequest: { state: 'closed', rework: 0 }, size: { number: 3, reviewable: 900, criteria: 9, merged: false } },
+];
+
+test('given recorded pull requests whose tickets had 2, 4 and 9 acceptance criteria, when the view is opened, then each reviewable size is shown against its count', async () => {
+  const page = await dashboard(CRITERIA).sizePage();
+
+  assert.deepEqual([...againstCriteriaOf(page)], [['forge#1', ['2', '120']], ['forge#2', ['4', '280']], ['forge#3', ['9', '900']]]);
+});
+
+test('given pull requests with and without a recorded count, when the view is opened, then only those with one are plotted against it and the rest are counted', async () => {
+  const seeds: Seed[] = [...CRITERIA, { ...base, id: 'a4', pullRequest: { state: 'merged', rework: 0 }, size: { number: 4, reviewable: 50 } }];
+
+  const page = await dashboard(seeds).sizePage();
+
+  assert.deepEqual([...againstCriteriaOf(page).keys()], ['forge#1', 'forge#2', 'forge#3']);
+  assert.match(textOf(page.match(/<[a-z]+[^>]*\sdata-unmeasured[^>]*>([\s\S]*?)<\/[a-z]+>/)?.[1] ?? 'missing'), /1 pull request/);
+});
+
+test('given pull requests in two repositories, when the view is filtered to one, then only its pull requests are plotted against the count', async () => {
+  const seeds: Seed[] = [
+    { ...base, id: 'a1', repository: 'forge', pullRequest: { state: 'merged', rework: 0 }, size: { number: 1, reviewable: 100, criteria: 3 } },
+    { ...base, id: 'a2', repository: 'hud', pullRequest: { state: 'merged', rework: 0 }, size: { number: 2, reviewable: 200, criteria: 8 } },
+  ];
+
+  assert.deepEqual([...againstCriteriaOf(await dashboard(seeds).sizePage('?repository=hud')).keys()], ['hud#2']);
+});
