@@ -300,3 +300,17 @@ test('overlapping candidate runs still find the longer significant move', () => 
   const head = repository.commit('move');
   assert.ok(measure(repository.path, base, head, []).movedLines >= 30);
 });
+
+test('a block moved into a test data folder counts as test data, not as moved code', () => {
+  const block = lines('payload', 60);
+  const repository = newRepository({ 'src/a.ts': lines('keep', 5) + block });
+  const base = repository.head();
+  repository.write({ 'src/a.ts': lines('keep', 5), 'test/fixtures/payload.txt': block });
+  const head = repository.commit('move into fixtures');
+  assert.deepEqual(measure(repository.path, base, head, []), {
+    reviewableLines: 60,
+    lockfileGeneratedLines: 0,
+    movedLines: 0,
+    testDataLines: 60,
+  });
+});
