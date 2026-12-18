@@ -268,7 +268,7 @@ export {
 } from './store/urgency.ts';
 export { Store } from './store/store.ts';
 export { type AutoMerge } from './store/auto-merge.ts';
-export { type PullRequestSize, type PullRequestSizes } from './store/pr-sizes.ts';
+export { REVIEW_BUDGET, type InsightPullRequestSize, type PullRequestSize, type PullRequestSizeFilter, type PullRequestSizes } from './store/pr-sizes.ts';
 export { type ListPriceEquivalent, type Runs, type WorkloadSpend } from './store/runs.ts';
 export { type Diagnoses } from './store/diagnoses.ts';
 export {

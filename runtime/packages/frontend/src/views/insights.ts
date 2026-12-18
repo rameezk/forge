@@ -1,13 +1,13 @@
 import { html } from 'hono/html';
-import { renderChartLegend, renderCostChart, renderProviderShares, cohortSeriesOf } from '../chart.ts';
-import { cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, DEFAULT_HARNESS, type CohortInsight, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
+import { renderChartLegend, renderCostChart, renderSizeChart, renderProviderShares, cohortSeriesOf } from '../chart.ts';
+import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, DEFAULT_HARNESS, type CohortInsight, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { workloadsHref } from '../workload-filter.ts';
 import { cacheHitRate, formatCost, formatMinute, formatStarted, formatMeasure, formatElapsed, formatRate, formatBudget } from '../format.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
-import { type Rendered, ROW, renderCohortLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded } from './shared.ts';
+import { type Rendered, ROW, renderCohortLink, externalLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded } from './shared.ts';
 
-export const INSIGHTS_TABS = ['delivery', 'cost', 'failures', 'risk'] as const;
+export const INSIGHTS_TABS = ['delivery', 'cost', 'failures', 'risk', 'size'] as const;
 
 export type InsightsTab = (typeof INSIGHTS_TABS)[number];
 
@@ -27,6 +27,7 @@ const TAB_LABELS: Record<InsightsTab, string> = {
   cost: 'Cost',
   failures: 'Failures',
   risk: 'Risk',
+  size: 'Size',
 };
 
 const FIELD = 'flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.05em] text-muted';
@@ -89,18 +90,18 @@ const renderInsightsFilters = (
         ${renderOptions(options.repositories, filter.repository)}
       </select>
     </label>
-    <label class="${FIELD}">Kind
+    ${filter.tab === 'size' ? '' : html`<label class="${FIELD}">Kind
       <select name="kind" class="${INPUT}">
         ${INSIGHT_KIND_FILTERS.map((kind) => html`<option value="${kind}"${kind === filter.kind ? html` selected` : ''}>${KIND_LABELS[kind]}</option>`)}
       </select>
-    </label>
+    </label>`}
     <label class="${FIELD}">From
       <input type="date" name="from" value="${filter.from ?? ''}" class="${INPUT}" />
     </label>
     <label class="${FIELD}">To
       <input type="date" name="to" value="${filter.to ?? ''}" class="${INPUT}" />
     </label>
-    ${filter.tab === 'failures' ? '' : html`<label class="flex items-center gap-2 py-2 text-[0.9rem] text-fg">
+    ${filter.tab === 'failures' || filter.tab === 'size' ? '' : html`<label class="flex items-center gap-2 py-2 text-[0.9rem] text-fg">
       <input type="checkbox" name="manual" value="1"${filter.includeManual ? html` checked` : ''} />Include manual workloads
     </label>`}
     <button type="submit" class="rounded-md border border-line bg-raised px-3 py-1.5 text-[0.9rem] font-semibold text-fg hover:bg-line">Apply</button>
@@ -202,6 +203,7 @@ const TAB_COLUMNS: Record<InsightsTab, Column[]> = {
   ],
   failures: FAILURE_COLUMNS,
   risk: [],
+  size: [],
 };
 
 const PINNED = 'sticky left-0 z-10 shadow-[1px_0_0_var(--color-line)]';
@@ -309,6 +311,58 @@ export const renderInsights = (
         : filter.tab === 'failures'
           ? html`${renderCauses(cohorts)}${table()}`
           : table();
+  const body = html`<h1 class="${PAGE_TITLE}">Insights</h1>
+    ${renderTabs(filter)}
+    ${renderInsightsFilters(filter, options)}
+    ${content}`;
+  return layout('Insights', 'insights', true, display, body);
+};
+
+const LARGEST_LISTED = 10;
+
+const formatLines = (lines: number): string => lines.toLocaleString('en-US');
+
+const BREAKDOWN: { metric: string; label: string; of: (size: InsightPullRequestSize) => number }[] = [
+  { metric: 'reviewable', label: 'Reviewable', of: ({ reviewableLines }) => reviewableLines },
+  { metric: 'moved', label: 'Moved', of: ({ movedLines }) => movedLines },
+  { metric: 'test-data', label: 'Test data', of: ({ testDataLines }) => testDataLines },
+  { metric: 'lockfile', label: 'Lockfile and generated', of: ({ lockfileGeneratedLines }) => lockfileGeneratedLines },
+];
+
+const renderLargest = (size: InsightPullRequestSize): Rendered => {
+  const name = `${size.repository}#${size.number}`;
+  return html`<li class="grid grid-cols-2 items-end gap-x-4 gap-y-2 border-t border-line px-3 py-2.5 text-[0.9rem] first:border-t-0 sm:grid-cols-3 lg:grid-cols-[10rem_repeat(4,minmax(0,1fr))_5rem]" data-largest data-pr="${name}">
+    <span class="min-w-28 font-medium">${size.url !== null && isGithubUrl(size.url) ? externalLink(size.url, name) : name}</span>
+    ${BREAKDOWN.map(({ metric, label, of }) => html`<span class="flex flex-col tabular-nums"><span class="text-[0.65rem] font-semibold uppercase tracking-[0.05em] text-muted">${label}</span><span class="${metric === 'reviewable' ? 'font-semibold text-fg' : ''}" data-metric="${metric}">${formatLines(of(size))}</span></span>`)}
+    <span class="${PILL} justify-self-start" data-metric="outcome">${size.merged ? 'merged' : 'closed'}</span>
+  </li>`;
+};
+
+export const renderReviewableSize = (
+  sizes: InsightPullRequestSize[],
+  filter: InsightsQuery,
+  options: InsightsOptions,
+  display: Display,
+): HtmlEscapedString | Promise<HtmlEscapedString> => {
+  const over = sizes.filter(({ reviewableLines }) => reviewableLines > REVIEW_BUDGET).length;
+  const largest = sizes.toSorted((a, b) => b.reviewableLines - a.reviewableLines || a.repository.localeCompare(b.repository) || a.number - b.number).slice(0, LARGEST_LISTED);
+  const content =
+    sizes.length === 0
+      ? html`<p class="${EMPTY}" data-empty>No pull request size is recorded for these filters.</p>`
+      : html`<section class="${CARD} mb-4 p-4" data-size-chart aria-label="Reviewable size over time">
+          <h2 class="mb-2 text-sm font-semibold text-fg">Reviewable size over time</h2>
+          <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
+            <div class="w-full max-w-[30rem] shrink-0">${renderSizeChart(sizes, display.timeZone)}</div>
+            <div class="flex flex-col gap-1">
+              <p class="m-0 text-xs font-semibold uppercase tracking-[0.05em] text-muted">Over the review budget of ${REVIEW_BUDGET}</p>
+              <p class="m-0 text-xl font-semibold tabular-nums" data-over-budget>${over} of ${sizes.length} <span class="text-[0.9rem] font-normal text-muted">(${Math.round((over / sizes.length) * 100)}%)</span></p>
+            </div>
+          </div>
+        </section>
+        <section class="${CARD}" data-largest-list aria-label="Largest pull requests">
+          <h2 class="m-0 border-b border-line px-3 py-2.5 text-sm font-semibold text-fg">Largest pull requests</h2>
+          <ol class="m-0 list-none p-0">${largest.map(renderLargest)}</ol>
+        </section>`;
   const body = html`<h1 class="${PAGE_TITLE}">Insights</h1>
     ${renderTabs(filter)}
     ${renderInsightsFilters(filter, options)}

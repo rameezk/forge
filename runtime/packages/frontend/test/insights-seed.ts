@@ -49,6 +49,18 @@ export interface Seed {
   listPrice?: number | null;
   unpricedGeneration?: boolean;
   diagnoses?: (DiagnosisCategory | 'failed')[];
+  size?: SizeSeed;
+}
+
+export interface SizeSeed {
+  number: number;
+  reviewable: number;
+  moved?: number;
+  testData?: number;
+  lockfile?: number;
+  merged?: boolean;
+  closedAt?: string;
+  url?: string;
 }
 
 const GITHUB = 'https://github.com/rameezk/';
@@ -191,7 +203,7 @@ export const seedStore = (store: Store, seeds: Seed[]): void => {
       started.started,
       seed.pullRequest === undefined
         ? { state: 'failed', reason: 'no-pull-request', detail: null }
-        : { state: 'done', pullRequest: { number: 7, url: `${GITHUB}${run.ticket.repository}/pull/7` } },
+        : { state: 'done', pullRequest: { number: seed.size?.number ?? 7, url: seed.size?.url ?? `${GITHUB}${run.ticket.repository}/pull/${seed.size?.number ?? 7}` } },
       run.endTime!,
     );
     if (seed.pullRequest !== undefined && seed.pullRequest.state !== 'open') {
@@ -203,7 +215,26 @@ export const seedStore = (store: Store, seeds: Seed[]): void => {
     }
   }
   for (const seed of seeds) seedDiagnoses(store, seed);
+  for (const { id, size, repository } of seeds) {
+    if (size === undefined) continue;
+    store.pullRequestSizes.recordSize({
+      repository: repository ?? 'forge',
+      number: size.number,
+      headSha: `head-${id}`,
+      baseSha: 'base',
+      merged: size.merged ?? true,
+      closedAt: size.closedAt ?? '2026-09-22T10:00:00.000Z',
+      measuredAt: '2026-09-23T10:00:00.000Z',
+      reviewableLines: size.reviewable,
+      lockfileGeneratedLines: size.lockfile ?? 0,
+      testDataLines: size.testData ?? 0,
+      movedLines: size.moved ?? 0,
+      acceptanceCriteria: null,
+    });
+  }
 };
+
+export const onSizeTab = (query: string): string => `${query === '' ? '?' : `${query}&`}tab=size`;
 
 export const dashboard = (seeds: Seed[], timeZone?: string, extra: Partial<AppOptions> = {}) => {
   const store = Store.open(':memory:');
@@ -219,6 +250,6 @@ export const dashboard = (seeds: Seed[], timeZone?: string, extra: Partial<AppOp
     ...extra,
   });
   const page = async (query = ''): Promise<string> => (await app.request(`/insights${query}`)).text();
-  return { store, app, page, costPage: (query = ''): Promise<string> => page(onCostTab(query)) };
+  return { store, app, page, costPage: (query = ''): Promise<string> => page(onCostTab(query)), sizePage: (query = ''): Promise<string> => page(onSizeTab(query)) };
 };
 

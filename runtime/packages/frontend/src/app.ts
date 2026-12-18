@@ -9,7 +9,7 @@ import type { TranscriptSource } from './transcript.ts';
 import { renderTicketAttempts } from './views/attempts.ts';
 import { boardPage, type BoardSettings } from './views/board.ts';
 import { parseTranscriptShow, renderFullTranscript } from './views/full-transcript.ts';
-import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderCohortPage, renderInsights, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
+import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderCohortPage, renderInsights, renderReviewableSize, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
 import { isSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES, type AssetHrefs, type Display } from './views/shared.ts';
 import type { DeployStatus } from './deploy-status.ts';
@@ -210,6 +210,16 @@ export const createApp = ({
       return c.html(renderRisk(aggregateRisk(grades), summarizeRisk(grades, store.grades.listFailedGradingHeads(range)), { ...query, ...(fingerprint === undefined ? {} : { cohort: fingerprint }) }, options, shown, autoMergeStatus(store), store.autoMerge.autoMergeCounts(range), autoMergeRepositories));
     }
     const filter = filterOf(query);
+    if (query.tab === 'size') {
+      const { startedFrom, startedBefore } = dayRange(query.from, query.to, timeZone);
+      const sizes = store.pullRequestSizes.listForInsights({
+        ...(query.worker === undefined ? {} : { worker: query.worker }),
+        ...(query.repository === undefined ? {} : { repository: query.repository }),
+        ...(startedFrom === undefined ? {} : { closedFrom: new Date(startedFrom).toISOString() }),
+        ...(startedBefore === undefined ? {} : { closedBefore: new Date(startedBefore).toISOString() }),
+      });
+      return c.html(renderReviewableSize(sizes, query, store.insights.options(), shown));
+    }
     return c.html(renderInsights(store.insights.listCohorts(filter), store.insights.listPoints(filter), store.insights.listProviderShares(filter), query, store.insights.options(), shown));
   });
 
