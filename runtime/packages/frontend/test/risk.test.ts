@@ -84,13 +84,13 @@ const rowOf = (page: string, level: string, uncertain = false): Record<string, s
   return Object.fromEntries([...row.matchAll(/<td[^>]*\sdata-metric="([^"]+)"[^>]*>([\s\S]*?)<\/td>/g)].map(([, name, cell]) => [name!, textOf(cell!)]));
 };
 
-test('given the Insights page, when it loads, then a Risk tab follows Delivery, Cost and Failures and opens the risk view', async () => {
+test('given the Insights page, when it loads, then a Risk tab follows Delivery, Cost and Failures and a Reviewable size tab follows it and opens the risk view', async () => {
   const { store, page } = dashboard([]);
   grade(store, {});
 
   const body = await page('?tab=risk');
 
-  assert.deepEqual([...body.matchAll(/<a[^>]*\sdata-tab="([^"]+)"/g)].map((match) => match[1]), ['delivery', 'cost', 'failures', 'risk']);
+  assert.deepEqual([...body.matchAll(/<a[^>]*\sdata-tab="([^"]+)"/g)].map((match) => match[1]), ['delivery', 'cost', 'failures', 'risk', 'size']);
   assert.match(body, /data-tab="risk" aria-current="page"/);
   assert.match(body, /data-risk/);
 });

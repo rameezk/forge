@@ -14,6 +14,20 @@ export interface PullRequestSize {
   movedLines: number;
 }
 
+export const REVIEW_BUDGET = 300;
+
+export interface PullRequestSizeFilter {
+  worker?: string;
+  repository?: string;
+  closedFrom?: string;
+  closedBefore?: string;
+}
+
+export interface InsightPullRequestSize extends PullRequestSize {
+  worker: string | null;
+  url: string | null;
+}
+
 type PullRequestSizeRow = {
   repository: string;
   number: number;
@@ -41,6 +55,8 @@ const sizeFromRow = (row: PullRequestSizeRow): PullRequestSize => ({
   testDataLines: row.test_data_lines,
   movedLines: row.moved_lines,
 });
+
+type InsightPullRequestSizeRow = PullRequestSizeRow & { worker: string | null; url: string | null };
 
 export class PullRequestSizes {
   readonly #db: Connection;
@@ -109,5 +125,33 @@ export class PullRequestSizes {
         .prepare(`SELECT * FROM pull_request_sizes ORDER BY repository, number`)
         .all() as PullRequestSizeRow[]
     ).map(sizeFromRow);
+  }
+
+  listForInsights(filter: PullRequestSizeFilter): InsightPullRequestSize[] {
+    return (
+      this.#db
+        .prepare(
+          `SELECT s.*, d.worker AS worker, d.pr_url AS url
+          FROM pull_request_sizes s
+          LEFT JOIN (
+            SELECT d.repository, d.pr_number, d.pr_url, r.worker
+            FROM dispatches d
+            JOIN runs r ON r.id = d.run_id
+            WHERE d.pr_number IS NOT NULL
+              AND d.id = (SELECT MAX(id) FROM dispatches WHERE repository = d.repository AND pr_number = d.pr_number)
+          ) d ON d.repository = s.repository AND d.pr_number = s.number
+          WHERE ($worker IS NULL OR d.worker = $worker)
+            AND ($repository IS NULL OR s.repository = $repository)
+            AND ($closed_from IS NULL OR substr(s.closed_at, 1, 19) >= substr($closed_from, 1, 19))
+            AND ($closed_before IS NULL OR substr(s.closed_at, 1, 19) < substr($closed_before, 1, 19))
+          ORDER BY s.closed_at, s.repository, s.number`,
+        )
+        .all({
+          worker: filter.worker ?? null,
+          repository: filter.repository ?? null,
+          closed_from: filter.closedFrom ?? null,
+          closed_before: filter.closedBefore ?? null,
+        }) as InsightPullRequestSizeRow[]
+    ).map((row) => ({ ...sizeFromRow(row), worker: row.worker, url: row.url }));
   }
 }

@@ -2,8 +2,8 @@ import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { extent, max } from 'd3-array';
 import { scaleLinear, scaleUtc } from 'd3-scale';
-import { cohortLabel } from '@forge/shared';
-import type { CohortInsight, InsightPoint, ProviderShare, WorkloadOutcome } from '@forge/shared';
+import { cohortLabel, REVIEW_BUDGET } from '@forge/shared';
+import type { CohortInsight, InsightPullRequestSize, InsightPoint, ProviderShare, WorkloadOutcome } from '@forge/shared';
 import { dayOf, nextDay, startOfDay } from './days.ts';
 import { formatCost, formatRate } from './format.ts';
 
@@ -94,25 +94,38 @@ const renderShape = (shape: Shape): Rendered => {
   }
 };
 
+const timeAxisOf = (times: number[], timeZone: string) => {
+  const [first, last] = extent(times) as [number, number];
+  const ticks = tickDays(daysBetween(dayOf(first, timeZone), dayOf(last, timeZone)));
+  const x = scaleUtc()
+    .domain([new Date(startOfDay(ticks[0]!, timeZone)), new Date(startOfDay(ticks[ticks.length - 1]!, timeZone))])
+    .range([MARGIN.left + INSET, WIDTH - MARGIN.right - INSET]);
+  return { x, timeTicks: ticks.map((day) => new Date(startOfDay(day, timeZone))), label: dayLabel(timeZone) };
+};
+
+const renderTimeTicks = ({ x, timeTicks, label }: ReturnType<typeof timeAxisOf>): Rendered => {
+  const bottom = HEIGHT - MARGIN.bottom;
+  return html`${timeTicks.map(
+    (tick) => html`<g data-tick="time" data-value="${tick.toISOString()}">
+        <line x1="${x(tick)}" x2="${x(tick)}" y1="${bottom}" y2="${bottom + 4}" class="stroke-muted" stroke-width="1"></line>
+        <text x="${x(tick)}" y="${bottom + 16}" text-anchor="middle" font-size="11" class="fill-muted">${label.format(tick)}</text>
+      </g>`,
+  )}`;
+};
+
 export const renderCostChart = (
   points: InsightPoint[],
   series: Map<string | null, Series>,
   timeZone: string,
 ): Rendered => {
-  const [first, last] = extent(points, ({ startTime }) => Date.parse(startTime)) as [number, number];
-  const days = daysBetween(dayOf(first, timeZone), dayOf(last, timeZone));
-  const ticks = tickDays(days);
-  const x = scaleUtc()
-    .domain([new Date(startOfDay(ticks[0]!, timeZone)), new Date(startOfDay(ticks[ticks.length - 1]!, timeZone))])
-    .range([MARGIN.left + INSET, WIDTH - MARGIN.right - INSET]);
+  const axis = timeAxisOf(points.map(({ startTime }) => Date.parse(startTime)), timeZone);
+  const { x } = axis;
   const y = scaleLinear()
     .domain([0, max(points, ({ costUsd }) => costUsd) || 1])
     .nice(5)
     .range([HEIGHT - MARGIN.bottom, MARGIN.top]);
   const costTicks = y.ticks(5);
   const costFormat = y.tickFormat(5);
-  const label = dayLabel(timeZone);
-  const timeTicks = ticks.map((day) => new Date(startOfDay(day, timeZone)));
   const left = MARGIN.left;
   const right = WIDTH - MARGIN.right;
   const bottom = HEIGHT - MARGIN.bottom;
@@ -123,18 +136,46 @@ export const renderCostChart = (
         <text x="${left - 6}" y="${y(tick)}" text-anchor="end" dominant-baseline="middle" font-size="11" class="fill-muted">$${costFormat(tick)}</text>
       </g>`,
     )}
-    ${timeTicks.map(
-      (tick) => html`<g data-tick="time" data-value="${tick.toISOString()}">
-        <line x1="${x(tick)}" x2="${x(tick)}" y1="${bottom}" y2="${bottom + 4}" class="stroke-muted" stroke-width="1"></line>
-        <text x="${x(tick)}" y="${bottom + 16}" text-anchor="middle" font-size="11" class="fill-muted">${label.format(tick)}</text>
-      </g>`,
-    )}
+    ${renderTimeTicks(axis)}
     <line x1="${left}" x2="${right}" y1="${bottom}" y2="${bottom}" class="stroke-muted" stroke-width="1"></line>
     ${[...points].sort(previousFirst(series)).map(
       ({ runId, fingerprintHash, startTime, costUsd, listPrice, outcome }) => html`<g data-point data-run="${runId}" data-cohort="${fingerprintHash ?? ''}" data-cost-basis="${listPrice ? 'list-price' : 'billed'}" data-outcome="${markOf(outcome)}" class="${seriesFor(series, fingerprintHash).mark}" transform="translate(${x(new Date(startTime))} ${y(costUsd)})">
         <title>${runId} - ${formatCost(costUsd)}${listPrice ? ' list-price equivalent' : ''} - ${markOf(outcome)}</title>
         <circle r="10" fill="transparent" stroke-width="0"></circle>
         ${renderShape(SHAPE_OF[markOf(outcome)])}
+      </g>`,
+    )}
+  </svg>`;
+};
+
+export const renderSizeChart = (sizes: InsightPullRequestSize[], timeZone: string): Rendered => {
+  const axis = timeAxisOf(sizes.map(({ closedAt }) => Date.parse(closedAt)), timeZone);
+  const { x } = axis;
+  const y = scaleLinear()
+    .domain([0, Math.max(REVIEW_BUDGET, max(sizes, ({ reviewableLines }) => reviewableLines) ?? 0)])
+    .nice(5)
+    .range([HEIGHT - MARGIN.bottom, MARGIN.top]);
+  const left = MARGIN.left;
+  const right = WIDTH - MARGIN.right;
+  const bottom = HEIGHT - MARGIN.bottom;
+  return html`<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="Reviewable size over time, one point per pull request" class="block h-auto w-full" data-chart="size">
+    ${y.ticks(5).map(
+      (tick) => html`<g data-tick="lines" data-value="${tick}">
+        <line x1="${left}" x2="${right}" y1="${y(tick)}" y2="${y(tick)}" class="stroke-line" stroke-width="1"></line>
+        <text x="${left - 6}" y="${y(tick)}" text-anchor="end" dominant-baseline="middle" font-size="11" class="fill-muted">${tick}</text>
+      </g>`,
+    )}
+    ${renderTimeTicks(axis)}
+    <line x1="${left}" x2="${right}" y1="${bottom}" y2="${bottom}" class="stroke-muted" stroke-width="1"></line>
+    <g data-budget-line>
+      <line x1="${left}" x2="${right}" y1="${y(REVIEW_BUDGET)}" y2="${y(REVIEW_BUDGET)}" class="stroke-warning" stroke-width="1.5" stroke-dasharray="5 4" data-budget data-value="${REVIEW_BUDGET}"></line>
+      <text x="${right}" y="${y(REVIEW_BUDGET) - 4}" text-anchor="end" font-size="11" class="fill-warning">budget ${REVIEW_BUDGET}</text>
+    </g>
+    ${sizes.map(
+      ({ repository, number, reviewableLines, merged, closedAt }) => html`<g data-point data-pr="${repository}#${number}" data-lines="${reviewableLines}" data-over="${String(reviewableLines > REVIEW_BUDGET)}" data-outcome="${merged ? 'merged' : 'closed'}" class="${reviewableLines > REVIEW_BUDGET ? 'fill-warning stroke-warning' : 'fill-series-1 stroke-series-1'}" transform="translate(${x(new Date(closedAt))} ${y(reviewableLines)})">
+        <title>${repository}#${number} - ${reviewableLines} reviewable lines - ${merged ? 'merged' : 'closed unmerged'}</title>
+        <circle r="10" fill="transparent" stroke-width="0"></circle>
+        ${renderShape(merged ? 'circle' : 'cross')}
       </g>`,
     )}
   </svg>`;
