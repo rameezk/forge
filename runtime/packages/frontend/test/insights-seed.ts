@@ -229,6 +229,7 @@ export const seedStore = (store: Store, seeds: Seed[]): void => {
       lockfileGeneratedLines: size.lockfile ?? 0,
       testDataLines: size.testData ?? 0,
       movedLines: size.moved ?? 0,
+      acceptanceCriteria: null,
     });
   }
 };
