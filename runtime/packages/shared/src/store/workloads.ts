@@ -1062,16 +1062,15 @@ export class Workloads {
     return row === undefined ? null : dispatchFromRow(row).pullRequest;
   }
 
-  ticketPullRequests(repository: string): number[] {
-    return (
-      this.#db
-        .prepare(
-          `SELECT DISTINCT pr_number AS number FROM dispatches
-          WHERE repository = $repository AND pr_number IS NOT NULL
-          ORDER BY pr_number`,
-        )
-        .all({ repository }) as { number: number }[]
-    ).map(({ number }) => number);
+  ticketsOfPullRequests(repository: string): Map<number, number> {
+    const rows = this.#db
+      .prepare(
+        `SELECT pr_number AS pullRequest, number AS ticket FROM dispatches
+        WHERE repository = $repository AND pr_number IS NOT NULL
+        ORDER BY id`,
+      )
+      .all({ repository }) as { pullRequest: number; ticket: number }[];
+    return new Map(rows.map(({ pullRequest, ticket }) => [pullRequest, ticket]));
   }
 
   unsettledPullRequests(repository: string): { id: number; number: number }[] {

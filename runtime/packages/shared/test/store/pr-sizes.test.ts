@@ -20,6 +20,7 @@ test('given a store whose recorded sizes predate test data counting, when it is 
     lockfileGeneratedLines: 2,
     movedLines: 0,
     testDataLines,
+    acceptanceCriteria: null,
   });
   const first = Store.open(path);
   first.pullRequestSizes.recordSize(size(1, 0));

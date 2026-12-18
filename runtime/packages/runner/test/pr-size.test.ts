@@ -24,6 +24,12 @@ const FIRST_RUN = '2026-12-02T00:00:00.000Z';
 const T1 = '2026-12-03T00:00:00Z';
 const SECOND_RUN = '2026-12-04T00:00:00.000Z';
 
+const criterion = (scenario: string): string =>
+  `- [ ] **${scenario}**\n  - Given a start.\n  - When it acts.\n  - Then it ends.\n`;
+
+const ticketBody = (criteria: number): string =>
+  `## What to build\n\n- [ ] not a criterion\n\n## Acceptance criteria\n\n${Array.from({ length: criteria }, (_, index) => criterion(`scenario ${index}`)).join('')}\n## Notes\n\n- [ ] also not a criterion\n`;
+
 const forge = (options: { track?: boolean; testDataPaths?: string[] } = {}) => {
   const origin: TestRepository = newRepository({ 'src/app.ts': lines('app', 10) });
   const main = origin.head();
@@ -56,6 +62,7 @@ const forge = (options: { track?: boolean; testDataPaths?: string[] } = {}) => {
   };
   let pulls: FakePull[] = [];
   const listings: string[] = [];
+  let ticketBodies: Record<number, string> = {};
   const github: typeof globalThis.fetch = async (input) => {
     const url = new URL(String(input));
     if (url.pathname === '/repos/rameezk/forge/pulls' && url.searchParams.get('state') === 'closed') {
@@ -76,6 +83,13 @@ const forge = (options: { track?: boolean; testDataPaths?: string[] } = {}) => {
           base: { sha: pull.base ?? main, ref: pull.ref ?? 'main' },
         }));
       return new Response(JSON.stringify(listed), { headers: { 'content-type': 'application/json' } });
+    }
+    const ticket = /^\/repos\/rameezk\/forge\/issues\/(\d+)$/.exec(url.pathname);
+    if (ticket !== null) {
+      const body = ticketBodies[Number(ticket[1])] ?? ticketBody(4);
+      return new Response(JSON.stringify({ number: Number(ticket[1]), body }), {
+        headers: { 'content-type': 'application/json' },
+      });
     }
     throw new Error(`unexpected GitHub request ${url.pathname}`);
   };
@@ -131,6 +145,9 @@ const forge = (options: { track?: boolean; testDataPaths?: string[] } = {}) => {
       pulls = next;
     },
     listings,
+    setTicketBodies: (next: Record<number, string>) => {
+      ticketBodies = next;
+    },
     openedByForge,
     pullRequest,
     mergeInto,
@@ -166,6 +183,7 @@ const mergedPullRequestIsMeasuredOnce = async (how: 'squash' | 'merge-commit'): 
       lockfileGeneratedLines: 1500,
       movedLines: 0,
       testDataLines: 0,
+      acceptanceCriteria: 4,
     },
   ]);
 };
@@ -327,4 +345,25 @@ test('given a ticket pull request that contains a pure move and closes after the
   const [size] = world.sizes();
   assert.equal(size?.movedLines, 10);
   assert.equal(size?.reviewableLines, 0);
+});
+
+test('given a ticket with 4 top-level checklist items under its acceptance criteria heading, each with nested lines, when its pull request is measured, then the row carries a count of 4 and other checklists are not counted', async () => {
+  const world = forge();
+  world.openedByForge(21, 22);
+  const four = world.pullRequest(21, { 'src/a.ts': lines('a', 2) });
+  const none = world.pullRequest(22, { 'src/b.ts': lines('b', 2) });
+  world.setTicketBodies({ 1021: ticketBody(4), 1022: '## What to build\n\n- [ ] a thing\n' });
+  await world.run(FIRST_RUN);
+  world.setPulls([
+    { number: 21, merged: false, closedAt: T1, head: four },
+    { number: 22, merged: false, closedAt: T1, head: none },
+  ]);
+  await world.run(SECOND_RUN);
+  assert.deepEqual(
+    world.sizes().map(({ number, acceptanceCriteria }) => ({ number, acceptanceCriteria })),
+    [
+      { number: 21, acceptanceCriteria: 4 },
+      { number: 22, acceptanceCriteria: 0 },
+    ],
+  );
 });
