@@ -43,3 +43,41 @@ test('given a store whose recorded sizes predate test data counting, when it is 
     store.close();
   }
 });
+
+test('given a store whose recorded sizes predate the acceptance-criteria count, when it is opened, then those rows read no count and new rows keep theirs', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'forge-store-')), 'forge.db');
+  const size = (number: number, acceptanceCriteria: number | null) => ({
+    repository: 'forge',
+    number,
+    headSha: `head${number}`,
+    baseSha: 'base',
+    merged: true,
+    closedAt: '2026-12-03T00:00:00Z',
+    measuredAt: '2026-12-04T00:00:00Z',
+    reviewableLines: 10,
+    lockfileGeneratedLines: 2,
+    movedLines: 0,
+    testDataLines: 0,
+    acceptanceCriteria,
+  });
+  const first = Store.open(path);
+  first.pullRequestSizes.recordSize(size(1, null));
+  first.close();
+  const old = new DatabaseSync(path);
+  old.exec('ALTER TABLE pull_request_sizes DROP COLUMN acceptance_criteria');
+  old.close();
+
+  const store = Store.open(path);
+  try {
+    store.pullRequestSizes.recordSize(size(2, 4));
+    assert.deepEqual(
+      store.pullRequestSizes.sizes().map(({ number, acceptanceCriteria }) => ({ number, acceptanceCriteria })),
+      [
+        { number: 1, acceptanceCriteria: null },
+        { number: 2, acceptanceCriteria: 4 },
+      ],
+    );
+  } finally {
+    store.close();
+  }
+});
