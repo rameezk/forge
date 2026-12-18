@@ -1,11 +1,11 @@
 import { html } from 'hono/html';
 import { renderChartLegend, renderCostChart, renderSizeChart, renderProviderShares, cohortSeriesOf } from '../chart.ts';
-import { cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, DEFAULT_HARNESS, type CohortInsight, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
+import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, DEFAULT_HARNESS, type CohortInsight, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { workloadsHref } from '../workload-filter.ts';
 import { cacheHitRate, formatCost, formatMinute, formatStarted, formatMeasure, formatElapsed, formatRate, formatBudget } from '../format.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
-import { type Rendered, ROW, renderCohortLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded } from './shared.ts';
+import { type Rendered, ROW, renderCohortLink, externalLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded } from './shared.ts';
 
 export const INSIGHTS_TABS = ['delivery', 'cost', 'failures', 'risk', 'size'] as const;
 
@@ -332,7 +332,7 @@ const BREAKDOWN: { metric: string; label: string; of: (size: InsightPullRequestS
 const renderLargest = (size: InsightPullRequestSize): Rendered => {
   const name = `${size.repository}#${size.number}`;
   return html`<li class="grid grid-cols-2 items-end gap-x-4 gap-y-2 border-t border-line px-3 py-2.5 text-[0.9rem] first:border-t-0 sm:grid-cols-3 lg:grid-cols-[10rem_repeat(4,minmax(0,1fr))_5rem]" data-largest data-pr="${name}">
-    <span class="min-w-28 font-medium">${size.url === null ? name : html`<a href="${size.url}" class="${LINK}" data-pr-link>${name}</a>`}</span>
+    <span class="min-w-28 font-medium">${size.url !== null && isGithubUrl(size.url) ? externalLink(size.url, name) : name}</span>
     ${BREAKDOWN.map(({ metric, label, of }) => html`<span class="flex flex-col tabular-nums"><span class="text-[0.65rem] font-semibold uppercase tracking-[0.05em] text-muted">${label}</span><span class="${metric === 'reviewable' ? 'font-semibold text-fg' : ''}" data-metric="${metric}">${formatLines(of(size))}</span></span>`)}
     <span class="${PILL} justify-self-start" data-metric="outcome">${size.merged ? 'merged' : 'closed'}</span>
   </li>`;

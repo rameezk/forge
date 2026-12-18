@@ -84,7 +84,7 @@ const rowOf = (page: string, level: string, uncertain = false): Record<string, s
   return Object.fromEntries([...row.matchAll(/<td[^>]*\sdata-metric="([^"]+)"[^>]*>([\s\S]*?)<\/td>/g)].map(([, name, cell]) => [name!, textOf(cell!)]));
 };
 
-test('given the Insights page, when it loads, then a Risk tab follows Delivery, Cost and Failures and a Reviewable size tab follows it and opens the risk view', async () => {
+test('given the Insights page, when it loads, then a Risk tab follows Delivery, Cost and Failures, a Reviewable size tab comes last, and Risk opens the risk view', async () => {
   const { store, page } = dashboard([]);
   grade(store, {});
 

@@ -60,6 +60,7 @@ export interface SizeSeed {
   lockfile?: number;
   merged?: boolean;
   closedAt?: string;
+  url?: string;
 }
 
 const GITHUB = 'https://github.com/rameezk/';
@@ -202,7 +203,7 @@ export const seedStore = (store: Store, seeds: Seed[]): void => {
       started.started,
       seed.pullRequest === undefined
         ? { state: 'failed', reason: 'no-pull-request', detail: null }
-        : { state: 'done', pullRequest: { number: seed.size?.number ?? 7, url: `${GITHUB}${run.ticket.repository}/pull/${seed.size?.number ?? 7}` } },
+        : { state: 'done', pullRequest: { number: seed.size?.number ?? 7, url: seed.size?.url ?? `${GITHUB}${run.ticket.repository}/pull/${seed.size?.number ?? 7}` } },
       run.endTime!,
     );
     if (seed.pullRequest !== undefined && seed.pullRequest.state !== 'open') {

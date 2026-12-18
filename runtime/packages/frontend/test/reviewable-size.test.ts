@@ -62,3 +62,12 @@ test('given pull requests in two repositories, two date ranges and two workers, 
   assert.deepEqual(largestOf(filtered).map(({ pr }) => pr), ['forge#2']);
   assert.deepEqual([...chartedOf(await sizePage('?worker=other')).keys()], ['forge#4']);
 });
+
+test('given a recorded pull request whose dispatch holds a URL that is not on GitHub, when the view is opened, then it is listed without a link', async () => {
+  const seeds: Seed[] = [{ ...base, id: 'a1', pullRequest: { state: 'merged', rework: 0 }, size: { number: 1, reviewable: 50, url: 'javascript:alert(1)' } }];
+
+  const [lead] = largestOf(await dashboard(seeds).sizePage());
+
+  assert.equal(lead!.pr, 'forge#1');
+  assert.equal(lead!.href, undefined);
+});
