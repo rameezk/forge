@@ -24,7 +24,7 @@ const FIRST_RUN = '2026-12-02T00:00:00.000Z';
 const T1 = '2026-12-03T00:00:00Z';
 const SECOND_RUN = '2026-12-04T00:00:00.000Z';
 
-const forge = (options: { track?: boolean } = {}) => {
+const forge = (options: { track?: boolean; testDataPaths?: string[] } = {}) => {
   const origin: TestRepository = newRepository({ 'src/app.ts': lines('app', 10) });
   const main = origin.head();
   const stateDir = mkdtempSync(join(tmpdir(), 'forge-pr-size-'));
@@ -39,6 +39,7 @@ const forge = (options: { track?: boolean } = {}) => {
           forge: {
             github: 'rameezk/forge',
             ...(track === undefined ? {} : { trackReviewableSize: track }),
+            ...(options.testDataPaths === undefined ? {} : { testDataPaths: options.testDataPaths }),
           },
         },
       }),
@@ -164,6 +165,7 @@ const mergedPullRequestIsMeasuredOnce = async (how: 'squash' | 'merge-commit'): 
       reviewableLines: 40,
       lockfileGeneratedLines: 1500,
       movedLines: 0,
+      testDataLines: 0,
     },
   ]);
 };
@@ -297,6 +299,22 @@ test('given a merged pull request listed without a usable merge commit, when the
   world.setPulls([{ number: 23, merged: true, closedAt: T1, head, mergeCommit: '--output=/tmp/x' }]);
   assert.equal(await world.run(SECOND_RUN), 1);
   assert.deepEqual(world.sizes(), []);
+});
+
+test('given a repository whose testDataPaths adds a folder, when a ticket pull request adds recorded responses there and a fixture and code, then both kinds of test data are recorded apart from the reviewable lines', async () => {
+  const world = forge({ testDataPaths: ['recordings/'] });
+  world.openedByForge(16);
+  const head = world.pullRequest(16, {
+    'src/app.ts': lines('app', 10) + lines('feature', 30),
+    'recordings/users.json': lines('user', 300),
+    'test/fixtures/page.json': lines('page', 20),
+  });
+  await world.run(FIRST_RUN);
+  world.setPulls([{ number: 16, merged: false, closedAt: T1, head }]);
+  await world.run(SECOND_RUN);
+  const [size] = world.sizes();
+  assert.equal(size?.reviewableLines, 30);
+  assert.equal(size?.testDataLines, 320);
 });
 
 test('given a ticket pull request that contains a pure move and closes after the pass first ran, when the pass runs, then its recorded breakdown carries the moved lines', async () => {

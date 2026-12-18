@@ -1409,7 +1409,10 @@
           ) "a host with no workers must have neither the billing timer nor the billing service";
 
           prSizeHost = secretsHost exampleSecretsFile (
-            lib.recursiveUpdate (dispatchModuleWith { }) { forge.runtime.repositories.forge.trackReviewableSize = false; }
+            lib.recursiveUpdate (dispatchModuleWith { }) {
+              forge.runtime.repositories.forge.trackReviewableSize = false;
+              forge.runtime.repositories.forge.testDataPaths = [ "recordings/" ];
+            }
           );
           prSizeService = dispatchHost.config.systemd.services.forge-pr-size;
           prSizeTimer = dispatchHost.config.systemd.timers.forge-pr-size;
@@ -1438,8 +1441,10 @@
               (
                 prSizeHost.config.forge.runtime.settings.repositories.forge.trackReviewableSize == false
                 && !(dispatchHost.config.forge.runtime.settings.repositories.forge ? trackReviewableSize)
+                && prSizeHost.config.forge.runtime.settings.repositories.forge.testDataPaths == [ "recordings/" ]
+                && !(dispatchHost.config.forge.runtime.settings.repositories.forge ? testDataPaths)
               )
-              "the generated runtime config must carry trackReviewableSize only for a repository that turns it off";
+              "the generated runtime config must carry trackReviewableSize only for a repository that turns it off, and testDataPaths only for a repository that sets some";
 
           gradingModuleWith =
             { model ? "typesafe/jev-1.13" }:

@@ -32,8 +32,17 @@ const ADD_MOVED_LINES = `
   ALTER TABLE pull_request_sizes ADD COLUMN moved_lines INTEGER NOT NULL DEFAULT 0;
 `;
 
+const HAS_TEST_DATA_LINES = `
+  SELECT 1 FROM pragma_table_info('pull_request_sizes') WHERE name = 'test_data_lines'
+`;
+
+const ADD_TEST_DATA_LINES = `
+  ALTER TABLE pull_request_sizes ADD COLUMN test_data_lines INTEGER NOT NULL DEFAULT 0;
+`;
+
 export const migratePullRequestSizes = (connection: Connection): void => {
   connection.exec(CREATE_PULL_REQUEST_SIZES);
   addColumnsOnce(connection, HAS_MOVED_LINES, ADD_MOVED_LINES);
   connection.exec(CREATE_PULL_REQUEST_SIZE_STARTS);
+  addColumnsOnce(connection, HAS_TEST_DATA_LINES, ADD_TEST_DATA_LINES);
 };

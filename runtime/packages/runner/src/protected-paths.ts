@@ -66,7 +66,7 @@ export const protectedPathsOf = (repository: { protectedPaths?: readonly string[
 export const sizeCapOf = (repository: { autoMergeSizeCap?: number }): number =>
   repository.autoMergeSizeCap ?? DEFAULT_SIZE_CAP;
 
-const globToRegExp = (pattern: string): RegExp => {
+export const globToRegExp = (pattern: string): RegExp => {
   let source = '';
   for (let index = 0; index < pattern.length; index += 1) {
     const char = pattern.charAt(index);

@@ -46,7 +46,7 @@ export interface TrackPullRequestSizesOptions {
   workloads: Pick<Workloads, 'ticketPullRequests'>;
   fetch: Fetch;
   tokens: InstallationTokens;
-  repositories: Record<string, { github: string; track: boolean }>;
+  repositories: Record<string, { github: string; track: boolean; testDataPaths: readonly string[] }>;
   stateDir: string;
   cloneUrl: CloneUrl;
   now: () => string;
@@ -139,6 +139,7 @@ const measureOne = (
   clone: string,
   token: string,
   pull: ClosedPullRequest,
+  testDataPaths: readonly string[],
 ): void => {
   const url = options.cloneUrl(repository);
   git(
@@ -156,7 +157,7 @@ const measureOne = (
   const tip = git(clone, ['rev-parse', 'refs/forge/base']);
   const base = pull.merged ? git(clone, ['rev-parse', `${mergeCommitOf(pull)}^1`]) : tip;
   const head = git(clone, ['rev-parse', 'refs/forge/head']);
-  const { reviewableLines, lockfileGeneratedLines, movedLines } = measure(clone, base, head);
+  const { reviewableLines, lockfileGeneratedLines, movedLines, testDataLines } = measure(clone, base, head, testDataPaths);
   options.sizes.recordSize({
     repository: name,
     number: pull.number,
@@ -168,12 +169,13 @@ const measureOne = (
     reviewableLines,
     lockfileGeneratedLines,
     movedLines,
+    testDataLines,
   });
 };
 
 export const trackPullRequestSizes = async (options: TrackPullRequestSizesOptions): Promise<boolean> => {
   let allMeasured = true;
-  for (const [name, { github: repository, track }] of Object.entries(options.repositories)) {
+  for (const [name, { github: repository, track, testDataPaths }] of Object.entries(options.repositories)) {
     if (!track) {
       options.sizes.forgetStart(name);
       continue;
@@ -189,7 +191,7 @@ export const trackPullRequestSizes = async (options: TrackPullRequestSizesOption
       const clone = cloneOf(options.stateDir, repository);
       for (const pull of due.toSorted((a, b) => a.number - b.number)) {
         try {
-          measureOne(options, name, repository, clone, token, pull);
+          measureOne(options, name, repository, clone, token, pull, testDataPaths);
         } catch (error) {
           allMeasured = false;
           options.log(`${name}#${pull.number}: could not measure its size: ${errorMessage(error)}`);

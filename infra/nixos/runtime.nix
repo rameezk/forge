@@ -189,7 +189,13 @@ let
       trackReviewableSize = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Whether forge measures the reviewable size of every ticket pull request it opened in this repository once the pull request closes, merged or not (ADR-0134). `forge-pr-size` fetches the pull request's base and final head into a clone it keeps under the state directory and records the changed lines with lockfiles and generated files left out, and those lines apart. Only pull requests closing after the pass first ran for the repository are measured, with no backfill, and pull requests opened by hand, docs pull requests and dependency bumps never are. Turning it off stops the measuring from the next pass and keeps the rows already recorded. Turning it on again starts from the next pass, so pull requests that closed meanwhile are never measured.";
+        description = "Whether forge measures the reviewable size of every ticket pull request it opened in this repository once the pull request closes, merged or not (ADR-0134). `forge-pr-size` fetches the pull request's base and final head into a clone it keeps under the state directory and records the changed lines with lockfiles and generated files and recorded test data (`testDataPaths`) left out, and those lines apart. Only pull requests closing after the pass first ran for the repository are measured, with no backfill, and pull requests opened by hand, docs pull requests and dependency bumps never are. Turning it off stops the measuring from the next pass and keeps the rows already recorded. Turning it on again starts from the next pass, so pull requests that closed meanwhile are never measured.";
+      };
+      testDataPaths = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "recordings/" ];
+        description = "Globs of paths, matched against a pull request's changed file paths from the repository root, whose changed lines `forge-pr-size` counts as recorded test data, apart from the reviewable lines (ADR-0134). A glob with no slash except a trailing one, such as `*.snap`, matches at any depth, and a trailing slash means everything under the folder. They add to forge's default test data patterns, `fixtures/`, `__fixtures__/`, `testdata/`, `cassettes/` and `*.snap`, and can never remove one: the defaults apply to every repository. Lockfiles and generated files are counted apart before test data is.";
       };
       protectedPaths = lib.mkOption {
         type = lib.types.listOf lib.types.str;
@@ -245,6 +251,7 @@ let
       // lib.optionalAttrs r.grading { grading = true; }
       // lib.optionalAttrs r.autoMerge { autoMerge = true; }
       // lib.optionalAttrs (!r.trackReviewableSize) { trackReviewableSize = false; }
+      // lib.optionalAttrs (r.testDataPaths != [ ]) { inherit (r) testDataPaths; }
       // lib.optionalAttrs (r.protectedPaths != [ ]) { inherit (r) protectedPaths; }
       // lib.optionalAttrs (r.autoMergeSizeCap != null) { inherit (r) autoMergeSizeCap; }
       // lib.optionalAttrs (r.description != null) { inherit (r) description; }

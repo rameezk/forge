@@ -1,14 +1,39 @@
 import { execFileSync } from 'node:child_process';
+import { globToRegExp } from './protected-paths.ts';
 
 const LOCKFILE_OR_GENERATED =
   /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|go\.sum|[^/]*\.lock)$|\.min\.(js|css)$|\.generated\.|(^|\/)generated\/|\.pb\.go$|_pb2\.py$/;
 
 export const isLockfileOrGenerated = (filename: string): boolean => LOCKFILE_OR_GENERATED.test(filename);
 
+export const DEFAULT_TEST_DATA_PATHS: readonly string[] = [
+  'fixtures/',
+  '__fixtures__/',
+  'testdata/',
+  'cassettes/',
+  '*.snap',
+];
+
+const testDataMatcher = (pattern: string): RegExp => {
+  const directory = pattern.endsWith('/');
+  const body = directory ? pattern.slice(0, -1) : pattern;
+  const anchored = body.includes('/');
+  return globToRegExp(`${anchored ? '' : '**/'}${body}${directory ? '/**' : ''}`);
+};
+
+const testDataClassifier = (testDataPaths: readonly string[]): ((filename: string) => boolean) => {
+  const matchers = [...DEFAULT_TEST_DATA_PATHS, ...testDataPaths].map(testDataMatcher);
+  return (filename) => matchers.some((matcher) => matcher.test(filename));
+};
+
+export const isTestData = (filename: string, testDataPaths: readonly string[]): boolean =>
+  testDataClassifier(testDataPaths)(filename);
+
 export interface SizeBreakdown {
   reviewableLines: number;
   lockfileGeneratedLines: number;
   movedLines: number;
+  testDataLines: number;
 }
 
 const MAX_DIFF_BYTES = 256 * 1024 * 1024;
@@ -138,16 +163,23 @@ const movedPairs = ({ removed, added }: Changes): number => {
   return moved;
 };
 
-export const measure = (repository: string, base: string, head: string): SizeBreakdown => {
+export const measure = (
+  repository: string,
+  base: string,
+  head: string,
+  testDataPaths: readonly string[],
+): SizeBreakdown => {
   const range = `${base}...${head}`;
   const files = changedFiles(repository, range);
-  const breakdown: SizeBreakdown = { reviewableLines: 0, lockfileGeneratedLines: 0, movedLines: 0 };
+  const isRecordedTestData = testDataClassifier(testDataPaths);
+  const breakdown: SizeBreakdown = { reviewableLines: 0, lockfileGeneratedLines: 0, movedLines: 0, testDataLines: 0 };
   for (const { filename, changed } of files) {
     if (isLockfileOrGenerated(filename)) breakdown.lockfileGeneratedLines += changed;
+    else if (isRecordedTestData(filename)) breakdown.testDataLines += changed;
     else breakdown.reviewableLines += changed;
   }
   if (breakdown.reviewableLines > 0) {
-    const include = files.map(({ filename }) => !isLockfileOrGenerated(filename));
+    const include = files.map(({ filename }) => !isLockfileOrGenerated(filename) && !isRecordedTestData(filename));
     breakdown.movedLines = movedPairs(changedLines(repository, range, include));
     breakdown.reviewableLines -= 2 * breakdown.movedLines;
   }
