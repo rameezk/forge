@@ -1094,7 +1094,8 @@ from dispatch and grading, and needs only the GitHub App. It fetches the pull
 request's base and final head into a clone it keeps under the state directory
 and records the changed lines with lockfiles, generated files and recorded test
 data left out (the reviewable lines), and those lines apart, with whether it
-merged.
+merged and the number of top-level checklist items under its ticket's
+acceptance-criteria heading.
 
 Only ticket pull requests forge opened are measured, so pull requests opened by
 hand, docs pull requests and dependency bumps never are. There is no backfill:

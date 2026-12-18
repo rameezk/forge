@@ -12,6 +12,7 @@ export interface PullRequestSize {
   lockfileGeneratedLines: number;
   testDataLines: number;
   movedLines: number;
+  acceptanceCriteria: number | null;
 }
 
 type PullRequestSizeRow = {
@@ -26,6 +27,7 @@ type PullRequestSizeRow = {
   lockfile_generated_lines: number;
   test_data_lines: number;
   moved_lines: number;
+  acceptance_criteria: number | null;
 };
 
 const sizeFromRow = (row: PullRequestSizeRow): PullRequestSize => ({
@@ -40,6 +42,7 @@ const sizeFromRow = (row: PullRequestSizeRow): PullRequestSize => ({
   lockfileGeneratedLines: row.lockfile_generated_lines,
   testDataLines: row.test_data_lines,
   movedLines: row.moved_lines,
+  acceptanceCriteria: row.acceptance_criteria,
 });
 
 export class PullRequestSizes {
@@ -82,10 +85,10 @@ export class PullRequestSizes {
       .prepare(
         `INSERT OR IGNORE INTO pull_request_sizes (
           repository, number, head_sha, base_sha, merged, closed_at, measured_at,
-          reviewable_lines, lockfile_generated_lines, moved_lines, test_data_lines
+          reviewable_lines, lockfile_generated_lines, moved_lines, test_data_lines, acceptance_criteria
         ) VALUES (
           $repository, $number, $head_sha, $base_sha, $merged, $closed_at, $measured_at,
-          $reviewable_lines, $lockfile_generated_lines, $moved_lines, $test_data_lines
+          $reviewable_lines, $lockfile_generated_lines, $moved_lines, $test_data_lines, $acceptance_criteria
         )`,
       )
       .run({
@@ -100,6 +103,7 @@ export class PullRequestSizes {
         lockfile_generated_lines: size.lockfileGeneratedLines,
         test_data_lines: size.testDataLines,
         moved_lines: size.movedLines,
+        acceptance_criteria: size.acceptanceCriteria,
       });
   }
 

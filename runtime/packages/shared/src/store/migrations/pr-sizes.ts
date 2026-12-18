@@ -40,9 +40,18 @@ const ADD_TEST_DATA_LINES = `
   ALTER TABLE pull_request_sizes ADD COLUMN test_data_lines INTEGER NOT NULL DEFAULT 0;
 `;
 
+const HAS_ACCEPTANCE_CRITERIA = `
+  SELECT 1 FROM pragma_table_info('pull_request_sizes') WHERE name = 'acceptance_criteria'
+`;
+
+const ADD_ACCEPTANCE_CRITERIA = `
+  ALTER TABLE pull_request_sizes ADD COLUMN acceptance_criteria INTEGER;
+`;
+
 export const migratePullRequestSizes = (connection: Connection): void => {
   connection.exec(CREATE_PULL_REQUEST_SIZES);
   addColumnsOnce(connection, HAS_MOVED_LINES, ADD_MOVED_LINES);
   connection.exec(CREATE_PULL_REQUEST_SIZE_STARTS);
   addColumnsOnce(connection, HAS_TEST_DATA_LINES, ADD_TEST_DATA_LINES);
+  addColumnsOnce(connection, HAS_ACCEPTANCE_CRITERIA, ADD_ACCEPTANCE_CRITERIA);
 };
