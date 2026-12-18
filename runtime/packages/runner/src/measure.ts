@@ -21,8 +21,13 @@ const testDataMatcher = (pattern: string): RegExp => {
   return globToRegExp(`${anchored ? '' : '**/'}${body}${directory ? '/**' : ''}`);
 };
 
+const testDataClassifier = (testDataPaths: readonly string[]): ((filename: string) => boolean) => {
+  const matchers = [...DEFAULT_TEST_DATA_PATHS, ...testDataPaths].map(testDataMatcher);
+  return (filename) => matchers.some((matcher) => matcher.test(filename));
+};
+
 export const isTestData = (filename: string, testDataPaths: readonly string[]): boolean =>
-  [...DEFAULT_TEST_DATA_PATHS, ...testDataPaths].some((pattern) => testDataMatcher(pattern).test(filename));
+  testDataClassifier(testDataPaths)(filename);
 
 export interface SizeBreakdown {
   reviewableLines: number;
@@ -53,6 +58,7 @@ export const measure = (
   testDataPaths: readonly string[],
 ): SizeBreakdown => {
   const fields = numstat(repository, base, head);
+  const isRecordedTestData = testDataClassifier(testDataPaths);
   const breakdown: SizeBreakdown = { reviewableLines: 0, lockfileGeneratedLines: 0, testDataLines: 0 };
   for (let index = 0; index < fields.length; index += 1) {
     const [added, deleted, path] = (fields[index] as string).split('\t');
@@ -61,7 +67,7 @@ export const measure = (
     if (path === '') index += 2;
     const changed = (added === '-' ? 0 : Number(added)) + (deleted === '-' ? 0 : Number(deleted));
     if (isLockfileOrGenerated(filename)) breakdown.lockfileGeneratedLines += changed;
-    else if (isTestData(filename, testDataPaths)) breakdown.testDataLines += changed;
+    else if (isRecordedTestData(filename)) breakdown.testDataLines += changed;
     else breakdown.reviewableLines += changed;
   }
   return breakdown;

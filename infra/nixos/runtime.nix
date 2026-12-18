@@ -195,7 +195,7 @@ let
         type = lib.types.listOf lib.types.str;
         default = [ ];
         example = [ "recordings/" ];
-        description = "Globs of paths, matched against a pull request's changed file paths from the repository root, whose changed lines `forge-pr-size` counts as recorded test data, apart from the reviewable lines (ADR-0134). A glob with no slash but a trailing one, such as `*.snap`, matches at any depth, and a trailing slash means everything under the folder. They add to forge's default test data patterns, `fixtures/`, `__fixtures__/`, `testdata/`, `cassettes/` and `*.snap`, and can never remove one: the defaults apply to every repository. Lockfiles and generated files are counted apart before test data is.";
+        description = "Globs of paths, matched against a pull request's changed file paths from the repository root, whose changed lines `forge-pr-size` counts as recorded test data, apart from the reviewable lines (ADR-0134). A glob with no slash except a trailing one, such as `*.snap`, matches at any depth, and a trailing slash means everything under the folder. They add to forge's default test data patterns, `fixtures/`, `__fixtures__/`, `testdata/`, `cassettes/` and `*.snap`, and can never remove one: the defaults apply to every repository. Lockfiles and generated files are counted apart before test data is.";
       };
       protectedPaths = lib.mkOption {
         type = lib.types.listOf lib.types.str;

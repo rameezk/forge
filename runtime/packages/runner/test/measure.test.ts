@@ -157,3 +157,15 @@ test('a configured glob with a folder is matched from the repository root', () =
   assert.equal(isTestData('other/api/recorded/a.json', ['api/recorded/']), false);
   assert.equal(isTestData('data/a.golden', ['**/*.golden']), true);
 });
+
+test('a lockfile inside a test data folder counts as a lockfile', () => {
+  const repository = newRepository({ 'a.ts': lines('a', 1) });
+  const base = repository.head();
+  repository.write({ 'fixtures/app/yarn.lock': lines('y', 9), 'fixtures/app/data.json': lines('d', 4) });
+  const head = repository.commit('fixtures');
+  assert.deepEqual(measure(repository.path, base, head, []), {
+    reviewableLines: 0,
+    lockfileGeneratedLines: 9,
+    testDataLines: 4,
+  });
+});
