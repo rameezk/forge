@@ -10,6 +10,7 @@ export interface PullRequestSize {
   measuredAt: string;
   reviewableLines: number;
   lockfileGeneratedLines: number;
+  movedLines: number;
 }
 
 type PullRequestSizeRow = {
@@ -22,6 +23,7 @@ type PullRequestSizeRow = {
   measured_at: string;
   reviewable_lines: number;
   lockfile_generated_lines: number;
+  moved_lines: number;
 };
 
 const sizeFromRow = (row: PullRequestSizeRow): PullRequestSize => ({
@@ -34,6 +36,7 @@ const sizeFromRow = (row: PullRequestSizeRow): PullRequestSize => ({
   measuredAt: row.measured_at,
   reviewableLines: row.reviewable_lines,
   lockfileGeneratedLines: row.lockfile_generated_lines,
+  movedLines: row.moved_lines,
 });
 
 export class PullRequestSizes {
@@ -76,10 +79,10 @@ export class PullRequestSizes {
       .prepare(
         `INSERT OR IGNORE INTO pull_request_sizes (
           repository, number, head_sha, base_sha, merged, closed_at, measured_at,
-          reviewable_lines, lockfile_generated_lines
+          reviewable_lines, lockfile_generated_lines, moved_lines
         ) VALUES (
           $repository, $number, $head_sha, $base_sha, $merged, $closed_at, $measured_at,
-          $reviewable_lines, $lockfile_generated_lines
+          $reviewable_lines, $lockfile_generated_lines, $moved_lines
         )`,
       )
       .run({
@@ -92,6 +95,7 @@ export class PullRequestSizes {
         measured_at: size.measuredAt,
         reviewable_lines: size.reviewableLines,
         lockfile_generated_lines: size.lockfileGeneratedLines,
+        moved_lines: size.movedLines,
       });
   }
 
