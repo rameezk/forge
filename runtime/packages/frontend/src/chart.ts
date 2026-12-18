@@ -196,7 +196,7 @@ export const renderCriteriaChart = (sizes: InsightPullRequestSize[]): Rendered =
   const left = MARGIN.left;
   const right = WIDTH - MARGIN.right;
   const bottom = HEIGHT - MARGIN.bottom;
-  const criteriaTicks = Array.from({ length: Math.floor(x.domain()[1]!) + 1 }, (_, count) => count).filter((count) => count % Math.ceil(x.domain()[1]! / 10) === 0);
+  const criteriaTicks = x.ticks(10).filter(Number.isInteger);
   return html`<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="Reviewable size against acceptance-criteria count, one point per pull request" class="block h-auto w-full" data-chart="criteria">
     ${y.ticks(5).map(
       (tick) => html`<g data-tick="lines" data-value="${tick}">
