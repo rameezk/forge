@@ -53,21 +53,35 @@ export interface TrackPullRequestSizesOptions {
   log: (line: string) => void;
 }
 
-const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
+const HEADING = /^(#{1,6})[ \t]+(\S.*)$/;
 
-const CRITERIA_HEADING = /^acceptance criteria$/i;
+const FENCE = /^ {0,3}(```|~~~)/;
+
+const CRITERIA_HEADING = 'acceptance criteria';
 
 const TOP_LEVEL_CHECKLIST_ITEM = /^[-*+]\s+\[[ xX]\](\s|$)/;
 
+const headingText = (text: string): string => {
+  let end = text.length;
+  while (end > 0 && (text[end - 1] === ' ' || text[end - 1] === '\t' || text[end - 1] === '#')) end -= 1;
+  return text.slice(0, end).toLowerCase();
+};
+
 export const countAcceptanceCriteria = (body: string): number => {
   let depth: number | null = null;
+  let fenced = false;
   let count = 0;
   for (const line of body.split(/\r?\n/)) {
+    if (FENCE.test(line)) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) continue;
     const heading = HEADING.exec(line);
     if (heading !== null) {
       const level = (heading[1] as string).length;
       if (depth !== null && level <= depth) break;
-      if (depth === null && CRITERIA_HEADING.test(heading[2] as string)) depth = level;
+      if (depth === null && headingText(heading[2] as string) === CRITERIA_HEADING) depth = level;
       continue;
     }
     if (depth !== null && TOP_LEVEL_CHECKLIST_ITEM.test(line)) count += 1;

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '@forge/shared';
 import { main as measurePullRequests } from '../src/pr-size-main.ts';
+import { countAcceptanceCriteria } from '../src/pr-size.ts';
 import { APP_ID, fakeGithubApp, routedThrough } from '../../shared/test/fixtures/fake-github-app.ts';
 import { git, lines, newRepository, type TestRepository } from './git-repository.ts';
 import { startedDispatch } from './helpers.ts';
@@ -366,4 +367,29 @@ test('given a ticket with 4 top-level checklist items under its acceptance crite
       { number: 22, acceptanceCriteria: 0 },
     ],
   );
+});
+
+test('given ticket bodies with other bullet styles, checked items, CRLF lines and a fenced block under the heading, when criteria are counted, then only top-level checklist items outside fences count until the next heading of the same or a higher level', () => {
+  const body = [
+    '### Acceptance criteria',
+    '',
+    '* [x] **one**',
+    '  - [ ] nested',
+    '+ [ ] **two**',
+    '```',
+    '# not a heading',
+    '- [ ] not an item',
+    '```',
+    '#### Detail',
+    '- [ ] **three**',
+    '## Notes',
+    '- [ ] outside',
+  ].join('\r\n');
+  assert.equal(countAcceptanceCriteria(body), 3);
+});
+
+test('given a heading line padded with a very long run of spaces, when criteria are counted, then it returns promptly', () => {
+  const started = Date.now();
+  assert.equal(countAcceptanceCriteria(`# a${' '.repeat(5000)}b\n## Acceptance criteria\n- [ ] one\n`), 1);
+  assert.ok(Date.now() - started < 1000);
 });
