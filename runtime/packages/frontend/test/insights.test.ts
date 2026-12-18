@@ -500,7 +500,7 @@ test('given cohorts with dispatches and costs, when the insights page is request
   assert.deepEqual(tabsOf(page).map(({ tab, selected }) => [tab, selected]), [['delivery', true], ['cost', false], ['failures', false], ['risk', false], ['size', false]]);
   assert.deepEqual(
     [...page.matchAll(/<a\s[^>]*data-tab="[^"]+"[^>]*>([\s\S]*?)<\/a>/g)].map(([, text]) => textOf(text!)),
-    ['Delivery', 'Cost', 'Failures', 'Risk', 'Reviewable size'],
+    ['Delivery', 'Cost', 'Failures', 'Risk', 'Size'],
   );
   assert.match(page, /<option value="dispatch" selected>/);
   assert.deepEqual(metricsOf(page, fingerprintHash(SONNET)), DELIVERY_METRICS);

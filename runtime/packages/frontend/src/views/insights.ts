@@ -27,7 +27,7 @@ const TAB_LABELS: Record<InsightsTab, string> = {
   cost: 'Cost',
   failures: 'Failures',
   risk: 'Risk',
-  size: 'Reviewable size',
+  size: 'Size',
 };
 
 const FIELD = 'flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.05em] text-muted';
