@@ -103,9 +103,10 @@ const movedPairs = ({ removed, added }: Changes): number => {
   for (let start = 0; start < added.length && comparisons < MAX_COMPARISONS; start += 1) {
     if (matched.has(start)) continue;
     let best = { length: 0, from: -1 };
-    const open = (candidates.get((added[start] as ChangedLine).text) ?? []).filter((from) => !taken.has(from));
-    for (const from of open) {
+    for (const from of candidates.get((added[start] as ChangedLine).text) ?? []) {
+      comparisons += 1;
       if (comparisons >= MAX_COMPARISONS) break;
+      if (taken.has(from)) continue;
       let length = 0;
       while (
         start + length < added.length &&
@@ -119,7 +120,7 @@ const movedPairs = ({ removed, added }: Changes): number => {
       ) {
         length += 1;
       }
-      comparisons += length + 1;
+      comparisons += length;
       if (length > best.length) best = { length, from };
     }
     if (best.length === 0) continue;
@@ -127,10 +128,7 @@ const movedPairs = ({ removed, added }: Changes): number => {
     for (let offset = 0; offset < best.length; offset += 1) {
       significant += alphanumericCount((added[start + offset] as ChangedLine).text);
     }
-    if (significant < MIN_MOVED_ALPHANUMERIC) {
-      start += best.length - 1;
-      continue;
-    }
+    if (significant < MIN_MOVED_ALPHANUMERIC) continue;
     for (let offset = 0; offset < best.length; offset += 1) {
       matched.add(start + offset);
       taken.add(best.from + offset);

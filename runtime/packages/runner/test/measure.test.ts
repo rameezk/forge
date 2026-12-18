@@ -185,3 +185,25 @@ test('a moved block that starts with a line removed many times elsewhere is stil
   const head = repository.commit('move');
   assert.equal(measure(repository.path, base, head).movedLines, 41);
 });
+
+test('a short removed block repeated against a huge added block is measured quickly', () => {
+  const repository = newRepository({ 'a.ts': 'x\n'.repeat(1000), 'b.ts': lines('b', 3) });
+  const base = repository.head();
+  repository.write({ 'a.ts': '', 'b.ts': lines('b', 3) + 'x\n'.repeat(200000) });
+  const head = repository.commit('many');
+  const started = Date.now();
+  const breakdown = measure(repository.path, base, head);
+  assert.ok(Date.now() - started < 5000);
+  assert.equal(breakdown.movedLines + breakdown.reviewableLines / 2, 100500);
+});
+
+test('overlapping candidate runs still find the longer significant move', () => {
+  const repository = newRepository({
+    'a.ts': 'xx\n' + lines('alpha', 1) + 'yy\n' + lines('zz', 1) + lines('mid', 30),
+    'b.ts': lines('b', 3),
+  });
+  const base = repository.head();
+  repository.write({ 'a.ts': 'xx\n', 'b.ts': lines('b', 3) + lines('alpha', 1) + lines('mid', 30) });
+  const head = repository.commit('move');
+  assert.ok(measure(repository.path, base, head).movedLines >= 30);
+});
