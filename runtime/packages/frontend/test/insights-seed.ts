@@ -58,6 +58,7 @@ export interface SizeSeed {
   moved?: number;
   testData?: number;
   lockfile?: number;
+  criteria?: number;
   merged?: boolean;
   closedAt?: string;
   url?: string;
@@ -229,7 +230,7 @@ export const seedStore = (store: Store, seeds: Seed[]): void => {
       lockfileGeneratedLines: size.lockfile ?? 0,
       testDataLines: size.testData ?? 0,
       movedLines: size.moved ?? 0,
-      acceptanceCriteria: null,
+      acceptanceCriteria: size.criteria ?? null,
     });
   }
 };

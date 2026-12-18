@@ -181,6 +181,48 @@ export const renderSizeChart = (sizes: InsightPullRequestSize[], timeZone: strin
   </svg>`;
 };
 
+const SPLIT_SIGNAL_CRITERIA = 4;
+
+export const renderCriteriaChart = (sizes: InsightPullRequestSize[]): Rendered => {
+  const counted = sizes.flatMap((size) => (size.acceptanceCriteria === null ? [] : [{ ...size, criteria: size.acceptanceCriteria }]));
+  const widest = max(counted, ({ criteria }) => criteria) ?? 0;
+  const x = scaleLinear()
+    .domain([0, Math.max(SPLIT_SIGNAL_CRITERIA + 1, widest) + 1])
+    .range([MARGIN.left + INSET, WIDTH - MARGIN.right - INSET]);
+  const y = scaleLinear()
+    .domain([0, Math.max(REVIEW_BUDGET, max(counted, ({ reviewableLines }) => reviewableLines) ?? 0)])
+    .nice(5)
+    .range([HEIGHT - MARGIN.bottom, MARGIN.top]);
+  const left = MARGIN.left;
+  const right = WIDTH - MARGIN.right;
+  const bottom = HEIGHT - MARGIN.bottom;
+  const criteriaTicks = Array.from({ length: Math.floor(x.domain()[1]!) + 1 }, (_, count) => count).filter((count) => count % Math.ceil(x.domain()[1]! / 10) === 0);
+  return html`<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="Reviewable size against acceptance-criteria count, one point per pull request" class="block h-auto w-full" data-chart="criteria">
+    ${y.ticks(5).map(
+      (tick) => html`<g data-tick="lines" data-value="${tick}">
+        <line x1="${left}" x2="${right}" y1="${y(tick)}" y2="${y(tick)}" class="stroke-line" stroke-width="1"></line>
+        <text x="${left - 6}" y="${y(tick)}" text-anchor="end" dominant-baseline="middle" font-size="11" class="fill-muted">${tick}</text>
+      </g>`,
+    )}
+    ${criteriaTicks.map(
+      (tick) => html`<text x="${x(tick)}" y="${bottom + 14}" text-anchor="middle" font-size="11" class="fill-muted" data-tick="criteria" data-value="${tick}">${tick}</text>`,
+    )}
+    <text x="${(left + right) / 2}" y="${bottom + 27}" text-anchor="middle" font-size="11" class="fill-muted">acceptance criteria</text>
+    <line x1="${left}" x2="${right}" y1="${bottom}" y2="${bottom}" class="stroke-muted" stroke-width="1"></line>
+    <line x1="${left}" x2="${right}" y1="${y(REVIEW_BUDGET)}" y2="${y(REVIEW_BUDGET)}" class="stroke-warning" stroke-width="1.5" stroke-dasharray="5 4" data-criteria-budget></line>
+    <text x="${right}" y="${y(REVIEW_BUDGET) - 4}" text-anchor="end" font-size="11" class="fill-warning">budget ${REVIEW_BUDGET}</text>
+    <line x1="${x(SPLIT_SIGNAL_CRITERIA)}" x2="${x(SPLIT_SIGNAL_CRITERIA)}" y1="${MARGIN.top}" y2="${bottom}" class="stroke-muted" stroke-width="1" stroke-dasharray="2 4" data-criteria-signal data-value="${SPLIT_SIGNAL_CRITERIA}"></line>
+    <text x="${x(SPLIT_SIGNAL_CRITERIA) + 4}" y="${MARGIN.top + 8}" font-size="11" class="fill-muted">${SPLIT_SIGNAL_CRITERIA} criteria</text>
+    ${counted.map(
+      ({ repository, number, reviewableLines, merged, criteria }) => html`<g data-criteria-point data-pr="${repository}#${number}" data-criteria="${criteria}" data-lines="${reviewableLines}" data-over="${String(reviewableLines > REVIEW_BUDGET)}" class="${reviewableLines > REVIEW_BUDGET ? 'fill-warning stroke-warning' : 'fill-series-1 stroke-series-1'}" transform="translate(${x(criteria)} ${y(reviewableLines)})">
+        <title>${repository}#${number} - ${reviewableLines} reviewable lines - ${criteria} acceptance criteria - ${merged ? 'merged' : 'closed unmerged'}</title>
+        <circle r="10" fill="transparent" stroke-width="0"></circle>
+        ${renderShape(merged ? 'circle' : 'cross')}
+      </g>`,
+    )}
+  </svg>`;
+};
+
 export const renderChartLegend = (
   cohorts: CohortInsight[],
   points: InsightPoint[],

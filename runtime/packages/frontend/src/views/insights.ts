@@ -1,5 +1,5 @@
 import { html } from 'hono/html';
-import { renderChartLegend, renderCostChart, renderSizeChart, renderProviderShares, cohortSeriesOf } from '../chart.ts';
+import { renderChartLegend, renderCostChart, renderSizeChart, renderCriteriaChart, renderProviderShares, cohortSeriesOf } from '../chart.ts';
 import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, DEFAULT_HARNESS, type CohortInsight, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { workloadsHref } from '../workload-filter.ts';
@@ -345,6 +345,7 @@ export const renderReviewableSize = (
   display: Display,
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {
   const over = sizes.filter(({ reviewableLines }) => reviewableLines > REVIEW_BUDGET).length;
+  const unmeasured = sizes.filter(({ acceptanceCriteria }) => acceptanceCriteria === null).length;
   const largest = sizes.toSorted((a, b) => b.reviewableLines - a.reviewableLines || a.repository.localeCompare(b.repository) || a.number - b.number).slice(0, LARGEST_LISTED);
   const content =
     sizes.length === 0
@@ -357,6 +358,13 @@ export const renderReviewableSize = (
               <p class="m-0 text-xs font-semibold uppercase tracking-[0.05em] text-muted">Over the review budget of ${REVIEW_BUDGET}</p>
               <p class="m-0 text-xl font-semibold tabular-nums" data-over-budget>${over} of ${sizes.length} <span class="text-[0.9rem] font-normal text-muted">(${Math.round((over / sizes.length) * 100)}%)</span></p>
             </div>
+          </div>
+        </section>
+        <section class="${CARD} mb-4 p-4" data-criteria-chart aria-label="Reviewable size against acceptance criteria">
+          <h2 class="mb-2 text-sm font-semibold text-fg">Reviewable size against acceptance criteria</h2>
+          <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
+            <div class="w-full max-w-[30rem] shrink-0">${renderCriteriaChart(sizes)}</div>
+            <p class="m-0 text-[0.8rem] text-muted" data-unmeasured>${unmeasured === 0 ? 'Every pull request here has a recorded count.' : `${unmeasured} pull request${unmeasured === 1 ? '' : 's'} with no recorded count ${unmeasured === 1 ? 'is' : 'are'} left out.`}</p>
           </div>
         </section>
         <section class="${CARD}" data-largest-list aria-label="Largest pull requests">
