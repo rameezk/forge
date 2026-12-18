@@ -30,6 +30,7 @@ export interface RepositoryConfig {
   autoMerge?: boolean;
   trackReviewableSize?: boolean;
   protectedPaths?: string[];
+  testDataPaths?: string[];
   autoMergeSizeCap?: number;
   description?: string;
   autoApprove?: boolean;

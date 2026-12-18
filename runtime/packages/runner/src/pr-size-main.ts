@@ -24,9 +24,9 @@ export const main = async (
   }
   const config = JSON.parse(readFileSync(configPath, 'utf8')) as RuntimeConfig;
   const repositories = Object.fromEntries(
-    Object.entries(config.repositories ?? {}).map(([name, { github, trackReviewableSize }]) => [
+    Object.entries(config.repositories ?? {}).map(([name, { github, trackReviewableSize, testDataPaths }]) => [
       name,
-      { github, track: trackReviewableSize !== false },
+      { github, track: trackReviewableSize !== false, testDataPaths: testDataPaths ?? [] },
     ]),
   );
   if (Object.keys(repositories).length === 0) return 0;

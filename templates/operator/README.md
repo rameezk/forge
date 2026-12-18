@@ -1092,8 +1092,9 @@ Forge measures every ticket pull request it opened once the pull request
 closes, merged or not (ADR-0134). `forge-pr-size` runs on its own timer, apart
 from dispatch and grading, and needs only the GitHub App. It fetches the pull
 request's base and final head into a clone it keeps under the state directory
-and records the changed lines with lockfiles and generated files left out
-(the reviewable lines), and those lines apart, with whether it merged.
+and records the changed lines with lockfiles, generated files and recorded test
+data left out (the reviewable lines), and those lines apart, with whether it
+merged.
 
 Only ticket pull requests forge opened are measured, so pull requests opened by
 hand, docs pull requests and dependency bumps never are. There is no backfill:
@@ -1107,6 +1108,14 @@ forge.runtime.repositories.forge.trackReviewableSize = false;
 Off, the pass stops measuring the repository from its next run and keeps the
 rows already recorded. Turning it on again starts from the next run, so pull
 requests that closed meanwhile are never measured.
+
+Recorded test data is counted apart from the reviewable lines. Forge's default
+patterns are `fixtures/`, `__fixtures__/`, `testdata/`, `cassettes/` and
+`*.snap`. A repository adds globs to them and can never remove one:
+
+```nix
+forge.runtime.repositories.forge.testDataPaths = [ "recordings/" ];
+```
 
 ## Auto-merge
 
