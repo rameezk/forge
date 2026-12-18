@@ -43,7 +43,7 @@ interface ListedPullRequest {
 
 export interface TrackPullRequestSizesOptions {
   sizes: PullRequestSizes;
-  workloads: Pick<Workloads, 'ticketPullRequests'>;
+  workloads: Pick<Workloads, 'ticketsOfPullRequests'>;
   fetch: Fetch;
   tokens: InstallationTokens;
   repositories: Record<string, { github: string; track: boolean; testDataPaths: readonly string[] }>;
@@ -52,6 +52,52 @@ export interface TrackPullRequestSizesOptions {
   now: () => string;
   log: (line: string) => void;
 }
+
+const HEADING = /^(#{1,6})[ \t]+(\S.*)$/;
+
+const FENCE = /^ {0,3}(```|~~~)/;
+
+const CRITERIA_HEADING = 'acceptance criteria';
+
+const TOP_LEVEL_CHECKLIST_ITEM = /^[-*+]\s+\[[ xX]\](\s|$)/;
+
+const headingText = (text: string): string => {
+  let end = text.length;
+  while (end > 0 && (text[end - 1] === ' ' || text[end - 1] === '\t' || text[end - 1] === '#')) end -= 1;
+  return text.slice(0, end).toLowerCase();
+};
+
+export const countAcceptanceCriteria = (body: string): number => {
+  let depth: number | null = null;
+  let fenced = false;
+  let count = 0;
+  for (const line of body.split(/\r?\n/)) {
+    if (FENCE.test(line)) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) continue;
+    const heading = HEADING.exec(line);
+    if (heading !== null) {
+      const level = (heading[1] as string).length;
+      if (depth !== null && level <= depth) break;
+      if (depth === null && headingText(heading[2] as string) === CRITERIA_HEADING) depth = level;
+      continue;
+    }
+    if (depth !== null && TOP_LEVEL_CHECKLIST_ITEM.test(line)) count += 1;
+  }
+  return count;
+};
+
+const ticketBody = async (
+  { fetch }: TrackPullRequestSizesOptions,
+  token: string,
+  repository: string,
+  ticket: number,
+): Promise<string> => {
+  const issue = (await github(fetch, token, `/repos/${repository}/issues/${ticket}`)) as { body: string | null };
+  return issue.body ?? '';
+};
 
 const instant = (timestamp: string): number => Date.parse(timestamp);
 
@@ -132,15 +178,16 @@ const mergeCommitOf = (pull: ClosedPullRequest): string => {
   return pull.mergeCommit;
 };
 
-const measureOne = (
+const measureOne = async (
   options: TrackPullRequestSizesOptions,
   name: string,
   repository: string,
   clone: string,
   token: string,
   pull: ClosedPullRequest,
+  ticket: number,
   testDataPaths: readonly string[],
-): void => {
+): Promise<void> => {
   const url = options.cloneUrl(repository);
   git(
     clone,
@@ -158,6 +205,7 @@ const measureOne = (
   const base = pull.merged ? git(clone, ['rev-parse', `${mergeCommitOf(pull)}^1`]) : tip;
   const head = git(clone, ['rev-parse', 'refs/forge/head']);
   const { reviewableLines, lockfileGeneratedLines, movedLines, testDataLines } = measure(clone, base, head, testDataPaths);
+  const acceptanceCriteria = countAcceptanceCriteria(await ticketBody(options, token, repository, ticket));
   options.sizes.recordSize({
     repository: name,
     number: pull.number,
@@ -170,6 +218,7 @@ const measureOne = (
     lockfileGeneratedLines,
     movedLines,
     testDataLines,
+    acceptanceCriteria,
   });
 };
 
@@ -183,15 +232,24 @@ export const trackPullRequestSizes = async (options: TrackPullRequestSizesOption
     const since = options.sizes.recordStart(name, options.now());
     try {
       const token = await options.tokens(repository, 'read');
-      const ticketPullRequests = new Set(options.workloads.ticketPullRequests(name));
+      const tickets = options.workloads.ticketsOfPullRequests(name);
       const due = (await closedSince(options, token, repository, since)).filter(
-        ({ number }) => ticketPullRequests.has(number) && !options.sizes.isRecorded(name, number),
+        ({ number }) => tickets.has(number) && !options.sizes.isRecorded(name, number),
       );
       if (due.length === 0) continue;
       const clone = cloneOf(options.stateDir, repository);
       for (const pull of due.toSorted((a, b) => a.number - b.number)) {
         try {
-          measureOne(options, name, repository, clone, token, pull, testDataPaths);
+          await measureOne(
+            options,
+            name,
+            repository,
+            clone,
+            token,
+            pull,
+            tickets.get(pull.number) as number,
+            testDataPaths,
+          );
         } catch (error) {
           allMeasured = false;
           options.log(`${name}#${pull.number}: could not measure its size: ${errorMessage(error)}`);
