@@ -157,7 +157,7 @@ const measureOne = (
   const tip = git(clone, ['rev-parse', 'refs/forge/base']);
   const base = pull.merged ? git(clone, ['rev-parse', `${mergeCommitOf(pull)}^1`]) : tip;
   const head = git(clone, ['rev-parse', 'refs/forge/head']);
-  const { reviewableLines, lockfileGeneratedLines, testDataLines } = measure(clone, base, head, testDataPaths);
+  const { reviewableLines, lockfileGeneratedLines, movedLines, testDataLines } = measure(clone, base, head, testDataPaths);
   options.sizes.recordSize({
     repository: name,
     number: pull.number,
@@ -168,6 +168,7 @@ const measureOne = (
     measuredAt: options.now(),
     reviewableLines,
     lockfileGeneratedLines,
+    movedLines,
     testDataLines,
   });
 };

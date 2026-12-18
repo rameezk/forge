@@ -164,6 +164,7 @@ const mergedPullRequestIsMeasuredOnce = async (how: 'squash' | 'merge-commit'): 
       measuredAt: SECOND_RUN,
       reviewableLines: 40,
       lockfileGeneratedLines: 1500,
+      movedLines: 0,
       testDataLines: 0,
     },
   ]);
@@ -314,4 +315,16 @@ test('given a repository whose testDataPaths adds a folder, when a ticket pull r
   const [size] = world.sizes();
   assert.equal(size?.reviewableLines, 30);
   assert.equal(size?.testDataLines, 320);
+});
+
+test('given a ticket pull request that contains a pure move and closes after the pass first ran, when the pass runs, then its recorded breakdown carries the moved lines', async () => {
+  const world = forge();
+  world.openedByForge(15);
+  const head = world.pullRequest(15, { 'src/app.ts': '', 'src/moved.ts': lines('app', 10) });
+  await world.run(FIRST_RUN);
+  world.setPulls([{ number: 15, merged: false, closedAt: T1, head }]);
+  await world.run(SECOND_RUN);
+  const [size] = world.sizes();
+  assert.equal(size?.movedLines, 10);
+  assert.equal(size?.reviewableLines, 0);
 });

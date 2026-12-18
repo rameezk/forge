@@ -18,6 +18,7 @@ test('given a store whose recorded sizes predate test data counting, when it is 
     measuredAt: '2026-12-04T00:00:00Z',
     reviewableLines: 10,
     lockfileGeneratedLines: 2,
+    movedLines: 0,
     testDataLines,
   });
   const first = Store.open(path);
