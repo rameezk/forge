@@ -163,3 +163,25 @@ test('a removed line that starts with dashes is a changed line, not a diff heade
     movedLines: 0,
   });
 });
+
+test('a diff of many identical short lines is measured quickly and counts none as moved', () => {
+  const repository = newRepository({ 'a.ts': '{\n'.repeat(60000), 'b.ts': lines('b', 3) });
+  const base = repository.head();
+  repository.write({ 'a.ts': '', 'b.ts': lines('b', 3) + '{\n'.repeat(60000) });
+  const head = repository.commit('braces');
+  const started = Date.now();
+  const breakdown = measure(repository.path, base, head);
+  assert.ok(Date.now() - started < 5000);
+  assert.equal(breakdown.movedLines, 0);
+  assert.equal(breakdown.reviewableLines, 120000);
+});
+
+test('a moved block that starts with a line removed many times elsewhere is still found', () => {
+  const spaced = Array.from({ length: 70 }, (_, index) => `spaced ${index}\n\n`).join('');
+  const kept = Array.from({ length: 70 }, (_, index) => `spaced ${index}\n`).join('');
+  const repository = newRepository({ 'a.ts': spaced + '\n' + lines('block', 40), 'b.ts': lines('b', 3) });
+  const base = repository.head();
+  repository.write({ 'a.ts': kept, 'b.ts': lines('b', 3) + '\n' + lines('block', 40) });
+  const head = repository.commit('move');
+  assert.equal(measure(repository.path, base, head).movedLines, 41);
+});
