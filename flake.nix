@@ -1249,13 +1249,14 @@
                 [
                   "forge-diagnose@"
                   "forge-frontier-sync"
+                  "forge-pr-size"
                 ]
                 ++ map (key: "${triggers.${key}.name}@") triggerKeys
               )
               && !(lib.any (lib.hasInfix dispatchAppKey.path) (
                 lib.concatMap environmentFiles (lib.attrValues (forgeServices triggerHost))
               ))
-            ) "only the frontier sync, the diagnosis unit and every trigger's unit may be given the App private key, and no unit may load it as an EnvironmentFile: it is read only as data";
+            ) "only the frontier sync, the pull request size pass, the diagnosis unit and every trigger's unit may be given the App private key, and no unit may load it as an EnvironmentFile: it is read only as data";
           triggerBackstopCoversSlowestWorker =
             let
               slowestHours = key: 2 + lib.lists.findFirstIndex (other: other == key) null triggerKeys;
@@ -1406,6 +1407,39 @@
             && !(repositoryHost.config.systemd.services ? forge-billing)
             && !(repositoryHost.config.systemd.timers ? forge-billing)
           ) "a host with no workers must have neither the billing timer nor the billing service";
+
+          prSizeHost = secretsHost exampleSecretsFile (
+            lib.recursiveUpdate (dispatchModuleWith { }) { forge.runtime.repositories.forge.trackReviewableSize = false; }
+          );
+          prSizeService = dispatchHost.config.systemd.services.forge-pr-size;
+          prSizeTimer = dispatchHost.config.systemd.timers.forge-pr-size;
+          prSizeWired =
+            lib.asserts.assertMsg
+              (
+                prSizeService.serviceConfig.Type == "oneshot"
+                && prSizeService.serviceConfig.ExecStart == "${dispatchHost.config.forge.runtime.package}/bin/forge-pr-size"
+                && prSizeService.serviceConfig.User == "forge-runtime"
+                && isHardened prSizeService
+                && lib.elem "network-online.target" prSizeService.after
+                && !(prSizeService.serviceConfig ? IPAddressDeny)
+                && lib.elem pkgs.git prSizeService.path
+                && prSizeService.serviceConfig.LoadCredential == [
+                  "github-app-private-key:${dispatchHost.config.sops.secrets.github_app_private_key.path}"
+                ]
+                && prSizeTimer.wantedBy == [ "timers.target" ]
+                && prSizeTimer.timerConfig.OnUnitActiveSec == "5min"
+                && prSizeHost.config.systemd.services ? forge-pr-size
+                && !(nixos.config.systemd.services ? forge-pr-size)
+                && !(nixos.config.systemd.timers ? forge-pr-size)
+              )
+              "the pull request size pass must run forge-pr-size as a sandboxed oneshot on its own timer, holding only the GitHub App's id and its private key as a credential, whenever a repository is declared";
+          prSizeConfigReflectsOptions =
+            lib.asserts.assertMsg
+              (
+                prSizeHost.config.forge.runtime.settings.repositories.forge.trackReviewableSize == false
+                && !(dispatchHost.config.forge.runtime.settings.repositories.forge ? trackReviewableSize)
+              )
+              "the generated runtime config must carry trackReviewableSize only for a repository that turns it off";
 
           gradingModuleWith =
             { model ? "typesafe/jev-1.13" }:
@@ -2125,7 +2159,7 @@
           runtime-trigger-app-credentials =
             triggerCheck "runtime-trigger-app-credentials" "every trigger's unit loads the App id as an EnvironmentFile and reads the App private key as data" triggerUnitsGetAppCredentials;
           runtime-app-key-isolation =
-            triggerCheck "runtime-app-key-isolation" "only the frontier sync, the diagnosis unit and every trigger's unit are given the App private key, and none loads it as an EnvironmentFile" appKeyNeverLoadedByOthers;
+            triggerCheck "runtime-app-key-isolation" "only the frontier sync, the pull request size pass, the diagnosis unit and every trigger's unit are given the App private key, and none loads it as an EnvironmentFile" appKeyNeverLoadedByOthers;
           runtime-trigger-backstop =
             triggerCheck "runtime-trigger-backstop" "every trigger's unit stops past its slowest worker's timeout, and never when one is unlimited" triggerBackstopCoversSlowestWorker;
           runtime-trigger-command-path =
@@ -2236,6 +2270,13 @@
             assert noWorkersNoBilling;
             pkgs.runCommand "runtime-billing" { } ''
               echo "declaring a worker wires a forge-billing oneshot on a one-minute timer that settles billed cost with the OpenRouter key from its own sops template" > $out
+            '';
+
+          runtime-pr-size =
+            assert prSizeWired;
+            assert prSizeConfigReflectsOptions;
+            pkgs.runCommand "runtime-pr-size" { } ''
+              echo "declaring a repository wires a forge-pr-size oneshot on its own timer holding the GitHub App's key, and trackReviewableSize reaches the runtime config" > $out
             '';
 
           runtime-grading =
