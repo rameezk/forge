@@ -484,8 +484,8 @@ forge.runtime.frontier.pollInterval = "5min";
 ```
 
 A timer then polls each repository's frontier - its open issues labelled
-`ready-for-agent` with no open blockers - every `pollInterval`, and the
-dashboard's Work page shows it.
+`ready-for-agent` with no open blockers - each `pollInterval` after the
+previous sync ends, and the dashboard's Work page shows it.
 
 ### Onboarding a repository
 

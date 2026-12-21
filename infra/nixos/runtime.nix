@@ -776,10 +776,10 @@ in
     };
 
     frontier.pollInterval = lib.mkOption {
-      type = lib.types.str;
+      type = timeSpan;
       default = "5min";
       example = "15min";
-      description = "How often the frontier poller syncs the managed repositories' frontier from GitHub, as a systemd time span.";
+      description = "The gap between the end of one frontier sync and the start of the next, as a systemd time span of whole seconds, minutes, hours, days or weeks such as `\"5min\"`. The first sync after boot starts one minute after boot. The interval counts from the end of a sync, so a sync that takes longer than it never leaves the dispatch pass waiting: the dispatch pass runs after every sync, whether or not the sync succeeded, and the time between sync starts is the sync's duration plus this interval (ADR-0135).";
     };
 
     pullDeploy = {
@@ -1133,7 +1133,7 @@ in
         wantedBy = [ "timers.target" ];
         timerConfig = {
           OnBootSec = "1min";
-          OnUnitActiveSec = cfg.frontier.pollInterval;
+          OnUnitInactiveSec = cfg.frontier.pollInterval;
         };
       };
 
