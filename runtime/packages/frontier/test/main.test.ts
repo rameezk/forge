@@ -1613,3 +1613,45 @@ test('given an auto-approving repository where GitHub fails reading one ticket\'
   );
   assert.deepEqual(stderr, ['rameezk/forge#57: could not auto-approve: GitHub answered 502 for rameezk/forge#57']);
 });
+
+const DURATION_LINE = /^synced 2 repositories in \d+ms: forge \d+ms, other \d+ms$/;
+
+test('given a runtime config with two managed repositories, when sync runs, then its output has one line naming the repositories synced, the whole sync duration and each repository duration', async (t) => {
+  const { env, app } = declaring({
+    forge: { github: 'rameezk/forge' },
+    other: { github: 'rameezk/other' },
+  });
+  const github = replaying({
+    'rameezk/forge': recorded('frontier'),
+    'rameezk/other': recorded('no-issues'),
+  });
+  const output = t.mock.method(console, 'log', () => {});
+
+  const code = await run(app, ['sync'], env, github.fetch);
+
+  assert.equal(code, 0);
+  const lines = output.mock.calls.map((call) => String(call.arguments[0]));
+  assert.equal(lines.filter((line) => DURATION_LINE.test(line)).length, 1);
+});
+
+test('given two managed repositories one of whose polls fails, when sync runs, then the duration line still names both and the only error reported is the failing poll', async (t) => {
+  const { env, app } = declaring({
+    forge: { github: 'rameezk/forge' },
+    other: { github: 'rameezk/other' },
+  });
+  const github = replaying({
+    'rameezk/forge': recorded('frontier'),
+    'rameezk/other': recorded('not-found'),
+  });
+  const output = t.mock.method(console, 'log', () => {});
+  const errors = t.mock.method(console, 'error', () => {});
+
+  const code = await run(app, ['sync'], env, github.fetch);
+
+  assert.notEqual(code, 0);
+  const lines = output.mock.calls.map((call) => String(call.arguments[0]));
+  assert.equal(lines.filter((line) => DURATION_LINE.test(line)).length, 1);
+  const reported = errors.mock.calls.map((call) => String(call.arguments[0]));
+  assert.equal(reported.length, 1);
+  assert.match(reported[0] ?? '', /^other: GitHub rejected the Frontier query/);
+});

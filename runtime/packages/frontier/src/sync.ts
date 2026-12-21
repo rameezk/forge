@@ -21,6 +21,8 @@ import type { GithubContext } from './github.ts';
 
 const BOT_SUFFIX = '[bot]';
 
+const elapsed = (since: number): string => `${Math.round(performance.now() - since)}ms`;
+
 const watches = ({ on, grading }: RepositoryConfig): boolean =>
   on?.feedback !== undefined || on?.conflict !== undefined || grading === true;
 
@@ -267,7 +269,10 @@ export const sync = async (
   );
   store.frontier.pruneFrontier(Object.keys(config.repositories));
   let failed = false;
+  const started = performance.now();
+  const durations: string[] = [];
   for (const [name, repository] of Object.entries(config.repositories)) {
+    const repositoryStarted = performance.now();
     if (!(await pollFrontier(store, name, repository, context))) failed = true;
     await checkRules(store, name, repository, context);
     if (!(await refreshPullRequests(store, name, repository, context))) failed = true;
@@ -276,6 +281,11 @@ export const sync = async (
     const at = new Date().toISOString();
     if (!(await settleGradeOutcomes(store, name, repository, context, watched, at))) failed = true;
     if (writes && !(await writeLabels(store, name, repository, context))) failed = true;
+    durations.push(`${name} ${elapsed(repositoryStarted)}`);
   }
+  const noun = durations.length === 1 ? 'repository' : 'repositories';
+  console.log(
+    `synced ${durations.length} ${noun} in ${elapsed(started)}: ${durations.join(', ')}`,
+  );
   return failed ? 1 : 0;
 };
