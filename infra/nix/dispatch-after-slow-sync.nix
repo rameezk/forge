@@ -151,7 +151,7 @@ testers.runNixOSTest {
         box.succeed("touch /var/lib/forge/fail-sync")
         before_failure = cursor(box)
         expect(lambda: box.wait_until_succeeds(
-            f"journalctl -q -o cat --after-cursor={before_failure} _PID=1 UNIT=forge-frontier-sync.service MESSAGE_ID={UNIT_FAILED} | grep -q .",
+            f"journalctl -q -o cat --after-cursor={shlex.quote(before_failure)} _PID=1 UNIT=forge-frontier-sync.service MESSAGE_ID={UNIT_FAILED} | grep -q .",
             timeout=300,
         ))
         passes_after_failure = dispatch_passes_succeeded()
