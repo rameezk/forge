@@ -873,8 +873,22 @@
             && lib.any (e: e == "FORGE_STATE_DIR=/var/lib/forge") frontierService.serviceConfig.Environment
           ) "the sync service must point at the generated config and the state directory";
           frontierPollsAtInterval = lib.asserts.assertMsg (
-            frontierTimer.timerConfig.OnUnitActiveSec == "15min"
-          ) "the frontier timer must poll at the configured interval";
+            frontierTimer.timerConfig.OnUnitInactiveSec == "15min"
+            && !(frontierTimer.timerConfig ? OnUnitActiveSec)
+            && frontierTimer.timerConfig.OnBootSec == "1min"
+          ) "the frontier timer must count the configured interval from the end of the previous sync and keep its first sync one minute after boot";
+          frontierPollIntervalHost =
+            interval:
+            secretsHost exampleSecretsFile {
+              forge.runtime.repositories.forge.github = "rameezk/forge";
+              forge.runtime.frontier.pollInterval = interval;
+            };
+          frontierPollIntervalValidated = lib.asserts.assertMsg (
+            evaluates (frontierPollIntervalHost "2min")
+            && evaluates (frontierPollIntervalHost "1h 30min")
+            && !(evaluates (frontierPollIntervalHost "2 mins"))
+            && !(evaluates (frontierPollIntervalHost "soon"))
+          ) "frontier.pollInterval must be a systemd time span: a valid value must evaluate and a malformed one must fail evaluation";
           frontierDefaultInterval = lib.asserts.assertMsg (
             nixos.config.forge.runtime.frontier.pollInterval == "5min"
           ) "the frontier poll interval must default to 5min";
@@ -2125,6 +2139,7 @@
             assert frontierCommandReadsSopsApp;
             assert frontierEnvWired;
             assert frontierPollsAtInterval;
+            assert frontierPollIntervalValidated;
             assert frontierDefaultInterval;
             assert frontierConfigReflectsRepositories;
             assert noRepositoriesNoPoller;
@@ -2454,6 +2469,12 @@
             secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
           };
           automatic-dispatch = pkgs.callPackage ./infra/nix/automatic-dispatch.nix {
+            forge-runner = self.packages.${system}.forge-runner;
+            sopsModule = sops-nix.nixosModules.sops;
+            secretsFile = exampleSecretsFile;
+            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
+          };
+          dispatch-after-slow-sync = pkgs.callPackage ./infra/nix/dispatch-after-slow-sync.nix {
             forge-runner = self.packages.${system}.forge-runner;
             sopsModule = sops-nix.nixosModules.sops;
             secretsFile = exampleSecretsFile;
