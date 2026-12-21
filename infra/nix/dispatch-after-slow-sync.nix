@@ -116,12 +116,27 @@ testers.runNixOSTest {
             f"journalctl -q -o cat _PID=1 UNIT=forge-dispatch-pass.service MESSAGE_ID={UNIT_SUCCEEDED} | wc -l"
         ).strip())
 
+    def report_units():
+        print(box.execute(
+            "systemctl list-timers --all --no-pager; "
+            "systemctl status forge-frontier-sync.timer forge-frontier-sync.service forge-dispatch-pass.service --no-pager -l; "
+            "journalctl -b --no-pager -u forge-frontier-sync -u forge-dispatch-pass | tail -n 80; "
+            "cat /var/lib/forge/sync-log"
+        )[1])
+
+    def expect(wait):
+        try:
+            wait()
+        except Exception:
+            report_units()
+            raise
+
     box.wait_for_unit("multi-user.target")
 
     with subtest("a sync that outlasts the poll interval is followed by a dispatch pass after more than one sync, which dispatches the ready ticket"):
-        box.wait_until_succeeds("test $(grep -c '^end' /var/lib/forge/sync-log) -ge 2", timeout=900)
-        retry(lambda _last_try: dispatch_passes_succeeded() >= 2, 900)
-        box.wait_until_succeeds("test -e /var/lib/forge/dispatched-forge-13")
+        expect(lambda: box.wait_until_succeeds("test \"$(grep -c '^end' /var/lib/forge/sync-log)\" -ge 2", timeout=300))
+        expect(lambda: retry(lambda _last_try: dispatch_passes_succeeded() >= 2, 120))
+        expect(lambda: box.wait_until_succeeds("test -e /var/lib/forge/dispatched-forge-13", timeout=60))
         assert box.succeed("cat /var/lib/forge/dispatched-forge-13").strip() == "forge 13"
 
     with subtest("the next sync starts only a full poll interval after the previous one ended"):
@@ -135,11 +150,11 @@ testers.runNixOSTest {
     with subtest("a sync that fails is still followed by a dispatch pass"):
         box.succeed("touch /var/lib/forge/fail-sync")
         before_failure = cursor(box)
-        box.wait_until_succeeds(
+        expect(lambda: box.wait_until_succeeds(
             f"journalctl -q -o cat --after-cursor={before_failure} _PID=1 UNIT=forge-frontier-sync.service MESSAGE_ID={UNIT_FAILED} | grep -q .",
-            timeout=900,
-        )
+            timeout=300,
+        ))
         passes_after_failure = dispatch_passes_succeeded()
-        retry(lambda _last_try: dispatch_passes_succeeded() > passes_after_failure, 900)
+        expect(lambda: retry(lambda _last_try: dispatch_passes_succeeded() > passes_after_failure, 120))
   '';
 }
