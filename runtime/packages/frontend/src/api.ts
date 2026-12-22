@@ -66,6 +66,9 @@ const runningSince = (startedAt: string, now: string, runId: string | null): Run
 });
 
 export const runningView = (store: Store, now: string): RunningView => {
+  const titles = new Map(
+    store.frontier.listFrontier().flatMap(({ repository, tickets }) => tickets.map((ticket) => [`${repository}#${ticket.number}`, ticket.title] as const)),
+  );
   const pullRequestWorkloads = (records: PullRequestWorkloadRecord[]): RunningPullRequestWorkload[] =>
     records
       .filter(({ state }) => state === 'running')
@@ -74,7 +77,7 @@ export const runningView = (store: Store, now: string): RunningView => {
     dispatches: store.workloads
       .listDispatches(now)
       .filter(({ state }) => state === 'running')
-      .map(({ repository, number, url, startedAt, runId }) => ({ ticket: { repository, number, url }, ...runningSince(startedAt, now, runId) })),
+      .map(({ repository, number, url, startedAt, runId }) => ({ ticket: { repository, number, url, title: titles.get(`${repository}#${number}`) ?? null }, ...runningSince(startedAt, now, runId) })),
     revisions: pullRequestWorkloads(store.workloads.listRevisions(now)),
     conflictResolutions: pullRequestWorkloads(store.workloads.listConflictResolutions(now)),
   };
@@ -90,9 +93,10 @@ const frontierTicket = ({ number, title, url, forHuman, blockedBy, assignees }: 
 });
 
 export const frontierView = (repositories: readonly RepositoryFrontier[]): FrontierView => ({
-  repositories: repositories.map(({ repository, github, tickets }) => ({
+  repositories: repositories.map(({ repository, github, tickets, requests }) => ({
     repository,
     github,
+    requests: requests.length,
     frontier: tickets.filter((ticket) => ticket.assignees.length === 0 && !ticket.blocked && !(ticket.forgeReady && !ticket.forHuman)).map(frontierTicket),
     queued: tickets.filter((ticket) => ticket.assignees.length === 0 && ticket.forgeReady && !ticket.forHuman).map(frontierTicket),
     assigned: tickets.filter((ticket) => ticket.assignees.length > 0).map(frontierTicket),

@@ -159,13 +159,27 @@ test('given a live dispatch and a live revision, when the running JSON route is 
   const running = (await res.json()) as RunningView;
 
   assert.equal(running.dispatches.length, 1);
-  assert.deepEqual(running.dispatches[0]?.ticket, TICKET);
+  assert.deepEqual(running.dispatches[0]?.ticket, { ...TICKET, title: null });
   assert.equal(running.dispatches[0]?.runningSeconds, 90);
   assert.equal(running.dispatches[0]?.dashboard, '/runs/live-dispatch');
   assert.equal(running.revisions.length, 1);
   assert.deepEqual(running.revisions[0]?.pullRequest, PULL);
   assert.equal(running.revisions[0]?.runningSeconds, 60);
   assert.deepEqual(running.conflictResolutions, []);
+});
+
+test('given two live dispatches, one on a ticket in the frontier snapshot and one on a ticket that has left it, when the running JSON route is requested, then the first carries its ticket title and the second a null title', async () => {
+  const store = Store.open(':memory:');
+  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, tickets: [aTicket(7, { title: 'Add search' })], closed: [], requests: [] });
+  const gone = { repository: 'forge', number: 8, url: 'https://github.com/rameezk/forge/issues/8' };
+  store.runs.insertRun(aRun('live-7', 'builder', { endTime: null }));
+  assert.ok('started' in store.workloads.startDispatch(TICKET, 'live-7', '2026-11-01T10:58:30.000Z', 10, null));
+  store.runs.insertRun(aRun('live-8', 'builder', { endTime: null, ticket: gone }));
+  assert.ok('started' in store.workloads.startDispatch(gone, 'live-8', '2026-11-01T10:58:40.000Z', 10, null));
+
+  const running = (await (await appOver(store).request('/api/running')).json()) as RunningView;
+
+  assert.deepEqual(running.dispatches.map(({ ticket }) => [ticket.number, ticket.title]), [[7, 'Add search'], [8, null]]);
 });
 
 test('given a finished dispatch, when the running JSON route is requested, then it is not listed', async () => {
@@ -249,6 +263,17 @@ test('given a stored frontier snapshot holding a frontier, a queued and an assig
   assert.deepEqual(forge?.queued.map(({ number, blockedBy }) => [number, blockedBy]), [[2, []], [4, [1]]]);
   assert.deepEqual(forge?.assigned.map(({ number, assignees }) => [number, assignees]), [[3, [OCTOCAT]]]);
   assert.equal(forge?.frontier[0]?.url, 'https://github.com/rameezk/forge/issues/1');
+});
+
+test('given a managed repository with three open requests and another with none, when the frontier JSON route is requested, then their request counts are 3 and 0', async () => {
+  const store = Store.open(':memory:');
+  const request = (number: number) => ({ number, title: `Request ${number}`, url: `https://github.com/rameezk/forge/issues/${number}`, createdAt: NOW });
+  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, tickets: [], closed: [], requests: [request(1), request(2), request(3)] });
+  store.frontier.replaceFrontier({ repository: 'quiet', github: 'rameezk/quiet', polledAt: NOW, tickets: [], closed: [], requests: [] });
+
+  const { repositories } = (await (await appOver(store).request('/api/frontier')).json()) as FrontierView;
+
+  assert.deepEqual(repositories.map(({ repository, requests }) => [repository, requests]), [['forge', 3], ['quiet', 0]]);
 });
 
 test('given a repository whose last poll failed and one whose default branch rules pass, when each repository JSON route is requested, then the first reports the failure and the second reports it polls with passing rules', async () => {

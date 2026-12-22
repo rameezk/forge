@@ -59,7 +59,7 @@ test('given a fake box that holds nothing for a ticket, when ticket is called fo
 
 test('given a fake box running a dispatch, a revision and a conflict resolution, when running is called, then each is listed with its ticket or pull request, how long it has run and its dashboard link', async () => {
   const running: RunningView = {
-    dispatches: [{ ticket: { repository: 'forge', number: 7, url: 'https://github.com/rameezk/forge/issues/7' }, runId: 'run-2', startedAt: '2026-11-01T10:58:30.000Z', runningSeconds: 90, dashboard: '/runs/run-2' }],
+    dispatches: [{ ticket: { repository: 'forge', number: 7, url: 'https://github.com/rameezk/forge/issues/7', title: 'Add search' }, runId: 'run-2', startedAt: '2026-11-01T10:58:30.000Z', runningSeconds: 90, dashboard: '/runs/run-2' }],
     revisions: [{ pullRequest: { repository: 'forge', number: 12, url: 'https://github.com/rameezk/forge/pull/12' }, runId: 'run-3', startedAt: '2026-11-01T10:59:00.000Z', runningSeconds: 60, dashboard: '/runs/run-3' }],
     conflictResolutions: [{ pullRequest: { repository: 'forge', number: 13, url: 'https://github.com/rameezk/forge/pull/13' }, runId: null, startedAt: '2026-11-01T10:59:30.000Z', runningSeconds: 30, dashboard: null }],
   };
@@ -88,12 +88,13 @@ const issue = (number: number, overrides: Partial<FrontierTicketView> = {}): Fro
 const FORGE: RepositoryFrontierView = {
   repository: 'forge',
   github: 'rameezk/forge',
+  requests: 2,
   frontier: [issue(1)],
   queued: [issue(2)],
   assigned: [issue(3, { assignees: [{ login: 'octocat', avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4' }] })],
 };
 
-const OTHER: RepositoryFrontierView = { repository: 'other', github: 'rameezk/other', frontier: [issue(9)], queued: [], assigned: [] };
+const OTHER: RepositoryFrontierView = { repository: 'other', github: 'rameezk/other', requests: 0, frontier: [issue(9)], queued: [], assigned: [] };
 
 test('given a fake box holding a repository with a frontier ticket, a queued ticket and an assigned ticket, when frontier is called for it, then all three are returned and the assigned one carries its assignee', async () => {
   const { repositories } = await operationsOver(new FakeBox({ frontier: [FORGE] })).frontier({});

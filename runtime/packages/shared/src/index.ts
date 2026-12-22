@@ -332,6 +332,7 @@ export type {
   RepositoryFrontierView,
   RepositoryView,
   RunningDispatch,
+  RunningDispatchTicket,
   RunningPullRequestWorkload,
   RunningView,
   RunningWorkload,

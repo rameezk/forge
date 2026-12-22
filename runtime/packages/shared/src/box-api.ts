@@ -70,8 +70,12 @@ export interface RunningWorkload {
   dashboard: string | null;
 }
 
+export interface RunningDispatchTicket extends DispatchTicket {
+  title: string | null;
+}
+
 export interface RunningDispatch extends RunningWorkload {
-  ticket: DispatchTicket;
+  ticket: RunningDispatchTicket;
 }
 
 export interface RunningPullRequestWorkload extends RunningWorkload {
@@ -104,6 +108,7 @@ export interface FrontierTicketView {
 export interface RepositoryFrontierView {
   repository: string;
   github: string;
+  requests: number;
   frontier: FrontierTicketView[];
   queued: FrontierTicketView[];
   assigned: FrontierTicketView[];

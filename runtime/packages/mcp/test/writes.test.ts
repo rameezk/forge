@@ -117,7 +117,7 @@ test('given a prompt using {repo}, {issue} and {url}, when claim is called, then
 
 test('given a ticket with a live dispatch, when claim is called, then the operator is assigned and the result warns that a workload is running on it', async () => {
   const running: RunningView = {
-    dispatches: [{ ticket: { repository: 'forge', number: 7, url: 'https://github.com/rameezk/forge/issues/7' }, runId: 'run-2', startedAt: '2026-11-01T10:58:30.000Z', runningSeconds: 90, dashboard: '/runs/run-2' }],
+    dispatches: [{ ticket: { repository: 'forge', number: 7, url: 'https://github.com/rameezk/forge/issues/7', title: 'Add search' }, runId: 'run-2', startedAt: '2026-11-01T10:58:30.000Z', runningSeconds: 90, dashboard: '/runs/run-2' }],
     revisions: [],
     conflictResolutions: [],
   };
