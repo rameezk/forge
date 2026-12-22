@@ -9,6 +9,8 @@ export const RUNNING_ROUTE = `${BOX_API_PREFIX}/running`;
 
 export const FRONTIER_ROUTE = `${BOX_API_PREFIX}/frontier`;
 
+export const REVIEW_LIMIT_ROUTE = `${BOX_API_PREFIX}/review-limit`;
+
 export const REPOSITORIES_ROUTE = `${BOX_API_PREFIX}/repositories`;
 
 export const repositoryRoute = (repository: string): string =>
@@ -121,4 +123,13 @@ export interface RepositoryView {
   lastError: PollFailure | null;
   rulesPass: boolean | null;
   ruleFailures: string[];
+}
+
+export interface ReviewLimitView {
+  limit: number | null;
+  taken: number;
+  openPullRequests: number;
+  onTheWay: number;
+  full: boolean;
+  heldBack: number;
 }

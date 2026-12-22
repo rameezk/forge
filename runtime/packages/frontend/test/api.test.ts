@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Store } from '@forge/shared';
-import type { FrontierView, ManagedRepositoryView, RepositoryView, RunRecord, RunningView, Ticket, TicketView } from '@forge/shared';
+import type { FrontierView, ReviewLimitView, ManagedRepositoryView, RepositoryView, RunRecord, RunningView, Ticket, TicketView } from '@forge/shared';
 import { createApp, FileTranscriptSource } from '../src/index.ts';
 
 const ISSUE = 'https://github.com/rameezk/forge/issues/7';
@@ -287,4 +287,52 @@ test('given the frontier and repository JSON routes, when a non-GET request is s
   for (const path of ['/api/frontier', '/api/repositories/forge']) {
     assert.equal((await app.request(path, { method: 'POST' })).status, 405, path);
   }
+});
+
+const appLimited = (store: Store, maxOpenPullRequests: number | null) =>
+  createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '', clock: () => new Date(NOW), maxOpenPullRequests });
+
+const reviewSeed = (open: number, running: number): Store => {
+  const store = Store.open(':memory:');
+  store.frontier.replaceFrontier({
+    repository: 'forge',
+    github: 'rameezk/forge',
+    polledAt: NOW,
+    tickets: [aTicket(8, { forgeReady: true }), aTicket(9, { forgeReady: true })],
+    closed: [],
+    requests: [],
+  });
+  for (let number = 1; number <= open; number++) {
+    const ticket = { repository: 'forge', number, url: `https://github.com/rameezk/forge/issues/${number}` };
+    const start = store.workloads.startDispatch(ticket, `done-${number}`, '2026-11-01T09:00:00.000Z', 10, null);
+    assert.ok('started' in start);
+    store.workloads.endDispatch(start.started, { state: 'done', pullRequest: { number: 100 + number, url: `https://github.com/rameezk/forge/pull/${100 + number}` } }, '2026-11-01T09:30:00.000Z');
+  }
+  for (let number = 20; number < 20 + running; number++) {
+    const start = store.workloads.startDispatch({ repository: 'forge', number, url: `https://github.com/rameezk/forge/issues/${number}` }, `live-${number}`, NOW, 10, null);
+    assert.ok('started' in start);
+  }
+  return store;
+};
+
+test('given a limit of 4, three open pull requests, one running dispatch and two unblocked queued tickets, when the review limit JSON route and the Board are read, then the limit is full, holds back the two tickets and the Board marks the same two', async () => {
+  const app = appLimited(reviewSeed(3, 1), 4);
+
+  const view = (await (await app.request('/api/review-limit')).json()) as ReviewLimitView;
+  const board = await (await app.request('/')).text();
+
+  assert.deepEqual(view, { limit: 4, taken: 4, openPullRequests: 3, onTheWay: 1, full: true, heldBack: 2 });
+  assert.equal(board.match(/data-held/g)?.length, 2);
+});
+
+test('given a limit of 4 with two slots taken and queued tickets waiting, when the review limit JSON route is read, then it is not full and holds nothing back', async () => {
+  const view = (await (await appLimited(reviewSeed(1, 1), 4).request('/api/review-limit')).json()) as ReviewLimitView;
+
+  assert.deepEqual(view, { limit: 4, taken: 2, openPullRequests: 1, onTheWay: 1, full: false, heldBack: 0 });
+});
+
+test('given the review limit is disabled, when the review limit JSON route is read, then the limit is null and it is never full', async () => {
+  const view = (await (await appLimited(reviewSeed(6, 1), null).request('/api/review-limit')).json()) as ReviewLimitView;
+
+  assert.deepEqual(view, { limit: null, taken: 7, openPullRequests: 6, onTheWay: 1, full: false, heldBack: 0 });
 });

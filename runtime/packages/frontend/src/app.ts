@@ -146,7 +146,7 @@ export const createApp = ({
 
   app.get('/', (c) => c.html(boardPage({ store, settings: boardSettings, now: clock(), group: c.req.query('group'), display: displayOf(c) })));
 
-  mountApi(app, store, clock, repositories);
+  mountApi(app, store, clock, repositories, boardSettings);
 
   app.get('/work', (c) => c.redirect('/'));
 
