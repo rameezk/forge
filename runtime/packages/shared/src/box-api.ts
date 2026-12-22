@@ -9,6 +9,8 @@ export const RUNNING_ROUTE = `${BOX_API_PREFIX}/running`;
 
 export const FRONTIER_ROUTE = `${BOX_API_PREFIX}/frontier`;
 
+export const FAILED_TICKETS_ROUTE = `${BOX_API_PREFIX}/failed-tickets`;
+
 export const REPOSITORIES_ROUTE = `${BOX_API_PREFIX}/repositories`;
 
 export const repositoryRoute = (repository: string): string =>
@@ -126,4 +128,23 @@ export interface RepositoryView {
   lastError: PollFailure | null;
   rulesPass: boolean | null;
   ruleFailures: string[];
+}
+
+export type FailedTicketDiagnosisView = Pick<DiagnosisView, 'state' | 'category' | 'suggestedFix'>;
+
+export interface FailedTicketView {
+  repository: string;
+  number: number;
+  title: string;
+  url: string;
+  dashboard: string;
+  failureReason: DispatchFailure | null;
+  failureDetail: string | null;
+  attempts: number;
+  failedStarts: number;
+  diagnosis: FailedTicketDiagnosisView | null;
+}
+
+export interface FailedTicketsView {
+  tickets: FailedTicketView[];
 }
