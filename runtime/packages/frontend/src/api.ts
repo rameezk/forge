@@ -92,7 +92,8 @@ export const failedTicketsView = (store: Store, repositories: readonly Repositor
       tickets.flatMap((ticket) => {
         const dispatch = latest.get(`${repository}#${ticket.number}`);
         if (dispatch?.state !== 'failed' || ticket.forgeReady || ticket.blocked || ticket.forHuman || ticket.assignees.length > 0) return [];
-        const diagnosis = dispatch.runId === null ? undefined : store.diagnoses.diagnosesOf(dispatch.runId, now)[0];
+        const record = dispatch.runId === null ? undefined : store.diagnoses.diagnosesOf(dispatch.runId, now)[0];
+        const diagnosis = record === undefined ? null : diagnosisView(record);
         return [
           {
             repository,
@@ -104,7 +105,7 @@ export const failedTicketsView = (store: Store, repositories: readonly Repositor
             failureDetail: dispatch.detail,
             attempts: store.workloads.listAttempts({ repository, number: ticket.number }, now).length,
             failedStarts: dispatch.reason === 'not-started' ? (dispatch.failedStarts ?? 1) : 0,
-            diagnosis: diagnosis === undefined ? null : { state: diagnosis.state, category: diagnosis.verdict?.category ?? null, suggestedFix: diagnosis.verdict?.suggestedFix ?? null },
+            diagnosis: diagnosis === null ? null : { state: diagnosis.state, category: diagnosis.category, suggestedFix: diagnosis.suggestedFix },
           },
         ];
       }),

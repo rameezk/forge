@@ -324,10 +324,10 @@ export {
 } from './box-api.ts';
 export type {
   AttemptView,
-  FailedTicketDiagnosisView,
-  FailedTicketView,
-  FailedTicketsView,
   DiagnosisView,
+  FailedTicketDiagnosisView,
+  FailedTicketsView,
+  FailedTicketView,
   FrontierTicketView,
   FrontierView,
   ManagedRepositoriesView,
