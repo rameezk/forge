@@ -10,6 +10,7 @@ export const RUNNING_ROUTE = `${BOX_API_PREFIX}/running`;
 export const FRONTIER_ROUTE = `${BOX_API_PREFIX}/frontier`;
 
 export const REVIEW_LIMIT_ROUTE = `${BOX_API_PREFIX}/review-limit`;
+export const FAILED_TICKETS_ROUTE = `${BOX_API_PREFIX}/failed-tickets`;
 
 export const REPOSITORIES_ROUTE = `${BOX_API_PREFIX}/repositories`;
 
@@ -72,8 +73,12 @@ export interface RunningWorkload {
   dashboard: string | null;
 }
 
+export interface RunningDispatchTicket extends DispatchTicket {
+  title: string | null;
+}
+
 export interface RunningDispatch extends RunningWorkload {
-  ticket: DispatchTicket;
+  ticket: RunningDispatchTicket;
 }
 
 export interface RunningPullRequestWorkload extends RunningWorkload {
@@ -106,6 +111,7 @@ export interface FrontierTicketView {
 export interface RepositoryFrontierView {
   repository: string;
   github: string;
+  requests: number;
   frontier: FrontierTicketView[];
   queued: FrontierTicketView[];
   assigned: FrontierTicketView[];
@@ -132,4 +138,23 @@ export interface ReviewLimitView {
   onTheWay: number;
   full: boolean;
   heldBack: number;
+}
+
+export type FailedTicketDiagnosisView = Pick<DiagnosisView, 'state' | 'category' | 'suggestedFix'>;
+
+export interface FailedTicketView {
+  repository: string;
+  number: number;
+  title: string;
+  url: string;
+  dashboard: string;
+  failureReason: DispatchFailure | null;
+  failureDetail: string | null;
+  attempts: number;
+  failedStarts: number;
+  diagnosis: FailedTicketDiagnosisView | null;
+}
+
+export interface FailedTicketsView {
+  tickets: FailedTicketView[];
 }

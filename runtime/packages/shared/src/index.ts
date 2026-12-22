@@ -314,6 +314,7 @@ export type {
 export {
   BOX_API_PREFIX,
   diagnosisView,
+  FAILED_TICKETS_ROUTE,
   FRONTIER_ROUTE,
   REPOSITORIES_ROUTE,
   repositoryRoute,
@@ -325,6 +326,9 @@ export {
 export type {
   AttemptView,
   DiagnosisView,
+  FailedTicketDiagnosisView,
+  FailedTicketsView,
+  FailedTicketView,
   FrontierTicketView,
   FrontierView,
   ManagedRepositoriesView,
@@ -333,6 +337,7 @@ export type {
   RepositoryFrontierView,
   RepositoryView,
   RunningDispatch,
+  RunningDispatchTicket,
   RunningPullRequestWorkload,
   ReviewLimitView,
   RunningView,
