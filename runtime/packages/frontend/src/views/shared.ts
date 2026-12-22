@@ -1,8 +1,9 @@
 import { html, raw } from 'hono/html';
-import { cohortHref, cohortLabel, isGithubUrl, PAUSE_BAR_PERCENT, ticketPath, type AutoMergeStatus, type ConfigFingerprint, type ConflictResolutionFailure, type DispatchFailure, type DispatchRecord, type DispatchState, type PullRequestState, type RepositoryProblems, type PullRequestWorkloadRecord, type RevisionFailure, type RevisionState, type RunRecord, type RunStatus, type RunTicket } from '@forge/shared';
+import { cohortHref, cohortLabel, isGithubUrl, PAUSE_BAR_PERCENT, ticketPath, type AttentionItemView, type AutoMergeStatus, type ConfigFingerprint, type ConflictResolutionFailure, type DispatchFailure, type DispatchRecord, type DispatchState, type PullRequestState, type RepositoryProblems, type PullRequestWorkloadRecord, type RevisionFailure, type RevisionState, type RunRecord, type RunStatus, type RunTicket } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { DeployStatus } from '../deploy-status.ts';
 import { cacheHitRate, formatBudget, formatRate, formatCost, formatDate, formatDuration, formatElapsed, formatSpan, formatSpend, formatStarted, formatTokens } from '../format.ts';
+import { attentionItems, laneId, type AttentionInput } from '../attention.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { renderMarkdown } from '../markdown.ts';
 import { DEFAULT_EFFORT } from '../request-record.ts';
@@ -213,8 +214,6 @@ const renderHeader = (
     </div>
   </header>`;
 
-export const GRADING_STATUS_HREF = '/insights?tab=risk#grading-status';
-
 const BAND_ROW = 'm-0 break-words whitespace-pre-line bg-error-soft px-4 py-2.5 text-xs text-error';
 
 export const renderGradingSucceeded = (lastSucceededAt: string | null, now: number): Rendered =>
@@ -222,38 +221,35 @@ export const renderGradingSucceeded = (lastSucceededAt: string | null, now: numb
     ? html`Grading has not succeeded yet`
     : html`Grading last succeeded <span data-elapsed-since="${lastSucceededAt}">${formatElapsed(now - Date.parse(lastSucceededAt))}</span> ago`;
 
-const renderGradingRow = (grading: GradingAttention | null): Rendered => {
-  const failure = grading === null ? null : needsOperator(grading);
-  if (grading === null || failure === null) return '';
-  return html`<p data-grading-attention data-grading-failing="${failure.category}" class="${BAND_ROW}">Grading needs attention - ${failure.category}: ${failure.message}. ${renderGradingSucceeded(grading.status.lastSucceededAt, grading.now)}. <a href="${GRADING_STATUS_HREF}" class="font-semibold text-error underline">See grading</a></p>`;
+export { laneId };
+
+const renderBegan = (since: string | null, timeZone: string): Rendered =>
+  since === null ? '' : html` Began ${renderTimestamp(since, timeZone)}.`;
+
+const renderAttentionRow = (item: AttentionItemView, { deploy, grading, repositories }: AttentionInput, timeZone: string): Rendered => {
+  const began = renderBegan(item.since, timeZone);
+  const link = (label: string): Rendered => html`<a href="${item.dashboard}" class="font-semibold text-error underline">${label}</a>`;
+  const problems = repositories.find(({ repository }) => repository === item.repository);
+  switch (item.kind) {
+    case 'deploy-failed':
+      return html`<p id="deploy-error" data-deploy-error class="${BAND_ROW} scroll-mt-4">${item.message}${began}</p>`;
+    case 'forge-bump-failed':
+      return html`<p id="bump-error" data-bump-error class="${BAND_ROW} scroll-mt-4">${item.message}${began}</p>`;
+    case 'grading-failing': {
+      const failure = grading === null ? null : needsOperator(grading);
+      return html`<p data-grading-attention data-grading-failing="${failure?.category ?? ''}" class="${BAND_ROW}">${item.message}. ${renderGradingSucceeded(grading?.status.lastSucceededAt ?? null, grading?.now ?? 0)}.${began} ${link('See grading')}</p>`;
+    }
+    case 'auto-merge-paused':
+      return html`<p data-auto-merge-paused class="${BAND_ROW}">${item.message}${began} ${link('See auto-merge')}</p>`;
+    case 'poll-failed':
+      return html`<p data-poll-failed="${item.repository}" class="${BAND_ROW}">${problems?.github}: last poll failed ${problems?.lastError === null || problems === undefined ? '' : renderTimestamp(problems.lastError.failedAt, timeZone)}: ${problems?.lastError?.message}${began} ${link('See lane')}</p>`;
+    case 'branch-rules-failing':
+      return html`<p data-branch-rules-failing="${item.repository}" class="${BAND_ROW}">${item.message}${began} ${link('See lane')}</p>`;
+  }
 };
 
-export const AUTO_MERGE_STATUS_HREF = '/insights?tab=risk#auto-merge';
-
-const renderAutoMergeRow = (pause: AutoMergeStatus | null): Rendered =>
-  pause === null
-    ? ''
-    : html`<p data-auto-merge-paused class="${BAND_ROW}">Auto-merge is paused - ${formatRate(pause.heldUp / pause.judged)} held up (${pause.heldUp} of ${pause.judged} human-reviewed trivial and low grades), below the ${PAUSE_BAR_PERCENT}% bar. Eligible pull requests wait for review. <a href="${AUTO_MERGE_STATUS_HREF}" class="font-semibold text-error underline">See auto-merge</a></p>`;
-
-export const laneId = (repository: string): string => `lane-${repository}`;
-
-const laneLink = (repository: string): Rendered =>
-  html`<a href="/#${encodeURIComponent(laneId(repository))}" class="font-semibold text-error underline">See lane</a>`;
-
-const renderRepositoryRows = (repositories: readonly RepositoryProblems[], timeZone: string): Rendered[] =>
-  repositories.flatMap(({ repository, github, lastError, branchRules }) => [
-    lastError === null ? '' : html`<p data-poll-failed="${repository}" class="${BAND_ROW}">${github}: last poll failed ${renderTimestamp(lastError.failedAt, timeZone)}: ${lastError.message} ${laneLink(repository)}</p>`,
-    branchRules === null || branchRules.length === 0 ? '' : html`<p data-branch-rules-failing="${repository}" class="${BAND_ROW}">${github}: no new work starts until a sync finds its default branch rules passing: ${branchRules.join('; ')} ${laneLink(repository)}</p>`,
-  ]);
-
-const renderAttentionBand = (deploy: DeployStatus | null, grading: GradingAttention | null, autoMergePause: AutoMergeStatus | null, repositories: readonly RepositoryProblems[], timeZone: string): Rendered => {
-  const rows = [
-    deploy?.error == null ? '' : html`<p id="deploy-error" data-deploy-error class="${BAND_ROW} scroll-mt-4">${deploy.error}</p>`,
-    deploy?.bumpError == null ? '' : html`<p id="bump-error" data-bump-error class="${BAND_ROW} scroll-mt-4">Forge bump: ${deploy.bumpError}</p>`,
-    renderGradingRow(grading),
-    renderAutoMergeRow(autoMergePause),
-    ...renderRepositoryRows(repositories, timeZone),
-  ].filter((row) => row !== '');
+const renderAttentionBand = (input: AttentionInput, timeZone: string): Rendered => {
+  const rows = attentionItems(input).map((item) => renderAttentionRow(item, input, timeZone));
   return rows.length === 0 ? '' : html`<section data-attention-band aria-label="Needs attention" class="flex shrink-0 flex-col divide-y divide-error/20 border-b border-line">${rows}</section>`;
 };
 
@@ -319,7 +315,7 @@ export const layout = (
       </head>
       <body class="bg-bg text-[15px] text-fg ${FOCUS_RINGS}${FIT_BODY[fit]}">
         ${renderHeader(current, live, assets, version)}
-        ${renderAttentionBand(deploy ?? null, grading ?? null, autoMergePause ?? null, repositories ?? [], timeZone)}
+        ${renderAttentionBand({ deploy: deploy ?? null, grading: grading ?? null, autoMergePause: autoMergePause ?? null, repositories: repositories ?? [] }, timeZone)}
         <main class="w-full ${FIT_WIDTH[fit]} px-4 ${FIT_MAIN[fit]}">${body}</main>
         <footer class="shrink-0 border-t border-line text-xs text-muted"><div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-4"><span>Times in ${timeZone}</span>${renderForgeStatus(deploy ?? null)}</div></footer>
       </body>
