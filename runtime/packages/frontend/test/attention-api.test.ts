@@ -1,0 +1,129 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Store } from '@forge/shared';
+import type { AttentionView } from '@forge/shared';
+import { createApp, FileTranscriptSource } from '../src/index.ts';
+import type { DeployStatus } from '../src/index.ts';
+import { textOf } from './html.ts';
+
+const NOW = '2026-10-01T12:00:00.000Z';
+
+const PAGES = ['/', '/workloads', '/insights'];
+
+const deploy = (overrides: Partial<DeployStatus> = {}): DeployStatus => ({ running: null, head: null, error: null, bumpError: null, forge: null, upstream: null, upstreamHead: null, behind: null, ...overrides });
+
+const COHORT = 'typesafe/jev-1.13:abc';
+
+let number = 0;
+
+const settle = (store: Store, outcome: 'merged' | 'closed'): void => {
+  number += 1;
+  store.grades.recordRiskGrade({ repository: 'forge', number: 500 + number, headSha: `old-${number}`, fingerprint: COHORT, model: 'typesafe/jev-1.13', probabilities: { trivial: 0.1, low: 0.7, moderate: 0.15, high: 0.05 }, score: 0.4, confidence: 0.9, level: 'low', uncertain: false, costUsd: 0, gradedAt: '2026-09-29T09:00:00.000Z' });
+  store.grades.settleRiskGrade({ repository: 'forge', number: 500 + number, headSha: `old-${number}` }, outcome, `2026-09-29T10:${String(number % 60).padStart(2, '0')}:00.000Z`);
+};
+
+const pause = (store: Store): void => {
+  for (let index = 0; index < 3; index += 1) settle(store, 'closed');
+  for (let index = 0; index < 17; index += 1) settle(store, 'merged');
+};
+
+const watch = (store: Store): void =>
+  store.workloads.recordWatchedPullRequests('forge', [{ number: 7, url: 'https://github.com/rameezk/forge/pull/7', closes: [10], newestFeedbackAt: null, mergeable: 'MERGEABLE', headSha: 'head-7', draft: false, defaultSha: 'main0' }]);
+
+const polled = (store: Store, repository: string): void =>
+  store.frontier.replaceFrontier({ repository, github: `rameezk/${repository}`, polledAt: '2026-09-29T08:10:00.000Z', closed: [], requests: [], tickets: [] });
+
+const appOver = (seed: (store: Store) => void, options: { deploy?: DeployStatus | null; grading?: boolean; autoMerge?: boolean } = {}) => {
+  const store = Store.open(':memory:');
+  seed(store);
+  return createApp({
+    store,
+    transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))),
+    css: '',
+    logo: '',
+    idiomorph: '',
+    client: '',
+    clock: () => new Date(NOW),
+    deployStatus: () => options.deploy ?? null,
+    gradingRepositories: options.grading === false ? [] : ['forge'],
+    autoMergeRepositories: options.autoMerge === false ? [] : ['forge'],
+  });
+};
+
+const attentionOf = async (app: ReturnType<typeof appOver>): Promise<AttentionView> => (await app.request('/api/attention')).json() as Promise<AttentionView>;
+
+const MARKERS = ['data-deploy-error', 'data-bump-error', 'data-grading-attention', 'data-auto-merge-paused', 'data-poll-failed', 'data-branch-rules-failing'];
+
+const bandMarkers = (body: string): string[] => {
+  const band = body.match(/<[^>]*\sdata-attention-band[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+  return [...band.matchAll(/<p\s[^>]*?\b(data-[a-z-]+)\b/g)].map((match) => match[1]!).filter((marker) => MARKERS.includes(marker));
+};
+
+const everyKind = (store: Store): void => {
+  watch(store);
+  pause(store);
+  polled(store, 'forge');
+  store.frontier.recordFrontierError({ repository: 'forge', github: 'rameezk/forge', message: 'GitHub answered 401', failedAt: '2026-09-29T08:20:00.000Z' });
+  store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: ['no review', 'no checks'] });
+  store.grades.recordGradingAttempt({ repository: 'forge', number: 7, headSha: 'head-7', attemptedAt: '2026-10-01T11:00:00.000Z', category: 'setup', message: 'OpenRouter rejected the key' });
+};
+
+test('given a deploy error, a paused auto-merge, and a repository whose poll and branch rules both fail, when the attention route and every page are read, then both list the same four problems in the same order', async () => {
+  const app = appOver((store) => {
+    pause(store);
+    polled(store, 'forge');
+    store.frontier.recordFrontierError({ repository: 'forge', github: 'rameezk/forge', message: 'GitHub answered 401', failedAt: '2026-09-29T08:20:00.000Z' });
+    store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: ['no review'] });
+  }, { deploy: deploy({ error: 'building the system failed' }), grading: false });
+
+  const items = await attentionOf(app);
+
+  assert.deepEqual(items.map(({ kind, repository }) => [kind, repository]), [['deploy-failed', null], ['auto-merge-paused', null], ['poll-failed', 'forge'], ['branch-rules-failing', 'forge']]);
+  for (const page of PAGES) {
+    assert.deepEqual(bandMarkers(await (await app.request(page)).text()), ['data-deploy-error', 'data-auto-merge-paused', 'data-poll-failed', 'data-branch-rules-failing'], page);
+  }
+});
+
+test('given grading has failed with a setup failure, when the attention route and a page are read, then the item says when grading began failing and the band shows that time', async () => {
+  const app = appOver((store) => {
+    watch(store);
+    store.grades.recordGradingAttempt({ repository: 'forge', number: 7, headSha: 'head-7', attemptedAt: '2026-10-01T10:30:00.000Z', category: 'setup', message: 'OpenRouter rejected the key' });
+    store.grades.recordGradingAttempt({ repository: 'forge', number: 7, headSha: 'head-7', attemptedAt: '2026-10-01T11:00:00.000Z', category: 'setup', message: 'OpenRouter rejected the key' });
+  });
+
+  const [item] = await attentionOf(app);
+
+  assert.equal(item?.kind, 'grading-failing');
+  assert.equal(item?.since, '2026-10-01T10:30:00.000Z');
+  for (const page of PAGES) {
+    const row = (await (await app.request(page)).text()).match(/<[^>]*\sdata-grading-attention[^>]*>[\s\S]*?<\/p>/)?.[0] ?? '';
+    assert.match(row, /<time datetime="2026-10-01T10:30:00.000Z"/, page);
+  }
+});
+
+test('given one problem of each kind, when the attention route is read, then no message holds markup, link words or a relative time and each dashboard path leads to the problem', async () => {
+  const app = appOver(everyKind, { deploy: deploy({ error: 'building the system failed', bumpError: 'dispatch refused' }) });
+
+  const items = await attentionOf(app);
+
+  assert.deepEqual(items.map(({ kind }) => kind), ['deploy-failed', 'forge-bump-failed', 'grading-failing', 'auto-merge-paused', 'poll-failed', 'branch-rules-failing']);
+  assert.deepEqual(items.map(({ dashboard }) => dashboard), ['/#deploy-error', '/#bump-error', '/insights?tab=risk#grading-status', '/insights?tab=risk#auto-merge', '/#lane-forge', '/#lane-forge']);
+  assert.deepEqual(items.map(({ repository }) => repository), [null, null, null, null, 'forge', 'forge']);
+  assert.deepEqual(items.map(({ since }) => since), [null, null, '2026-09-29T09:00:00.000Z', null, null, null]);
+  for (const { message } of items) {
+    assert.doesNotMatch(message, /[<>]|See |\bago\b/);
+    assert.equal(message, textOf(message));
+  }
+  assert.equal(items[1]?.message, 'Forge bump: dispatch refused');
+  assert.equal(items[0]?.message, 'building the system failed');
+});
+
+test('given no problem the band would show, when the attention route is read, then the list is empty', async () => {
+  const response = await appOver(() => {}, { grading: false, autoMerge: false }).request('/api/attention');
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), []);
+});

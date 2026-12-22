@@ -312,6 +312,7 @@ export type {
   DiagnosisVerdict,
 } from './diagnosis.ts';
 export {
+  ATTENTION_ROUTE,
   BOX_API_PREFIX,
   diagnosisView,
   FAILED_TICKETS_ROUTE,
@@ -324,6 +325,9 @@ export {
 } from './box-api.ts';
 export type {
   AttemptView,
+  AttentionItemView,
+  AttentionKind,
+  AttentionView,
   DiagnosisView,
   FailedTicketDiagnosisView,
   FailedTicketsView,

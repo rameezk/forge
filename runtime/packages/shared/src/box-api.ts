@@ -11,6 +11,8 @@ export const FRONTIER_ROUTE = `${BOX_API_PREFIX}/frontier`;
 
 export const FAILED_TICKETS_ROUTE = `${BOX_API_PREFIX}/failed-tickets`;
 
+export const ATTENTION_ROUTE = `${BOX_API_PREFIX}/attention`;
+
 export const REPOSITORIES_ROUTE = `${BOX_API_PREFIX}/repositories`;
 
 export const repositoryRoute = (repository: string): string =>
@@ -148,3 +150,15 @@ export interface FailedTicketView {
 export interface FailedTicketsView {
   tickets: FailedTicketView[];
 }
+
+export type AttentionKind = 'deploy-failed' | 'forge-bump-failed' | 'grading-failing' | 'auto-merge-paused' | 'poll-failed' | 'branch-rules-failing';
+
+export interface AttentionItemView {
+  kind: AttentionKind;
+  repository: string | null;
+  message: string;
+  since: string | null;
+  dashboard: string;
+}
+
+export type AttentionView = AttentionItemView[];
