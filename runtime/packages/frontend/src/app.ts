@@ -13,6 +13,7 @@ import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderCohortPage, r
 import { isSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES, type AssetHrefs, type Display } from './views/shared.ts';
 import type { DeployStatus } from './deploy-status.ts';
+import { attentionItems, type AttentionInput } from './attention.ts';
 import { needsOperator, type GradingAttention } from './grading.ts';
 import { dayRange, parseDay } from './days.ts';
 import { parsePage, parseWorkloadFilter } from './workload-filter.ts';
@@ -120,14 +121,18 @@ export const createApp = ({
     return grading !== null && needsOperator(grading) !== null;
   };
 
+  const attentionInput = (): AttentionInput => ({
+    deploy: deployStatus(),
+    grading: gradingAttention(),
+    autoMergePause: autoMergePause(),
+    repositories: store.frontier.listRepositoryProblems(),
+  });
+
   const displayOf = (c: Context): Display => {
     const { pathname, search } = new URL(c.req.url);
     const version = watch(pathname + search)?.().version;
-    const deploy = deployStatus();
-    const grading = gradingAttention();
-    const pause = autoMergePause();
-    const repositories = store.frontier.listRepositoryProblems();
-    return version === undefined ? { ...display, deploy, grading, autoMergePause: pause, repositories } : { ...display, version, deploy, grading, autoMergePause: pause, repositories };
+    const problems = attentionInput();
+    return version === undefined ? { ...display, ...problems } : { ...display, version, ...problems };
   };
 
   const serveImmutable = (href: string, body: string, contentType: string): void => {
@@ -146,7 +151,7 @@ export const createApp = ({
 
   app.get('/', (c) => c.html(boardPage({ store, settings: boardSettings, now: clock(), group: c.req.query('group'), display: displayOf(c) })));
 
-  mountApi(app, store, clock, repositories, boardSettings);
+  mountApi(app, store, clock, repositories, boardSettings, () => attentionItems(attentionInput()));
 
   app.get('/work', (c) => c.redirect('/'));
 

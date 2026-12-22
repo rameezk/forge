@@ -63,7 +63,7 @@ for (const category of ['setup', 'bug'] as const) {
       const body = await bodyOf(app, page);
       const row = gradingRow(bandOf(body) ?? '');
       assert.ok(row, page);
-      assert.equal(textOf(row), `Grading needs attention - ${category}: OpenRouter rejected the key. Grading last succeeded 6m 0s ago. See grading`, page);
+      assert.equal(textOf(row), `Grading needs attention - ${category}: OpenRouter rejected the key. Grading last succeeded 6m 0s ago. Began 2026-10-01 11:54:00 . See grading`, page);
       assert.match(openingTag(row), /data-grading-failing="[a-z]+"/, page);
       assert.match(openingTag(row), /bg-error-soft/, page);
       assert.match(row, /<a href="\/insights\?tab=risk#grading-status"[^>]*>See grading<\/a>/, page);
@@ -74,7 +74,7 @@ for (const category of ['setup', 'bug'] as const) {
 const assertGradingRow = async (app: ReturnType<typeof appWith>['app'], expected: string | null): Promise<void> => {
   for (const page of [...PAGES, RISK]) {
     const row = gradingRow(bandOf(await bodyOf(app, page)) ?? '');
-    assert.equal(row === undefined ? null : textOf(row).replace(/ Grading (?:last succeeded .*|has not succeeded yet)\. See grading$/, ''), expected, page);
+    assert.equal(row === undefined ? null : textOf(row).replace(/ Grading (?:last succeeded .*|has not succeeded yet)\.(?: Began .*)? See grading$/, ''), expected, page);
   }
 };
 
