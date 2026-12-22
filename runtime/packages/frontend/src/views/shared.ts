@@ -1,9 +1,9 @@
 import { html, raw } from 'hono/html';
-import { cohortHref, cohortLabel, isGithubUrl, PAUSE_BAR_PERCENT, ticketPath, type AttentionItemView, type AutoMergeStatus, type ConfigFingerprint, type ConflictResolutionFailure, type DispatchFailure, type DispatchRecord, type DispatchState, type PullRequestState, type RepositoryProblems, type PullRequestWorkloadRecord, type RevisionFailure, type RevisionState, type RunRecord, type RunStatus, type RunTicket } from '@forge/shared';
+import { cohortHref, cohortLabel, isGithubUrl, ticketPath, type AttentionItemView, type AutoMergeStatus, type ConfigFingerprint, type ConflictResolutionFailure, type DispatchFailure, type DispatchRecord, type DispatchState, type PullRequestState, type RepositoryProblems, type PullRequestWorkloadRecord, type RevisionFailure, type RevisionState, type RunRecord, type RunStatus, type RunTicket } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { DeployStatus } from '../deploy-status.ts';
-import { cacheHitRate, formatBudget, formatRate, formatCost, formatDate, formatDuration, formatElapsed, formatSpan, formatSpend, formatStarted, formatTokens } from '../format.ts';
-import { attentionItems, laneId, type AttentionInput } from '../attention.ts';
+import { cacheHitRate, formatBudget, formatCost, formatDate, formatDuration, formatElapsed, formatSpan, formatSpend, formatStarted, formatTokens } from '../format.ts';
+import { attentionItems, type AttentionInput } from '../attention.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { renderMarkdown } from '../markdown.ts';
 import { DEFAULT_EFFORT } from '../request-record.ts';
@@ -220,8 +220,6 @@ export const renderGradingSucceeded = (lastSucceededAt: string | null, now: numb
   lastSucceededAt === null
     ? html`Grading has not succeeded yet`
     : html`Grading last succeeded <span data-elapsed-since="${lastSucceededAt}">${formatElapsed(now - Date.parse(lastSucceededAt))}</span> ago`;
-
-export { laneId };
 
 const renderBegan = (since: string | null, timeZone: string): Rendered =>
   since === null ? '' : html` Began ${renderTimestamp(since, timeZone)}.`;
