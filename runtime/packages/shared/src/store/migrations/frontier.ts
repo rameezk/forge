@@ -1,5 +1,5 @@
 import type { Connection } from '../connection.ts';
-import { migrateWhenNeeded } from './steps.ts';
+import { addColumnsOnce, migrateWhenNeeded } from './steps.ts';
 
 const CREATE_FRONTIER = `
   CREATE TABLE IF NOT EXISTS frontier_repositories (
@@ -9,7 +9,9 @@ const CREATE_FRONTIER = `
     last_error   TEXT,
     failed_at    TEXT,
     branch_rules TEXT,
-    own_branch_rules TEXT
+    own_branch_rules TEXT,
+    failing_since TEXT,
+    branch_rules_since TEXT
   ) STRICT;
 
   CREATE TABLE IF NOT EXISTS frontier_tickets (
@@ -88,6 +90,15 @@ const HAS_OUTDATED_FRONTIER = `
   )
 `;
 
+const HAS_START_TIMES = `
+  SELECT 1 FROM pragma_table_info('frontier_repositories') WHERE name = 'branch_rules_since'
+`;
+
+const ADD_START_TIMES = `
+  ALTER TABLE frontier_repositories ADD COLUMN failing_since TEXT;
+  ALTER TABLE frontier_repositories ADD COLUMN branch_rules_since TEXT;
+`;
+
 const DROP_FRONTIER = `
   DROP TABLE frontier_tickets;
   DROP TABLE frontier_repositories;
@@ -96,5 +107,6 @@ const DROP_FRONTIER = `
 export const migrateFrontier = (connection: Connection): void => {
   migrateWhenNeeded(connection, HAS_OUTDATED_FRONTIER, `${DROP_FRONTIER}${CREATE_FRONTIER}`);
   connection.exec(CREATE_FRONTIER);
+  addColumnsOnce(connection, HAS_START_TIMES, ADD_START_TIMES);
   connection.exec(CREATE_REVIEWER_APP_CHECKS);
 };

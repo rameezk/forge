@@ -84,7 +84,7 @@ const checkRules = async (
     administration: () => tokens(github, 'administration'),
   });
   const reviewerApp = autoMerge === true ? store.frontier.reviewerAppFailures(name) : [];
-  store.frontier.recordBranchRules({ repository: name, github, failures, reviewerApp });
+  store.frontier.recordBranchRules({ repository: name, github, failures, reviewerApp, checkedAt: new Date().toISOString() });
   if (failures.length + reviewerApp.length > 0) {
     console.error(`${name}: no new work, ${[...failures, ...reviewerApp].join('; ')}`);
   }
