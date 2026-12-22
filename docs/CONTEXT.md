@@ -263,6 +263,10 @@ _Avoid_: veto label, block
 The state in which forge auto-merges nothing and sends every pull request that passes the gates to a person, because fewer than 90% of the last 20 settled human-reviewed trivial and low grades in the current grading cohort held up. It lifts by itself once the rate recovers. A new grading cohort is instead warming up, and sends every such pull request to a person until 10 of its grades have settled.
 _Avoid_: kill switch, circuit breaker
 
+**Auto-merge outlook**:
+What forge expects auto-merge to do with one open pull request at its current head: `will-auto-merge`, `sampled`, `held`, `paused`, `undecided` while forge cannot know yet, or `none` when it will not auto-merge as it stands (ADR-0136). It is an expectation, not a promise: a pull request that will auto-merge can still be drawn for the audit sample.
+_Avoid_: auto-merge state (whether auto-merge as a whole is live, warming up or paused), auto-merge status
+
 **Protected path**:
 A path that a pull request must not touch if it is to auto-merge, whatever its risk grade. Forge ships a default list and a managed repository may add to it but never remove from it (ADR-0115).
 _Avoid_: blocked path, sensitive file
