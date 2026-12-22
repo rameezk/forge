@@ -40,8 +40,6 @@ type RunningSubject = Ticket | ClosedTicket | UntrackedItem;
 
 const isUntracked = (subject: RunningSubject): subject is UntrackedItem => 'subject' in subject;
 
-type CardRisk = PullRequestRisk;
-
 type CardUrgency = DisplayedUrgencyGrade | UrgencyAttempt | null;
 
 interface UrgencyInputs {
@@ -50,7 +48,7 @@ interface UrgencyInputs {
 }
 
 interface CardState {
-  risk: CardRisk;
+  risk: PullRequestRisk;
   held: boolean;
   urgency: CardUrgency;
   dispatch: DispatchRecord | undefined;
@@ -344,7 +342,7 @@ const renderUrgency = (urgency: CardUrgency): Rendered => {
   return html`<p class="${MUTED_LINE} flex flex-wrap items-center gap-x-2 gap-y-0.5"><span data-urgency="${urgency.level}"${urgency.uncertain ? raw(' data-urgency-uncertain') : ''} title="${title}" class="${PILL} ${URGENCY_TONE[urgency.level]}${urgency.uncertain ? ' outline-1 outline-dashed outline-offset-1 outline-current' : ''} whitespace-nowrap">${urgency.level}</span>${urgency.uncertain ? html`<span data-urgency-note class="text-xs text-muted">uncertain, ordered as normal</span>` : ''}</p>`;
 };
 
-const renderRisk = (risk: CardRisk): Rendered => {
+const renderRisk = (risk: PullRequestRisk): Rendered => {
   if (risk === null) return '';
   if (risk === 'grading') return html`<p class="${MUTED_LINE}"><span data-risk="grading" title="Risk grade pending for the current head commit" class="${PILL} ${QUEUED_TONE}">grading</span></p>`;
   if ('category' in risk) return renderNotGraded(risk, 'data-risk');
