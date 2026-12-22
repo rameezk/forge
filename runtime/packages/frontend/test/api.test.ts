@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Store } from '@forge/shared';
-import type { FrontierView, ManagedRepositoryView, RepositoryView, RunRecord, RunningView, Ticket, TicketView } from '@forge/shared';
+import type { FailedTicketsView, FrontierView, ManagedRepositoryView, RepositoryView, RunRecord, RunningView, Ticket, TicketView } from '@forge/shared';
 import { createApp, FileTranscriptSource } from '../src/index.ts';
 
 const ISSUE = 'https://github.com/rameezk/forge/issues/7';
@@ -312,4 +312,85 @@ test('given the frontier and repository JSON routes, when a non-GET request is s
   for (const path of ['/api/frontier', '/api/repositories/forge']) {
     assert.equal((await app.request(path, { method: 'POST' })).status, 405, path);
   }
+});
+
+const failTicket = (store: Store, number: number, runId: string | null, reason: 'check-failed' | 'not-started', at: string): void => {
+  const ticket = { repository: 'forge', number, url: `https://github.com/rameezk/forge/issues/${number}` };
+  if (reason === 'not-started') {
+    store.workloads.recordFailedStart(ticket, 'no free worker', at);
+    return;
+  }
+  store.runs.insertRun(aRun(runId!, 'builder', { ticket }));
+  const dispatch = store.workloads.startDispatch(ticket, runId!, at, 10, null);
+  assert.ok('started' in dispatch);
+  store.workloads.endDispatch(dispatch.started, { state: 'failed', reason, detail: 'build broke' }, at);
+};
+
+test('given failed tickets of which one is requeued, assigned, blocked, ready-for-human, or has a pull request a person closed, when the failed tickets JSON route is requested, then only the one waiting on the operator is listed', async () => {
+  const store = Store.open(':memory:');
+  const tickets = [
+    aTicket(1),
+    aTicket(2, { forgeReady: true }),
+    aTicket(3, { assignees: [OCTOCAT] }),
+    aTicket(4, { blocked: true, blockedBy: [9] }),
+    aTicket(5, { forHuman: true }),
+    aTicket(6),
+  ];
+  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, tickets, closed: [], requests: [] });
+  for (const number of [1, 2, 3, 4, 5]) failTicket(store, number, `run-${number}`, 'check-failed', '2026-11-01T10:00:00.000Z');
+  const closed = { repository: 'forge', number: 6, url: 'https://github.com/rameezk/forge/issues/6' };
+  store.runs.insertRun(aRun('run-6', 'builder', { ticket: closed }));
+  const dispatch = store.workloads.startDispatch(closed, 'run-6', '2026-11-01T10:00:00.000Z', 10, null);
+  assert.ok('started' in dispatch);
+  store.workloads.endDispatch(dispatch.started, { state: 'done', pullRequest: { number: 60, url: 'https://github.com/rameezk/forge/pull/60' } }, '2026-11-01T10:10:00.000Z');
+  const [open] = store.workloads.unsettledPullRequests('forge');
+  store.workloads.recordPullRequest(open!.id, { state: 'closed', settledAt: '2026-11-01T10:20:00.000Z', rework: 0 });
+
+  const res = await appOver(store).request('/api/failed-tickets');
+  assert.equal(res.status, 200);
+  const { tickets: listed } = (await res.json()) as FailedTicketsView;
+
+  assert.deepEqual(listed.map(({ number }) => number), [1]);
+});
+
+test('given a ticket that failed twice and whose latest failure has a finished diagnosis, when the failed tickets JSON route is requested, then the entry carries its attempts, reason, diagnosis fix and dashboard path, and no evidence', async () => {
+  const store = Store.open(':memory:');
+  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, tickets: [aTicket(7, { title: 'Add search' })], closed: [], requests: [] });
+  failTicket(store, 7, 'first', 'check-failed', '2026-11-01T09:00:00.000Z');
+  failTicket(store, 7, 'failed', 'check-failed', '2026-11-01T10:00:00.000Z');
+  store.runs.insertRun(aRun('diagnosis', 'diagnoser'));
+  const id = store.diagnoses.startDiagnosis('failed', 'diagnosis', NOW);
+  store.diagnoses.endDiagnosis(id, 'done', NOW, {
+    verdict: { category: 'skill', evidence: [{ turn: 4, note: 'the worker skipped the skill' }], suggestedFix: 'Name the file to edit in the skill' },
+  });
+
+  const text = await (await appOver(store).request('/api/failed-tickets')).text();
+  const [entry] = (JSON.parse(text) as FailedTicketsView).tickets;
+
+  assert.deepEqual(entry, {
+    repository: 'forge',
+    number: 7,
+    title: 'Add search',
+    url: ISSUE,
+    dashboard: '/tickets/forge/7',
+    failureReason: 'check-failed',
+    failureDetail: 'build broke',
+    attempts: 2,
+    failedStarts: 0,
+    diagnosis: { state: 'done', category: 'skill', suggestedFix: 'Name the file to edit in the skill' },
+  });
+  assert.doesNotMatch(text, /skipped the skill/);
+});
+
+test('given a ticket whose only dispatch failed to start three times, when the failed tickets JSON route is requested, then it has no attempts, three failed starts and no diagnosis', async () => {
+  const store = Store.open(':memory:');
+  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, tickets: [aTicket(7)], closed: [], requests: [] });
+  for (const at of ['2026-11-01T09:00:00.000Z', '2026-11-01T09:10:00.000Z', '2026-11-01T09:20:00.000Z']) failTicket(store, 7, null, 'not-started', at);
+
+  const [entry] = ((await (await appOver(store).request('/api/failed-tickets')).json()) as FailedTicketsView).tickets;
+
+  assert.equal(entry?.attempts, 0);
+  assert.equal(entry?.failedStarts, 3);
+  assert.equal(entry?.failureReason, 'not-started');
+  assert.equal(entry?.diagnosis, null);
 });

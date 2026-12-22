@@ -314,6 +314,7 @@ export type {
 export {
   BOX_API_PREFIX,
   diagnosisView,
+  FAILED_TICKETS_ROUTE,
   FRONTIER_ROUTE,
   REPOSITORIES_ROUTE,
   repositoryRoute,
@@ -323,6 +324,9 @@ export {
 } from './box-api.ts';
 export type {
   AttemptView,
+  FailedTicketDiagnosisView,
+  FailedTicketView,
+  FailedTicketsView,
   DiagnosisView,
   FrontierTicketView,
   FrontierView,

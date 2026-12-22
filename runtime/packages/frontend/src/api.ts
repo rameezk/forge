@@ -2,10 +2,12 @@ import type { Hono } from 'hono';
 import {
   BOX_API_PREFIX,
   diagnosisView,
+  FAILED_TICKETS_ROUTE,
   FRONTIER_ROUTE,
   REPOSITORIES_ROUTE,
   ticketPath,
   type AttemptView,
+  type FailedTicketsView,
   type FrontierTicketView,
   type FrontierView,
   type RepositoryFrontier,
@@ -83,6 +85,33 @@ export const runningView = (store: Store, now: string): RunningView => {
   };
 };
 
+export const failedTicketsView = (store: Store, repositories: readonly RepositoryFrontier[], now: string): FailedTicketsView => {
+  const latest = new Map(store.workloads.listDispatches(now).map((dispatch) => [`${dispatch.repository}#${dispatch.number}`, dispatch]));
+  return {
+    tickets: repositories.flatMap(({ repository, tickets }) =>
+      tickets.flatMap((ticket) => {
+        const dispatch = latest.get(`${repository}#${ticket.number}`);
+        if (dispatch?.state !== 'failed' || ticket.forgeReady || ticket.blocked || ticket.forHuman || ticket.assignees.length > 0) return [];
+        const diagnosis = dispatch.runId === null ? undefined : store.diagnoses.diagnosesOf(dispatch.runId, now)[0];
+        return [
+          {
+            repository,
+            number: ticket.number,
+            title: ticket.title,
+            url: ticket.url,
+            dashboard: ticketPath(repository, ticket.number),
+            failureReason: dispatch.reason,
+            failureDetail: dispatch.detail,
+            attempts: store.workloads.listAttempts({ repository, number: ticket.number }, now).length,
+            failedStarts: dispatch.reason === 'not-started' ? (dispatch.failedStarts ?? 1) : 0,
+            diagnosis: diagnosis === undefined ? null : { state: diagnosis.state, category: diagnosis.verdict?.category ?? null, suggestedFix: diagnosis.verdict?.suggestedFix ?? null },
+          },
+        ];
+      }),
+    ),
+  };
+};
+
 const frontierTicket = ({ number, title, url, forHuman, blockedBy, assignees }: Ticket): FrontierTicketView => ({
   number,
   title,
@@ -122,6 +151,8 @@ export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: Ma
   });
 
   app.get(FRONTIER_ROUTE, (c) => c.json(frontierView(store.frontier.listFrontier())));
+
+  app.get(FAILED_TICKETS_ROUTE, (c) => c.json(failedTicketsView(store, store.frontier.listFrontier(), clock().toISOString())));
 
   app.get(`${BOX_API_PREFIX}/repositories/:repository`, (c) => {
     const repository = store.frontier.listFrontier().find((known) => known.repository === c.req.param('repository'));
