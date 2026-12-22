@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import {
+  ATTENTION_ROUTE,
   BOX_API_PREFIX,
   diagnosisView,
   FAILED_TICKETS_ROUTE,
@@ -7,6 +8,7 @@ import {
   REPOSITORIES_ROUTE,
   ticketPath,
   type AttemptView,
+  type AttentionView,
   type FailedTicketsView,
   type FrontierTicketView,
   type FrontierView,
@@ -143,7 +145,7 @@ export const repositoryView = ({ repository, github, polledAt, lastError, branch
   ruleFailures: branchRules ?? [],
 });
 
-export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: ManagedRepositoriesView): void => {
+export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: ManagedRepositoriesView, attention: () => AttentionView): void => {
   app.get(`${BOX_API_PREFIX}/tickets/:repository/:number`, (c) => {
     const raw = c.req.param('number');
     const number = Number(raw);
@@ -152,6 +154,8 @@ export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: Ma
   });
 
   app.get(FRONTIER_ROUTE, (c) => c.json(frontierView(store.frontier.listFrontier())));
+
+  app.get(ATTENTION_ROUTE, (c) => c.json(attention()));
 
   app.get(FAILED_TICKETS_ROUTE, (c) => c.json(failedTicketsView(store, store.frontier.listFrontier(), clock().toISOString())));
 
