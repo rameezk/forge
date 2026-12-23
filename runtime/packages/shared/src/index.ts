@@ -317,6 +317,7 @@ export {
   BOX_API_PREFIX,
   AUTO_MERGE_OUTLOOKS,
   diagnosisView,
+  failedTicketDiagnosisView,
   FAILED_TICKETS_ROUTE,
   FRONTIER_ROUTE,
   PULL_REQUESTS_ROUTE,

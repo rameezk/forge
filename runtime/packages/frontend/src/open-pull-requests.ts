@@ -1,5 +1,5 @@
 import {
-  diagnosisView,
+  failedTicketDiagnosisView,
   runPath,
   ticketKey,
   type ConflictResolutionRecord,
@@ -36,13 +36,11 @@ const failureView = (store: Store, workload: SettledWorkload | undefined, head: 
   if (workload === undefined || workload.state !== 'failed') return null;
   const started = workload.headSha;
   if (head !== null && started !== null && head !== started && head !== workload.pushedSha) return null;
-  const record = workload.runId === null ? undefined : store.diagnoses.diagnosesOf(workload.runId, now)[0];
-  const diagnosis = record === undefined ? null : diagnosisView(record);
   return {
     kind: workload.kind,
     reason: workload.reason,
     detail: workload.detail,
-    diagnosis: diagnosis === null ? null : { state: diagnosis.state, category: diagnosis.category, suggestedFix: diagnosis.suggestedFix },
+    diagnosis: failedTicketDiagnosisView(workload.runId === null ? undefined : store.diagnoses.diagnosesOf(workload.runId, now)[0]),
     dashboard: workload.runId === null ? null : runPath(workload.runId),
     failedStarts: workload.reason === 'not-started' ? (workload.failedStarts ?? 1) : 0,
   };

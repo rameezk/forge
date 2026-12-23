@@ -198,6 +198,12 @@ export interface PullRequestsView {
 
 export type FailedTicketDiagnosisView = Pick<DiagnosisView, 'state' | 'category' | 'suggestedFix'>;
 
+export const failedTicketDiagnosisView = (record: DiagnosisRecord | undefined): FailedTicketDiagnosisView | null => {
+  if (record === undefined) return null;
+  const { state, category, suggestedFix } = diagnosisView(record);
+  return { state, category, suggestedFix };
+};
+
 export interface FailedTicketView {
   repository: string;
   number: number;
