@@ -1,4 +1,5 @@
-import type { RevisedPullRequest } from './revision.ts';
+import type { RevisedPullRequest, RevisionFailure } from './revision.ts';
+import type { ConflictResolutionFailure } from './conflict-resolution.ts';
 import type { DiagnosisCategory, DiagnosisEvidence, DiagnosisRecord, DiagnosisState } from './diagnosis.ts';
 import type { Assignee, PollFailure } from './frontier.ts';
 import type { RiskLevel } from './store/grades.ts';
@@ -29,6 +30,8 @@ export const ticketRoute = (repository: string, number: number): string =>
 
 export const ticketPath = (repository: string, number: number): string =>
   `/tickets/${encodeURIComponent(repository)}/${number}`;
+
+export const runPath = (runId: string): string => `/runs/${encodeURIComponent(runId)}`;
 
 export interface DiagnosisView {
   state: DiagnosisState;
@@ -167,6 +170,17 @@ export interface PullRequestTicketView {
   title: string | null;
 }
 
+export type PullRequestFailureKind = 'revision' | 'conflict-resolution';
+
+export interface PullRequestFailureView {
+  kind: PullRequestFailureKind;
+  reason: RevisionFailure | ConflictResolutionFailure | null;
+  detail: string | null;
+  diagnosis: FailedTicketDiagnosisView | null;
+  dashboard: string | null;
+  failedStarts: number;
+}
+
 export interface OpenPullRequestView {
   repository: string;
   number: number;
@@ -175,6 +189,7 @@ export interface OpenPullRequestView {
   tickets: PullRequestTicketView[];
   risk: PullRequestRiskView;
   autoMerge: PullRequestAutoMergeView;
+  failure: PullRequestFailureView | null;
 }
 
 export interface PullRequestsView {

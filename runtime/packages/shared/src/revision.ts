@@ -21,6 +21,8 @@ export interface RevisionRecord extends RevisedPullRequest {
   reason: RevisionFailure | null;
   detail: string | null;
   failedStarts: number | null;
+  headSha: string | null;
+  pushedSha: string | null;
   startedAt: string;
   aliveAt: string;
   endedAt: string | null;

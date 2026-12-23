@@ -55,6 +55,7 @@ const CREATE_REVISIONS = `
     alive_at        TEXT NOT NULL,
     ended_at        TEXT,
     feedback_cursor TEXT,
+    head_sha        TEXT,
     pushed_sha      TEXT
   ) STRICT;
 
@@ -204,6 +205,14 @@ const ADD_REVISION_PUSHED_SHA = `
   ALTER TABLE revisions ADD COLUMN pushed_sha TEXT;
 `;
 
+const HAS_REVISION_HEAD_SHA = `
+  SELECT 1 FROM pragma_table_info('revisions') WHERE name = 'head_sha'
+`;
+
+const ADD_REVISION_HEAD_SHA = `
+  ALTER TABLE revisions ADD COLUMN head_sha TEXT;
+`;
+
 const HAS_CONFLICT_RESOLUTION_PUSHED_SHA = `
   SELECT 1 FROM pragma_table_info('conflict_resolutions') WHERE name = 'pushed_sha'
 `;
@@ -269,6 +278,7 @@ export const migrateWorkloads = (connection: Connection): void => {
   addColumnsOnce(connection, HAS_CONFLICT_RESOLUTION_FAILED_STARTS, ADD_CONFLICT_RESOLUTION_FAILED_STARTS);
   addColumnsOnce(connection, HAS_CONFLICT_RESOLUTION_OPTIONAL_RUN, MIGRATE_CONFLICT_RESOLUTION_RUN);
   addColumnsOnce(connection, HAS_REVISION_PUSHED_SHA, ADD_REVISION_PUSHED_SHA);
+  addColumnsOnce(connection, HAS_REVISION_HEAD_SHA, ADD_REVISION_HEAD_SHA);
   addColumnsOnce(connection, HAS_CONFLICT_RESOLUTION_PUSHED_SHA, ADD_CONFLICT_RESOLUTION_PUSHED_SHA);
   migrateWhenNeeded(connection, HAS_OLD_WORKLOAD_STATES, MIGRATE_WORKLOAD_STATES);
 };

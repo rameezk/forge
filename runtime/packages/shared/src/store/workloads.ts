@@ -41,6 +41,8 @@ type RevisionRow = {
   reason: string | null;
   detail: string | null;
   failed_starts: number | null;
+  head_sha: string | null;
+  pushed_sha: string | null;
   feedback_cursor: string | null;
   started_at: string;
   alive_at: string;
@@ -60,6 +62,7 @@ type ConflictResolutionRow = {
   failed_starts: number | null;
   head_sha: string | null;
   default_sha: string | null;
+  pushed_sha: string | null;
   started_at: string;
   alive_at: string;
   ended_at: string | null;
@@ -76,6 +79,8 @@ const conflictResolutionFromRow = (row: ConflictResolutionRow): ConflictResoluti
   reason: row.reason as ConflictResolutionFailure | null,
   detail: row.detail,
   failedStarts: row.failed_starts,
+  headSha: row.head_sha,
+  pushedSha: row.pushed_sha,
   startedAt: row.started_at,
   aliveAt: row.alive_at,
   endedAt: row.ended_at,
@@ -100,6 +105,8 @@ const revisionFromRow = (row: RevisionRow): RevisionRecord => ({
   reason: row.reason as RevisionFailure | null,
   detail: row.detail,
   failedStarts: row.failed_starts,
+  headSha: row.head_sha,
+  pushedSha: row.pushed_sha,
   startedAt: row.started_at,
   aliveAt: row.alive_at,
   endedAt: row.ended_at,
@@ -136,6 +143,7 @@ export interface OpenWatchedPullRequest {
   url: string;
   closes: number[];
   draft: boolean | null;
+  headSha: string | null;
 }
 
 export const CURRENT_HEAD_OF_WATCH = `JOIN feedback_watches USING (repository, number, head_sha)`;
@@ -458,6 +466,7 @@ export class Workloads {
     runId: string,
     startedAt: string,
     maxConcurrent: number,
+    headSha: string | null = null,
   ): RevisionStart {
     let start: RevisionStart = { refused: 'revising' };
     this.#db.transaction(() => {
@@ -488,9 +497,9 @@ export class Workloads {
       const row = this.#db
         .prepare(
           `INSERT INTO revisions (
-            repository, number, url, run_id, dispatch_id, state, started_at, alive_at, feedback_cursor
+            repository, number, url, run_id, dispatch_id, state, started_at, alive_at, feedback_cursor, head_sha
           ) VALUES (
-            $repository, $number, $url, $run_id, $dispatch_id, 'running', $now, $now, $after
+            $repository, $number, $url, $run_id, $dispatch_id, 'running', $now, $now, $after, $head_sha
           )
           RETURNING id`,
         )
@@ -502,6 +511,7 @@ export class Workloads {
           dispatch_id: this.#openingDispatchId(pullRequest),
           now: startedAt,
           after,
+          head_sha: headSha,
         }) as { id: number };
       this.#db
         .prepare(
@@ -711,7 +721,7 @@ export class Workloads {
           id, repository, number, url, run_id, dispatch_id,
           CASE WHEN state = 'running' AND alive_at < $live_since THEN 'failed' ELSE state END AS state,
           CASE WHEN state = 'running' AND alive_at < $live_since THEN 'interrupted' ELSE reason END AS reason,
-          detail, failed_starts, started_at, alive_at, ended_at
+          detail, failed_starts, head_sha, pushed_sha, started_at, alive_at, ended_at
         FROM conflict_resolutions
         ${where}
         ORDER BY id`,
@@ -782,17 +792,18 @@ export class Workloads {
   openWatchedPullRequests(): OpenWatchedPullRequest[] {
     const rows = this.#db
       .prepare(
-        `SELECT repository, number, url, closes, draft FROM feedback_watches
+        `SELECT repository, number, url, closes, draft, head_sha FROM feedback_watches
         WHERE mergeable IS NOT NULL
         ORDER BY repository, number`,
       )
-      .all() as (FeedbackWatchRow & { draft: number | null })[];
+      .all() as (FeedbackWatchRow & { draft: number | null; head_sha: string | null })[];
     return rows.map((row) => ({
       repository: row.repository,
       number: row.number,
       url: row.url,
       closes: JSON.parse(row.closes) as number[],
       draft: row.draft === null ? null : row.draft === 1,
+      headSha: row.head_sha,
     }));
   }
 
@@ -997,7 +1008,7 @@ export class Workloads {
           id, repository, number, url, run_id, dispatch_id,
           CASE WHEN state = 'running' AND alive_at < $live_since THEN 'failed' ELSE state END AS state,
           CASE WHEN state = 'running' AND alive_at < $live_since THEN 'interrupted' ELSE reason END AS reason,
-          detail, failed_starts, started_at, alive_at, ended_at
+          detail, failed_starts, head_sha, pushed_sha, started_at, alive_at, ended_at
         FROM revisions
         ${where}
         ORDER BY id`,

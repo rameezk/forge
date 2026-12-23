@@ -324,6 +324,7 @@ export {
   repositoryRoute,
   REVIEW_LIMIT_ROUTE,
   RUNNING_ROUTE,
+  runPath,
   ticketPath,
   ticketRoute,
 } from './box-api.ts';
@@ -343,6 +344,8 @@ export type {
   AutoMergeOutlook,
   OpenPullRequestView,
   PullRequestAutoMergeView,
+  PullRequestFailureKind,
+  PullRequestFailureView,
   PullRequestRiskView,
   PullRequestsView,
   PullRequestTicketView,

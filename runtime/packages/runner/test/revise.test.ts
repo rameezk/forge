@@ -427,3 +427,10 @@ test('given a pull request with feedback, when forge-revise runs, then the promp
   assert.ok(prompt.endsWith(`\n\n${DEFAULT_RESOURCE_NOTE}`));
   assert.doesNotMatch(DEFAULT_RESOURCE_NOTE, /budget/i);
 });
+
+test('given a pull request with new feedback whose worker pushes a new head, when forge-revise starts a revision on it, then the revision records the head the pull request had before the workload ran', async () => {
+  const { revisions, pushedHeads } = await revise({ pushedHead: 'b'.repeat(40) });
+
+  assert.deepEqual(revisions.map(({ headSha }) => headSha), ['a'.repeat(40)]);
+  assert.deepEqual(pushedHeads, ['b'.repeat(40)]);
+});

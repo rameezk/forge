@@ -31,6 +31,8 @@ export interface ConflictResolutionRecord extends RevisedPullRequest {
   reason: ConflictResolutionFailure | null;
   detail: string | null;
   failedStarts: number | null;
+  headSha: string | null;
+  pushedSha: string | null;
   startedAt: string;
   aliveAt: string;
   endedAt: string | null;

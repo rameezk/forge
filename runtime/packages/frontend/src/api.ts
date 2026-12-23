@@ -9,6 +9,7 @@ import {
   REPOSITORIES_ROUTE,
   REVIEW_LIMIT_ROUTE,
   ticketKey,
+  runPath,
   ticketPath,
   type AttemptView,
   type AttentionView,
@@ -32,8 +33,6 @@ import { reviewLimitView, type BoardSettings } from './views/board.ts';
 const TICKET_NUMBER = /^[1-9]\d*$/;
 
 const READ_METHODS = 'GET, HEAD';
-
-const runPath = (runId: string): string => `/runs/${encodeURIComponent(runId)}`;
 
 export const ticketView = (store: Store, ticket: { repository: string; number: number }, now: string): TicketView => {
   const records = store.workloads.listAttempts(ticket, now);

@@ -1,4 +1,15 @@
-import { ticketKey, type DispatchState, type OpenPullRequestView, type PullRequestRiskView, type Store } from '@forge/shared';
+import {
+  diagnosisView,
+  runPath,
+  ticketKey,
+  type ConflictResolutionRecord,
+  type DispatchState,
+  type OpenPullRequestView,
+  type PullRequestFailureView,
+  type PullRequestRiskView,
+  type RevisionRecord,
+  type Store,
+} from '@forge/shared';
 import { pullRequestReviews, runnerUpOf, type PullRequestReviewSettings, type PullRequestRisk } from './pull-request-review.ts';
 
 const riskView = (risk: PullRequestRisk): PullRequestRiskView => {
@@ -9,11 +20,40 @@ const riskView = (risk: PullRequestRisk): PullRequestRiskView => {
   return { state: 'graded', level, confidence, uncertain, gradedAt, ...(uncertain ? { runnerUp: runnerUpOf(risk) } : {}) };
 };
 
+type SettledWorkload = (RevisionRecord & { kind: 'revision' }) | (ConflictResolutionRecord & { kind: 'conflict-resolution' });
+
+const latestSettled = (store: Store, now: string): Map<string, SettledWorkload> => {
+  const settled: SettledWorkload[] = [
+    ...store.workloads.listRevisions(now).map((record) => ({ ...record, kind: 'revision' as const })),
+    ...store.workloads.listConflictResolutions(now).map((record) => ({ ...record, kind: 'conflict-resolution' as const })),
+  ]
+    .filter(({ state }) => state !== 'running')
+    .toSorted((a, b) => Date.parse(a.endedAt ?? a.startedAt) - Date.parse(b.endedAt ?? b.startedAt));
+  return new Map(settled.map((record) => [ticketKey(record.repository, record.number), record]));
+};
+
+const failureView = (store: Store, workload: SettledWorkload | undefined, head: string | null, now: string): PullRequestFailureView | null => {
+  if (workload === undefined || workload.state !== 'failed') return null;
+  const started = workload.headSha;
+  if (head !== null && started !== null && head !== started && head !== workload.pushedSha) return null;
+  const record = workload.runId === null ? undefined : store.diagnoses.diagnosesOf(workload.runId, now)[0];
+  const diagnosis = record === undefined ? null : diagnosisView(record);
+  return {
+    kind: workload.kind,
+    reason: workload.reason,
+    detail: workload.detail,
+    diagnosis: diagnosis === null ? null : { state: diagnosis.state, category: diagnosis.category, suggestedFix: diagnosis.suggestedFix },
+    dashboard: workload.runId === null ? null : runPath(workload.runId),
+    failedStarts: workload.reason === 'not-started' ? (workload.failedStarts ?? 1) : 0,
+  };
+};
+
 interface Candidate {
   repository: string;
   number: number;
   url: string;
   draft: boolean | null;
+  headSha: string | null;
   tickets: Set<number>;
 }
 
@@ -24,25 +64,26 @@ const LEAVES_LIST: readonly DispatchState[] = ['running', 'failed'];
 
 export const openPullRequests = (store: Store, settings: PullRequestReviewSettings, now: string): OpenPullRequestView[] => {
   const candidates = new Map<string, Candidate>();
-  const register = (repository: string, number: number, url: string, draft: boolean | null, tickets: readonly number[]): void => {
+  const register = (repository: string, number: number, url: string, draft: boolean | null, headSha: string | null, tickets: readonly number[]): void => {
     const key = ticketKey(repository, number);
     const known = candidates.get(key);
-    if (known === undefined) candidates.set(key, { repository, number, url, draft, tickets: new Set(tickets) });
+    if (known === undefined) candidates.set(key, { repository, number, url, draft, headSha, tickets: new Set(tickets) });
     else for (const ticket of tickets) known.tickets.add(ticket);
   };
-  for (const { repository, number, url, closes, draft } of store.workloads.openWatchedPullRequests()) register(repository, number, url, draft, closes);
+  for (const { repository, number, url, closes, draft, headSha } of store.workloads.openWatchedPullRequests()) register(repository, number, url, draft, headSha, closes);
   for (const { repository, number, pullRequest } of store.workloads.listOpenPullRequestDispatches(now)) {
-    if (pullRequest !== null) register(repository, pullRequest.number, pullRequest.url, null, [number]);
+    if (pullRequest !== null) register(repository, pullRequest.number, pullRequest.url, null, null, [number]);
   }
 
   const latest = new Map(store.workloads.listDispatches(now).map((dispatch) => [ticketKey(dispatch.repository, dispatch.number), dispatch.state]));
   const titles = frontierTitles(store);
   const reviews = pullRequestReviews(store, settings, now);
+  const settled = latestSettled(store, now);
 
   return [...candidates.values()]
     .filter(({ repository, tickets }) => ![...tickets].some((number) => LEAVES_LIST.includes(latest.get(ticketKey(repository, number)) ?? 'done')))
     .toSorted((a, b) => a.repository.localeCompare(b.repository) || a.number - b.number)
-    .map(({ repository, number, url, draft, tickets }) => ({
+    .map(({ repository, number, url, draft, headSha, tickets }) => ({
       repository,
       number,
       url,
@@ -50,5 +91,6 @@ export const openPullRequests = (store: Store, settings: PullRequestReviewSettin
       tickets: [...tickets].toSorted((a, b) => a - b).map((ticket) => ({ number: ticket, title: titles.get(ticketKey(repository, ticket)) ?? null })),
       risk: riskView(reviews.of(repository, number).risk),
       autoMerge: { outlook: reviews.outlook(repository, number), gates: [...reviews.of(repository, number).gates] },
+      failure: failureView(store, settled.get(ticketKey(repository, number)), headSha, now),
     }));
 };
