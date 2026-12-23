@@ -259,3 +259,14 @@ test('given a draft and a pull request with open feedback and no checked gates, 
 
   assert.deepEqual(outlooks(pulls), { 131: 'none', 132: 'none' });
 });
+
+test('given a candidate whose recorded verdict is that auto-merge merges nothing, when /api/pull-requests is read, then its outlook is none', async () => {
+  const pulls = await read((store) => {
+    live(store);
+    watch(store, [{ number: 141 }]);
+    candidate(store, 141, null);
+    store.autoMerge.recordAutoMergeVerdict('forge', 141, 'head-141', { verdict: { kind: 'merges-nothing', failures: ['merge refused'] }, conclusion: 'neutral', checkRunId: 141 });
+  }, ['forge'], ['forge']);
+
+  assert.deepEqual(pulls[0]?.autoMerge, { outlook: 'none', gates: [] });
+});

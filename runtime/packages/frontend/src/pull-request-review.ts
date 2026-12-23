@@ -79,7 +79,9 @@ export const pullRequestReviews = (store: Store, settings: PullRequestReviewSett
       const facts = candidateOf(repository, number);
       if (risk === 'grading' || (risk !== null && 'category' in risk && RETRIED_GRADING_FAILURES.includes(risk.category))) return 'undecided';
       if (facts === undefined || awaitsAPerson(facts)) return 'none';
-      if (store.autoMerge.autoMergeVerdict(repository, number, facts.grade.headSha) === null) return 'undecided';
+      const verdict = store.autoMerge.autoMergeVerdict(repository, number, facts.grade.headSha);
+      if (verdict === null) return 'undecided';
+      if (verdict.verdict.kind !== 'waits') return 'none';
       if (!failing.every(({ key: gate }) => WAITS_ONLY_ON.includes(gate))) return 'none';
       live ??= autoMergeStatus(store).state === 'live';
       return live ? 'will-auto-merge' : 'none';
