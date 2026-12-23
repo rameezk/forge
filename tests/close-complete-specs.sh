@@ -31,7 +31,11 @@ cat >"$scratch/bin/gh" <<'FAKE'
 data="$FAKE_GH_DIR"
 echo "$*" >>"$data/calls.log"
 pages() {
-	jq -c 'if length == 0 then [] else . as $all | range(0; length; 2) | $all[.:. + 2] end' "$1"
+	if [ "$2" = --paginate ]; then
+		jq -c 'if length == 0 then [] else . as $all | range(0; length; 2) | $all[.:. + 2] end' "$1"
+	else
+		jq -c '.[0:2]' "$1"
+	fi
 }
 case "$1" in
 api)
@@ -39,17 +43,17 @@ api)
 	case "$endpoint" in
 	repos/"$GITHUB_REPOSITORY"/issues\?*)
 		[ -e "$data/fail-read" ] && { echo "boom" >&2; exit 1; }
-		pages "$data/specs.json"
+		pages "$data/specs.json" "$2"
 		;;
 	repos/"$GITHUB_REPOSITORY"/issues/*/sub_issues\?*)
 		n="${endpoint#repos/"$GITHUB_REPOSITORY"/issues/}"
 		n="${n%%/*}"
-		pages "$data/tickets-$n.json"
+		pages "$data/tickets-$n.json" "$2"
 		;;
 	repos/"$GITHUB_REPOSITORY"/issues/*/events\?*)
 		n="${endpoint#repos/"$GITHUB_REPOSITORY"/issues/}"
 		n="${n%%/*}"
-		if [ -e "$data/events-$n.json" ]; then pages "$data/events-$n.json"; else echo "[]"; fi
+		if [ -e "$data/events-$n.json" ]; then pages "$data/events-$n.json" "$2"; else echo "[]"; fi
 		;;
 	*)
 		echo "unexpected endpoint $endpoint" >&2
@@ -166,6 +170,21 @@ reopened 31 2026-01-15T00:00:00Z
 run_script
 check "a reopen stands until more work finishes" '! closed_with 30 completed && ! closed_with 30 "not planned"'
 check "a reopened spec closes once more work finishes" 'closed_with 31 completed'
+
+new_case later-pages
+spec 60 "Open ticket on a later page"
+ticket 60 closed completed 2026-01-01T00:00:00Z
+ticket 60 closed completed 2026-01-02T00:00:00Z
+ticket 60 closed completed 2026-01-03T00:00:00Z
+ticket 60 open "" ""
+spec 61 "Latest reopen on a later page"
+ticket 61 closed completed 2026-03-01T00:00:00Z
+reopened 61 2026-01-01T00:00:00Z
+reopened 61 2026-01-02T00:00:00Z
+reopened 61 2026-04-01T00:00:00Z
+run_script
+check "an open ticket on a later page keeps the spec open" '! closed_with 60 completed'
+check "a reopen on a later page is honoured" '! closed_with 61 completed'
 
 new_case close-failure
 spec 40 "First"
