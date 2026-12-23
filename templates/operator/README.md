@@ -340,7 +340,8 @@ is never a switch error. It also records the last upstream commit it started the
 forge bump for (`dispatched`) and the last error looking the upstream up or
 starting the bump (`bumpError`), which is `null` once a pass succeeds and is also
 written to the unit's journal. `errorSince` and `bumpErrorSince` say when each error
-began, kept while it lasts even if its text changes and `null` once it clears. A bump error never stops the deploy of `main`.
+began, kept while it lasts even if its text changes and `null` once it clears. A bump
+error never stops the deploy of `main`.
 Read the file with
 `just ssh sudo cat /var/lib/forge-pull-deploy/status.json`, or see it on the
 dashboard: every page's footer shows the forge commit with a "latest" or "N behind"

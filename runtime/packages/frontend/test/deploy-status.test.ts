@@ -161,6 +161,8 @@ test('given a record with start times for its errors, when it is read, then the 
   const times = { errorSince: '2026-10-01T10:00:00.000Z', bumpErrorSince: '2026-10-01T10:05:00.000Z' };
 
   assert.deepEqual(parseDeployStatus(JSON.stringify({ running: RUNNING, head: HEAD, error: 'boom', bumpError: 'refused', ...written })), { running: RUNNING, head: HEAD, error: 'boom', bumpError: 'refused', ...times, forge: null, upstream: null, upstreamHead: null, behind: null });
-  assert.deepEqual(parseDeployStatus(JSON.stringify({ error: 'boom', errorSince: 'yesterday', bumpErrorSince: 7 }))?.errorSince, null);
+  const malformed = parseDeployStatus(JSON.stringify({ error: 'boom', errorSince: 'yesterday', bumpErrorSince: 7 }));
+  assert.equal(malformed?.errorSince, null);
+  assert.equal(malformed?.bumpErrorSince, null);
   assert.equal(parseDeployStatus(JSON.stringify({ error: 'boom' }))?.errorSince, null);
 });
