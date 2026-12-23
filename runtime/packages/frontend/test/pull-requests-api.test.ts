@@ -1,0 +1,156 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Store } from '@forge/shared';
+import type { GradingFailure, OpenPullRequestView, PolledFrontier, PullRequestsView, RiskGrade, Ticket } from '@forge/shared';
+import { createApp, FileTranscriptSource } from '../src/index.ts';
+
+const NOW = '2026-11-01T11:00:00.000Z';
+
+const ticket = (number: number, title = `Ticket ${number}`): Ticket => ({
+  number,
+  title,
+  url: `https://github.com/rameezk/forge/issues/${number}`,
+  parent: null,
+  createdAt: '2026-09-28T10:07:58Z',
+  forgeReady: true,
+  blocked: false,
+  forHuman: false,
+  blockedBy: [],
+  assignees: [],
+});
+
+const frontierOf = (tickets: Ticket[]): PolledFrontier => ({ repository: 'forge', github: 'rameezk/forge', polledAt: '2026-11-01T10:00:00.000Z', tickets, closed: [], requests: [] });
+
+const pullUrl = (number: number): string => `https://github.com/rameezk/forge/pull/${number}`;
+
+const dispatched = (store: Store, number: number): number => {
+  const start = store.workloads.startDispatch({ repository: 'forge', number, url: `https://github.com/rameezk/forge/issues/${number}` }, `run-${number}`, '2026-11-01T10:00:00.000Z', Number.POSITIVE_INFINITY, null);
+  assert.ok('started' in start);
+  return start.started;
+};
+
+const openedBy = (store: Store, ticketNumber: number, pull: number): void => {
+  store.workloads.endDispatch(dispatched(store, ticketNumber), { state: 'done', pullRequest: { number: pull, url: pullUrl(pull) } }, '2026-11-01T10:30:00.000Z');
+};
+
+interface Watched {
+  number: number;
+  closes?: number[];
+  headSha?: string;
+  draft?: boolean;
+}
+
+const watch = (store: Store, pulls: Watched[]): void => {
+  store.workloads.recordWatchedPullRequests(
+    'forge',
+    pulls.map(({ number, closes = [], headSha = `head-${number}`, draft = false }) => ({ number, url: pullUrl(number), closes, newestFeedbackAt: null, mergeable: 'MERGEABLE' as const, headSha, draft, defaultSha: 'main0' })),
+  );
+};
+
+const gradeOf = (number: number, overrides: Partial<RiskGrade> = {}): RiskGrade => ({
+  repository: 'forge',
+  number,
+  headSha: `head-${number}`,
+  fingerprint: 'typesafe/jev-1.13:abc',
+  model: 'typesafe/jev-1.13',
+  probabilities: { trivial: 0.02, low: 0.1, moderate: 0.28, high: 0.6 },
+  score: 0.9,
+  confidence: 0.6,
+  level: 'high',
+  uncertain: false,
+  costUsd: 0.25,
+  gradedAt: '2026-11-01T09:30:00.000Z',
+  ...overrides,
+});
+
+const read = async (seed: (store: Store) => void, gradingRepositories: string[] = ['forge']): Promise<OpenPullRequestView[]> => {
+  const store = Store.open(':memory:');
+  store.frontier.replaceFrontier(frontierOf([ticket(5, 'Five'), ticket(6, 'Six'), ticket(7, 'Seven'), ticket(8, 'Eight')]));
+  seed(store);
+  const app = createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '', clock: () => new Date(NOW), gradingRepositories });
+  const res = await app.request('/api/pull-requests');
+  assert.equal(res.status, 200);
+  return ((await res.json()) as PullRequestsView).pullRequests;
+};
+
+const numbersOf = (pulls: OpenPullRequestView[]): number[] => pulls.map(({ number }) => number);
+
+test('given an open pull request that is only watched, one only recorded by a dispatch and one that is both, when /api/pull-requests is read, then each is listed once and only the one that is not watched has a null draft', async () => {
+  const pulls = await read((store) => {
+    openedBy(store, 5, 105);
+    openedBy(store, 6, 106);
+    watch(store, [{ number: 21, draft: true }, { number: 106, closes: [6] }]);
+  });
+
+  assert.deepEqual(numbersOf(pulls), [21, 105, 106]);
+  assert.deepEqual(pulls.map(({ draft }) => draft), [true, null, false]);
+  assert.deepEqual(pulls.map(({ url }) => url), [pullUrl(21), pullUrl(105), pullUrl(106)]);
+  assert.deepEqual(pulls.map(({ tickets }) => tickets), [[], [{ number: 5, title: 'Five' }], [{ number: 6, title: 'Six' }]]);
+});
+
+test('given a pull request closing a ticket that has left the frontier snapshot and another closing two tickets, when /api/pull-requests is read, then each ticket carries its title or null', async () => {
+  const pulls = await read((store) => {
+    watch(store, [{ number: 31, closes: [7, 99] }, { number: 32, closes: [7, 8] }]);
+  });
+
+  assert.deepEqual(pulls.find(({ number }) => number === 31)?.tickets, [{ number: 7, title: 'Seven' }, { number: 99, title: null }]);
+  assert.deepEqual(pulls.find(({ number }) => number === 32)?.tickets, [{ number: 7, title: 'Seven' }, { number: 8, title: 'Eight' }]);
+});
+
+test('given a pull request whose ticket has a running dispatch, one left open by a failed dispatch and one that has closed, when /api/pull-requests is read, then none of them is listed', async () => {
+  const pulls = await read((store) => {
+    watch(store, [{ number: 41, closes: [5] }, { number: 42, closes: [6] }, { number: 43 }]);
+    watch(store, [{ number: 41, closes: [5] }, { number: 42, closes: [6] }]);
+    dispatched(store, 5);
+    const failed = dispatched(store, 6);
+    store.workloads.endDispatch(failed, { state: 'failed', reason: 'check-failed', detail: null }, '2026-11-01T10:30:00.000Z');
+  });
+
+  assert.deepEqual(pulls, []);
+});
+
+test('given a pull request a dispatch recorded and a later failed dispatch on its ticket, when /api/pull-requests is read, then it is not listed', async () => {
+  const pulls = await read((store) => {
+    openedBy(store, 5, 105);
+    store.workloads.endDispatch(dispatched(store, 5), { state: 'failed', reason: 'check-failed', detail: null }, '2026-11-01T10:40:00.000Z');
+  });
+
+  assert.deepEqual(pulls, []);
+});
+
+test('given one pull request with an uncertain grade and one with a certain grade, when /api/pull-requests is read, then both are graded and only the uncertain one carries its runner-up', async () => {
+  const pulls = await read((store) => {
+    watch(store, [{ number: 51 }, { number: 52 }]);
+    store.grades.recordRiskGrade(gradeOf(51, { uncertain: true }));
+    store.grades.recordRiskGrade(gradeOf(52, { level: 'low', confidence: 0.9, probabilities: { trivial: 0.05, low: 0.9, moderate: 0.03, high: 0.02 } }));
+  });
+
+  assert.deepEqual(pulls[0]?.risk, { state: 'graded', level: 'high', confidence: 0.6, uncertain: true, gradedAt: '2026-11-01T09:30:00.000Z', runnerUp: 'moderate' });
+  assert.deepEqual(pulls[1]?.risk, { state: 'graded', level: 'low', confidence: 0.9, uncertain: false, gradedAt: '2026-11-01T09:30:00.000Z' });
+});
+
+test('given a head waiting for its grade, a head whose grading was declined and a pull request in a repository without grading, when /api/pull-requests is read, then their risk states are pending, not-graded with the category and off', async () => {
+  const seed = (store: Store): void => {
+    watch(store, [{ number: 61 }, { number: 62 }]);
+    store.grades.recordGradingAttempt({ repository: 'forge', number: 62, headSha: 'head-62', attemptedAt: '2026-11-01T10:00:00.000Z', category: 'declined' satisfies GradingFailure, message: 'Jev declined to answer' });
+  };
+
+  const graded = await read(seed);
+  assert.deepEqual(graded.map(({ risk }) => risk), [{ state: 'pending' }, { state: 'not-graded', category: 'declined' }]);
+
+  const ungraded = await read(seed, []);
+  assert.deepEqual(ungraded.map(({ risk }) => risk), [{ state: 'off' }, { state: 'off' }]);
+});
+
+test('given a grade for an earlier head, when /api/pull-requests is read, then the pull request is pending', async () => {
+  const pulls = await read((store) => {
+    watch(store, [{ number: 71, headSha: 'old' }]);
+    store.grades.recordRiskGrade(gradeOf(71, { headSha: 'old' }));
+    watch(store, [{ number: 71, headSha: 'new' }]);
+  });
+
+  assert.deepEqual(pulls.map(({ risk }) => risk), [{ state: 'pending' }]);
+});

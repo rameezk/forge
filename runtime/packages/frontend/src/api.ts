@@ -5,6 +5,7 @@ import {
   diagnosisView,
   FAILED_TICKETS_ROUTE,
   FRONTIER_ROUTE,
+  PULL_REQUESTS_ROUTE,
   REPOSITORIES_ROUTE,
   REVIEW_LIMIT_ROUTE,
   ticketPath,
@@ -24,6 +25,7 @@ import {
   type Store,
   type TicketView,
 } from '@forge/shared';
+import { openPullRequests } from './open-pull-requests.ts';
 import { reviewLimitView, type BoardSettings } from './views/board.ts';
 
 const TICKET_NUMBER = /^[1-9]\d*$/;
@@ -167,6 +169,8 @@ export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: Ma
   });
 
   app.get(`${BOX_API_PREFIX}/running`, (c) => c.json(runningView(store, clock().toISOString())));
+
+  app.get(PULL_REQUESTS_ROUTE, (c) => c.json({ pullRequests: openPullRequests(store, settings, clock().toISOString()) }));
 
   app.get(REVIEW_LIMIT_ROUTE, (c) => c.json(reviewLimitView(store, settings, clock())));
 

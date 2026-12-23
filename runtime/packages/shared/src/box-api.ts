@@ -1,6 +1,8 @@
 import type { RevisedPullRequest } from './revision.ts';
 import type { DiagnosisCategory, DiagnosisEvidence, DiagnosisRecord, DiagnosisState } from './diagnosis.ts';
 import type { Assignee, PollFailure } from './frontier.ts';
+import type { RiskLevel } from './store/grades.ts';
+import type { GradingFailure } from './store/grading-policy.ts';
 import type { DispatchFailure, DispatchState, DispatchTicket, PullRequestRecord } from './dispatch.ts';
 
 export const BOX_API_PREFIX = '/api';
@@ -8,6 +10,8 @@ export const BOX_API_PREFIX = '/api';
 export const RUNNING_ROUTE = `${BOX_API_PREFIX}/running`;
 
 export const FRONTIER_ROUTE = `${BOX_API_PREFIX}/frontier`;
+
+export const PULL_REQUESTS_ROUTE = `${BOX_API_PREFIX}/pull-requests`;
 
 export const REVIEW_LIMIT_ROUTE = `${BOX_API_PREFIX}/review-limit`;
 export const FAILED_TICKETS_ROUTE = `${BOX_API_PREFIX}/failed-tickets`;
@@ -140,6 +144,30 @@ export interface ReviewLimitView {
   onTheWay: number;
   full: boolean;
   heldBack: number;
+}
+
+export type PullRequestRiskView =
+  | { state: 'graded'; level: RiskLevel; confidence: number; uncertain: boolean; gradedAt: string; runnerUp?: RiskLevel }
+  | { state: 'pending' }
+  | { state: 'not-graded'; category: GradingFailure }
+  | { state: 'off' };
+
+export interface PullRequestTicketView {
+  number: number;
+  title: string | null;
+}
+
+export interface OpenPullRequestView {
+  repository: string;
+  number: number;
+  url: string;
+  draft: boolean | null;
+  tickets: PullRequestTicketView[];
+  risk: PullRequestRiskView;
+}
+
+export interface PullRequestsView {
+  pullRequests: OpenPullRequestView[];
 }
 
 export type FailedTicketDiagnosisView = Pick<DiagnosisView, 'state' | 'category' | 'suggestedFix'>;
