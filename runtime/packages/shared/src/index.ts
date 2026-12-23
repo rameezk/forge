@@ -167,6 +167,7 @@ export type {
 export { INSIGHT_KIND_FILTERS, noFailures, sumFailures } from './insights.ts';
 export {
   autoMergeCandidates,
+  awaitsAPerson,
   autoMergeStatus,
   candidatesWithFacts,
   drawSample,

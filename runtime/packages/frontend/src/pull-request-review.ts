@@ -1,4 +1,4 @@
-import { autoMergeCandidates, autoMergeStatus, candidatesWithFacts, pullRequestSampled, RETRIED_GRADING_FAILURES, RISK_LEVELS, ticketKey, type AutoMergeOutlook, type FailingGate, type GateKey, type GradingAttempt, type RecordedRiskGrade, type RiskLevel, type Store } from '@forge/shared';
+import { autoMergeCandidates, autoMergeStatus, awaitsAPerson, candidatesWithFacts, pullRequestSampled, RETRIED_GRADING_FAILURES, RISK_LEVELS, ticketKey, type AutoMergeOutlook, type FailingGate, type GateKey, type GradingAttempt, type RecordedRiskGrade, type RiskLevel, type Store } from '@forge/shared';
 
 export type PullRequestRisk = RecordedRiskGrade | GradingAttempt | 'grading' | null;
 
@@ -53,7 +53,7 @@ export const pullRequestReviews = (store: Store, settings: PullRequestReviewSett
       .map(({ repository, number, gates: failing }) => [ticketKey(repository, number), failing]),
   );
   const optedIn = new Set(settings.autoMergeRepositories);
-  const live = (): boolean => autoMergeStatus(store).state === 'live';
+  let live: boolean | undefined;
   let candidates: Map<string, ReturnType<typeof candidatesWithFacts>[number]> | undefined;
   const candidateOf = (repository: string, number: number) => {
     candidates ??= new Map(candidatesWithFacts(store, settings.autoMergeRepositories, at).map((facts) => [ticketKey(facts.grade.repository, facts.grade.number), facts]));
@@ -78,10 +78,11 @@ export const pullRequestReviews = (store: Store, settings: PullRequestReviewSett
       if (!optedIn.has(repository)) return 'none';
       const facts = candidateOf(repository, number);
       if (risk === 'grading' || (risk !== null && 'category' in risk && RETRIED_GRADING_FAILURES.includes(risk.category))) return 'undecided';
-      if (facts === undefined) return 'none';
+      if (facts === undefined || awaitsAPerson(facts)) return 'none';
       if (store.autoMerge.autoMergeVerdict(repository, number, facts.grade.headSha) === null) return 'undecided';
-      const waitsOnly = !facts.draft && !facts.feedbackOpen && failing.every(({ key: gate }) => WAITS_ONLY_ON.includes(gate));
-      return waitsOnly && live() ? 'will-auto-merge' : 'none';
+      if (!failing.every(({ key: gate }) => WAITS_ONLY_ON.includes(gate))) return 'none';
+      live ??= autoMergeStatus(store).state === 'live';
+      return live ? 'will-auto-merge' : 'none';
     },
     of: review,
     recordedGrade: (repository, number) => grades.get(ticketKey(repository, number)) ?? null,

@@ -245,3 +245,17 @@ test('given a candidate that waits on pending checks while auto-merge is warming
 
   assert.equal(pulls[0]?.autoMerge.outlook, 'none');
 });
+
+test('given a draft and a pull request with open feedback and no checked gates, when /api/pull-requests is read, then both are none', async () => {
+  const pulls = await read((store) => {
+    live(store);
+    store.workloads.recordWatchedPullRequests('forge', [
+      { number: 131, url: pullUrl(131), closes: [], newestFeedbackAt: null, mergeable: 'MERGEABLE', headSha: 'head-131', draft: true, defaultSha: 'main0' },
+      { number: 132, url: pullUrl(132), closes: [], newestFeedbackAt: '2026-11-01T10:30:00.000Z', mergeable: 'MERGEABLE', headSha: 'head-132', draft: false, defaultSha: 'main0' },
+    ]);
+    candidate(store, 131, null);
+    candidate(store, 132, null);
+  }, ['forge'], ['forge']);
+
+  assert.deepEqual(outlooks(pulls), { 131: 'none', 132: 'none' });
+});
