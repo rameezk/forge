@@ -207,12 +207,17 @@ bump() {
 }
 
 record_status() {
-  local staged
+  local staged previous now
   read_forge
   look_up_upstream
+  previous="$(cat "$FORGE_PULL_DEPLOY_STATUS_FILE" 2>/dev/null)" || previous=""
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   staged="$(mktemp "$FORGE_PULL_DEPLOY_STATUS_FILE.XXXXXX")" || return 1
-  jq -n --arg running "$running" --arg head "$head" --arg error "$failure" --arg forge "$forge" --arg upstream "$upstream" --arg upstream_head "$upstream_head" --arg behind "$behind" --arg dispatched "$dispatched" --arg bump_error "$bump_failure" \
-    'def known: if . == "" then null else . end; {running: ($running | known), head: ($head | known), error: ($error | known), dispatched: ($dispatched | known), bumpError: ($bump_error | known), forge: ($forge | known), upstream: ($upstream | known), upstreamHead: ($upstream_head | known), behind: ($behind | known | if . == null then null else tonumber end)}' > "$staged" || return 1
+  jq -n --arg running "$running" --arg head "$head" --arg error "$failure" --arg forge "$forge" --arg upstream "$upstream" --arg upstream_head "$upstream_head" --arg behind "$behind" --arg dispatched "$dispatched" --arg bump_error "$bump_failure" --arg previous "$previous" --arg now "$now" \
+    'def known: if . == "" then null else . end;
+    ((try ($previous | fromjson | objects) catch null) // {}) as $before |
+    def since($text; $error_key; $since_key): if $text == "" then null else (if $before[$error_key] != null then $before[$since_key] else null end) // $now end;
+    {running: ($running | known), head: ($head | known), error: ($error | known), errorSince: since($error; "error"; "errorSince"), dispatched: ($dispatched | known), bumpError: ($bump_error | known), bumpErrorSince: since($bump_error; "bumpError"; "bumpErrorSince"), forge: ($forge | known), upstream: ($upstream | known), upstreamHead: ($upstream_head | known), behind: ($behind | known | if . == null then null else tonumber end)}' > "$staged" || return 1
   chmod 0644 "$staged" || return 1
   mv "$staged" "$FORGE_PULL_DEPLOY_STATUS_FILE"
 }

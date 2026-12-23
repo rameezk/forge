@@ -25,8 +25,8 @@ export interface AttentionInput {
 export const attentionItems = ({ deploy, grading, autoMergePause, repositories }: AttentionInput): AttentionItemView[] => {
   const failure = grading === null ? null : needsOperator(grading);
   return [
-    ...(deploy?.error == null ? [] : [{ kind: 'deploy-failed' as const, repository: null, message: deploy.error, since: null, dashboard: DEPLOY_ERROR_HREF }]),
-    ...(deploy?.bumpError == null ? [] : [{ kind: 'forge-bump-failed' as const, repository: null, message: `Forge bump: ${deploy.bumpError}`, since: null, dashboard: BUMP_ERROR_HREF }]),
+    ...(deploy?.error == null ? [] : [{ kind: 'deploy-failed' as const, repository: null, message: deploy.error, since: deploy.errorSince, dashboard: DEPLOY_ERROR_HREF }]),
+    ...(deploy?.bumpError == null ? [] : [{ kind: 'forge-bump-failed' as const, repository: null, message: `Forge bump: ${deploy.bumpError}`, since: deploy.bumpErrorSince, dashboard: BUMP_ERROR_HREF }]),
     ...(grading === null || failure === null
       ? []
       : [{ kind: 'grading-failing' as const, repository: null, message: `Grading needs attention - ${failure.category}: ${failure.message}`, since: grading.status.failingSince, dashboard: GRADING_STATUS_HREF }]),

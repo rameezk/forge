@@ -277,15 +277,19 @@ testers.runNixOSTest {
         assert lines("${record}/built").count(c) == 1, lines("${record}/built")
         assert_log("switched", [a, b])
         assert status() == failed, status()
+        assert isinstance(failed["errorSince"], str) and failed["bumpErrorSince"] is None, failed
 
     with subtest("restarting the unit by hand tries the remembered commit again"):
         box.succeed("systemctl restart forge-pull-deploy.service")
         retry(lambda _: lines("${record}/built").count(c) == 2, 120)
+        wait_for_polls(2)
+        again = status()
+        assert again["error"] is not None and again["errorSince"] == failed["errorSince"], (again, failed)
 
     with subtest("the box recovers when main moves past the failed commit"):
         upstream({"fork-org/forge": {"head": fork_head, "ahead": {forge_c: 0}}})
         d = push("${operatorFlake false}", "operator commit D")
-        wait_for_status(running=d, head=d, error=None, forge=forge_c, upstream="fork-org/forge", upstreamHead=fork_head, behind=0)
+        wait_for_status(running=d, head=d, error=None, errorSince=None, forge=forge_c, upstream="fork-org/forge", upstreamHead=fork_head, behind=0)
         assert_log("switched", [a, b, d])
 
     with subtest("the box starts the forge bump once when the forge upstream moves and records the upstream commit as dispatched"):
@@ -307,16 +311,17 @@ testers.runNixOSTest {
         wait_for_dispatches(3)
         failing = status()
         assert failing["bumpError"] is not None and failing["dispatched"] == forge_d, failing
+        assert isinstance(failing["bumpErrorSince"], str), failing
         box.succeed("journalctl -u forge-pull-deploy.service --no-pager | grep -F 'could not start the forge bump for " + forge_e + "'")
         f = push("${operatorFlake false}", "operator commit F")
         wait_for_status(running=f, head=f, error=None, dispatched=forge_d)
-        assert status()["bumpError"] is not None, status()
+        assert status()["bumpError"] is not None and status()["bumpErrorSince"] == failing["bumpErrorSince"], (status(), failing)
         assert_log("switched", [a, b, d, f])
         assert len(dispatches()) >= 3, dispatches()
 
     with subtest("a dispatch that succeeds clears the bump error"):
         upstream({})
-        wait_for_status(running=f, head=f, error=None, dispatched=forge_e, bumpError=None)
+        wait_for_status(running=f, head=f, error=None, dispatched=forge_e, bumpError=None, bumpErrorSince=None)
         sent = len(dispatches())
         wait_for_polls(3)
         assert len(dispatches()) == sent, dispatches()

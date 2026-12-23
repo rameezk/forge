@@ -4,7 +4,9 @@ export interface DeployStatus {
   running: string | null;
   head: string | null;
   error: string | null;
+  errorSince: string | null;
   bumpError: string | null;
+  bumpErrorSince: string | null;
   forge: string | null;
   upstream: string | null;
   upstreamHead: string | null;
@@ -18,6 +20,14 @@ const COMMIT = /^[0-9a-f]{7,64}$/;
 const REPOSITORY = /^(?!\.{1,2}\/)(?!.*\/\.{1,2}$)[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 const matching = (value: unknown, pattern: RegExp): string | null => (typeof value === 'string' && pattern.test(value) ? value : null);
+
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+const timestamp = (value: unknown): string | null => {
+  if (typeof value !== 'string' || !TIMESTAMP.test(value)) return null;
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
+};
 
 const count = (value: unknown): number | null => (typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null);
 
@@ -34,7 +44,9 @@ export const parseDeployStatus = (text: string): DeployStatus | null => {
     running: textOrNull(record.running),
     head: textOrNull(record.head),
     error: textOrNull(record.error),
+    errorSince: timestamp(record.errorSince),
     bumpError: textOrNull(record.bumpError),
+    bumpErrorSince: timestamp(record.bumpErrorSince),
     forge: matching(record.forge, COMMIT),
     upstream: matching(record.upstream, REPOSITORY),
     upstreamHead: matching(record.upstreamHead, COMMIT),
