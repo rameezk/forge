@@ -30,23 +30,26 @@ cat >"$scratch/bin/gh" <<'FAKE'
 #!/usr/bin/env bash
 data="$FAKE_GH_DIR"
 echo "$*" >>"$data/calls.log"
+pages() {
+	jq -c 'if length == 0 then [] else . as $all | range(0; length; 2) | $all[.:. + 2] end' "$1"
+}
 case "$1" in
 api)
 	endpoint="$3"
 	case "$endpoint" in
 	repos/"$GITHUB_REPOSITORY"/issues\?*)
 		[ -e "$data/fail-read" ] && { echo "boom" >&2; exit 1; }
-		cat "$data/specs.json"
+		pages "$data/specs.json"
 		;;
 	repos/"$GITHUB_REPOSITORY"/issues/*/sub_issues\?*)
 		n="${endpoint#repos/"$GITHUB_REPOSITORY"/issues/}"
 		n="${n%%/*}"
-		cat "$data/tickets-$n.json"
+		pages "$data/tickets-$n.json"
 		;;
 	repos/"$GITHUB_REPOSITORY"/issues/*/events\?*)
 		n="${endpoint#repos/"$GITHUB_REPOSITORY"/issues/}"
 		n="${n%%/*}"
-		if [ -e "$data/events-$n.json" ]; then cat "$data/events-$n.json"; else echo "[]"; fi
+		if [ -e "$data/events-$n.json" ]; then pages "$data/events-$n.json"; else echo "[]"; fi
 		;;
 	*)
 		echo "unexpected endpoint $endpoint" >&2
