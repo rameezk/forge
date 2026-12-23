@@ -1,6 +1,6 @@
-.PHONY: check check-no-vm flake-check flake-check-no-vm vm-tests tofu-test test-generic test-scaffold test-forge-bump test-failed-build-log test-markdown-only test-em-dash-check em-dash-check
+.PHONY: check check-no-vm flake-check flake-check-no-vm vm-tests tofu-test test-generic test-scaffold test-forge-bump test-failed-build-log test-markdown-only test-em-dash-check em-dash-check test-close-complete-specs
 
-TESTS = tofu-test test-generic test-scaffold test-forge-bump test-failed-build-log test-markdown-only test-em-dash-check em-dash-check
+TESTS = tofu-test test-generic test-scaffold test-forge-bump test-failed-build-log test-markdown-only test-em-dash-check em-dash-check test-close-complete-specs
 
 check: flake-check vm-tests $(TESTS)
 
@@ -44,3 +44,6 @@ test-em-dash-check:
 
 em-dash-check:
 	bash scripts/em-dash-check.sh
+
+test-close-complete-specs:
+	bash tests/close-complete-specs.sh
