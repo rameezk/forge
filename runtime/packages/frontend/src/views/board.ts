@@ -4,7 +4,7 @@ import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatElapsed } from '../format.ts';
 import { laneId } from '../attention.ts';
 import { isHeldByReviewLimit, reviewFull, reviewLimit, type ReviewSlots } from '../review-limit.ts';
-import { NO_REVIEW, pullRequestReviews, type PullRequestReviews, type PullRequestRisk } from '../pull-request-review.ts';
+import { NO_REVIEW, pullRequestReviews, runnerUpOf, type PullRequestReviews, type PullRequestRisk } from '../pull-request-review.ts';
 import { type Rendered, dispatchFailureText as failureText, repeatedStart, detailSuffix, externalLink, PILL, renderTimestamp, SECTION_TITLE, ERROR_CALLOUT, EMPTY, renderAttemptsLink, renderDate, type Display, PAGE_TITLE, layout } from './shared.ts';
 
 const HUMAN = 'Needs a human in the loop';
@@ -312,9 +312,6 @@ const RISK_TONE: Record<RiskLevel, string> = {
 };
 
 const percent = (fraction: number): string => `${Math.round(fraction * 100)}%`;
-
-const runnerUpOf = ({ level, probabilities }: RecordedRiskGrade): RiskLevel =>
-  RISK_LEVELS.filter((other) => other !== level).reduce((best, other) => (probabilities[other] > probabilities[best] ? other : best));
 
 const NOT_GRADED_TEXT: Record<GradingAttempt['category'], string> = {
   temporary: 'not graded',

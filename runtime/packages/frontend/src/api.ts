@@ -5,8 +5,10 @@ import {
   diagnosisView,
   FAILED_TICKETS_ROUTE,
   FRONTIER_ROUTE,
+  PULL_REQUESTS_ROUTE,
   REPOSITORIES_ROUTE,
   REVIEW_LIMIT_ROUTE,
+  ticketKey,
   ticketPath,
   type AttemptView,
   type AttentionView,
@@ -24,6 +26,7 @@ import {
   type Store,
   type TicketView,
 } from '@forge/shared';
+import { frontierTitles, openPullRequests } from './open-pull-requests.ts';
 import { reviewLimitView, type BoardSettings } from './views/board.ts';
 
 const TICKET_NUMBER = /^[1-9]\d*$/;
@@ -72,9 +75,7 @@ const runningSince = (startedAt: string, now: string, runId: string | null): Run
 });
 
 export const runningView = (store: Store, now: string): RunningView => {
-  const titles = new Map(
-    store.frontier.listFrontier().flatMap(({ repository, tickets }) => tickets.map((ticket) => [`${repository}#${ticket.number}`, ticket.title] as const)),
-  );
+  const titles = frontierTitles(store);
   const pullRequestWorkloads = (records: PullRequestWorkloadRecord[]): RunningPullRequestWorkload[] =>
     records
       .filter(({ state }) => state === 'running')
@@ -83,7 +84,7 @@ export const runningView = (store: Store, now: string): RunningView => {
     dispatches: store.workloads
       .listDispatches(now)
       .filter(({ state }) => state === 'running')
-      .map(({ repository, number, url, startedAt, runId }) => ({ ticket: { repository, number, url, title: titles.get(`${repository}#${number}`) ?? null }, ...runningSince(startedAt, now, runId) })),
+      .map(({ repository, number, url, startedAt, runId }) => ({ ticket: { repository, number, url, title: titles.get(ticketKey(repository, number)) ?? null }, ...runningSince(startedAt, now, runId) })),
     revisions: pullRequestWorkloads(store.workloads.listRevisions(now)),
     conflictResolutions: pullRequestWorkloads(store.workloads.listConflictResolutions(now)),
   };
@@ -167,6 +168,8 @@ export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: Ma
   });
 
   app.get(`${BOX_API_PREFIX}/running`, (c) => c.json(runningView(store, clock().toISOString())));
+
+  app.get(PULL_REQUESTS_ROUTE, (c) => c.json({ pullRequests: openPullRequests(store, settings, clock().toISOString()) }));
 
   app.get(REVIEW_LIMIT_ROUTE, (c) => c.json(reviewLimitView(store, settings, clock())));
 

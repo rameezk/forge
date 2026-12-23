@@ -130,6 +130,14 @@ const dispatchFromRow = (row: DispatchRow): DispatchRecord => ({
         },
 });
 
+export interface OpenWatchedPullRequest {
+  repository: string;
+  number: number;
+  url: string;
+  closes: number[];
+  draft: boolean | null;
+}
+
 export const CURRENT_HEAD_OF_WATCH = `JOIN feedback_watches USING (repository, number, head_sha)`;
 
 const latestIsLive = (table: string, subject: string): string => `EXISTS (
@@ -771,6 +779,23 @@ export class Workloads {
     });
   }
 
+  openWatchedPullRequests(): OpenWatchedPullRequest[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT repository, number, url, closes, draft FROM feedback_watches
+        WHERE mergeable IS NOT NULL
+        ORDER BY repository, number`,
+      )
+      .all() as (FeedbackWatchRow & { draft: number | null })[];
+    return rows.map((row) => ({
+      repository: row.repository,
+      number: row.number,
+      url: row.url,
+      closes: JSON.parse(row.closes) as number[],
+      draft: row.draft === null ? null : row.draft === 1,
+    }));
+  }
+
   closesByPullRequest(): Map<string, number[]> {
     const rows = this.#db.prepare(`SELECT repository, number, closes FROM feedback_watches`).all() as {
       repository: string;
@@ -1128,6 +1153,10 @@ export class Workloads {
       {},
       now,
     );
+  }
+
+  listOpenPullRequestDispatches(now: string): DispatchRecord[] {
+    return this.#selectDispatches(`WHERE d.pr_state = 'open'`, {}, now);
   }
 
   listRunDispatches(now: string): DispatchRecord[] {

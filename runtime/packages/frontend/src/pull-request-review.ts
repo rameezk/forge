@@ -1,4 +1,4 @@
-import { autoMergeCandidates, autoMergeStatus, pullRequestSampled, ticketKey, type FailingGate, type GradingAttempt, type RecordedRiskGrade, type Store } from '@forge/shared';
+import { autoMergeCandidates, autoMergeStatus, pullRequestSampled, RISK_LEVELS, ticketKey, type FailingGate, type GradingAttempt, type RecordedRiskGrade, type RiskLevel, type Store } from '@forge/shared';
 
 export type PullRequestRisk = RecordedRiskGrade | GradingAttempt | 'grading' | null;
 
@@ -19,6 +19,9 @@ export interface PullRequestReviews {
   of(repository: string, number: number): PullRequestReview;
   recordedGrade(repository: string, number: number): RecordedRiskGrade | null;
 }
+
+export const runnerUpOf = ({ level, probabilities }: RecordedRiskGrade): RiskLevel =>
+  RISK_LEVELS.filter((other) => other !== level).reduce((best, other) => (probabilities[other] > probabilities[best] ? other : best));
 
 export const NO_REVIEW: PullRequestReview = { risk: null, held: false, sampled: false, paused: false, gates: [] };
 
