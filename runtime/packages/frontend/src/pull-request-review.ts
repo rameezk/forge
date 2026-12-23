@@ -13,6 +13,7 @@ export interface PullRequestReview {
 export interface PullRequestReviewSettings {
   gradingRepositories: readonly string[];
   autoMergeRepositories: readonly string[];
+  feedbackRepositories: readonly string[];
 }
 
 export interface PullRequestReviews {

@@ -41,12 +41,13 @@ interface Watched {
   closes?: number[];
   headSha?: string;
   draft?: boolean;
+  feedbackAt?: string | null;
 }
 
 const watch = (store: Store, pulls: Watched[]): void => {
   store.workloads.recordWatchedPullRequests(
     'forge',
-    pulls.map(({ number, closes = [], headSha = `head-${number}`, draft = false }) => ({ number, url: pullUrl(number), closes, newestFeedbackAt: null, mergeable: 'MERGEABLE' as const, headSha, draft, defaultSha: 'main0' })),
+    pulls.map(({ number, closes = [], headSha = `head-${number}`, draft = false, feedbackAt = null }) => ({ number, url: pullUrl(number), closes, newestFeedbackAt: feedbackAt, mergeable: 'MERGEABLE' as const, headSha, draft, defaultSha: 'main0' })),
   );
 };
 
@@ -66,11 +67,11 @@ const gradeOf = (number: number, overrides: Partial<RiskGrade> = {}): RiskGrade 
   ...overrides,
 });
 
-const read = async (seed: (store: Store) => void, gradingRepositories: string[] = ['forge'], autoMergeRepositories: string[] = []): Promise<OpenPullRequestView[]> => {
+const read = async (seed: (store: Store) => void, gradingRepositories: string[] = ['forge'], autoMergeRepositories: string[] = [], feedbackRepositories: string[] = []): Promise<OpenPullRequestView[]> => {
   const store = Store.open(':memory:');
   store.frontier.replaceFrontier(frontierOf([ticket(5, 'Five'), ticket(6, 'Six'), ticket(7, 'Seven'), ticket(8, 'Eight')]));
   seed(store);
-  const app = createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '', clock: () => new Date(NOW), gradingRepositories, autoMergeRepositories });
+  const app = createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '', clock: () => new Date(NOW), gradingRepositories, autoMergeRepositories, feedbackRepositories });
   const res = await app.request('/api/pull-requests');
   assert.equal(res.status, 200);
   return ((await res.json()) as PullRequestsView).pullRequests;
@@ -269,4 +270,50 @@ test('given a candidate whose recorded verdict is that auto-merge merges nothing
   }, ['forge'], ['forge']);
 
   assert.deepEqual(pulls[0]?.autoMerge, { outlook: 'none', gates: [] });
+});
+
+const FEEDBACK_AT = '2026-11-01T10:55:00.000Z';
+
+test('given one pull request with a running revision and one with a running conflict resolution, when /api/pull-requests is read, then their working values are revision and conflict-resolution', async () => {
+  const pulls = await read((store) => {
+    watch(store, [{ number: 51 }, { number: 52 }, { number: 53 }]);
+    const started = store.workloads.startRevision({ repository: 'forge', number: 51, url: pullUrl(51) }, [], 'run-rev', '2026-11-01T10:59:30.000Z', Number.POSITIVE_INFINITY);
+    assert.ok('started' in started);
+    const resolving = store.workloads.startConflictResolution({ repository: 'forge', number: 52, url: pullUrl(52) }, [], 'run-res', '2026-11-01T10:59:30.000Z', Number.POSITIVE_INFINITY, { headSha: 'head-52', defaultSha: 'main0' });
+    assert.ok('started' in resolving);
+  });
+
+  assert.deepEqual(pulls.map(({ number, working }) => [number, working]), [[51, 'revision'], [52, 'conflict-resolution'], [53, null]]);
+});
+
+test('given two pull requests with unconsumed feedback, one in a repository with a feedback worker and one without, when /api/pull-requests is read, then only the first is working on feedback', async () => {
+  const store = Store.open(':memory:');
+  store.workloads.recordWatchedPullRequests('forge', [{ number: 61, url: pullUrl(61), closes: [], newestFeedbackAt: FEEDBACK_AT, mergeable: 'MERGEABLE', headSha: 'h61', draft: false, defaultSha: 'main0' }]);
+  store.workloads.recordWatchedPullRequests('site', [{ number: 62, url: 'https://github.com/rameezk/site/pull/62', closes: [], newestFeedbackAt: FEEDBACK_AT, mergeable: 'MERGEABLE', headSha: 'h62', draft: false, defaultSha: 'main0' }]);
+  const app = createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '', clock: () => new Date(NOW), feedbackRepositories: ['forge'] });
+  const { pullRequests } = (await (await app.request('/api/pull-requests')).json()) as PullRequestsView;
+
+  assert.deepEqual(pullRequests.map(({ repository, working }) => [repository, working]), [['forge', 'feedback'], ['site', null]]);
+});
+
+test('given a pull request whose revision failed and gave its feedback back, when /api/pull-requests is read, then it is not working', async () => {
+  const pulls = await read(
+    (store) => {
+      watch(store, [{ number: 71, feedbackAt: FEEDBACK_AT }]);
+      const started = store.workloads.startRevision({ repository: 'forge', number: 71, url: pullUrl(71) }, [], 'run-rev', '2026-11-01T10:56:00.000Z', Number.POSITIVE_INFINITY);
+      assert.ok('started' in started);
+      store.workloads.endRevision(started.started, 'failed', '2026-11-01T10:58:00.000Z', { reason: 'crashed', detail: null });
+    },
+    ['forge'],
+    [],
+    ['forge'],
+  );
+
+  assert.equal(pulls[0]?.working, null);
+});
+
+test('given a pull request with feedback a revision has not consumed in a repository with a feedback worker, when /api/pull-requests is read, then it is working on feedback', async () => {
+  const pulls = await read((store) => watch(store, [{ number: 81, feedbackAt: FEEDBACK_AT }]), ['forge'], [], ['forge']);
+
+  assert.equal(pulls[0]?.working, 'feedback');
 });
