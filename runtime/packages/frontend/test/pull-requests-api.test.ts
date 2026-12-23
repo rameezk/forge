@@ -4,7 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '@forge/shared';
-import type { GradingFailure, OpenPullRequestView, PolledFrontier, PullRequestsView, RiskGrade, Ticket } from '@forge/shared';
+import type { FailingGate, GradingFailure, OpenPullRequestView, PolledFrontier, PullRequestsView, RiskGrade, Ticket } from '@forge/shared';
 import { createApp, FileTranscriptSource } from '../src/index.ts';
 
 const NOW = '2026-11-01T11:00:00.000Z';
@@ -66,11 +66,11 @@ const gradeOf = (number: number, overrides: Partial<RiskGrade> = {}): RiskGrade 
   ...overrides,
 });
 
-const read = async (seed: (store: Store) => void, gradingRepositories: string[] = ['forge']): Promise<OpenPullRequestView[]> => {
+const read = async (seed: (store: Store) => void, gradingRepositories: string[] = ['forge'], autoMergeRepositories: string[] = []): Promise<OpenPullRequestView[]> => {
   const store = Store.open(':memory:');
   store.frontier.replaceFrontier(frontierOf([ticket(5, 'Five'), ticket(6, 'Six'), ticket(7, 'Seven'), ticket(8, 'Eight')]));
   seed(store);
-  const app = createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '', clock: () => new Date(NOW), gradingRepositories });
+  const app = createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '', clock: () => new Date(NOW), gradingRepositories, autoMergeRepositories });
   const res = await app.request('/api/pull-requests');
   assert.equal(res.status, 200);
   return ((await res.json()) as PullRequestsView).pullRequests;
@@ -154,4 +154,94 @@ test('given a grade for an earlier head, when /api/pull-requests is read, then t
   });
 
   assert.deepEqual(pulls.map(({ risk }) => risk), [{ state: 'pending' }]);
+});
+
+const settleHistory = (store: Store, held: number, failed: number): void => {
+  for (let index = 0; index < held + failed; index += 1) {
+    const number = 900 + index;
+    store.grades.recordRiskGrade(gradeOf(number, { headSha: `old-${number}`, level: 'low' }));
+    store.grades.settleRiskGrade({ repository: 'forge', number, headSha: `old-${number}` }, index < failed ? 'closed' : 'merged', `2026-10-01T10:${String(index).padStart(2, '0')}:00.000Z`);
+  }
+};
+
+const live = (store: Store): void => settleHistory(store, 20, 0);
+const paused = (store: Store): void => settleHistory(store, 10, 10);
+
+const candidate = (store: Store, number: number, gates: FailingGate[] | null): void => {
+  store.grades.recordRiskGrade(gradeOf(number, { level: 'low', confidence: 0.9 }));
+  if (gates !== null) store.autoMerge.recordAutoMergeVerdict('forge', number, `head-${number}`, { verdict: { kind: 'waits', gates }, conclusion: 'neutral', checkRunId: number });
+};
+
+const outlooks = (pulls: OpenPullRequestView[]): Record<number, string> => Object.fromEntries(pulls.map(({ number, autoMerge }) => [number, autoMerge.outlook]));
+
+const PENDING: FailingGate = { key: 'checks-pending', detail: '1 check pending' };
+const PROTECTED: FailingGate = { key: 'protected-path', detail: 'touches infra/' };
+
+test('given a candidate whose recorded gates fail only on pending checks while auto-merge is live, when /api/pull-requests is read, then it will auto-merge and its gates name the pending checks', async () => {
+  const pulls = await read((store) => {
+    live(store);
+    watch(store, [{ number: 81 }]);
+    candidate(store, 81, [PENDING]);
+  }, ['forge'], ['forge']);
+
+  assert.deepEqual(pulls[0]?.autoMerge, { outlook: 'will-auto-merge', gates: [PENDING] });
+});
+
+test('given a candidate that touches a protected path and also has pending checks, when /api/pull-requests is read, then its outlook is none and its gates name both', async () => {
+  const pulls = await read((store) => {
+    live(store);
+    watch(store, [{ number: 82 }]);
+    candidate(store, 82, [PENDING, PROTECTED]);
+  }, ['forge'], ['forge']);
+
+  assert.deepEqual(pulls[0]?.autoMerge, { outlook: 'none', gates: [PENDING, PROTECTED] });
+});
+
+test('given a repository that auto-merges and heads with no grade, a temporary failure, no checked gates, a declined grade and a too-large grade, when /api/pull-requests is read, then the first three are undecided and the last two are none', async () => {
+  const pulls = await read((store) => {
+    live(store);
+    watch(store, [{ number: 91 }, { number: 92 }, { number: 93 }, { number: 94 }, { number: 95 }]);
+    const failed = (number: number, category: GradingFailure): void =>
+      store.grades.recordGradingAttempt({ repository: 'forge', number, headSha: `head-${number}`, attemptedAt: '2026-11-01T10:00:00.000Z', category, message: category });
+    failed(92, 'temporary');
+    failed(94, 'declined');
+    failed(95, 'too-large');
+    candidate(store, 93, null);
+  }, ['forge'], ['forge']);
+
+  assert.deepEqual(outlooks(pulls), { 91: 'undecided', 92: 'undecided', 93: 'undecided', 94: 'none', 95: 'none' });
+});
+
+test('given auto-merge is paused, a pull request both held and sampled, one sampled and one candidate neither, when /api/pull-requests is read, then their outlooks are held, sampled and paused', async () => {
+  const pulls = await read((store) => {
+    paused(store);
+    watch(store, [{ number: 101 }, { number: 102 }, { number: 103 }]);
+    candidate(store, 101, []);
+    candidate(store, 102, []);
+    candidate(store, 103, []);
+    store.autoMerge.recordHold('forge', 101, true);
+    store.autoMerge.recordSample('forge', 101, true, NOW);
+    store.autoMerge.recordSample('forge', 102, true, NOW);
+  }, ['forge'], ['forge']);
+
+  assert.deepEqual(outlooks(pulls), { 101: 'held', 102: 'sampled', 103: 'paused' });
+});
+
+test('given a repository that has not opted in to auto-merge, when /api/pull-requests is read, then a candidate is none with no gates', async () => {
+  const pulls = await read((store) => {
+    live(store);
+    watch(store, [{ number: 111 }]);
+    candidate(store, 111, [PENDING]);
+  });
+
+  assert.deepEqual(pulls[0]?.autoMerge, { outlook: 'none', gates: [] });
+});
+
+test('given a candidate that waits on pending checks while auto-merge is warming up, when /api/pull-requests is read, then its outlook is none', async () => {
+  const pulls = await read((store) => {
+    watch(store, [{ number: 121 }]);
+    candidate(store, 121, [PENDING]);
+  }, ['forge'], ['forge']);
+
+  assert.equal(pulls[0]?.autoMerge.outlook, 'none');
 });

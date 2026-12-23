@@ -1,4 +1,4 @@
-import { autoMergeCandidates, autoMergeStatus, pullRequestSampled, RISK_LEVELS, ticketKey, type FailingGate, type GradingAttempt, type RecordedRiskGrade, type RiskLevel, type Store } from '@forge/shared';
+import { autoMergeCandidates, autoMergeStatus, candidatesWithFacts, pullRequestSampled, RETRIED_GRADING_FAILURES, RISK_LEVELS, ticketKey, type AutoMergeOutlook, type FailingGate, type GateKey, type GradingAttempt, type RecordedRiskGrade, type RiskLevel, type Store } from '@forge/shared';
 
 export type PullRequestRisk = RecordedRiskGrade | GradingAttempt | 'grading' | null;
 
@@ -18,7 +18,10 @@ export interface PullRequestReviewSettings {
 export interface PullRequestReviews {
   of(repository: string, number: number): PullRequestReview;
   recordedGrade(repository: string, number: number): RecordedRiskGrade | null;
+  outlook(repository: string, number: number): AutoMergeOutlook;
 }
+
+const WAITS_ONLY_ON: readonly GateKey[] = ['checks-pending', 'mergeability', 'working'];
 
 export const runnerUpOf = ({ level, probabilities }: RecordedRiskGrade): RiskLevel =>
   RISK_LEVELS.filter((other) => other !== level).reduce((best, other) => (probabilities[other] > probabilities[best] ? other : best));
@@ -49,17 +52,38 @@ export const pullRequestReviews = (store: Store, settings: PullRequestReviewSett
       .filter(({ repository }) => settings.autoMergeRepositories.includes(repository))
       .map(({ repository, number, gates: failing }) => [ticketKey(repository, number), failing]),
   );
+  const optedIn = new Set(settings.autoMergeRepositories);
+  const live = (): boolean => autoMergeStatus(store).state === 'live';
+  let candidates: Map<string, ReturnType<typeof candidatesWithFacts>[number]> | undefined;
+  const candidateOf = (repository: string, number: number) => {
+    candidates ??= new Map(candidatesWithFacts(store, settings.autoMergeRepositories, at).map((facts) => [ticketKey(facts.grade.repository, facts.grade.number), facts]));
+    return candidates.get(ticketKey(repository, number));
+  };
+  const review = (repository: string, number: number): PullRequestReview => {
+    const key = ticketKey(repository, number);
+    return {
+      risk: grading.has(repository) ? (grades.get(key) ?? attempts.get(key) ?? 'grading') : null,
+      held: holds.has(key),
+      sampled: sampled.has(key),
+      paused: paused.has(key),
+      gates: gates.get(key) ?? [],
+    };
+  };
   return {
-    of: (repository, number) => {
-      const key = ticketKey(repository, number);
-      return {
-        risk: grading.has(repository) ? (grades.get(key) ?? attempts.get(key) ?? 'grading') : null,
-        held: holds.has(key),
-        sampled: sampled.has(key),
-        paused: paused.has(key),
-        gates: gates.get(key) ?? [],
-      };
+    outlook: (repository, number) => {
+      const { risk, held, sampled: drawn, paused: isPaused, gates: failing } = review(repository, number);
+      if (held) return 'held';
+      if (drawn) return 'sampled';
+      if (isPaused) return 'paused';
+      if (!optedIn.has(repository)) return 'none';
+      const facts = candidateOf(repository, number);
+      if (risk === 'grading' || (risk !== null && 'category' in risk && RETRIED_GRADING_FAILURES.includes(risk.category))) return 'undecided';
+      if (facts === undefined) return 'none';
+      if (store.autoMerge.autoMergeVerdict(repository, number, facts.grade.headSha) === null) return 'undecided';
+      const waitsOnly = !facts.draft && !facts.feedbackOpen && failing.every(({ key: gate }) => WAITS_ONLY_ON.includes(gate));
+      return waitsOnly && live() ? 'will-auto-merge' : 'none';
     },
+    of: review,
     recordedGrade: (repository, number) => grades.get(ticketKey(repository, number)) ?? null,
   };
 };

@@ -49,5 +49,6 @@ export const openPullRequests = (store: Store, settings: PullRequestReviewSettin
       draft,
       tickets: [...tickets].toSorted((a, b) => a - b).map((ticket) => ({ number: ticket, title: titles.get(ticketKey(repository, ticket)) ?? null })),
       risk: riskView(reviews.of(repository, number).risk),
+      autoMerge: { outlook: reviews.outlook(repository, number), gates: [...reviews.of(repository, number).gates] },
     }));
 };

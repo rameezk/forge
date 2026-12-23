@@ -2,6 +2,7 @@ import type { RevisedPullRequest } from './revision.ts';
 import type { DiagnosisCategory, DiagnosisEvidence, DiagnosisRecord, DiagnosisState } from './diagnosis.ts';
 import type { Assignee, PollFailure } from './frontier.ts';
 import type { RiskLevel } from './store/grades.ts';
+import type { FailingGate } from './auto-merge-verdict.ts';
 import type { GradingFailure } from './store/grading-policy.ts';
 import type { DispatchFailure, DispatchState, DispatchTicket, PullRequestRecord } from './dispatch.ts';
 
@@ -152,6 +153,15 @@ export type PullRequestRiskView =
   | { state: 'not-graded'; category: GradingFailure }
   | { state: 'off' };
 
+export const AUTO_MERGE_OUTLOOKS = ['held', 'sampled', 'paused', 'undecided', 'will-auto-merge', 'none'] as const;
+
+export type AutoMergeOutlook = (typeof AUTO_MERGE_OUTLOOKS)[number];
+
+export interface PullRequestAutoMergeView {
+  outlook: AutoMergeOutlook;
+  gates: FailingGate[];
+}
+
 export interface PullRequestTicketView {
   number: number;
   title: string | null;
@@ -164,6 +174,7 @@ export interface OpenPullRequestView {
   draft: boolean | null;
   tickets: PullRequestTicketView[];
   risk: PullRequestRiskView;
+  autoMerge: PullRequestAutoMergeView;
 }
 
 export interface PullRequestsView {
