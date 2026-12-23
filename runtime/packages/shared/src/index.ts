@@ -167,6 +167,7 @@ export type {
 export { INSIGHT_KIND_FILTERS, noFailures, sumFailures } from './insights.ts';
 export {
   autoMergeCandidates,
+  awaitsAPerson,
   autoMergeStatus,
   candidatesWithFacts,
   drawSample,
@@ -314,6 +315,7 @@ export type {
 export {
   ATTENTION_ROUTE,
   BOX_API_PREFIX,
+  AUTO_MERGE_OUTLOOKS,
   diagnosisView,
   FAILED_TICKETS_ROUTE,
   FRONTIER_ROUTE,
@@ -338,7 +340,9 @@ export type {
   FrontierView,
   ManagedRepositoriesView,
   ManagedRepositoryView,
+  AutoMergeOutlook,
   OpenPullRequestView,
+  PullRequestAutoMergeView,
   PullRequestRiskView,
   PullRequestsView,
   PullRequestTicketView,

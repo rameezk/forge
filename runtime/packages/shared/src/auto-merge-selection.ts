@@ -44,9 +44,11 @@ export const candidatesWithFacts = (store: Store, repositories: readonly string[
       };
     });
 
+export const awaitsAPerson = ({ draft, feedbackOpen }: Pick<CandidateFacts, 'draft' | 'feedbackOpen'>): boolean => draft || feedbackOpen;
+
 export const autoMergeCandidates = (store: Store, repositories: readonly string[], now: string): RecordedRiskGrade[] =>
   candidatesWithFacts(store, repositories, now)
-    .filter(({ draft, mergeable, feedbackOpen, workloadRunning }) => !draft && mergeable && !feedbackOpen && !workloadRunning)
+    .filter((facts) => !awaitsAPerson(facts) && facts.mergeable && !facts.workloadRunning)
     .map(({ grade }) => grade);
 
 export const pullRequestSampled = (store: Store, repository: string, number: number): boolean | null => {
