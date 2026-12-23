@@ -13,11 +13,15 @@ test('given state dir and socket, when resolved, then they are used', () => {
   );
 });
 
+test('given the repositories with a feedback worker, when resolved, then they are listed', () => {
+  const base = { FORGE_STATE_DIR: '/s', FORGE_FRONTEND_SOCKET: '/s.sock' };
+  assert.deepEqual(resolveServeConfig({ ...base, FORGE_FEEDBACK_REPOSITORIES: 'forge,site' }).feedbackRepositories, ['forge', 'site']);
+  assert.deepEqual(resolveServeConfig(base).feedbackRepositories, []);
+});
+
 test('given the repositories with grading on, when resolved, then they are listed', () => {
   const base = { FORGE_STATE_DIR: '/s', FORGE_FRONTEND_SOCKET: '/s.sock' };
   assert.deepEqual(resolveServeConfig({ ...base, FORGE_GRADING_REPOSITORIES: 'forge,site' }).gradingRepositories, ['forge', 'site']);
-  assert.deepEqual(resolveServeConfig({ ...base, FORGE_FEEDBACK_REPOSITORIES: 'forge,site' }).feedbackRepositories, ['forge', 'site']);
-  assert.deepEqual(resolveServeConfig(base).feedbackRepositories, []);
   assert.deepEqual(resolveServeConfig({ ...base, FORGE_AUTO_MERGE_REPOSITORIES: 'forge,site' }).autoMergeRepositories, ['forge', 'site']);
 });
 

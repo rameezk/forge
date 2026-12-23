@@ -29,7 +29,7 @@ const latestRunning = (records: readonly { repository: string; number: number; s
 
 const LEAVES_LIST: readonly DispatchState[] = ['running', 'failed'];
 
-export const openPullRequests = (store: Store, settings: PullRequestReviewSettings, now: string): OpenPullRequestView[] => {
+export const openPullRequests = (store: Store, settings: PullRequestReviewSettings & { feedbackRepositories: readonly string[] }, now: string): OpenPullRequestView[] => {
   const candidates = new Map<string, Candidate>();
   const register = (repository: string, number: number, url: string, draft: boolean | null, tickets: readonly number[], feedback = false): void => {
     const key = ticketKey(repository, number);
