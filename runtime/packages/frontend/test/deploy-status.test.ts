@@ -11,7 +11,7 @@ import { openingTag, textOf } from './html.ts';
 const RUNNING = '1111111111111111111111111111111111111111';
 const HEAD = '2222222222222222222222222222222222222222';
 
-const unknownForge = { bumpError: null, forge: null, upstream: null, upstreamHead: null, behind: null };
+const unknownForge = { errorSince: null, bumpError: null, bumpErrorSince: null, forge: null, upstream: null, upstreamHead: null, behind: null };
 
 const boardWith = async (deployStatus?: () => DeployStatus | null): Promise<string> => {
   const app = createApp({
@@ -154,4 +154,13 @@ test('given a bump error with markup, when the Board is requested, then it is es
 
 test('given a record with a bump error, when it is read, then bumpError comes through', () => {
   assert.equal(parseDeployStatus('{"bumpError":"nope"}')?.bumpError, 'nope');
+});
+
+test('given a record with start times for its errors, when it is read, then the times come through, and a record without them gives none', () => {
+  const written = { errorSince: '2026-10-01T10:00:00Z', bumpErrorSince: '2026-10-01T10:05:00Z' };
+  const times = { errorSince: '2026-10-01T10:00:00.000Z', bumpErrorSince: '2026-10-01T10:05:00.000Z' };
+
+  assert.deepEqual(parseDeployStatus(JSON.stringify({ running: RUNNING, head: HEAD, error: 'boom', bumpError: 'refused', ...written })), { running: RUNNING, head: HEAD, error: 'boom', bumpError: 'refused', ...times, forge: null, upstream: null, upstreamHead: null, behind: null });
+  assert.deepEqual(parseDeployStatus(JSON.stringify({ error: 'boom', errorSince: 'yesterday', bumpErrorSince: 7 }))?.errorSince, null);
+  assert.equal(parseDeployStatus(JSON.stringify({ error: 'boom' }))?.errorSince, null);
 });

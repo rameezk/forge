@@ -14,7 +14,7 @@ const NOW = '2026-10-01T12:00:00.000Z';
 
 const PAGES = ['/', '/workloads', '/insights'];
 
-const deploy = (overrides: Partial<DeployStatus> = {}): DeployStatus => ({ running: null, head: null, error: null, bumpError: null, forge: null, upstream: null, upstreamHead: null, behind: null, ...overrides });
+const deploy = (overrides: Partial<DeployStatus> = {}): DeployStatus => ({ running: null, head: null, error: null, errorSince: null, bumpError: null, bumpErrorSince: null, forge: null, upstream: null, upstreamHead: null, behind: null, ...overrides });
 
 const COHORT = 'typesafe/jev-1.13:abc';
 
@@ -120,6 +120,27 @@ test('given one problem of each kind, when the attention route is read, then no 
   }
   assert.equal(items[1]?.message, 'Forge bump: dispatch refused');
   assert.equal(items[0]?.message, 'building the system failed');
+});
+
+test('given a status with a deploy error and a bump error, each with its start time, when the attention route and a page are read, then the items carry the times and the band shows them', async () => {
+  const app = appOver(() => {}, { deploy: deploy({ error: 'building the system failed', errorSince: '2026-10-01T10:00:00.000Z', bumpError: 'dispatch refused', bumpErrorSince: '2026-10-01T10:05:00.000Z' }) });
+
+  const items = await attentionOf(app);
+
+  assert.deepEqual(items.map(({ kind, since }) => [kind, since]), [['deploy-failed', '2026-10-01T10:00:00.000Z'], ['forge-bump-failed', '2026-10-01T10:05:00.000Z']]);
+  for (const page of PAGES) {
+    const body = await (await app.request(page)).text();
+    for (const marker of ['data-deploy-error', 'data-bump-error']) {
+      const row = body.match(new RegExp(`<[^>]*\\s${marker}[^>]*>[\\s\\S]*?</p>`))?.[0] ?? '';
+      assert.match(row, /<time datetime="2026-10-01T10:0[05]:00.000Z"/, `${page} ${marker}`);
+    }
+  }
+});
+
+test('given a status file with a deploy error and no start time, when the attention route is read, then the deploy-failed item has a null since', async () => {
+  const app = appOver(() => {}, { deploy: deploy({ error: 'building the system failed' }) });
+
+  assert.deepEqual((await attentionOf(app)).map(({ kind, since }) => [kind, since]), [['deploy-failed', null]]);
 });
 
 test('given no problem the band would show, when the attention route is read, then the list is empty', async () => {

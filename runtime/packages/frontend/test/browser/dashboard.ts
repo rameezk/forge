@@ -30,7 +30,7 @@ export const test = base.extend<{ dashboard: Dashboard }>({
       appendFileSync(join(transcripts, ref), events.map(transcriptLine).join(''));
     let deploy: DeployStatus | null = null;
     const setDeployStatus = (status: Partial<DeployStatus> | null) => {
-      deploy = status === null ? null : { running: null, head: null, error: null, bumpError: null, forge: null, upstream: null, upstreamHead: null, behind: null, ...status };
+      deploy = status === null ? null : { running: null, head: null, error: null, errorSince: null, bumpError: null, bumpErrorSince: null, forge: null, upstream: null, upstreamHead: null, behind: null, ...status };
     };
     const app = createDashboard(stateDir, served, { checkIntervalMs: 50, deployStatus: () => deploy, gradingRepositories: ['forge'], autoMergeRepositories: ['forge'] });
     const server = await new Promise<Server>((resolve) => {
