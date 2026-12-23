@@ -6,6 +6,7 @@ import {
   FAILED_TICKETS_ROUTE,
   FRONTIER_ROUTE,
   REPOSITORIES_ROUTE,
+  REVIEW_LIMIT_ROUTE,
   ticketPath,
   type AttemptView,
   type AttentionView,
@@ -23,6 +24,7 @@ import {
   type Store,
   type TicketView,
 } from '@forge/shared';
+import { reviewLimitView, type BoardSettings } from './views/board.ts';
 
 const TICKET_NUMBER = /^[1-9]\d*$/;
 
@@ -145,7 +147,7 @@ export const repositoryView = ({ repository, github, polledAt, lastError, branch
   ruleFailures: branchRules ?? [],
 });
 
-export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: ManagedRepositoriesView, attention: () => AttentionView): void => {
+export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: ManagedRepositoriesView, settings: BoardSettings, attention: () => AttentionView): void => {
   app.get(`${BOX_API_PREFIX}/tickets/:repository/:number`, (c) => {
     const raw = c.req.param('number');
     const number = Number(raw);
@@ -165,6 +167,8 @@ export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: Ma
   });
 
   app.get(`${BOX_API_PREFIX}/running`, (c) => c.json(runningView(store, clock().toISOString())));
+
+  app.get(REVIEW_LIMIT_ROUTE, (c) => c.json(reviewLimitView(store, settings, clock())));
 
   app.get(REPOSITORIES_ROUTE, (c) => c.json(managed));
 

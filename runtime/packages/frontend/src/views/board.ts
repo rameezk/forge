@@ -1,8 +1,9 @@
 import { html, raw } from 'hono/html';
-import { certainUrgencies, dispatchOrder, dispatchRefOf, GATE_LABELS, isGithubRepository, isGithubUrl, newestClosedFirst, notGradedTitle, oldestFirst, RETRIED_GRADING_FAILURES, RISK_LEVELS, ticketKey, type Assignee, type ClosedTicket, type ConflictResolutionRecord, type DisplayedUrgencyGrade, type DispatchOrder, type DispatchOrdering, type DispatchRecord, type FailingGate, type GradingAttempt, type PullRequestWorkloadRecord, type RecordedRiskGrade, type RefinementRequest, type RepositoryFrontier, type RevisionRecord, type RiskLevel, type RunRecord, type SpecRef, type Store, type Ticket, type UrgencyAttempt, type UrgencyLevel } from '@forge/shared';
+import { certainUrgencies, dispatchOrder, dispatchRefOf, GATE_LABELS, isGithubRepository, isGithubUrl, newestClosedFirst, notGradedTitle, oldestFirst, RETRIED_GRADING_FAILURES, RISK_LEVELS, ticketKey, type Assignee, type ClosedTicket, type ConflictResolutionRecord, type DisplayedUrgencyGrade, type DispatchOrder, type DispatchOrdering, type DispatchRecord, type FailingGate, type GradingAttempt, type PullRequestWorkloadRecord, type RecordedRiskGrade, type RefinementRequest, type RepositoryFrontier, type RevisionRecord, type RiskLevel, type RunRecord, type SpecRef, type ReviewLimitView, type Store, type Ticket, type UrgencyAttempt, type UrgencyLevel } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatElapsed } from '../format.ts';
 import { laneId } from '../attention.ts';
+import { isHeldByReviewLimit, reviewFull, reviewLimit, type ReviewSlots } from '../review-limit.ts';
 import { NO_REVIEW, pullRequestReviews, type PullRequestReviews, type PullRequestRisk } from '../pull-request-review.ts';
 import { type Rendered, dispatchFailureText as failureText, repeatedStart, detailSuffix, externalLink, PILL, renderTimestamp, SECTION_TITLE, ERROR_CALLOUT, EMPTY, renderAttemptsLink, renderDate, type Display, PAGE_TITLE, layout } from './shared.ts';
 
@@ -69,7 +70,7 @@ type BoardCard =
 
 type Columns = Record<ColumnKey, BoardCard[]>;
 
-type BoardLane = RepositoryFrontier & { columns: Columns };
+export type BoardLane = RepositoryFrontier & { columns: Columns };
 
 interface SpecBand {
   spec: SpecRef | null;
@@ -415,9 +416,6 @@ const renderDone = ({ ticket, dispatch, risk }: BoardCard & { column: 'done' }, 
   return html`<p class="${MUTED_LINE}">${merged ? html`<span data-merged class="${PILL} ${MERGED_TONE}">merged</span> ${risk !== null && risk !== 'grading' && 'outcome' in risk && risk.outcome === 'auto-merged' ? html`<span data-auto-merged title="Merged by forge's Reviewer App without a person" class="${PILL} ${MERGED_TONE}">auto-merged</span> ` : ''}${isGithubUrl(pullRequest.url) ? externalLink(pullRequest.url, `PR #${pullRequest.number}`) : html`PR #${pullRequest.number}`} ` : ''}${renderTimestamp(ticket.closedAt, timeZone)}${ticket.forHuman ? html` <span class="ml-1 inline-flex align-middle">${BUILT_BY_PERSON_ICON}</span>` : ''}</p>`;
 };
 
-const isHeld = ({ column, ticket }: BoardCard, full: boolean): boolean =>
-  full && (column === 'waiting-for-slot' || column === 'failed') && ticket.forgeReady && !ticket.blocked && !ticket.forHuman;
-
 const renderHeld = (): Rendered =>
   html`<p class="${MUTED_LINE}"><span data-held title="Held back until a pull request is merged or closed" class="${PILL} ${HELD_TONE}">held: review limit</span></p>`;
 
@@ -510,7 +508,7 @@ const renderCard = (repository: string, github: string, card: BoardCard, grouped
     ${parent === null ? '' : renderSpecLine(parent)}
     ${renderUrgency(card.urgency)}
     ${renderDetails(card, github, context)}
-    ${isHeld(card, full) ? renderHeld() : ''}
+    ${isHeldByReviewLimit(card, full) ? renderHeld() : ''}
   </article>`;
 };
 
@@ -518,10 +516,6 @@ const renderPolled = (polledAt: string | null, timeZone: string): Rendered =>
   polledAt === null
     ? html`<span class="${POLLED}">Never polled</span>`
     : html`<span class="${POLLED}">Last polled ${renderTimestamp(polledAt, timeZone)}</span>`;
-
-const reviewTaken = ({ pullRequests, running }: ReviewSlots): number => pullRequests + running;
-
-const reviewFull = (review: ReviewSlots): boolean => review.limit !== null && reviewTaken(review) >= review.limit;
 
 const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
@@ -629,12 +623,6 @@ const renderRunningLimit = ({ running, limit }: RunningSlots): Rendered => {
   return html`<span data-running-limit${full ? html` data-full` : ''} title="Workloads running, out of the global limit" class="${PILL} mb-3 ${full ? FULL_TONE : OPEN_TONE} tabular-nums">Running ${running} / ${limit}</span>`;
 };
 
-interface ReviewSlots {
-  pullRequests: number;
-  running: number;
-  limit: number | null;
-}
-
 type Grouping = 'none' | 'spec';
 
 const GROUPINGS: readonly { value: Grouping; label: string; href: string }[] = [
@@ -678,9 +666,8 @@ export interface BoardInput {
   display: Display;
 }
 
-export const boardPage = ({ store, settings, now, group, display }: BoardInput): HtmlEscapedString | Promise<HtmlEscapedString> => {
+const boardData = (store: Store, settings: BoardSettings, now: Date): { lanes: BoardLane[]; dispatches: DispatchRecord[]; revisions: RevisionRecord[]; conflictResolutions: ConflictResolutionRecord[] } => {
   const at = now.toISOString();
-  const grouping = groupingOf(group);
   const dispatches = store.workloads.listDispatches(at);
   const revisions = store.workloads.listRevisions(at);
   const conflictResolutions = store.workloads.listConflictResolutions(at);
@@ -693,6 +680,16 @@ export const boardPage = ({ store, settings, now, group, display }: BoardInput):
   const reviews = pullRequestReviews(store, settings, at);
   const urgencies: UrgencyInputs = { grades: keyed(store.urgency.currentGrades()), attempts: keyed(store.urgency.currentAttempts()) };
   const lanes = buildLanes(frontier, keyed(dispatches), revisions, conflictResolutions, store.workloads.closesByPullRequest(), reviews, urgencies, ordering);
+  return { lanes, dispatches, revisions, conflictResolutions };
+};
+
+export const reviewLimitView = (store: Store, settings: BoardSettings, now: Date): ReviewLimitView =>
+  reviewLimit({ ...store.workloads.reviewSlotsTaken(now.toISOString()), limit: settings.maxOpenPullRequests }, boardData(store, settings, now).lanes);
+
+export const boardPage = ({ store, settings, now, group, display }: BoardInput): HtmlEscapedString | Promise<HtmlEscapedString> => {
+  const at = now.toISOString();
+  const grouping = groupingOf(group);
+  const { lanes, dispatches, revisions, conflictResolutions } = boardData(store, settings, now);
   const review: ReviewSlots = { ...store.workloads.reviewSlotsTaken(at), limit: settings.maxOpenPullRequests };
   const context: PageContext = { attempted: store.workloads.attemptedTickets(), timeZone: display.timeZone, runs: runsOf(store, dispatches, [...revisions, ...conflictResolutions]), now };
   const body = html`<div class="flex flex-wrap items-center justify-between gap-x-4"><h1 class="${PAGE_TITLE}">Board</h1><div class="flex flex-wrap items-center gap-x-4">${renderGroupControl(grouping)}${renderRunningLimit({ running: store.workloads.liveWorkloads(at), limit: settings.maxConcurrent })}</div></div>

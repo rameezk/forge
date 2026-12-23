@@ -9,6 +9,7 @@ export const RUNNING_ROUTE = `${BOX_API_PREFIX}/running`;
 
 export const FRONTIER_ROUTE = `${BOX_API_PREFIX}/frontier`;
 
+export const REVIEW_LIMIT_ROUTE = `${BOX_API_PREFIX}/review-limit`;
 export const FAILED_TICKETS_ROUTE = `${BOX_API_PREFIX}/failed-tickets`;
 
 export const ATTENTION_ROUTE = `${BOX_API_PREFIX}/attention`;
@@ -130,6 +131,15 @@ export interface RepositoryView {
   lastError: PollFailure | null;
   rulesPass: boolean | null;
   ruleFailures: string[];
+}
+
+export interface ReviewLimitView {
+  limit: number | null;
+  taken: number;
+  openPullRequests: number;
+  onTheWay: number;
+  full: boolean;
+  heldBack: number;
 }
 
 export type FailedTicketDiagnosisView = Pick<DiagnosisView, 'state' | 'category' | 'suggestedFix'>;
