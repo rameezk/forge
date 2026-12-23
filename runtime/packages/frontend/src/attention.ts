@@ -37,7 +37,7 @@ export const attentionItems = ({ deploy, grading, autoMergePause, repositories }
             kind: 'auto-merge-paused' as const,
             repository: null,
             message: `Auto-merge is paused - ${formatRate(autoMergePause.heldUp / autoMergePause.judged)} held up (${autoMergePause.heldUp} of ${autoMergePause.judged} human-reviewed trivial and low grades), below the ${PAUSE_BAR_PERCENT}% bar. Eligible pull requests wait for review.`,
-            since: null,
+            since: autoMergePause.since,
             dashboard: AUTO_MERGE_STATUS_HREF,
           },
         ]),

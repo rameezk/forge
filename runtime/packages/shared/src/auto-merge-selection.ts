@@ -1,4 +1,4 @@
-import { autoMergeStateOf, PAUSE_WINDOW, type AutoMergeStatus } from './auto-merge-status.ts';
+import { autoMergeStateOf, PAUSE_WINDOW, type AutoMergeState, type AutoMergeStatus } from './auto-merge-status.ts';
 import { riskGradeFromRow, type RecordedRiskGrade, type RiskGradeRow } from './store/grades.ts';
 import type { Store } from './store/store.ts';
 
@@ -72,30 +72,43 @@ export const drawSample = (
   return sampled;
 };
 
+interface SettledOutcome {
+  outcome: string;
+  supersede_cause: string | null;
+  outcome_at: string;
+}
+
+const judgedOutcome = ({ outcome, supersede_cause }: SettledOutcome): boolean =>
+  outcome === 'merged' || outcome === 'closed' || (outcome === 'superseded' && supersede_cause !== 'conflict-resolution');
+
 export const autoMergeStatus = (store: Store): AutoMergeStatus => {
   const [current] = store.read<{ fingerprint: string }>(
     'SELECT fingerprint FROM risk_grades ORDER BY graded_at DESC, rowid DESC LIMIT 1',
   );
   const fingerprint = current?.fingerprint ?? null;
-  const [counted] = store.read<{ settled: number }>(
-    `SELECT COUNT(*) AS settled FROM risk_grades
-    WHERE fingerprint = $fingerprint AND level IN ('trivial', 'low') AND outcome <> 'open'`,
+  const settled = store.read<SettledOutcome>(
+    `SELECT outcome, supersede_cause, outcome_at FROM risk_grades
+    WHERE fingerprint = $fingerprint AND level IN ('trivial', 'low') AND outcome <> 'open'
+    ORDER BY outcome_at ASC, rowid ASC`,
     { fingerprint },
   );
-  const settled = counted?.settled ?? 0;
-  const window = store.read<{ outcome: string }>(
-    `SELECT outcome FROM risk_grades
-    WHERE fingerprint = $fingerprint AND level IN ('trivial', 'low')
-      AND (outcome IN ('merged', 'closed')
-        OR (outcome = 'superseded' AND supersede_cause IS NOT 'conflict-resolution'))
-    ORDER BY outcome_at DESC, rowid DESC
-    LIMIT $window`,
-    { fingerprint, window: PAUSE_WINDOW },
-  );
-  const counts = {
-    settled,
-    heldUp: window.filter(({ outcome }) => outcome === 'merged').length,
-    judged: window.length,
-  };
-  return { ...counts, state: autoMergeStateOf(counts) };
+  const window: boolean[] = [];
+  let heldUp = 0;
+  let began: string | null = null;
+  let counts = { settled: 0, heldUp: 0, judged: 0 };
+  let state: AutoMergeState = 'warming-up';
+  for (const outcome of settled) {
+    if (judgedOutcome(outcome)) {
+      const merged = outcome.outcome === 'merged';
+      window.push(merged);
+      if (merged) heldUp += 1;
+      if (window.length > PAUSE_WINDOW && window.shift() === true) heldUp -= 1;
+    }
+    counts = { settled: counts.settled + 1, heldUp, judged: window.length };
+    const before = state;
+    state = autoMergeStateOf(counts);
+    if (state !== 'paused') began = null;
+    else if (before !== 'paused') began = outcome.outcome_at;
+  }
+  return { ...counts, state, since: state === 'paused' ? began : null };
 };

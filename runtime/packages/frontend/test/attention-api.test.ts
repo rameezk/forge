@@ -20,16 +20,22 @@ const COHORT = 'typesafe/jev-1.13:abc';
 
 let number = 0;
 
-const settle = (store: Store, outcome: 'merged' | 'closed'): void => {
+const BASE = Date.parse('2026-09-29T10:00:00.000Z');
+
+const minute = (index: number): string => new Date(BASE + index * 60_000).toISOString();
+
+const settle = (store: Store, outcome: 'merged' | 'closed', at?: string): void => {
   number += 1;
   store.grades.recordRiskGrade({ repository: 'forge', number: 500 + number, headSha: `old-${number}`, fingerprint: COHORT, model: 'typesafe/jev-1.13', probabilities: { trivial: 0.1, low: 0.7, moderate: 0.15, high: 0.05 }, score: 0.4, confidence: 0.9, level: 'low', uncertain: false, costUsd: 0, gradedAt: '2026-09-29T09:00:00.000Z' });
-  store.grades.settleRiskGrade({ repository: 'forge', number: 500 + number, headSha: `old-${number}` }, outcome, `2026-09-29T10:${String(number % 60).padStart(2, '0')}:00.000Z`);
+  store.grades.settleRiskGrade({ repository: 'forge', number: 500 + number, headSha: `old-${number}` }, outcome, at ?? `2026-09-29T10:${String(number % 60).padStart(2, '0')}:00.000Z`);
 };
 
-const pause = (store: Store): void => {
-  for (let index = 0; index < 3; index += 1) settle(store, 'closed');
-  for (let index = 0; index < 17; index += 1) settle(store, 'merged');
-};
+const settleRun = (store: Store, outcomes: readonly ('merged' | 'closed')[], from = 0): void =>
+  outcomes.forEach((outcome, index) => settle(store, outcome, minute(from + index)));
+
+const times = (count: number, outcome: 'merged' | 'closed'): ('merged' | 'closed')[] => Array.from({ length: count }, () => outcome);
+
+const pause = (store: Store): void => settleRun(store, [...times(3, 'closed'), ...times(17, 'merged')]);
 
 const watch = (store: Store): void =>
   store.workloads.recordWatchedPullRequests('forge', [{ number: 7, url: 'https://github.com/rameezk/forge/pull/7', closes: [10], newestFeedbackAt: null, mergeable: 'MERGEABLE', headSha: 'head-7', draft: false, defaultSha: 'main0' }]);
@@ -113,7 +119,7 @@ test('given one problem of each kind, when the attention route is read, then no 
   assert.deepEqual(items.map(({ kind }) => kind), ['deploy-failed', 'forge-bump-failed', 'grading-failing', 'auto-merge-paused', 'poll-failed', 'branch-rules-failing']);
   assert.deepEqual(items.map(({ dashboard }) => dashboard), ['/#deploy-error', '/#bump-error', '/insights?tab=risk#grading-status', '/insights?tab=risk#auto-merge', '/#lane-forge', '/#lane-forge']);
   assert.deepEqual(items.map(({ repository }) => repository), [null, null, null, null, 'forge', 'forge']);
-  assert.deepEqual(items.map(({ since }) => since), [null, null, '2026-09-29T09:00:00.000Z', null, '2026-09-29T08:20:00.000Z', '2026-09-29T08:25:00.000Z']);
+  assert.deepEqual(items.map(({ since }) => since), [null, null, '2026-09-29T09:00:00.000Z', minute(9), '2026-09-29T08:20:00.000Z', '2026-09-29T08:25:00.000Z']);
   for (const { message } of items) {
     assert.doesNotMatch(message, /[<>]|See |\bago\b/);
     assert.equal(message, textOf(message));
@@ -208,4 +214,29 @@ test('given a store from before the start times holding a failing repository, wh
   const items = await attentionOf(app);
 
   assert.deepEqual(items.map(({ kind, since }) => [kind, since]), [['poll-failed', null], ['branch-rules-failing', null]]);
+});
+
+const pausedSince = async (app: ReturnType<typeof appOver>): Promise<string | null | undefined> =>
+  (await attentionOf(app)).find(({ kind }) => kind === 'auto-merge-paused')?.since;
+
+test('given grade outcomes that kept auto-merge live until one took it below the bar, when the attention route and every page are read, then the pause began when that outcome settled and the band shows it', async () => {
+  const app = appOver((store) => settleRun(store, [...times(11, 'merged'), ...times(1, 'closed'), ...times(1, 'closed')]));
+
+  assert.equal(await pausedSince(app), minute(12));
+  for (const page of PAGES) {
+    const row = (await (await app.request(page)).text()).match(/<[^>]*\sdata-auto-merge-paused[^>]*>[\s\S]*?<\/p>/)?.[0] ?? '';
+    assert.match(row, new RegExp(`<time datetime="${minute(12)}"`), page);
+  }
+});
+
+test('given a paused auto-merge and further outcomes that settle without lifting the pause, when the attention route is read, then the pause began at the same time', async () => {
+  const app = appOver((store) => settleRun(store, [...times(11, 'merged'), ...times(2, 'closed'), ...times(3, 'merged'), 'closed']));
+
+  assert.equal(await pausedSince(app), minute(12));
+});
+
+test('given a pause that lifted and later began again, when the attention route is read, then the pause began when the second one did', async () => {
+  const app = appOver((store) => settleRun(store, [...times(10, 'merged'), ...times(2, 'closed'), ...times(20, 'merged'), ...times(3, 'closed')]));
+
+  assert.equal(await pausedSince(app), minute(34));
 });

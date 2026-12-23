@@ -15,6 +15,7 @@ export interface AutoMergeStatus {
   settled: number;
   heldUp: number;
   judged: number;
+  since: string | null;
 }
 
 export interface AutoMergeCounts {
@@ -22,7 +23,7 @@ export interface AutoMergeCounts {
   sampled: number;
 }
 
-export const autoMergeStateOf = ({ settled, heldUp, judged }: Omit<AutoMergeStatus, 'state'>): AutoMergeState => {
+export const autoMergeStateOf = ({ settled, heldUp, judged }: Omit<AutoMergeStatus, 'state' | 'since'>): AutoMergeState => {
   if (settled < WARM_UP_SETTLED || judged === 0) return 'warming-up';
   return heldUp * 100 < judged * PAUSE_BAR_PERCENT ? 'paused' : 'live';
 };
