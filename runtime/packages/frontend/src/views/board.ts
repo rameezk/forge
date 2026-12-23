@@ -1,8 +1,9 @@
 import { html, raw } from 'hono/html';
-import { autoMergeCandidates, autoMergeStatus, certainUrgencies, dispatchOrder, dispatchRefOf, GATE_LABELS, isGithubRepository, isGithubUrl, newestClosedFirst, notGradedTitle, oldestFirst, pullRequestSampled, RETRIED_GRADING_FAILURES, RISK_LEVELS, ticketKey, type Assignee, type ClosedTicket, type ConflictResolutionRecord, type DisplayedUrgencyGrade, type DispatchOrder, type DispatchOrdering, type DispatchRecord, type FailingGate, type GradingAttempt, type PullRequestWorkloadRecord, type RecordedRiskGrade, type RefinementRequest, type RepositoryFrontier, type RevisionRecord, type RiskLevel, type RunRecord, type SpecRef, type Store, type Ticket, type UrgencyAttempt, type UrgencyLevel } from '@forge/shared';
+import { certainUrgencies, dispatchOrder, dispatchRefOf, GATE_LABELS, isGithubRepository, isGithubUrl, newestClosedFirst, notGradedTitle, oldestFirst, RETRIED_GRADING_FAILURES, RISK_LEVELS, ticketKey, type Assignee, type ClosedTicket, type ConflictResolutionRecord, type DisplayedUrgencyGrade, type DispatchOrder, type DispatchOrdering, type DispatchRecord, type FailingGate, type GradingAttempt, type PullRequestWorkloadRecord, type RecordedRiskGrade, type RefinementRequest, type RepositoryFrontier, type RevisionRecord, type RiskLevel, type RunRecord, type SpecRef, type Store, type Ticket, type UrgencyAttempt, type UrgencyLevel } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatElapsed } from '../format.ts';
 import { laneId } from '../attention.ts';
+import { NO_REVIEW, pullRequestReviews, type PullRequestReviews, type PullRequestRisk } from '../pull-request-review.ts';
 import { type Rendered, dispatchFailureText as failureText, repeatedStart, detailSuffix, externalLink, PILL, renderTimestamp, SECTION_TITLE, ERROR_CALLOUT, EMPTY, renderAttemptsLink, renderDate, type Display, PAGE_TITLE, layout } from './shared.ts';
 
 const HUMAN = 'Needs a human in the loop';
@@ -40,18 +41,6 @@ type RunningSubject = Ticket | ClosedTicket | UntrackedItem;
 
 const isUntracked = (subject: RunningSubject): subject is UntrackedItem => 'subject' in subject;
 
-type CardRisk = RecordedRiskGrade | GradingAttempt | 'grading' | null;
-
-interface RiskInputs {
-  repositories: ReadonlySet<string>;
-  grades: ReadonlyMap<string, RecordedRiskGrade>;
-  attempts: ReadonlyMap<string, GradingAttempt>;
-  holds: ReadonlySet<string>;
-  sampled?: ReadonlySet<string>;
-  paused?: ReadonlySet<string>;
-  gates?: ReadonlyMap<string, readonly FailingGate[]>;
-}
-
 type CardUrgency = DisplayedUrgencyGrade | UrgencyAttempt | null;
 
 interface UrgencyInputs {
@@ -60,7 +49,7 @@ interface UrgencyInputs {
 }
 
 interface CardState {
-  risk: CardRisk;
+  risk: PullRequestRisk;
   held: boolean;
   urgency: CardUrgency;
   dispatch: DispatchRecord | undefined;
@@ -188,8 +177,8 @@ const liveCards = (
   return cards.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
 };
 
-const autoMergedGrade = (risks: RiskInputs, repository: string, dispatch: DispatchRecord | undefined): RecordedRiskGrade | null => {
-  const grade = dispatch?.pullRequest == null ? undefined : risks.grades.get(ticketKey(repository, dispatch.pullRequest.number));
+const autoMergedGrade = (reviews: PullRequestReviews, repository: string, dispatch: DispatchRecord | undefined): RecordedRiskGrade | null => {
+  const grade = dispatch?.pullRequest == null ? null : reviews.recordedGrade(repository, dispatch.pullRequest.number);
   return grade?.outcome === 'auto-merged' ? grade : null;
 };
 
@@ -199,7 +188,7 @@ const buildLanes = (
   revisions: readonly RevisionRecord[],
   conflictResolutions: readonly ConflictResolutionRecord[],
   closes: ReadonlyMap<string, readonly number[]>,
-  risks: RiskInputs,
+  reviews: PullRequestReviews,
   urgencies: UrgencyInputs,
   ordering: DispatchOrdering,
 ): BoardLane[] => {
@@ -220,6 +209,7 @@ const buildLanes = (
       const dispatch = dispatches.get(ticketKey(repository.repository, ticket.number));
       const column = columnOf(ticket, dispatch);
       const pullRequest = dispatch?.pullRequest;
+      const review = column === 'in-review' && pullRequest != null ? reviews.of(repository.repository, pullRequest.number) : NO_REVIEW;
       columns[column].push({
         column,
         ticket,
@@ -227,18 +217,14 @@ const buildLanes = (
         workload: undefined,
         conflictFailedStart: column === 'in-review' && pullRequest != null ? failedStartOf(latestResolution.get(ticketKey(repository.repository, pullRequest.number))) : undefined,
         revisionFailedStart: column === 'in-review' && pullRequest != null ? failedStartOf(latestRevision.get(ticketKey(repository.repository, pullRequest.number))) : undefined,
-        sampled: column === 'in-review' && pullRequest != null && risks.sampled?.has(ticketKey(repository.repository, pullRequest.number)) === true,
-        paused: column === 'in-review' && pullRequest != null && risks.paused?.has(ticketKey(repository.repository, pullRequest.number)) === true,
-        gates: column === 'in-review' && pullRequest != null ? (risks.gates?.get(ticketKey(repository.repository, pullRequest.number)) ?? []) : [],
+        ...review,
         urgency: urgencyOf(ticket.number),
-        risk: column === 'in-review' && pullRequest != null && risks.repositories.has(repository.repository) ? (risks.grades.get(ticketKey(repository.repository, pullRequest.number)) ?? risks.attempts.get(ticketKey(repository.repository, pullRequest.number)) ?? 'grading') : null,
-        held: column === 'in-review' && pullRequest != null && risks.holds.has(ticketKey(repository.repository, pullRequest.number)),
       });
     }
     for (const ticket of [...repository.closed].sort(newestClosedFirst)) {
       if (held.has(ticket.number)) continue;
       const dispatch = dispatches.get(ticketKey(repository.repository, ticket.number));
-      columns.done.push({ column: 'done', ticket, dispatch, workload: undefined, conflictFailedStart: undefined, revisionFailedStart: undefined, risk: autoMergedGrade(risks, repository.repository, dispatch), urgency: null, held: false });
+      columns.done.push({ column: 'done', ticket, dispatch, workload: undefined, conflictFailedStart: undefined, revisionFailedStart: undefined, risk: autoMergedGrade(reviews, repository.repository, dispatch), urgency: null, held: false });
     }
     columns.running.push(...live.map(({ card }) => (card.column === 'running' && isUntracked(card.ticket) ? card : { ...card, urgency: urgencyOf(card.ticket.number) })));
     return { ...repository, columns };
@@ -357,7 +343,7 @@ const renderUrgency = (urgency: CardUrgency): Rendered => {
   return html`<p class="${MUTED_LINE} flex flex-wrap items-center gap-x-2 gap-y-0.5"><span data-urgency="${urgency.level}"${urgency.uncertain ? raw(' data-urgency-uncertain') : ''} title="${title}" class="${PILL} ${URGENCY_TONE[urgency.level]}${urgency.uncertain ? ' outline-1 outline-dashed outline-offset-1 outline-current' : ''} whitespace-nowrap">${urgency.level}</span>${urgency.uncertain ? html`<span data-urgency-note class="text-xs text-muted">uncertain, ordered as normal</span>` : ''}</p>`;
 };
 
-const renderRisk = (risk: CardRisk): Rendered => {
+const renderRisk = (risk: PullRequestRisk): Rendered => {
   if (risk === null) return '';
   if (risk === 'grading') return html`<p class="${MUTED_LINE}"><span data-risk="grading" title="Risk grade pending for the current head commit" class="${PILL} ${QUEUED_TONE}">grading</span></p>`;
   if ('category' in risk) return renderNotGraded(risk, 'data-risk');
@@ -666,14 +652,6 @@ const groupingOf = (group: string | undefined): Grouping => (group === 'spec' ? 
 const keyed = <T extends { repository: string; number: number }>(records: readonly T[]): Map<string, T> =>
   new Map(records.map((record) => [ticketKey(record.repository, record.number), record]));
 
-const keysOf = (records: readonly { repository: string; number: number }[]): Set<string> =>
-  new Set(records.map(({ repository, number }) => ticketKey(repository, number)));
-
-const pausedPullRequests = (store: Store, repositories: readonly string[], now: string): Set<string> => {
-  if (repositories.length === 0 || autoMergeStatus(store).state !== 'paused') return new Set();
-  return keysOf(autoMergeCandidates(store, repositories, now).filter(({ repository, number }) => pullRequestSampled(store, repository, number) !== true));
-};
-
 const runsOf = (store: Store, dispatches: readonly DispatchRecord[], pullRequestWorkloads: readonly PullRequestWorkloadRecord[]): Map<string, RunRecord> => {
   const runs = new Map<string, RunRecord>();
   for (const { runId } of [...dispatches, ...pullRequestWorkloads.filter(({ state }) => state === 'running')]) {
@@ -712,17 +690,9 @@ export const boardPage = ({ store, settings, now, group, display }: BoardInput):
     priorities: new Map(Object.entries(settings.repositoryPriorities)),
     urgencies: certainUrgencies(store.urgency, frontier, settings.dispatchOrder),
   };
-  const risks: RiskInputs = {
-    repositories: new Set(settings.gradingRepositories),
-    grades: keyed(store.grades.currentRiskGrades()),
-    attempts: keyed(store.grades.currentGradingAttempts()),
-    holds: keysOf(store.autoMerge.heldPullRequests()),
-    sampled: keysOf(store.autoMerge.sampledPullRequests()),
-    paused: pausedPullRequests(store, settings.autoMergeRepositories, at),
-    gates: new Map(store.autoMerge.currentFailingGates().filter(({ repository }) => settings.autoMergeRepositories.includes(repository)).map(({ repository, number, gates }) => [ticketKey(repository, number), gates])),
-  };
+  const reviews = pullRequestReviews(store, settings, at);
   const urgencies: UrgencyInputs = { grades: keyed(store.urgency.currentGrades()), attempts: keyed(store.urgency.currentAttempts()) };
-  const lanes = buildLanes(frontier, keyed(dispatches), revisions, conflictResolutions, store.workloads.closesByPullRequest(), risks, urgencies, ordering);
+  const lanes = buildLanes(frontier, keyed(dispatches), revisions, conflictResolutions, store.workloads.closesByPullRequest(), reviews, urgencies, ordering);
   const review: ReviewSlots = { ...store.workloads.reviewSlotsTaken(at), limit: settings.maxOpenPullRequests };
   const context: PageContext = { attempted: store.workloads.attemptedTickets(), timeZone: display.timeZone, runs: runsOf(store, dispatches, [...revisions, ...conflictResolutions]), now };
   const body = html`<div class="flex flex-wrap items-center justify-between gap-x-4"><h1 class="${PAGE_TITLE}">Board</h1><div class="flex flex-wrap items-center gap-x-4">${renderGroupControl(grouping)}${renderRunningLimit({ running: store.workloads.liveWorkloads(at), limit: settings.maxConcurrent })}</div></div>
