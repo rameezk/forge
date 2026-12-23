@@ -102,8 +102,9 @@ test('given a pull request closing a ticket that has left the frontier snapshot 
 
 test('given a pull request whose ticket has a running dispatch, one left open by a failed dispatch and one that has closed, when /api/pull-requests is read, then none of them is listed', async () => {
   const pulls = await read((store) => {
-    watch(store, [{ number: 41, closes: [5] }, { number: 42, closes: [6] }, { number: 43 }]);
-    watch(store, [{ number: 41, closes: [5] }, { number: 42, closes: [6] }]);
+    const stillOpen = [{ number: 41, closes: [5] }, { number: 42, closes: [6] }];
+    watch(store, [...stillOpen, { number: 43 }]);
+    watch(store, stillOpen);
     dispatched(store, 5);
     const failed = dispatched(store, 6);
     store.workloads.endDispatch(failed, { state: 'failed', reason: 'check-failed', detail: null }, '2026-11-01T10:30:00.000Z');
