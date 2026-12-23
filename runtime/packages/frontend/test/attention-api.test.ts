@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { Store } from '@forge/shared';
 import type { AttentionView } from '@forge/shared';
 import { createApp, FileTranscriptSource } from '../src/index.ts';
@@ -67,7 +68,7 @@ const everyKind = (store: Store): void => {
   pause(store);
   polled(store, 'forge');
   store.frontier.recordFrontierError({ repository: 'forge', github: 'rameezk/forge', message: 'GitHub answered 401', failedAt: '2026-09-29T08:20:00.000Z' });
-  store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: ['no review', 'no checks'] });
+  store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: ['no review', 'no checks'], checkedAt: '2026-09-29T08:25:00.000Z' });
   store.grades.recordGradingAttempt({ repository: 'forge', number: 7, headSha: 'head-7', attemptedAt: '2026-10-01T11:00:00.000Z', category: 'setup', message: 'OpenRouter rejected the key' });
 };
 
@@ -112,7 +113,7 @@ test('given one problem of each kind, when the attention route is read, then no 
   assert.deepEqual(items.map(({ kind }) => kind), ['deploy-failed', 'forge-bump-failed', 'grading-failing', 'auto-merge-paused', 'poll-failed', 'branch-rules-failing']);
   assert.deepEqual(items.map(({ dashboard }) => dashboard), ['/#deploy-error', '/#bump-error', '/insights?tab=risk#grading-status', '/insights?tab=risk#auto-merge', '/#lane-forge', '/#lane-forge']);
   assert.deepEqual(items.map(({ repository }) => repository), [null, null, null, null, 'forge', 'forge']);
-  assert.deepEqual(items.map(({ since }) => since), [null, null, '2026-09-29T09:00:00.000Z', null, null, null]);
+  assert.deepEqual(items.map(({ since }) => since), [null, null, '2026-09-29T09:00:00.000Z', null, '2026-09-29T08:20:00.000Z', '2026-09-29T08:25:00.000Z']);
   for (const { message } of items) {
     assert.doesNotMatch(message, /[<>]|See |\bago\b/);
     assert.equal(message, textOf(message));
@@ -126,4 +127,85 @@ test('given no problem the band would show, when the attention route is read, th
 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), []);
+});
+
+const failPoll = (store: Store, message: string, failedAt: string): void =>
+  store.frontier.recordFrontierError({ repository: 'forge', github: 'rameezk/forge', message, failedAt });
+
+test('given a repository whose poll failed and then failed again with a different message, when the attention route is read, then the item has the newer message and the first failure as its start', async () => {
+  const app = appOver((store) => {
+    polled(store, 'forge');
+    failPoll(store, 'GitHub answered 401', '2026-09-29T08:20:00.000Z');
+    failPoll(store, 'GitHub answered 502', '2026-09-29T08:30:00.000Z');
+  }, { grading: false, autoMerge: false });
+
+  const [item] = await attentionOf(app);
+
+  assert.equal(item?.kind, 'poll-failed');
+  assert.match(item?.message ?? '', /502/);
+  assert.equal(item?.since, '2026-09-29T08:20:00.000Z');
+});
+
+test('given that repository then polled successfully and failed again, when the attention route is read, then the start is the new failure', async () => {
+  const app = appOver((store) => {
+    polled(store, 'forge');
+    failPoll(store, 'GitHub answered 401', '2026-09-29T08:20:00.000Z');
+    polled(store, 'forge');
+    failPoll(store, 'GitHub answered 502', '2026-09-30T09:00:00.000Z');
+  }, { grading: false, autoMerge: false });
+
+  const [item] = await attentionOf(app);
+
+  assert.equal(item?.since, '2026-09-30T09:00:00.000Z');
+});
+
+test('given branch rules that failed on different rules while the poll began failing later, when the attention route and a page are read, then each item has its own start and the band shows both', async () => {
+  const app = appOver((store) => {
+    polled(store, 'forge');
+    store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: ['no review'], checkedAt: '2026-09-29T08:00:00.000Z' });
+    store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: ['no review', 'no checks'], checkedAt: '2026-09-29T08:10:00.000Z' });
+    failPoll(store, 'GitHub answered 401', '2026-09-29T08:20:00.000Z');
+  }, { grading: false, autoMerge: false });
+
+  const items = await attentionOf(app);
+
+  assert.deepEqual(items.map(({ kind, since }) => [kind, since]), [['poll-failed', '2026-09-29T08:20:00.000Z'], ['branch-rules-failing', '2026-09-29T08:00:00.000Z']]);
+  for (const page of PAGES) {
+    const body = await (await app.request(page)).text();
+    assert.match(body, /data-poll-failed[^>]*>[^]*?<time datetime="2026-09-29T08:20:00.000Z"[^]*?data-branch-rules-failing[^>]*>[^]*?<time datetime="2026-09-29T08:00:00.000Z"/, page);
+  }
+});
+
+test('given branch rules that recovered and failed again, when the attention route is read, then the start is the new failure', async () => {
+  const app = appOver((store) => {
+    store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: ['no review'], checkedAt: '2026-09-29T08:00:00.000Z' });
+    store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: [], checkedAt: '2026-09-29T08:10:00.000Z' });
+    store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: ['no checks'], checkedAt: '2026-09-29T08:20:00.000Z' });
+  }, { grading: false, autoMerge: false });
+
+  const [item] = await attentionOf(app);
+
+  assert.equal(item?.since, '2026-09-29T08:20:00.000Z');
+});
+
+test('given a store from before the start times holding a failing repository, when it is migrated and the failure repeats, then the item has no start', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'forge-store-'));
+  const path = join(dir, 'forge.db');
+  Store.open(path).close();
+  const old = new DatabaseSync(path);
+  old.exec(`
+    ALTER TABLE frontier_repositories DROP COLUMN failing_since;
+    ALTER TABLE frontier_repositories DROP COLUMN branch_rules_since;
+    INSERT INTO frontier_repositories (repository, github, polled_at, last_error, failed_at, branch_rules, own_branch_rules)
+    VALUES ('forge', 'rameezk/forge', NULL, 'GitHub answered 401', '2026-09-29T08:20:00.000Z', '["no review"]', '["no review"]');
+  `);
+  old.close();
+  const store = Store.open(path);
+  failPoll(store, 'GitHub answered 502', '2026-09-29T08:30:00.000Z');
+  store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: ['no review'], checkedAt: '2026-09-29T08:30:00.000Z' });
+  const app = createApp({ store, transcripts: new FileTranscriptSource(dir), css: '', logo: '', idiomorph: '', client: '', clock: () => new Date(NOW), deployStatus: () => null, gradingRepositories: [], autoMergeRepositories: [] });
+
+  const items = await attentionOf(app);
+
+  assert.deepEqual(items.map(({ kind, since }) => [kind, since]), [['poll-failed', null], ['branch-rules-failing', null]]);
 });

@@ -41,11 +41,11 @@ export const attentionItems = ({ deploy, grading, autoMergePause, repositories }
             dashboard: AUTO_MERGE_STATUS_HREF,
           },
         ]),
-    ...repositories.flatMap(({ repository, github, lastError, branchRules }): AttentionItemView[] => [
-      ...(lastError === null ? [] : [{ kind: 'poll-failed' as const, repository, message: `${github}: last poll failed: ${lastError.message}`, since: null, dashboard: laneHref(repository) }]),
+    ...repositories.flatMap(({ repository, github, lastError, failingSince, branchRules, branchRulesSince }): AttentionItemView[] => [
+      ...(lastError === null ? [] : [{ kind: 'poll-failed' as const, repository, message: `${github}: last poll failed: ${lastError.message}`, since: failingSince, dashboard: laneHref(repository) }]),
       ...(branchRules === null || branchRules.length === 0
         ? []
-        : [{ kind: 'branch-rules-failing' as const, repository, message: `${github}: no new work starts until a sync finds its default branch rules passing: ${branchRules.join('; ')}`, since: null, dashboard: laneHref(repository) }]),
+        : [{ kind: 'branch-rules-failing' as const, repository, message: `${github}: no new work starts until a sync finds its default branch rules passing: ${branchRules.join('; ')}`, since: branchRulesSince, dashboard: laneHref(repository) }]),
     ]),
   ];
 };

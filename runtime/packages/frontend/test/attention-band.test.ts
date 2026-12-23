@@ -153,7 +153,7 @@ test('given a repository whose last poll failed, when the Workloads page and the
     const body = await pageWith(page, null, seed);
     const band = bandOf(body) ?? '';
     const row = rowOf(band, 'data-poll-failed') ?? '';
-    assert.match(textOf(row), /^rameezk\/forge: last poll failed 2026-09-29 08:20:00\s?: GitHub answered 401 for rameezk\/forge See lane$/, page);
+    assert.match(textOf(row), /^rameezk\/forge: last poll failed 2026-09-29 08:20:00\s?: GitHub answered 401 for rameezk\/forge Began 2026-09-29 08:20:00\s?\. See lane$/, page);
     assert.equal(/<a\s[^>]*href="([^"]*)"[^>]*>See lane<\/a>/.exec(row)?.[1], '/#lane-forge', page);
     assert.doesNotMatch(band, /dotfiles/, page);
   }
@@ -165,14 +165,14 @@ test('given a repository whose last poll failed, when the Workloads page and the
 test('given a repository whose default branch rules are not passing, when any page is requested, then the band names it with the failing rules and a See lane link and the lane keeps its callout', async () => {
   const seed = (store: Store): void => {
     twoRepositories(store);
-    store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: ['GitHub Actions can approve pull requests', 'its default branch does not require an approving review'] });
+    store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: ['GitHub Actions can approve pull requests', 'its default branch does not require an approving review'], checkedAt: '2026-09-29T08:25:00.000Z' });
     store.frontier.recordBranchRules({ repository: 'dotfiles', github: 'rameezk/dotfiles', failures: [] });
   };
 
   for (const page of PAGES) {
     const body = await pageWith(page, null, seed);
     const row = rowOf(bandOf(body) ?? '', 'data-branch-rules-failing') ?? '';
-    assert.match(textOf(row), /^rameezk\/forge: no new work starts until a sync finds its default branch rules passing: GitHub Actions can approve pull requests; its default branch does not require an approving review See lane$/, page);
+    assert.match(textOf(row), /^rameezk\/forge: no new work starts until a sync finds its default branch rules passing: GitHub Actions can approve pull requests; its default branch does not require an approving review Began 2026-09-29 08:25:00\s?\. See lane$/, page);
     assert.equal(/<a\s[^>]*href="([^"]*)"[^>]*>See lane<\/a>/.exec(row)?.[1], '/#lane-forge', page);
     assert.doesNotMatch(bandOf(body) ?? '', /dotfiles/, page);
   }
