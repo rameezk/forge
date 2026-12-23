@@ -380,7 +380,9 @@ export interface RepositoryProblems {
   repository: string;
   github: string;
   lastError: PollFailure | null;
+  failingSince: string | null;
   branchRules: string[] | null;
+  branchRulesSince: string | null;
 }
 
 export interface RepositoryFrontier extends Omit<PolledFrontier, 'polledAt'> {

@@ -11,6 +11,8 @@ type RepositoryRow = {
   failed_at: string | null;
   branch_rules: string | null;
   own_branch_rules: string | null;
+  failing_since: string | null;
+  branch_rules_since: string | null;
 };
 
 type RequestRow = {
@@ -109,7 +111,8 @@ export class Frontier {
             github = excluded.github,
             polled_at = excluded.polled_at,
             last_error = NULL,
-            failed_at = NULL`,
+            failed_at = NULL,
+            failing_since = NULL`,
         )
         .run({ repository, github, polled_at: polledAt });
       this.#db
@@ -196,10 +199,11 @@ export class Frontier {
   }: { repository: string; github: string } & PollFailure): void {
     this.#db
       .prepare(
-        `INSERT INTO frontier_repositories (repository, github, polled_at, last_error, failed_at)
-        VALUES ($repository, $github, NULL, $message, $failed_at)
+        `INSERT INTO frontier_repositories (repository, github, polled_at, last_error, failed_at, failing_since)
+        VALUES ($repository, $github, NULL, $message, $failed_at, $failed_at)
         ON CONFLICT (repository) DO UPDATE SET
           github = excluded.github,
+          failing_since = CASE WHEN last_error IS NULL THEN excluded.failing_since ELSE failing_since END,
           last_error = excluded.last_error,
           failed_at = excluded.failed_at`,
       )
@@ -211,18 +215,25 @@ export class Frontier {
     github,
     failures,
     reviewerApp = [],
+    checkedAt = new Date().toISOString(),
   }: {
     repository: string;
     github: string;
     failures: string[];
     reviewerApp?: string[];
+    checkedAt?: string;
   }): void {
     this.#db
       .prepare(
-        `INSERT INTO frontier_repositories (repository, github, polled_at, last_error, failed_at, branch_rules, own_branch_rules)
-        VALUES ($repository, $github, NULL, NULL, NULL, $branch_rules, $own_branch_rules)
+        `INSERT INTO frontier_repositories (repository, github, polled_at, last_error, failed_at, branch_rules, own_branch_rules, branch_rules_since)
+        VALUES ($repository, $github, NULL, NULL, NULL, $branch_rules, $own_branch_rules, $since)
         ON CONFLICT (repository) DO UPDATE SET
           github = excluded.github,
+          branch_rules_since = CASE
+            WHEN excluded.branch_rules = '[]' THEN NULL
+            WHEN branch_rules IS NOT NULL AND branch_rules != '[]' THEN branch_rules_since
+            ELSE excluded.branch_rules_since
+          END,
           branch_rules = excluded.branch_rules,
           own_branch_rules = excluded.own_branch_rules`,
       )
@@ -231,6 +242,7 @@ export class Frontier {
         github,
         branch_rules: JSON.stringify([...failures, ...reviewerApp]),
         own_branch_rules: JSON.stringify(failures),
+        since: failures.length + reviewerApp.length === 0 ? null : checkedAt,
       });
   }
 
@@ -300,6 +312,8 @@ export class Frontier {
               github: row.github,
               lastError,
               branchRules: row.branch_rules === null ? null : rules,
+              failingSince: row.failing_since,
+              branchRulesSince: row.branch_rules_since,
             },
           ];
     });

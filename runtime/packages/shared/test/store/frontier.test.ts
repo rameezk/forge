@@ -181,12 +181,12 @@ test('given repositories with a failed poll, failing branch rules and neither, w
       store.frontier.replaceFrontier({ repository, github, polledAt: '2026-09-29T08:10:00.000Z', closed: [], requests: [], tickets: [] });
     }
     store.frontier.recordFrontierError({ repository: 'forge', github: 'rameezk/forge', message: 'GitHub answered 401', failedAt: '2026-09-29T08:20:00.000Z' });
-    store.frontier.recordBranchRules({ repository: 'dotfiles', github: 'rameezk/dotfiles', failures: ['no review'] });
+    store.frontier.recordBranchRules({ repository: 'dotfiles', github: 'rameezk/dotfiles', failures: ['no review'], checkedAt: '2026-09-29T08:25:00.000Z' });
     store.frontier.recordBranchRules({ repository: 'healthy', github: 'rameezk/healthy', failures: [] });
 
     assert.deepEqual(store.frontier.listRepositoryProblems(), [
-      { repository: 'dotfiles', github: 'rameezk/dotfiles', lastError: null, branchRules: ['no review'] },
-      { repository: 'forge', github: 'rameezk/forge', lastError: { message: 'GitHub answered 401', failedAt: '2026-09-29T08:20:00.000Z' }, branchRules: null },
+      { repository: 'dotfiles', github: 'rameezk/dotfiles', lastError: null, failingSince: null, branchRules: ['no review'], branchRulesSince: '2026-09-29T08:25:00.000Z' },
+      { repository: 'forge', github: 'rameezk/forge', lastError: { message: 'GitHub answered 401', failedAt: '2026-09-29T08:20:00.000Z' }, failingSince: '2026-09-29T08:20:00.000Z', branchRules: null, branchRulesSince: null },
     ]);
   } finally {
     store.close();
