@@ -1,0 +1,56 @@
+name: Close complete specs
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set -uo pipefail
+          failed=0
+
+          read_all() {
+            gh api --paginate "$1" | jq -s 'add // []'
+          }
+
+          if ! specs="$(read_all "repos/$GITHUB_REPOSITORY/issues?state=open&labels=spec&per_page=100")"; then
+            echo "Failed to read the open specs; nothing was closed"
+            exit 1
+          fi
+
+          while IFS=$'\t' read -r number title; do
+            [ -n "$number" ] || continue
+            if ! tickets="$(read_all "repos/$GITHUB_REPOSITORY/issues/$number/sub_issues?per_page=100")" ||
+              ! events="$(read_all "repos/$GITHUB_REPOSITORY/issues/$number/events?per_page=100")"; then
+              echo "Failed to read #$number $title"
+              failed=1
+              continue
+            fi
+
+            reason="$(jq -rn --argjson tickets "$tickets" --argjson events "$events" '
+              ([$events[] | select(.event == "reopened") | .created_at] | max) as $reopened
+              | if ($tickets | length) == 0 or any($tickets[]; .state != "closed") then empty
+                elif $reopened != null and all($tickets[]; .closed_at <= $reopened) then empty
+                elif any($tickets[]; .state_reason != "not_planned") then "completed"
+                else "not planned"
+                end')"
+            [ -n "$reason" ] || continue
+
+            if gh issue close "$number" --repo "$GITHUB_REPOSITORY" --reason "$reason" >/dev/null; then
+              echo "Closed #$number $title as $reason"
+            else
+              echo "Failed to close #$number $title as $reason"
+              failed=1
+            fi
+          done < <(jq -r '.[] | select(has("pull_request") | not) | [.number, .title] | @tsv' <<<"$specs")
+
+          exit "$failed"
+        env:
+          GH_TOKEN: ${{ github.token }}
