@@ -41,34 +41,47 @@ export const certainUrgencies = (
   return urgencies;
 };
 
+const issueKey = (github: string, number: number): string => ticketKey(github.toLowerCase(), number);
+
 const tiersOf = (
   frontier: readonly RepositoryFrontier[],
   { priorities, urgencies }: DispatchOrdering,
 ): Map<string, Tier> => {
+  const entries = frontier.flatMap(({ repository, github, tickets }) =>
+    tickets.map((ticket) => {
+      const key = ticketKey(repository, ticket.number);
+      return {
+        ticket,
+        key,
+        issue: issueKey(github, ticket.number),
+        own: {
+          urgency: URGENCY_LEVELS.indexOf(urgencies.get(key) ?? 'normal'),
+          priority: priorities.get(repository) ?? 0,
+        },
+      };
+    }),
+  );
+  const blocking = new Map<string, typeof entries>();
+  for (const entry of entries) {
+    for (const { github, number } of entry.ticket.blockedBy) {
+      const blocker = issueKey(github, number);
+      blocking.set(blocker, [...(blocking.get(blocker) ?? []), entry]);
+    }
+  }
   const tiers = new Map<string, Tier>();
-  for (const { repository, tickets } of frontier) {
-    const own = (ticket: Ticket): Tier => ({
-      urgency: URGENCY_LEVELS.indexOf(urgencies.get(ticketKey(repository, ticket.number)) ?? 'normal'),
-      priority: priorities.get(repository) ?? 0,
-    });
-    const blocking = new Map<number, Ticket[]>();
-    for (const ticket of tickets) {
-      if (!ticket.forgeReady) continue;
-      for (const { number: blocker } of ticket.blockedBy) blocking.set(blocker, [...(blocking.get(blocker) ?? []), ticket]);
-    }
-    for (const ticket of tickets) {
-      let best = own(ticket);
-      const seen = new Set([ticket.number]);
-      const pending = [...(blocking.get(ticket.number) ?? [])];
-      for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-        if (seen.has(next.number)) continue;
-        seen.add(next.number);
-        const tier = own(next);
-        best = { urgency: Math.min(best.urgency, tier.urgency), priority: Math.max(best.priority, tier.priority) };
-        pending.push(...(blocking.get(next.number) ?? []));
+  for (const { key, issue, own } of entries) {
+    let best = own;
+    const seen = new Set([issue]);
+    const pending = [...(blocking.get(issue) ?? [])];
+    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+      if (seen.has(next.issue)) continue;
+      seen.add(next.issue);
+      if (next.ticket.forgeReady) {
+        best = { urgency: Math.min(best.urgency, next.own.urgency), priority: Math.max(best.priority, next.own.priority) };
       }
-      tiers.set(ticketKey(repository, ticket.number), best);
+      pending.push(...(blocking.get(next.issue) ?? []));
     }
+    tiers.set(key, best);
   }
   return tiers;
 };

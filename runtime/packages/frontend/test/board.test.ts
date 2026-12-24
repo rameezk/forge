@@ -1768,6 +1768,75 @@ test('given the urgency order and a repository of higher priority holding only n
   assert.deepEqual(sections(body).map((section) => /data-repository="([^"]*)"/.exec(openingTag(section))?.[1]), ['dotfiles', 'forge']);
 });
 
+const crossRepositoryBoard = async (
+  forge: Ticket[],
+  hud: Ticket[],
+  grades: [repository: string, number: number, level: UrgencyLevel][] = [],
+  repositoryPriorities: Record<string, number> = {},
+) => {
+  const app = appWith(
+    [frontierOf(forge), { ...frontierOf(hud), repository: 'hud', github: 'rameezk/hud' }],
+    (store) => {
+      for (const [repository, number, level] of grades) graded(store, repository, number, level);
+    },
+    undefined,
+    undefined,
+    undefined,
+    { dispatchOrder: 'urgency', repositoryPriorities },
+  );
+  const body = await (await app.request('/')).text();
+  return (repository: string) => cardsByColumn(laneOf(body, repository))['waiting-for-slot'];
+};
+
+const readyTicket = (number: number, day: number, overrides: Partial<Ticket> = {}): Ticket =>
+  ticket({ number, ...READY, createdAt: `2026-09-${day}T10:00:00Z`, version: `v${number}`, ...overrides });
+
+const blockedOn = (...blockers: ReturnType<typeof blocker>[]) => ({ blocked: true, blockedBy: blockers });
+
+test('given the urgency order, a queued critical hud ticket blocked by forge ticket 50 and an unrelated normal hud ticket 50, when the Board is requested, then hud ticket 50 is ordered as normal', async () => {
+  const waiting = await crossRepositoryBoard(
+    [],
+    [readyTicket(49, 20), readyTicket(50, 21), readyTicket(60, 22, blockedOn(blocker(50)))],
+    [['hud', 60, 'critical']],
+  );
+
+  assert.deepEqual(waiting('hud'), ['49', '50']);
+});
+
+test('given the urgency order and a normal forge ticket blocking a queued critical hud ticket, when the Board is requested, then the forge ticket is ordered as critical', async () => {
+  const waiting = await crossRepositoryBoard(
+    [readyTicket(1, 20), readyTicket(50, 21)],
+    [readyTicket(60, 22, blockedOn(blocker(50, 'Rameezk/Forge')))],
+    [['hud', 60, 'critical']],
+  );
+
+  assert.deepEqual(waiting('forge'), ['50', '1']);
+});
+
+test('given the urgency order, hud of higher priority than forge and a forge ticket blocking a queued hud ticket of the same urgency, when the Board is requested, then the forge ticket is ordered with the priority of hud', async () => {
+  const waiting = await crossRepositoryBoard(
+    [readyTicket(1, 20), readyTicket(50, 21)],
+    [readyTicket(60, 22, blockedOn(blocker(50)))],
+    [],
+    { hud: 10 },
+  );
+
+  assert.deepEqual(waiting('forge'), ['50', '1']);
+});
+
+test('given the urgency order and a forge ticket blocking an unqueued critical hud ticket that blocks a queued high hud ticket, when the Board is requested, then the forge ticket is ordered as high and the unqueued ticket lends nothing of its own', async () => {
+  const waiting = await crossRepositoryBoard(
+    [readyTicket(1, 20), readyTicket(2, 21), readyTicket(50, 22)],
+    [
+      readyTicket(55, 23, { forgeReady: false, ...blockedOn(blocker(50)) }),
+      readyTicket(60, 24, blockedOn(blocker(55, 'rameezk/hud'))),
+    ],
+    [['forge', 2, 'high'], ['hud', 55, 'critical'], ['hud', 60, 'high']],
+  );
+
+  assert.deepEqual(waiting('forge'), ['2', '50', '1']);
+});
+
 test('given the oldest order and graded tickets, when the Board is requested, then cards and lanes stay oldest first and ignore the grades', async () => {
   const body = await (await urgencyBoard('oldest').request('/')).text();
 
