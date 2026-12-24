@@ -1,5 +1,5 @@
 import { FORGE_READY } from './dispatch.ts';
-import { BLOCKERS_PAGE_SIZE, isGithubUrl, readGraphql, requestGraphql, type Fetch } from './frontier.ts';
+import { BLOCKER_FIELDS, BLOCKERS_PAGE_SIZE, isGithubUrl, openBlockers, readGraphql, requestGraphql, type Blocker, type BlockerNode, type Fetch } from './frontier.ts';
 import { GITHUB_REST_API } from './github-api.ts';
 import { relabel, requestRest } from './labels.ts';
 
@@ -23,8 +23,7 @@ export const OPERATOR_TICKET_QUERY = `
         }
         blockedBy(first: ${BLOCKERS_PAGE_SIZE}) {
           nodes {
-            number
-            state
+            ${BLOCKER_FIELDS}
           }
         }
       }
@@ -37,7 +36,7 @@ export interface OperatorTicket {
   open: boolean;
   labels: string[];
   assignees: string[];
-  blockedBy: number[];
+  blockedBy: Blocker[];
 }
 
 interface OperatorTicketResponse {
@@ -47,7 +46,7 @@ interface OperatorTicketResponse {
       state: string;
       labels: { nodes: { name: string }[] };
       assignees: { nodes: { login: string }[] };
-      blockedBy: { nodes: { number: number; state: string }[] };
+      blockedBy: { nodes: BlockerNode[] };
     } | null;
   } | null;
 }
@@ -76,7 +75,7 @@ export const queryOperatorTicket = async (
     open: issue.state === 'OPEN',
     labels: issue.labels.nodes.map(({ name }) => name),
     assignees: issue.assignees.nodes.map(({ login }) => login),
-    blockedBy: issue.blockedBy.nodes.filter(({ state }) => state === 'OPEN').map(({ number: blocker }) => blocker),
+    blockedBy: openBlockers(issue.blockedBy.nodes),
   };
 };
 

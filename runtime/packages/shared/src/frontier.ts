@@ -13,6 +13,8 @@ const READY_FOR_HUMAN = 'ready-for-human';
 
 export const BLOCKERS_PAGE_SIZE = 50;
 
+export const BLOCKER_FIELDS = 'number state url repository { nameWithOwner }';
+
 const ASSIGNEES_PAGE_SIZE = 10;
 
 const READY_FOR_REFINEMENT = 'ready-for-refinement';
@@ -53,12 +55,7 @@ export const FRONTIER_QUERY = `
           }
           blockedBy(first: ${BLOCKERS_PAGE_SIZE}) {
             nodes {
-              number
-              state
-              url
-              repository {
-                nameWithOwner
-              }
+              ${BLOCKER_FIELDS}
             }
           }
           parent {
@@ -411,7 +408,7 @@ interface IssueNode {
   labels: { nodes: { name: string }[] };
   assignees: { nodes: Assignee[] };
   issueDependenciesSummary: { blockedBy: number };
-  blockedBy: { nodes: { number: number; state: string; url: string; repository: { nameWithOwner: string } }[] };
+  blockedBy: { nodes: BlockerNode[] };
   parent: SpecRef | null;
 }
 
@@ -451,10 +448,23 @@ export const pullRequestUrl = (url: string): string => {
 export const ticketVersion = ({ title, body }: { title: string; body: string }): string =>
   createHash('sha256').update(JSON.stringify([title, body])).digest('hex');
 
-const toBlockers = ({ blockedBy, issueDependenciesSummary }: IssueNode): Pick<Ticket, 'blocked' | 'blockedBy' | 'unreadableBlockers'> => {
-  const listed = blockedBy.nodes
+export interface BlockerNode {
+  number: number;
+  state: string;
+  url: string;
+  repository: { nameWithOwner: string };
+}
+
+export const isInRepository = ({ github }: Blocker, repository: string): boolean =>
+  github.toLowerCase() === repository.toLowerCase();
+
+export const openBlockers = (nodes: BlockerNode[]): Blocker[] =>
+  nodes
     .filter((blocker) => blocker.state === 'OPEN')
     .map(({ repository, number, url }) => ({ github: repository.nameWithOwner, number, url: ticketUrl(url) }));
+
+const toBlockers = ({ blockedBy, issueDependenciesSummary }: IssueNode): Pick<Ticket, 'blocked' | 'blockedBy' | 'unreadableBlockers'> => {
+  const listed = openBlockers(blockedBy.nodes);
   return {
     blocked: issueDependenciesSummary.blockedBy > 0,
     blockedBy: listed,

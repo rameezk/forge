@@ -1,5 +1,5 @@
 import { html, raw } from 'hono/html';
-import { certainUrgencies, dispatchOrder, dispatchRefOf, GATE_LABELS, isGithubRepository, isGithubUrl, newestClosedFirst, notGradedTitle, oldestFirst, RETRIED_GRADING_FAILURES, RISK_LEVELS, ticketKey, type Assignee, type Blocker, type ClosedTicket, type ConflictResolutionRecord, type DisplayedUrgencyGrade, type DispatchOrder, type DispatchOrdering, type DispatchRecord, type FailingGate, type GradingAttempt, type PullRequestWorkloadRecord, type RecordedRiskGrade, type RefinementRequest, type RepositoryFrontier, type RevisionRecord, type RiskLevel, type RunRecord, type SpecRef, type ReviewLimitView, type Store, type Ticket, type UrgencyAttempt, type UrgencyLevel } from '@forge/shared';
+import { certainUrgencies, dispatchOrder, dispatchRefOf, GATE_LABELS, isGithubRepository, isGithubUrl, isInRepository, newestClosedFirst, notGradedTitle, oldestFirst, RETRIED_GRADING_FAILURES, RISK_LEVELS, ticketKey, type Assignee, type Blocker, type ClosedTicket, type ConflictResolutionRecord, type DisplayedUrgencyGrade, type DispatchOrder, type DispatchOrdering, type DispatchRecord, type FailingGate, type GradingAttempt, type PullRequestWorkloadRecord, type RecordedRiskGrade, type RefinementRequest, type RepositoryFrontier, type RevisionRecord, type RiskLevel, type RunRecord, type SpecRef, type ReviewLimitView, type Store, type Ticket, type UrgencyAttempt, type UrgencyLevel } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatElapsed } from '../format.ts';
 import { laneId } from '../attention.ts';
@@ -384,9 +384,10 @@ const renderFailure = ({ dispatch }: BoardCard, now: Date): Rendered => {
     : html`<p class="${FAILURE_LINE}" title="${text}">${text}</p>`;
 };
 
-const renderBlocker = ({ github, number, url }: Blocker, ticketGithub: string): Rendered => {
+const renderBlocker = (blocker: Blocker, ticketGithub: string): Rendered => {
+  const { github, number, url } = blocker;
   const [owner, name] = github.split('/');
-  const label = github.toLowerCase() === ticketGithub.toLowerCase() ? `#${number}` : html`${owner}/<wbr />${name}<wbr />#${number}`;
+  const label = isInRepository(blocker, ticketGithub) ? `#${number}` : html`${owner}/<wbr />${name}<wbr />#${number}`;
   return isGithubUrl(url) ? externalLink(url, label) : html`${label}`;
 };
 

@@ -91,6 +91,7 @@ export {
   findOpenClosingPullRequest,
   isGithubRepository,
   isGithubUrl,
+  isInRepository,
   newestClosedFirst,
   offFrontier,
   oldestFirst,

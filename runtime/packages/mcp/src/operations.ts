@@ -1,4 +1,4 @@
-import { READY_FOR_AGENT, type FrontierView, type ManagedRepositoryView, type RepositoryView, type RunningPullRequestWorkload, type RunningView, type RunningWorkload, type TicketView } from '@forge/shared';
+import { isInRepository, READY_FOR_AGENT, type FrontierView, type ManagedRepositoryView, type RepositoryView, type RunningPullRequestWorkload, type RunningView, type RunningWorkload, type TicketView } from '@forge/shared';
 import type { Box } from './box.ts';
 import type { GitHub } from './github.ts';
 
@@ -82,7 +82,9 @@ export const createOperations = ({ box, github }: OperationsDeps): Operations =>
     }
     await github.applyForgeReady(repository.github, number);
     if (issue.blockedBy.length > 0) {
-      const blockers = issue.blockedBy.map((blocker) => `#${blocker}`).join(', ');
+      const blockers = issue.blockedBy
+        .map((blocker) => `${isInRepository(blocker, repository.github) ? '' : blocker.github}#${blocker.number}`)
+        .join(', ');
       return { dispatched: true, github: repository.github, queued: true, message: `forge:ready applied to ${repository.github}#${number}; it is queued behind ${blockers} and starts once ${issue.blockedBy.length === 1 ? 'it is' : 'they are'} done` };
     }
     return { dispatched: true, github: repository.github, queued: false, message: `forge:ready applied to ${repository.github}#${number}; forge starts it on its next dispatch pass` };
