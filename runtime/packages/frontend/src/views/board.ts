@@ -1,5 +1,5 @@
 import { html, raw } from 'hono/html';
-import { certainUrgencies, dispatchOrder, dispatchRefOf, GATE_LABELS, isGithubRepository, isGithubUrl, newestClosedFirst, notGradedTitle, oldestFirst, RETRIED_GRADING_FAILURES, RISK_LEVELS, ticketKey, type Assignee, type ClosedTicket, type ConflictResolutionRecord, type DisplayedUrgencyGrade, type DispatchOrder, type DispatchOrdering, type DispatchRecord, type FailingGate, type GradingAttempt, type PullRequestWorkloadRecord, type RecordedRiskGrade, type RefinementRequest, type RepositoryFrontier, type RevisionRecord, type RiskLevel, type RunRecord, type SpecRef, type ReviewLimitView, type Store, type Ticket, type UrgencyAttempt, type UrgencyLevel } from '@forge/shared';
+import { certainUrgencies, dispatchOrder, dispatchRefOf, GATE_LABELS, isGithubRepository, isGithubUrl, newestClosedFirst, notGradedTitle, oldestFirst, RETRIED_GRADING_FAILURES, RISK_LEVELS, ticketKey, type Assignee, type Blocker, type ClosedTicket, type ConflictResolutionRecord, type DisplayedUrgencyGrade, type DispatchOrder, type DispatchOrdering, type DispatchRecord, type FailingGate, type GradingAttempt, type PullRequestWorkloadRecord, type RecordedRiskGrade, type RefinementRequest, type RepositoryFrontier, type RevisionRecord, type RiskLevel, type RunRecord, type SpecRef, type ReviewLimitView, type Store, type Ticket, type UrgencyAttempt, type UrgencyLevel } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatElapsed } from '../format.ts';
 import { laneId } from '../attention.ts';
@@ -384,12 +384,15 @@ const renderFailure = ({ dispatch }: BoardCard, now: Date): Rendered => {
     : html`<p class="${FAILURE_LINE}" title="${text}">${text}</p>`;
 };
 
-const renderBlockers = (blockedBy: readonly number[], github: string): Rendered => {
+const renderBlocker = ({ github, number, url }: Blocker, ticketGithub: string): Rendered => {
+  const [owner, name] = github.split('/');
+  const label = github.toLowerCase() === ticketGithub.toLowerCase() ? `#${number}` : html`${owner}/<wbr />${name}<wbr />#${number}`;
+  return isGithubUrl(url) ? externalLink(url, label) : html`${label}`;
+};
+
+const renderBlockers = (blockedBy: readonly Blocker[], github: string): Rendered => {
   if (blockedBy.length === 0) return html`blocked`;
-  const links = blockedBy.map((number) =>
-    isGithubRepository(github) ? externalLink(`https://github.com/${github}/issues/${number}`, `#${number}`) : html`#${number}`,
-  );
-  return html`blocked by ${links.map((link, index) => html`${index === 0 ? '' : ', '}${link}`)}`;
+  return html`blocked by <span class="wrap-anywhere">${blockedBy.map((blocker, index) => html`${index === 0 ? '' : ', '}${renderBlocker(blocker, github)}`)}</span>`;
 };
 
 const renderAwaitingRedispatch = (ticket: Ticket): Rendered =>

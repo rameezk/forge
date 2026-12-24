@@ -130,6 +130,34 @@ test('given a store file whose frontier snapshot predates spec URLs, when the st
   }
 });
 
+test('given a store file whose blocked tickets hold bare blocker numbers, when the store is opened, then those tickets stay blocked with no blocker named until the next poll, and whole blockers are kept', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'forge-store-')), 'forge.db');
+  const ticket = (number: number) => ({
+    number,
+    title: `Ticket ${number}`,
+    url: `https://github.com/rameezk/hud/issues/${number}`,
+    parent: null,
+    createdAt: '2026-09-28T11:32:31Z',
+    forgeReady: false,
+    blocked: true,
+    forHuman: false,
+    blockedBy: [{ github: 'rameezk/forge', number: 1049, url: 'https://github.com/rameezk/forge/issues/1049' }], assignees: [],
+  });
+  const before = Store.open(path);
+  before.frontier.replaceFrontier({ repository: 'hud', github: 'rameezk/hud', polledAt: '2026-09-29T08:00:00.000Z', closed: [], requests: [], tickets: [ticket(1), ticket(2)] });
+  before.close();
+  const old = new DatabaseSync(path);
+  old.exec(`UPDATE frontier_tickets SET blocked_by = '[1049,7]' WHERE number = 1`);
+  old.close();
+
+  const store = Store.open(path);
+  try {
+    assert.deepEqual(store.frontier.listFrontier()[0]?.tickets, [{ ...ticket(1), blockedBy: [] }, ticket(2)]);
+  } finally {
+    store.close();
+  }
+});
+
 test('given a repository with stored requests, when its frontier is replaced, then only the new requests remain', () => {
   const store = Store.open(':memory:');
   try {

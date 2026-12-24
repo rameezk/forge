@@ -21,6 +21,8 @@ const ticket = (overrides: Partial<Ticket> = {}): Ticket => ({
   ...overrides,
 });
 
+const blocker = (number: number, github = 'rameezk/forge') => ({ github, number, url: `https://github.com/${github}/issues/${number}` });
+
 type Seed =
   | (PolledFrontier & { lastError?: PollFailure; branchRules?: string[] })
   | { repository: string; github: string; polledAt: null; lastError: PollFailure };
@@ -198,12 +200,31 @@ test('given a done dispatch whose pull request was closed without merging while 
   assert.match(textOf(cardOf(body, 5)), /Pull request closed/);
 });
 
+test('given a hud ticket with blockers in another repository and in its own, when the Board is requested, then the other repository\'s blocker is named in full, each links to the URL GitHub returned, and one without a GitHub URL is not linked', async () => {
+  const app = appWith([
+    {
+      ...frontierOf([
+        ticket({ number: 1, blocked: true, blockedBy: [blocker(1049), blocker(7, 'Rameezk/HUD'), { github: 'rameezk/forge', number: 8, url: 'javascript:alert(1)' }] }),
+      ]),
+      repository: 'hud',
+      github: 'rameezk/hud',
+    },
+  ]);
+
+  const card = cardOf(await (await app.request('/')).text(), 1);
+
+  assert.match(textOf(card), /blocked by rameezk\/ forge #1049\s*, #7\s*, rameezk\/ forge #8$/);
+  assert.match(card, /<a href="https:\/\/github\.com\/rameezk\/forge\/issues\/1049"[^>]*>rameezk\/<wbr \/>forge<wbr \/>#1049<\/a>/);
+  assert.match(card, /<a href="https:\/\/github\.com\/Rameezk\/HUD\/issues\/7"[^>]*>#7<\/a>/);
+  assert.doesNotMatch(card, /javascript:/);
+});
+
 test('given a blocked ready-for-agent ticket, a blocked forge:ready ticket and a blocked ready-for-human ticket, when the Board is requested, then all three are in Blocked, the first with no marker, the second with a queued pill and the third with a ready-for-human tag, and each says which tickets block it', async () => {
   const app = appWith([
     frontierOf([
-      ticket({ number: 1, blocked: true, blockedBy: [200] }),
-      ticket({ number: 2, blocked: true, blockedBy: [200, 199], forgeReady: true }),
-      ticket({ number: 3, blocked: true, blockedBy: [201], forHuman: true }),
+      ticket({ number: 1, blocked: true, blockedBy: [blocker(200)] }),
+      ticket({ number: 2, blocked: true, blockedBy: [blocker(200), blocker(199)], forgeReady: true }),
+      ticket({ number: 3, blocked: true, blockedBy: [blocker(201)], forHuman: true }),
     ]),
   ]);
 
@@ -250,7 +271,7 @@ test('given an unlabelled ready-for-agent ticket whose approval does not stand, 
   const app = appWith([
     frontierOf([
       ticket({ number: 1, awaitingRedispatch: true }),
-      ticket({ number: 2, blocked: true, blockedBy: [200], awaitingRedispatch: true }),
+      ticket({ number: 2, blocked: true, blockedBy: [blocker(200)], awaitingRedispatch: true }),
       ticket({ number: 3 }),
     ]),
   ]);
@@ -642,7 +663,7 @@ test('given a running dispatch, when the Board is requested, then its card is in
 
 test('given a running dispatch whose ticket is blocked, one whose ticket is ready-for-human and a live revision on the open pull request of a ticket closed by hand, when the Board is requested, then all three are in Running and none is in Blocked, Ready for human or Done', async () => {
   const app = appWith([frontierOf(
-    [ticket({ number: 4, forgeReady: true, blocked: true, blockedBy: [1] }), ticket({ number: 5, forgeReady: true, forHuman: true })],
+    [ticket({ number: 4, forgeReady: true, blocked: true, blockedBy: [blocker(1)] }), ticket({ number: 5, forgeReady: true, forHuman: true })],
     [],
     [closedTicket({ number: 6 })],
   )], (store) => {
@@ -879,7 +900,7 @@ const everyColumn = (): { tickets: Ticket[]; requests: RefinementRequest[]; clos
   requests: [request({ number: 20, url: 'https://github.com/rameezk/forge/issues/20' })],
   tickets: [
     ...ticketsNamed([10, 11, 12]),
-    named(13, { blocked: true, blockedBy: [99] }),
+    named(13, { blocked: true, blockedBy: [blocker(99)] }),
     named(14, { forHuman: true }),
     named(15, { forgeReady: false }),
     named(16),
@@ -1057,7 +1078,7 @@ test('given 4 open dispatch pull requests, 1 running dispatch, a limit of 5 and 
 });
 
 test('given the review limit is reached, an unblocked forge:ready ticket and a blocked forge:ready ticket, when the Board is requested, then the In review header is flagged, the unblocked ticket is held and the queued ticket keeps its Blocked look', async () => {
-  const app = appWith([frontierOf([ticket({ number: 9, forgeReady: true }), ticket({ number: 10, forgeReady: true, blocked: true, blockedBy: [9] })])], (store) => {
+  const app = appWith([frontierOf([ticket({ number: 9, forgeReady: true }), ticket({ number: 10, forgeReady: true, blocked: true, blockedBy: [blocker(9)] })])], (store) => {
     for (const number of [1, 2, 3]) inReview(store, number);
     dispatched(store, 4, new Date().toISOString());
     dispatched(store, 5, new Date().toISOString());
@@ -1687,7 +1708,7 @@ const urgencyBoard = (order: 'oldest' | 'urgency') =>
         ticket({ number: 1, ...READY, createdAt: '2026-09-20T10:00:00Z', version: 'v1' }),
         ticket({ number: 2, ...READY, createdAt: '2026-09-21T10:00:00Z', version: 'v2' }),
         ticket({ number: 3, ...READY, createdAt: '2026-09-22T10:00:00Z', version: 'v3' }),
-        ticket({ number: 4, ...READY, createdAt: '2026-09-23T10:00:00Z', version: 'v4', blocked: true, blockedBy: [3] }),
+        ticket({ number: 4, ...READY, createdAt: '2026-09-23T10:00:00Z', version: 'v4', blocked: true, blockedBy: [blocker(3)] }),
         ticket({ number: 5, ...READY, createdAt: '2026-09-24T10:00:00Z', version: 'v5' }),
       ]),
       { ...frontierOf([ticket({ number: 9, ...READY, createdAt: '2026-09-25T10:00:00Z', version: 'v9' })]), repository: 'dotfiles', github: 'rameezk/dotfiles' },

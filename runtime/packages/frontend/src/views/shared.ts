@@ -186,7 +186,7 @@ const NAV_LINK = 'border-b-2 py-1.5 text-[0.9rem] no-underline';
 
 const LIVE_INDICATOR = "ml-auto inline-flex items-center gap-1.5 text-xs text-muted before:size-1.5 before:rounded-full before:bg-current before:content-[''] data-[state=live]:before:bg-success data-[state=reconnecting]:before:bg-warning";
 
-export const externalLink = (href: string, label: string): HtmlEscapedString | Promise<HtmlEscapedString> =>
+export const externalLink = (href: string, label: string | Rendered): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<a href="${href}" target="_blank" rel="noopener noreferrer" class="${LINK}">${label}</a>`;
 
 const navLink = (href: string, label: string, current: boolean): HtmlEscapedString | Promise<HtmlEscapedString> =>

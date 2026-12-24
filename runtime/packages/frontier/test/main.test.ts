@@ -251,7 +251,9 @@ test('given a declared repository whose recorded response holds unblocked ready-
   );
 });
 
-test('given a repository with a blocked ready-for-agent ticket, a blocked forge:ready ticket and a blocked ready-for-human ticket, when sync runs, then all three are stored as blocked with their open blockers, and only the forge:ready one is queued', async () => {
+const blocker = (number: number, github = 'rameezk/forge') => ({ github, number, url: `https://github.com/${github}/issues/${number}` });
+
+test('given a repository with a blocked ready-for-agent ticket, a blocked forge:ready ticket and a blocked ready-for-human ticket, when sync runs, then all three are stored as blocked with their open blockers, each with its own repository and URL, and only the forge:ready one is queued', async () => {
   const { stateDir, env, app } = declaring({ forge: { github: 'rameezk/forge' } });
   const github = replaying(
     { 'rameezk/forge': recorded('blocked-agent') },
@@ -271,9 +273,9 @@ test('given a repository with a blocked ready-for-agent ticket, a blocked forge:
       forHuman,
     })),
     [
-      { number: 201, blocked: true, blockedBy: [200], forgeReady: false, forHuman: false },
-      { number: 202, blocked: true, blockedBy: [200, 199], forgeReady: true, forHuman: false },
-      { number: 203, blocked: true, blockedBy: [200], forgeReady: false, forHuman: true },
+      { number: 201, blocked: true, blockedBy: [blocker(200)], forgeReady: false, forHuman: false },
+      { number: 202, blocked: true, blockedBy: [blocker(200), blocker(199, 'rameezk/dotfiles')], forgeReady: true, forHuman: false },
+      { number: 203, blocked: true, blockedBy: [blocker(200)], forgeReady: false, forHuman: true },
       { number: 204, blocked: false, blockedBy: [], forgeReady: false, forHuman: true },
     ],
   );

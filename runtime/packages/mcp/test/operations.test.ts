@@ -105,6 +105,15 @@ test('given a fake box holding a repository with a frontier ticket, a queued tic
   assert.deepEqual(repositories[0]?.assigned.map(({ number, assignees }) => [number, assignees.map(({ login }) => login)]), [[3, ['octocat']]]);
 });
 
+test('given the box serves a hud ticket blocked by a forge ticket, when frontier is called, then its blockedBy holds that blocker\'s repository, number and URL', async () => {
+  const blockedBy = [{ github: 'rameezk/forge', number: 1049, url: 'https://github.com/rameezk/forge/issues/1049' }];
+  const hud: RepositoryFrontierView = { repository: 'hud', github: 'rameezk/hud', requests: 0, frontier: [], queued: [issue(4, { blockedBy })], assigned: [] };
+
+  const { repositories } = await operationsOver(new FakeBox({ frontier: [hud] })).frontier({});
+
+  assert.deepEqual(repositories[0]?.queued[0]?.blockedBy, blockedBy);
+});
+
 test('given a fake box holding two managed repositories, when frontier is called naming one of them, then only that repository is returned', async () => {
   const { repositories } = await operationsOver(new FakeBox({ frontier: [FORGE, OTHER] })).frontier({ repository: 'other' });
 

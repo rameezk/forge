@@ -54,7 +54,7 @@ const tiersOf = (
     const blocking = new Map<number, Ticket[]>();
     for (const ticket of tickets) {
       if (!ticket.forgeReady) continue;
-      for (const blocker of ticket.blockedBy) blocking.set(blocker, [...(blocking.get(blocker) ?? []), ticket]);
+      for (const { number: blocker } of ticket.blockedBy) blocking.set(blocker, [...(blocking.get(blocker) ?? []), ticket]);
     }
     for (const ticket of tickets) {
       let best = own(ticket);

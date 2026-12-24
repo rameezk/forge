@@ -146,7 +146,11 @@
                 "nodes": [
                   {
                     "number": 9000,
-                    "state": "OPEN"
+                    "state": "OPEN",
+                    "url": "https://github.com/rameezk/forge/issues/9000",
+                    "repository": {
+                      "nameWithOwner": "rameezk/forge"
+                    }
                   }
                 ]
               }

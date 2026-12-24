@@ -30,7 +30,11 @@
                 "nodes": [
                   {
                     "number": 200,
-                    "state": "OPEN"
+                    "state": "OPEN",
+                    "url": "https://github.com/rameezk/forge/issues/200",
+                    "repository": {
+                      "nameWithOwner": "rameezk/forge"
+                    }
                   }
                 ]
               },

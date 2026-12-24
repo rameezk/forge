@@ -82,6 +82,7 @@ export type {
   PolledTicket,
   Ticket,
   TicketState,
+  Blocker,
 } from './frontier.ts';
 export {
   FRONTIER_PAGE_SIZE,

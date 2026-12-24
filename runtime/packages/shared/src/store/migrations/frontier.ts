@@ -104,9 +104,19 @@ const DROP_FRONTIER = `
   DROP TABLE frontier_repositories;
 `;
 
+const HAS_BARE_BLOCKER_NUMBERS = `
+  SELECT 1 FROM frontier_tickets, json_each(frontier_tickets.blocked_by) AS blocker WHERE blocker.type = 'integer'
+`;
+
+const CLEAR_BARE_BLOCKER_NUMBERS = `
+  UPDATE frontier_tickets SET blocked_by = '[]'
+  WHERE EXISTS (SELECT 1 FROM json_each(frontier_tickets.blocked_by) AS blocker WHERE blocker.type = 'integer')
+`;
+
 export const migrateFrontier = (connection: Connection): void => {
   migrateWhenNeeded(connection, HAS_OUTDATED_FRONTIER, `${DROP_FRONTIER}${CREATE_FRONTIER}`);
   connection.exec(CREATE_FRONTIER);
   addColumnsOnce(connection, HAS_START_TIMES, ADD_START_TIMES);
+  migrateWhenNeeded(connection, HAS_BARE_BLOCKER_NUMBERS, CLEAR_BARE_BLOCKER_NUMBERS);
   connection.exec(CREATE_REVIEWER_APP_CHECKS);
 };

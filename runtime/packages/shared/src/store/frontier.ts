@@ -1,7 +1,7 @@
 import type { Connection } from './connection.ts';
 import { migrateFrontier } from './migrations/frontier.ts';
 import type { Workloads } from './workloads.ts';
-import { newestClosedFirst, oldestFirst, type Assignee, type ClosedTicket, type PolledFrontier, type PollFailure, type RepositoryProblems, type RefinementRequest, type RepositoryFrontier, type Ticket } from '../frontier.ts';
+import { newestClosedFirst, oldestFirst, type Assignee, type Blocker, type ClosedTicket, type PolledFrontier, type PollFailure, type RepositoryProblems, type RefinementRequest, type RepositoryFrontier, type Ticket } from '../frontier.ts';
 
 type RepositoryRow = {
   repository: string;
@@ -70,7 +70,7 @@ const ticketFromRow = (row: TicketRow): Ticket => ({
   forgeReady: row.forge_ready === 1,
   forHuman: row.for_human === 1,
   blocked: row.blocked === 1,
-  blockedBy: JSON.parse(row.blocked_by) as number[],
+  blockedBy: JSON.parse(row.blocked_by) as Blocker[],
   assignees: JSON.parse(row.assignees) as Assignee[],
   ...(row.awaiting_redispatch === 1 ? { awaitingRedispatch: true } : {}),
 });
