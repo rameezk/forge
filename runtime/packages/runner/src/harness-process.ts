@@ -123,7 +123,7 @@ export async function* runHarnessProcess({
     yield stream.result(asError(cause), calls);
     return;
   }
-  const reported: HarnessOutput[] = [];
+  let reported: HarnessOutput | null = null;
   let spawned: SandboxedProcess;
   try {
     spawned = spawnSandboxed(sandbox, harness.command, harness.args, {
@@ -137,8 +137,7 @@ export async function* runHarnessProcess({
       ...(harness.input === undefined ? {} : { input: harness.input }),
       ...(harness.layout === undefined ? {} : { layout: harness.layout }),
       onStderrLine: (line) => {
-        const output = stream.stderrLine?.(line) ?? null;
-        if (output !== null) reported.push(output);
+        reported ??= stream.stderrLine?.(line) ?? null;
       },
     });
   } catch (cause) {
@@ -195,9 +194,9 @@ export async function* runHarnessProcess({
     await toolsSandbox.stop();
     exitFailure = toolsFailure ?? harnessExit;
     await sideFailure;
+    if (reported !== null) yield reported;
   }
   const failure = await sideFailure;
   if (failure !== null) throw failure.error;
-  yield* reported;
   yield stream.result(exitFailure, calls);
 }
