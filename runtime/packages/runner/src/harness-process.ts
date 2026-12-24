@@ -124,6 +124,7 @@ export async function* runHarnessProcess({
     return;
   }
   let reported: HarnessOutput | null = null;
+  let announced = false;
   let spawned: SandboxedProcess;
   try {
     spawned = spawnSandboxed(sandbox, harness.command, harness.args, {
@@ -184,6 +185,10 @@ export async function* runHarnessProcess({
       calls.observe(event);
       const load = skillLoads?.observe(event) ?? null;
       if (load !== null) yield { type: 'skill_load', ...load };
+      if (reported !== null && !announced) {
+        announced = true;
+        yield reported;
+      }
       yield event;
     }
     eventsCompleted = true;
@@ -198,7 +203,7 @@ export async function* runHarnessProcess({
     exitFailure = toolsFailure ?? harnessExit;
     await sideFailure;
   }
-  if (reported !== null) yield reported;
+  if (reported !== null && !announced) yield reported;
   if (streamFailure !== null) throw streamFailure.error;
   const failure = await sideFailure;
   if (failure !== null) throw failure.error;

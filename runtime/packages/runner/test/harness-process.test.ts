@@ -17,8 +17,9 @@ const STAND_IN = `#!${process.execPath}
 import { writeFileSync } from 'node:fs';
 const env = process.env;
 writeFileSync(env.STAND_IN_RECORD, JSON.stringify({ pid: process.pid }));
-for (const line of JSON.parse(env.STAND_IN_LINES ?? '[]')) process.stdout.write(line + '\\n');
 if (env.STAND_IN_STDERR) process.stderr.write(env.STAND_IN_STDERR + '\\n');
+if (env.STAND_IN_STDOUT_DELAY_MS) await new Promise((resolve) => setTimeout(resolve, Number(env.STAND_IN_STDOUT_DELAY_MS)));
+for (const line of JSON.parse(env.STAND_IN_LINES ?? '[]')) process.stdout.write(line + '\\n');
 process.exitCode = Number(env.STAND_IN_EXIT ?? '0');
 if (env.STAND_IN_CLOSE_STDOUT) process.stdout.end();
 if (env.STAND_IN_LINGER_MS) setTimeout(() => {}, Number(env.STAND_IN_LINGER_MS));
@@ -95,6 +96,7 @@ interface Scenario {
   alongsideRejects?: Error;
   skill?: boolean;
   stderr?: string;
+  stopsAfterFirstOutput?: boolean;
   readOnlyPaths?: string[];
   harnessReadOnlyPaths?: string[];
   cutBy?: (result: ToolResultEvent) => boolean;
@@ -126,6 +128,7 @@ const run = async ({
   alongsideRejects,
   skill,
   stderr,
+  stopsAfterFirstOutput = false,
   readOnlyPaths,
   harnessReadOnlyPaths,
   cutBy,
@@ -154,7 +157,7 @@ const run = async ({
         STAND_IN_RECORD: join(dir, 'stand-in.json'),
         STAND_IN_LINES: JSON.stringify(events.map((event) => JSON.stringify(event))),
         STAND_IN_EXIT: String(exit),
-        ...(stderr === undefined ? {} : { STAND_IN_STDERR: stderr }),
+        ...(stderr === undefined ? {} : { STAND_IN_STDERR: stderr, STAND_IN_STDOUT_DELAY_MS: '300' }),
         ...(spawnFails ? { UNSPAWNABLE: 'a\0b' } : {}),
         ...(closesStdout ? { STAND_IN_CLOSE_STDOUT: '1' } : {}),
         ...(lingerMs === undefined ? {} : { STAND_IN_LINGER_MS: String(lingerMs) }),
@@ -184,7 +187,10 @@ const run = async ({
   const outputs: HarnessOutput[] = [];
   let thrown: unknown = null;
   try {
-    for await (const output of runHarnessProcess(spec)) outputs.push(output);
+    for await (const output of runHarnessProcess(spec)) {
+      outputs.push(output);
+      if (stopsAfterFirstOutput && outputs.length === 2) break;
+    }
   } catch (error) {
     thrown = error;
   }
@@ -250,16 +256,16 @@ test('given a harness that dies from SIGKILL after a tool result the cut rule ma
   assert.deepEqual(handed.call, { id: 't1', name: 'bash' });
 });
 
-test('given a harness whose stderr reports the same thing twice, when the harness process runs, then the report is yielded once, before the result', async () => {
+test('given a harness whose stderr reports the same thing twice, when the harness process runs, then the report is yielded once, ahead of the events', async () => {
   const { outputs } = await run({ events: [toolCall('t1')], stderr: 'model:x\nmodel:x' });
 
   assert.deepEqual(
     outputs.map((output) => output.type),
-    ['tool_call', 'unrecognized_model', 'result'],
+    ['unrecognized_model', 'tool_call', 'result'],
   );
 });
 
-test('given a harness whose stderr reports something and whose event stream then fails, when the harness process runs, then the report is still yielded before the failure is thrown', async () => {
+test('given a harness whose stderr reports something and whose event stream then fails, when the harness process runs, then the report is still yielded and the failure is still thrown', async () => {
   const failure = new Error('stream broke');
   const { outputs, thrown } = await run({
     events: [toolCall('t1')],
@@ -268,7 +274,16 @@ test('given a harness whose stderr reports something and whose event stream then
   });
 
   assert.equal(thrown, failure);
-  assert.deepEqual(outputs.map((output) => output.type), ['tool_call', 'unrecognized_model']);
+  assert.deepEqual(outputs.map((output) => output.type), ['unrecognized_model', 'tool_call']);
+});
+
+test('given a harness whose stderr reports something before its first event and a consumer that stops after that event, when the harness process runs, then the report was yielded ahead of the event', async () => {
+  const { outputs } = await run({ events: [toolCall('t1'), toolResult('t1')], stderr: 'model:x', stopsAfterFirstOutput: true });
+
+  assert.deepEqual(
+    outputs.map((output) => output.type),
+    ['unrecognized_model', 'tool_call'],
+  );
 });
 
 const stoppedHarness = ({ harnessPid }: Outcome): boolean => harnessPid === null || !isAlive(harnessPid);
