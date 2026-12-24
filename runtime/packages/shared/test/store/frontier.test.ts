@@ -77,7 +77,7 @@ test('given a store file whose frontier snapshot predates queued tickets, when t
       forgeReady: true,
       blocked: true,
       forHuman: false,
-      blockedBy: [], assignees: [],
+      unreadableBlockers: 0, blockedBy: [], assignees: [],
     };
     store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: '2026-09-29T08:20:00.000Z', closed: [], requests: [], tickets: [queued] });
     assert.deepEqual(store.frontier.listFrontier()[0]?.tickets, [queued]);
@@ -121,7 +121,7 @@ test('given a store file whose frontier snapshot predates spec URLs, when the st
       forgeReady: true,
       blocked: true,
       forHuman: false,
-      blockedBy: [], assignees: [],
+      unreadableBlockers: 0, blockedBy: [], assignees: [],
     };
     store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: '2026-09-29T08:20:00.000Z', closed: [], requests: [], tickets: [specced] });
     assert.deepEqual(store.frontier.listFrontier()[0]?.tickets, [specced]);
@@ -141,7 +141,7 @@ test('given a store file whose blocked tickets hold bare blocker numbers, when t
     forgeReady: false,
     blocked: true,
     forHuman: false,
-    blockedBy: [{ github: 'rameezk/forge', number: 1049, url: 'https://github.com/rameezk/forge/issues/1049' }], assignees: [],
+    unreadableBlockers: 0, blockedBy: [{ github: 'rameezk/forge', number: 1049, url: 'https://github.com/rameezk/forge/issues/1049' }], assignees: [],
   });
   const before = Store.open(path);
   before.frontier.replaceFrontier({ repository: 'hud', github: 'rameezk/hud', polledAt: '2026-09-29T08:00:00.000Z', closed: [], requests: [], tickets: [ticket(1), ticket(2)] });
@@ -152,7 +152,36 @@ test('given a store file whose blocked tickets hold bare blocker numbers, when t
 
   const store = Store.open(path);
   try {
-    assert.deepEqual(store.frontier.listFrontier()[0]?.tickets, [{ ...ticket(1), blockedBy: [] }, ticket(2)]);
+    assert.deepEqual(store.frontier.listFrontier()[0]?.tickets, [{ ...ticket(1), unreadableBlockers: 0, blockedBy: [] }, ticket(2)]);
+  } finally {
+    store.close();
+  }
+});
+
+test('given a database written before unreadable blockers were counted, when it is opened, then its tickets count none', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'forge-store-')), 'forge.db');
+  const ticket = {
+    number: 1,
+    title: 'Ticket 1',
+    url: 'https://github.com/rameezk/hud/issues/1',
+    parent: null,
+    createdAt: '2026-09-28T11:32:31Z',
+    forgeReady: false,
+    blocked: true,
+    forHuman: false,
+    blockedBy: [], assignees: [],
+    unreadableBlockers: 2,
+  };
+  const before = Store.open(path);
+  before.frontier.replaceFrontier({ repository: 'hud', github: 'rameezk/hud', polledAt: '2026-09-29T08:00:00.000Z', closed: [], requests: [], tickets: [ticket] });
+  before.close();
+  const old = new DatabaseSync(path);
+  old.exec('ALTER TABLE frontier_tickets DROP COLUMN unreadable_blockers');
+  old.close();
+
+  const store = Store.open(path);
+  try {
+    assert.deepEqual(store.frontier.listFrontier()[0]?.tickets, [{ ...ticket, unreadableBlockers: 0 }]);
   } finally {
     store.close();
   }

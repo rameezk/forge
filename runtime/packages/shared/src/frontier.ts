@@ -341,6 +341,7 @@ export interface Ticket {
   forHuman: boolean;
   blocked: boolean;
   blockedBy: Blocker[];
+  unreadableBlockers: number;
   assignees: Assignee[];
   version?: string;
   awaitingRedispatch?: boolean;
@@ -450,6 +451,17 @@ export const pullRequestUrl = (url: string): string => {
 export const ticketVersion = ({ title, body }: { title: string; body: string }): string =>
   createHash('sha256').update(JSON.stringify([title, body])).digest('hex');
 
+const toBlockers = ({ blockedBy, issueDependenciesSummary }: IssueNode): Pick<Ticket, 'blocked' | 'blockedBy' | 'unreadableBlockers'> => {
+  const listed = blockedBy.nodes
+    .filter((blocker) => blocker.state === 'OPEN')
+    .map(({ repository, number, url }) => ({ github: repository.nameWithOwner, number, url: ticketUrl(url) }));
+  return {
+    blocked: issueDependenciesSummary.blockedBy > 0,
+    blockedBy: listed,
+    unreadableBlockers: Math.max(0, issueDependenciesSummary.blockedBy - listed.length),
+  };
+};
+
 const toTicket = (issue: IssueNode): PolledTicket => ({
   number: issue.number,
   title: issue.title,
@@ -466,10 +478,7 @@ const toTicket = (issue: IssueNode): PolledTicket => ({
   forgeReady: issue.labels.nodes.some((label) => label.name === FORGE_READY),
   forgeLabelled: issue.labels.nodes.some((label) => label.name.startsWith(FORGE_LABEL_PREFIX)),
   forHuman: issue.labels.nodes.some((label) => label.name === READY_FOR_HUMAN),
-  blocked: issue.issueDependenciesSummary.blockedBy > 0,
-  blockedBy: issue.blockedBy.nodes
-    .filter((blocker) => blocker.state === 'OPEN')
-    .map(({ repository, number, url }) => ({ github: repository.nameWithOwner, number, url: ticketUrl(url) })),
+  ...toBlockers(issue),
   assignees: issue.assignees.nodes.map(({ login, avatarUrl }) => ({ login, avatarUrl })),
   version: ticketVersion(issue),
 });

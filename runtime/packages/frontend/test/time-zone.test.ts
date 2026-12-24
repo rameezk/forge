@@ -60,7 +60,7 @@ const ticket: Ticket = {
   forgeReady: false,
   blocked: false,
   forHuman: false,
-  blockedBy: [], assignees: [],
+  unreadableBlockers: 0, blockedBy: [], assignees: [],
 };
 
 const dashboard = (timeZone?: string) => {

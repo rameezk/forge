@@ -47,6 +47,7 @@ type TicketRow = {
   for_human: number;
   blocked: number;
   blocked_by: string;
+  unreadable_blockers: number;
   awaiting_redispatch: number;
   assignees: string;
 };
@@ -71,6 +72,7 @@ const ticketFromRow = (row: TicketRow): Ticket => ({
   forHuman: row.for_human === 1,
   blocked: row.blocked === 1,
   blockedBy: JSON.parse(row.blocked_by) as Blocker[],
+  unreadableBlockers: row.unreadable_blockers,
   assignees: JSON.parse(row.assignees) as Assignee[],
   ...(row.awaiting_redispatch === 1 ? { awaitingRedispatch: true } : {}),
 });
@@ -121,10 +123,10 @@ export class Frontier {
       const insert = this.#db.prepare(
         `INSERT INTO frontier_tickets (
           repository, number, title, url, parent_number, parent_title, parent_url, created_at,
-          forge_ready, for_human, blocked, blocked_by, version, awaiting_redispatch, assignees
+          forge_ready, for_human, blocked, blocked_by, version, awaiting_redispatch, assignees, unreadable_blockers
         ) VALUES (
           $repository, $number, $title, $url, $parent_number, $parent_title, $parent_url, $created_at,
-          $forge_ready, $for_human, $blocked, $blocked_by, $version, $awaiting_redispatch, $assignees
+          $forge_ready, $for_human, $blocked, $blocked_by, $version, $awaiting_redispatch, $assignees, $unreadable_blockers
         )`,
       );
       for (const ticket of tickets) {
@@ -144,6 +146,7 @@ export class Frontier {
           version: ticket.version ?? '',
           awaiting_redispatch: ticket.awaitingRedispatch === true ? 1 : 0,
           assignees: JSON.stringify(ticket.assignees),
+          unreadable_blockers: ticket.unreadableBlockers,
         });
       }
       this.#db

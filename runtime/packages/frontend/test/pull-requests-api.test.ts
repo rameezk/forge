@@ -18,7 +18,7 @@ const ticket = (number: number, title = `Ticket ${number}`): Ticket => ({
   forgeReady: true,
   blocked: false,
   forHuman: false,
-  blockedBy: [],
+  unreadableBlockers: 0, blockedBy: [],
   assignees: [],
 });
 

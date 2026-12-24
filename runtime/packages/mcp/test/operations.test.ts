@@ -81,6 +81,7 @@ const issue = (number: number, overrides: Partial<FrontierTicketView> = {}): Fro
   url: `https://github.com/rameezk/forge/issues/${number}`,
   readyFor: 'agent',
   blockedBy: [],
+  unreadableBlockers: 0,
   assignees: [],
   ...overrides,
 });
@@ -112,6 +113,14 @@ test('given the box serves a hud ticket blocked by a forge ticket, when frontier
   const { repositories } = await operationsOver(new FakeBox({ frontier: [hud] })).frontier({});
 
   assert.deepEqual(repositories[0]?.queued[0]?.blockedBy, blockedBy);
+});
+
+test('given the box serves a ticket with two unreadable blockers, when frontier is called, then its unreadableBlockers is 2', async () => {
+  const forge: RepositoryFrontierView = { ...FORGE, queued: [issue(4, { unreadableBlockers: 2 })] };
+
+  const { repositories } = await operationsOver(new FakeBox({ frontier: [forge] })).frontier({});
+
+  assert.equal(repositories[0]?.queued[0]?.unreadableBlockers, 2);
 });
 
 test('given a fake box holding two managed repositories, when frontier is called naming one of them, then only that repository is returned', async () => {

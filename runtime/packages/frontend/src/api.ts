@@ -117,12 +117,13 @@ export const failedTicketsView = (store: Store, repositories: readonly Repositor
   };
 };
 
-const frontierTicket = ({ number, title, url, forHuman, blockedBy, assignees }: Ticket): FrontierTicketView => ({
+const frontierTicket = ({ number, title, url, forHuman, blockedBy, unreadableBlockers, assignees }: Ticket): FrontierTicketView => ({
   number,
   title,
   url,
   readyFor: forHuman ? 'human' : 'agent',
   blockedBy,
+  unreadableBlockers,
   assignees,
 });
 

@@ -306,6 +306,10 @@ _Avoid_: pending, waiting
 A ticket with open blockers, whichever status it carries; a queued ticket is the blocked ticket forge will dispatch once its blockers close.
 _Avoid_: waiting, held
 
+**Unreadable blocker**:
+An open blocker in a repository forge's token for the ticket cannot read, so forge knows it exists but not which ticket it is.
+_Avoid_: hidden blocker, private blocker
+
 **Assigned ticket**:
 A ticket whose issue has any assignee, which forge leaves to that person: it is neither dispatched nor auto-approved while assigned, and a live dispatch on it runs to its end (ADR-0125).
 _Avoid_: claimed ticket, held ticket, local claim

@@ -390,9 +390,11 @@ const renderBlocker = ({ github, number, url }: Blocker, ticketGithub: string): 
   return isGithubUrl(url) ? externalLink(url, label) : html`${label}`;
 };
 
-const renderBlockers = (blockedBy: readonly Blocker[], github: string): Rendered => {
-  if (blockedBy.length === 0) return html`blocked`;
-  return html`blocked by <span class="wrap-anywhere">${blockedBy.map((blocker, index) => html`${index === 0 ? '' : ', '}${renderBlocker(blocker, github)}`)}</span>`;
+const renderBlockers = ({ blockedBy, unreadableBlockers }: Ticket, github: string): Rendered => {
+  const named = blockedBy.length === 0 ? '' : html`<span class="wrap-anywhere">${blockedBy.map((blocker, index) => html`${index === 0 ? '' : ', '}${renderBlocker(blocker, github)}`)}</span>`;
+  const unreadable = unreadableBlockers === 0 ? '' : `${unreadableBlockers} ${unreadableBlockers === 1 ? 'ticket' : 'tickets'} forge can't read`;
+  if (named === '' && unreadable === '') return html`blocked`;
+  return html`blocked by ${named}${named === '' || unreadable === '' ? '' : ' and '}${unreadable}`;
 };
 
 const renderAwaitingRedispatch = (ticket: Ticket): Rendered =>
@@ -401,7 +403,7 @@ const renderAwaitingRedispatch = (ticket: Ticket): Rendered =>
     : '';
 
 const renderBlocked = ({ ticket }: { ticket: Ticket }, github: string): Rendered =>
-  html`${renderAwaitingRedispatch(ticket)}<p class="${MUTED_LINE}">${ticket.forgeReady ? html`<span data-queued class="${PILL} ${QUEUED_TONE}">queued</span> ` : ''}${ticket.forHuman ? html`<span data-ready-for-human class="${PILL} ${HUMAN_TONE}">ready-for-human</span> ` : ''}${renderBlockers(ticket.blockedBy, github)}</p>`;
+  html`${renderAwaitingRedispatch(ticket)}<p class="${MUTED_LINE}">${ticket.forgeReady ? html`<span data-queued class="${PILL} ${QUEUED_TONE}">queued</span> ` : ''}${ticket.forHuman ? html`<span data-ready-for-human class="${PILL} ${HUMAN_TONE}">ready-for-human</span> ` : ''}${renderBlockers(ticket, github)}</p>`;
 
 const personIcon = (label: string): Rendered =>
   html`<svg data-person role="img" aria-label="${label}" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" class="text-accent-text"><title>${label}</title><circle cx="8" cy="5" r="3" /><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z" /></svg>`;

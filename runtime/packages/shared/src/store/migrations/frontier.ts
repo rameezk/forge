@@ -30,6 +30,7 @@ const CREATE_FRONTIER = `
     version       TEXT NOT NULL DEFAULT '',
     awaiting_redispatch INTEGER NOT NULL DEFAULT 0,
     assignees     TEXT NOT NULL DEFAULT '[]',
+    unreadable_blockers INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (repository, number)
   ) STRICT;
 
@@ -99,6 +100,14 @@ const ADD_START_TIMES = `
   ALTER TABLE frontier_repositories ADD COLUMN branch_rules_since TEXT;
 `;
 
+const HAS_UNREADABLE_BLOCKERS = `
+  SELECT 1 FROM pragma_table_info('frontier_tickets') WHERE name = 'unreadable_blockers'
+`;
+
+const ADD_UNREADABLE_BLOCKERS = `
+  ALTER TABLE frontier_tickets ADD COLUMN unreadable_blockers INTEGER NOT NULL DEFAULT 0;
+`;
+
 const DROP_FRONTIER = `
   DROP TABLE frontier_tickets;
   DROP TABLE frontier_repositories;
@@ -117,6 +126,7 @@ export const migrateFrontier = (connection: Connection): void => {
   migrateWhenNeeded(connection, HAS_OUTDATED_FRONTIER, `${DROP_FRONTIER}${CREATE_FRONTIER}`);
   connection.exec(CREATE_FRONTIER);
   addColumnsOnce(connection, HAS_START_TIMES, ADD_START_TIMES);
+  addColumnsOnce(connection, HAS_UNREADABLE_BLOCKERS, ADD_UNREADABLE_BLOCKERS);
   migrateWhenNeeded(connection, HAS_BARE_BLOCKER_NUMBERS, CLEAR_BARE_BLOCKER_NUMBERS);
   connection.exec(CREATE_REVIEWER_APP_CHECKS);
 };
