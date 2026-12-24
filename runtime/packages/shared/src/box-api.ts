@@ -167,6 +167,8 @@ export interface PullRequestTicketView {
   title: string | null;
 }
 
+export type PullRequestWorkingView = 'revision' | 'conflict-resolution' | 'feedback';
+
 export interface OpenPullRequestView {
   repository: string;
   number: number;
@@ -175,6 +177,7 @@ export interface OpenPullRequestView {
   tickets: PullRequestTicketView[];
   risk: PullRequestRiskView;
   autoMerge: PullRequestAutoMergeView;
+  working: PullRequestWorkingView | null;
 }
 
 export interface PullRequestsView {

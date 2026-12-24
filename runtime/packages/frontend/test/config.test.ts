@@ -9,8 +9,14 @@ test('given state dir and socket, when resolved, then they are used', () => {
       FORGE_FRONTEND_SOCKET: '/run/forge-frontend/dashboard.sock',
       FORGE_MAX_CONCURRENT: '3',
     }),
-    { stateDir: '/var/lib/forge', socketPath: '/run/forge-frontend/dashboard.sock', maxConcurrent: 3, maxOpenPullRequests: 5, dispatchOrder: 'oldest', repositoryPriorities: {}, gradingRepositories: [], autoMergeRepositories: [], timeZone: 'UTC', deployStatusFile: null, repositoriesFile: null },
+    { stateDir: '/var/lib/forge', socketPath: '/run/forge-frontend/dashboard.sock', maxConcurrent: 3, maxOpenPullRequests: 5, dispatchOrder: 'oldest', repositoryPriorities: {}, gradingRepositories: [], autoMergeRepositories: [], feedbackRepositories: [], timeZone: 'UTC', deployStatusFile: null, repositoriesFile: null },
   );
+});
+
+test('given the repositories with a feedback worker, when resolved, then they are listed', () => {
+  const base = { FORGE_STATE_DIR: '/s', FORGE_FRONTEND_SOCKET: '/s.sock' };
+  assert.deepEqual(resolveServeConfig({ ...base, FORGE_FEEDBACK_REPOSITORIES: 'forge,site' }).feedbackRepositories, ['forge', 'site']);
+  assert.deepEqual(resolveServeConfig(base).feedbackRepositories, []);
 });
 
 test('given the repositories with grading on, when resolved, then they are listed', () => {

@@ -304,6 +304,8 @@ let
   prioritisedRepositories = lib.filterAttrs (_: r: r.priority != 0) cfg.repositories;
   autoMergeRepositories = lib.filterAttrs (_: r: r.autoMerge) cfg.repositories;
   hasAutoMerge = autoMergeRepositories != { };
+  feedbackRepositories = lib.filterAttrs (_: r: r.on.feedback != null) cfg.repositories;
+  hasFeedback = feedbackRepositories != { };
 
   autoMergeAssertions = lib.mapAttrsToList (name: r: {
     assertion = !r.autoMerge || r.grading;
@@ -1380,6 +1382,7 @@ in
           }"
           ++ lib.optional hasGrading "FORGE_GRADING_REPOSITORIES=${lib.concatStringsSep "," (lib.attrNames gradedRepositories)}"
           ++ lib.optional hasAutoMerge "FORGE_AUTO_MERGE_REPOSITORIES=${lib.concatStringsSep "," (lib.attrNames autoMergeRepositories)}"
+          ++ lib.optional hasFeedback "FORGE_FEEDBACK_REPOSITORIES=${lib.concatStringsSep "," (lib.attrNames feedbackRepositories)}"
           ++ lib.optional cfg.pullDeploy.enable "FORGE_PULL_DEPLOY_STATUS_FILE=${cfg.pullDeploy.statusFile}";
           ExecStart = "${cfg.package}/bin/forge-frontend";
           Restart = "on-failure";

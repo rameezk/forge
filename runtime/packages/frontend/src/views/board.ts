@@ -651,6 +651,7 @@ export interface BoardSettings {
   maxOpenPullRequests: number | null;
   gradingRepositories: readonly string[];
   autoMergeRepositories: readonly string[];
+  feedbackRepositories: readonly string[];
   dispatchOrder: DispatchOrder;
   repositoryPriorities: Readonly<Record<string, number>>;
 }

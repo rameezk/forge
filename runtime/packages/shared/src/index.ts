@@ -342,6 +342,7 @@ export type {
   ManagedRepositoryView,
   AutoMergeOutlook,
   OpenPullRequestView,
+  PullRequestWorkingView,
   PullRequestAutoMergeView,
   PullRequestRiskView,
   PullRequestsView,

@@ -58,6 +58,7 @@ export interface AppOptions {
   maxOpenPullRequests?: number | null;
   gradingRepositories?: readonly string[];
   autoMergeRepositories?: readonly string[];
+  feedbackRepositories?: readonly string[];
   dispatchOrder?: DispatchOrder;
   repositoryPriorities?: Readonly<Record<string, number>>;
   deployStatus?: () => DeployStatus | null;
@@ -78,6 +79,7 @@ export const createApp = ({
   maxOpenPullRequests = 5,
   gradingRepositories = [],
   autoMergeRepositories = [],
+  feedbackRepositories = [],
   dispatchOrder = 'oldest',
   repositoryPriorities = {},
   deployStatus = () => null,
@@ -147,7 +149,7 @@ export const createApp = ({
   serveImmutable(assets.idiomorph, idiomorph, 'text/javascript; charset=utf-8');
   serveImmutable(assets.client, client, 'text/javascript; charset=utf-8');
 
-  const boardSettings: BoardSettings = { maxConcurrent, maxOpenPullRequests, gradingRepositories, autoMergeRepositories, dispatchOrder, repositoryPriorities };
+  const boardSettings: BoardSettings = { maxConcurrent, maxOpenPullRequests, gradingRepositories, autoMergeRepositories, feedbackRepositories, dispatchOrder, repositoryPriorities };
 
   app.get('/', (c) => c.html(boardPage({ store, settings: boardSettings, now: clock(), group: c.req.query('group'), display: displayOf(c) })));
 
