@@ -7,6 +7,7 @@ import {
   type OpenPullRequestView,
   type PullRequestFailureView,
   type PullRequestRiskView,
+  type PullRequestWorkingView,
   type RevisionRecord,
   type Store,
 } from '@forge/shared';
@@ -53,22 +54,29 @@ interface Candidate {
   draft: boolean | null;
   headSha: string | null;
   tickets: Set<number>;
+  feedback: boolean;
 }
 
 export const frontierTitles = (store: Store): Map<string, string> =>
   new Map(store.frontier.listFrontier().flatMap(({ repository, tickets }) => tickets.map((ticket) => [ticketKey(repository, ticket.number), ticket.title] as const)));
 
+const latestRunning = (records: readonly { repository: string; number: number; state: string }[]): Set<string> => {
+  const latest = new Map<string, string>();
+  for (const { repository, number, state } of records) latest.set(ticketKey(repository, number), state);
+  return new Set([...latest].filter(([, state]) => state === 'running').map(([key]) => key));
+};
+
 const LEAVES_LIST: readonly DispatchState[] = ['running', 'failed'];
 
-export const openPullRequests = (store: Store, settings: PullRequestReviewSettings, now: string): OpenPullRequestView[] => {
+export const openPullRequests = (store: Store, settings: PullRequestReviewSettings & { feedbackRepositories: readonly string[] }, now: string): OpenPullRequestView[] => {
   const candidates = new Map<string, Candidate>();
-  const register = (repository: string, number: number, url: string, draft: boolean | null, headSha: string | null, tickets: readonly number[]): void => {
+  const register = (repository: string, number: number, url: string, draft: boolean | null, headSha: string | null, tickets: readonly number[], feedback = false): void => {
     const key = ticketKey(repository, number);
     const known = candidates.get(key);
-    if (known === undefined) candidates.set(key, { repository, number, url, draft, headSha, tickets: new Set(tickets) });
+    if (known === undefined) candidates.set(key, { repository, number, url, draft, headSha, tickets: new Set(tickets), feedback });
     else for (const ticket of tickets) known.tickets.add(ticket);
   };
-  for (const { repository, number, url, closes, draft, headSha } of store.workloads.openWatchedPullRequests()) register(repository, number, url, draft, headSha, closes);
+  for (const { repository, number, url, closes, draft, headSha, feedback } of store.workloads.openWatchedPullRequests()) register(repository, number, url, draft, headSha, closes, feedback);
   for (const { repository, number, pullRequest } of store.workloads.listOpenPullRequestDispatches(now)) {
     if (pullRequest !== null) register(repository, pullRequest.number, pullRequest.url, null, null, [number]);
   }
@@ -77,11 +85,20 @@ export const openPullRequests = (store: Store, settings: PullRequestReviewSettin
   const titles = frontierTitles(store);
   const reviews = pullRequestReviews(store, settings, now);
   const settled = latestSettled(store, now);
+  const revising = latestRunning(store.workloads.listRevisions(now));
+  const resolving = latestRunning(store.workloads.listConflictResolutions(now));
+  const answered = new Set(settings.feedbackRepositories);
+  const workingOn = (repository: string, number: number, feedback: boolean): PullRequestWorkingView | null => {
+    const key = ticketKey(repository, number);
+    if (revising.has(key)) return 'revision';
+    if (resolving.has(key)) return 'conflict-resolution';
+    return feedback && answered.has(repository) ? 'feedback' : null;
+  };
 
   return [...candidates.values()]
     .filter(({ repository, tickets }) => ![...tickets].some((number) => LEAVES_LIST.includes(latest.get(ticketKey(repository, number)) ?? 'done')))
     .toSorted((a, b) => a.repository.localeCompare(b.repository) || a.number - b.number)
-    .map(({ repository, number, url, draft, headSha, tickets }) => ({
+    .map(({ repository, number, url, draft, headSha, tickets, feedback }) => ({
       repository,
       number,
       url,
@@ -90,5 +107,6 @@ export const openPullRequests = (store: Store, settings: PullRequestReviewSettin
       risk: riskView(reviews.of(repository, number).risk),
       autoMerge: { outlook: reviews.outlook(repository, number), gates: [...reviews.of(repository, number).gates] },
       failure: failureView(store, settled.get(ticketKey(repository, number)), headSha, now),
+      working: workingOn(repository, number, feedback),
     }));
 };

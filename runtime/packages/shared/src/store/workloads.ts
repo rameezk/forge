@@ -144,6 +144,7 @@ export interface OpenWatchedPullRequest {
   closes: number[];
   draft: boolean | null;
   headSha: string | null;
+  feedback: boolean;
 }
 
 export const CURRENT_HEAD_OF_WATCH = `JOIN feedback_watches USING (repository, number, head_sha)`;
@@ -792,11 +793,11 @@ export class Workloads {
   openWatchedPullRequests(): OpenWatchedPullRequest[] {
     const rows = this.#db
       .prepare(
-        `SELECT repository, number, url, closes, draft, head_sha FROM feedback_watches
+        `SELECT repository, number, url, closes, draft, head_sha, newest IS NOT NULL AS feedback FROM feedback_watches
         WHERE mergeable IS NOT NULL
         ORDER BY repository, number`,
       )
-      .all() as (FeedbackWatchRow & { draft: number | null; head_sha: string | null })[];
+      .all() as (FeedbackWatchRow & { draft: number | null; head_sha: string | null; feedback: number })[];
     return rows.map((row) => ({
       repository: row.repository,
       number: row.number,
@@ -804,6 +805,7 @@ export class Workloads {
       closes: JSON.parse(row.closes) as number[],
       draft: row.draft === null ? null : row.draft === 1,
       headSha: row.head_sha,
+      feedback: row.feedback === 1,
     }));
   }
 

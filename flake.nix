@@ -1523,6 +1523,22 @@
                 && !(lib.any (lib.hasPrefix "FORGE_GRADING_REPOSITORIES=") dispatchHost.config.systemd.services.forge-frontend.serviceConfig.Environment)
               )
               "the dashboard must be told which repositories have grading on, and only when one does";
+          feedbackHost = secretsHost exampleSecretsFile (
+            lib.recursiveUpdate (dispatchModuleWith { }) {
+              forge.runtime.repositories.forge.on.feedback = "builder";
+              forge.runtime.repositories.site = {
+                github = "rameezk/site";
+                on.ticket = "builder";
+              };
+            }
+          );
+          dashboardCarriesFeedbackRepositories =
+            lib.asserts.assertMsg
+              (
+                lib.elem "FORGE_FEEDBACK_REPOSITORIES=forge" feedbackHost.config.systemd.services.forge-frontend.serviceConfig.Environment
+                && !(lib.any (lib.hasPrefix "FORGE_FEEDBACK_REPOSITORIES=") dispatchHost.config.systemd.services.forge-frontend.serviceConfig.Environment)
+              )
+              "the dashboard must be told which repositories have a feedback worker, and only when one does";
           autoApproveHost = secretsHost exampleSecretsFile (
             lib.recursiveUpdate (dispatchModuleWith { }) { forge.runtime.repositories.forge.autoApprove = true; }
           );
@@ -2161,6 +2177,7 @@
             assert dashboardCarriesMaxConcurrent;
             assert dashboardCarriesReviewLimit;
             assert dashboardCarriesGradingRepositories;
+            assert dashboardCarriesFeedbackRepositories;
             assert dispatchPassFollowsSync;
             assert dispatchPassStartsUnits;
             assert passStartsConflictResolutions;

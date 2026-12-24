@@ -181,6 +181,8 @@ export interface PullRequestFailureView {
   failedStarts: number;
 }
 
+export type PullRequestWorkingView = 'revision' | 'conflict-resolution' | 'feedback';
+
 export interface OpenPullRequestView {
   repository: string;
   number: number;
@@ -190,6 +192,7 @@ export interface OpenPullRequestView {
   risk: PullRequestRiskView;
   autoMerge: PullRequestAutoMergeView;
   failure: PullRequestFailureView | null;
+  working: PullRequestWorkingView | null;
 }
 
 export interface PullRequestsView {
