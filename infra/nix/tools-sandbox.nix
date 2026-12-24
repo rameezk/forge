@@ -10,6 +10,7 @@
   coreutils,
   curl,
   gcc,
+  git,
   gnused,
   nodejs,
   openssl,
@@ -148,7 +149,10 @@ let
         timeout = 600000;
       }
     ];
-    filter = [ "echo finished > filter-finished.out" ];
+    filter = [
+      "${git}/bin/git status --short"
+      "echo finished > filter-finished.out"
+    ];
     startup = [
       {
         tool = "Write";

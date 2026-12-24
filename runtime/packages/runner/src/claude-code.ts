@@ -48,7 +48,7 @@ import { InFlightCalls, signalDeathField, signalDeathReport } from './in-flight.
 import type { Sandbox } from './sandbox.ts';
 import { tokenCount } from './token-count.ts';
 
-const FORBIDDEN_TOOLS = ['AskUserQuestion'];
+const FORBIDDEN_TOOLS = ['AskUserQuestion', 'Monitor'];
 
 const WITHHELD_ENV = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'];
 
