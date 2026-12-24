@@ -41,6 +41,7 @@ const runningRun = (id: string, worker: string, ticket: RunRecord['ticket']): Ru
   timeoutSeconds: null,
   maxCostUsd: null,
   exceededLimit: null,
+  unrecognizedModel: null,
   counters: null,
 });
 

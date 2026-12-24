@@ -98,6 +98,7 @@ const runOf = (seed: Seed): RunRecord => {
     harnessStartTime: null,
     timeoutSeconds: null,
     exceededLimit: null,
+    unrecognizedModel: null,
     counters: { toolCalls: seed.toolCalls, failedToolResults: 0, retries: seed.retries, compactions: 0 },
     maxCostUsd: null,
   };

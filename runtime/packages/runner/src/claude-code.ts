@@ -374,6 +374,17 @@ const scoped = <
   scope: string | null,
 ): T => (scope === null ? event : { ...event, subagent: scope });
 
+const UNRECOGNIZED_MODEL_REPORT = /^\[claude-code:unrecognized_model\] (\{.*\})$/;
+const MODEL_ID = /^[\w.:/[\]-]{1,100}$/;
+
+const unrecognizedModelOf = (line: string): string | null => {
+  const report = UNRECOGNIZED_MODEL_REPORT.exec(line.trim());
+  const parsed = report?.[1] === undefined ? null : parseJson(report[1]);
+  if (typeof parsed !== 'object' || parsed === null) return null;
+  const { model } = parsed as { model?: unknown };
+  return typeof model === 'string' && MODEL_ID.test(model) ? model : null;
+};
+
 class ClaudeCodeStream implements HarnessStream {
   readonly #rawEvent: HarnessSinks['rawEvent'];
   readonly #requestRecord: HarnessSinks['requestRecord'];
@@ -479,6 +490,11 @@ class ClaudeCodeStream implements HarnessStream {
   async *#advance(): AsyncGenerator<HarnessEvent> {
     yield* this.#release();
     this.#audit();
+  }
+
+  stderrLine(line: string): HarnessOutput | null {
+    const model = unrecognizedModelOf(line);
+    return model === null ? null : { type: 'unrecognized_model', model };
   }
 
   result(exitFailure: Error | null, calls: InFlightCalls): HarnessEvent {

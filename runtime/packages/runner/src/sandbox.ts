@@ -136,14 +136,24 @@ const reportsExit = (status: Readable): Promise<boolean> =>
     status.on('close', () => resolve(reports.split('\n').some(isExitReport)));
   });
 
-const stderrTail = (stderr: Readable): Promise<string> =>
+const stderrTail = (
+  stderr: Readable,
+  onLine: (line: string) => void,
+): Promise<string> =>
   new Promise((resolve) => {
     let tail = '';
+    let partial = '';
     stderr.on('data', (chunk: Buffer) => {
       process.stderr.write(chunk);
       tail = (tail + chunk.toString()).slice(-STDERR_TAIL_CHARS);
+      const lines = (partial + chunk.toString()).split('\n');
+      partial = (lines.pop() ?? '').slice(-STDERR_TAIL_CHARS);
+      lines.forEach(onLine);
     });
-    stderr.on('close', () => resolve(tail.trim()));
+    stderr.on('close', () => {
+      if (partial !== '') onLine(partial);
+      resolve(tail.trim());
+    });
   });
 
 const exitOf = async (
@@ -196,6 +206,7 @@ export const spawnSandboxed = (
     prefix = [],
     input,
     layout,
+    onStderrLine = () => undefined,
   }: {
     name: string;
     workDir: string;
@@ -207,6 +218,7 @@ export const spawnSandboxed = (
     prefix?: string[];
     input?: string;
     layout?: SandboxLayout;
+    onStderrLine?: (line: string) => void;
   },
 ): SandboxedProcess => {
   const tokenFile = env[GITHUB_TOKEN_FILE_ENV];
@@ -254,7 +266,7 @@ export const spawnSandboxed = (
       name,
       child,
       reportsExit(child.stdio[STATUS_FD] as Readable),
-      stderrTail(child.stderr as Readable),
+      stderrTail(child.stderr as Readable, onStderrLine),
     ),
   };
 };

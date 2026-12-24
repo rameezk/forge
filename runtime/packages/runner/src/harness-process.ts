@@ -59,6 +59,7 @@ export const versionOutput = async (
 export interface HarnessStream {
   events(lines: AsyncIterable<string>): AsyncIterable<HarnessEvent>;
   result(exitFailure: Error | null, calls: InFlightCalls): HarnessEvent;
+  stderrLine?(line: string): HarnessOutput | null;
 }
 
 export interface HarnessProcessSpec {
@@ -122,6 +123,7 @@ export async function* runHarnessProcess({
     yield stream.result(asError(cause), calls);
     return;
   }
+  const reported: HarnessOutput[] = [];
   let spawned: SandboxedProcess;
   try {
     spawned = spawnSandboxed(sandbox, harness.command, harness.args, {
@@ -134,6 +136,10 @@ export async function* runHarnessProcess({
       broker: { dir: toolsSandbox.dir, role: 'workload' },
       ...(harness.input === undefined ? {} : { input: harness.input }),
       ...(harness.layout === undefined ? {} : { layout: harness.layout }),
+      onStderrLine: (line) => {
+        const output = stream.stderrLine?.(line) ?? null;
+        if (output !== null) reported.push(output);
+      },
     });
   } catch (cause) {
     await toolsSandbox.stop();
@@ -192,5 +198,6 @@ export async function* runHarnessProcess({
   }
   const failure = await sideFailure;
   if (failure !== null) throw failure.error;
+  yield* reported;
   yield stream.result(exitFailure, calls);
 }

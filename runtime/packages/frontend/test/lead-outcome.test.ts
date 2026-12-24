@@ -37,6 +37,7 @@ const sampleRun = (id: string, status: RunStatus, ticketNumber: number | null): 
   timeoutSeconds: 7200,
   maxCostUsd: null,
   exceededLimit: null,
+  unrecognizedModel: null,
   counters: { toolCalls: 12, failedToolResults: 2, retries: 1, compactions: 0 },
 });
 

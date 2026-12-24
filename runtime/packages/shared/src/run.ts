@@ -57,6 +57,7 @@ export interface RunRecord {
   timeoutSeconds: number | null;
   maxCostUsd: number | null;
   exceededLimit: ExceededLimit | null;
+  unrecognizedModel: string | null;
   counters: RunCounters | null;
 }
 

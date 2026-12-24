@@ -522,6 +522,7 @@ const runRecord = (id: string): RunRecord => ({
   timeoutSeconds: null,
   maxCostUsd: null,
   exceededLimit: null,
+  unrecognizedModel: null,
   counters: { toolCalls: 0, failedToolResults: 0, retries: 0, compactions: 0 },
 });
 

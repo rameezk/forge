@@ -43,6 +43,7 @@ const CREATE_RUNS = `
     fingerprint_hash   TEXT,
     forge_git_sha      TEXT,
     base_commit        TEXT,
+    unrecognized_model TEXT,
     tool_calls          INTEGER,
     failed_tool_results INTEGER,
     retries             INTEGER,
@@ -144,6 +145,14 @@ const ADD_RUN_COUNTERS = `
   ALTER TABLE runs ADD COLUMN failed_tool_results INTEGER;
   ALTER TABLE runs ADD COLUMN retries INTEGER;
   ALTER TABLE runs ADD COLUMN compactions INTEGER;
+`;
+
+const HAS_RUN_UNRECOGNIZED_MODEL = `
+  SELECT 1 FROM pragma_table_info('runs') WHERE name = 'unrecognized_model'
+`;
+
+const ADD_RUN_UNRECOGNIZED_MODEL = `
+  ALTER TABLE runs ADD COLUMN unrecognized_model TEXT;
 `;
 
 const CREATE_GENERATIONS = `
@@ -302,4 +311,5 @@ export const migrateRuns = (connection: Connection): void => {
   addColumnsOnce(connection, HAS_GENERATION_SERVED_MODEL, ADD_GENERATION_SERVED_MODEL);
   addColumnsOnce(connection, HAS_GENERATION_KIND, ADD_GENERATION_KIND);
   addColumnsOnce(connection, HAS_RUN_UNCONFIRMED_ESTIMATE, ADD_RUN_UNCONFIRMED_ESTIMATE);
+  addColumnsOnce(connection, HAS_RUN_UNRECOGNIZED_MODEL, ADD_RUN_UNRECOGNIZED_MODEL);
 };

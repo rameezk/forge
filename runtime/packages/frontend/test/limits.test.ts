@@ -35,6 +35,7 @@ const sampleRun = (overrides: Partial<RunRecord> = {}): RunRecord => ({
   timeoutSeconds: 7200,
   maxCostUsd: null,
   exceededLimit: 'timeout',
+  unrecognizedModel: null,
   counters: null,
   ...overrides,
 });
@@ -143,6 +144,7 @@ test('given a run that ended exceeded on its 5 USD budget at 5.21 USD, when its 
         maxCostUsd: 5,
         timeoutSeconds: null,
         exceededLimit: 'budget',
+        unrecognizedModel: null,
         error: 'the workload was stopped after its budget was exceeded',
       }),
     ),

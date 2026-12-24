@@ -64,6 +64,7 @@ const failedRun = (id: string): RunRecord => ({
   timeoutSeconds: null,
   maxCostUsd: null,
   exceededLimit: null,
+  unrecognizedModel: null,
   counters: null,
 });
 

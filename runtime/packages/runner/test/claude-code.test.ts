@@ -74,6 +74,7 @@ interface Scenario {
   rewrite?: (stream: string) => string;
   requests?: Record<string, unknown>;
   toolsDie?: boolean;
+  stderr?: string;
 }
 
 interface Outcome {
@@ -122,6 +123,7 @@ const runClaude = async ({
   rewrite,
   requests = {},
   toolsDie,
+  stderr,
 }: Scenario): Promise<Outcome> => {
   const stateDir = mkdtempSync(join(tmpdir(), 'forge-claude-'));
   if (toolsDie === true) writeFileSync(join(stateDir, 'broker-dies'), '');
@@ -148,6 +150,7 @@ const runClaude = async ({
       FAKE_CLAUDE_STREAM: stream,
       FAKE_CLAUDE_BODIES: bodies,
       ...(lingerMs === undefined ? {} : { FAKE_CLAUDE_LINGER_MS: String(lingerMs) }),
+      ...(stderr === undefined ? {} : { FAKE_CLAUDE_STDERR: stderr }),
       ...(indexAs === 'fifo' ? { FAKE_CLAUDE_MKFIFO: commandPath('mkfifo') } : {}),
       ...(indexAs === undefined ? {} : { FAKE_CLAUDE_INDEX: indexAs }),
       ...(pause === undefined
@@ -1014,6 +1017,30 @@ test('given a claude-code worker on a recording whose stream never announces a c
   const compactions = parseTranscript(transcript).filter(({ type }) => type === 'compaction');
   assert.equal(compactions.length, 1);
   assert.equal(run.counters?.compactions, 1);
+});
+
+const UNRECOGNIZED_MODEL_LINE =
+  '[claude-code:unrecognized_model] {"model":"claude-sonnet-9-9","query_source":"sdk"}';
+
+test('given a claude that reports the worker\'s model as unrecognized on stderr and then finishes its work, when the workload ends, then the run carries the warning with that model and succeeds as it would have without it', async () => {
+  const warned = await runClaude({ fixture: 'success', stderr: UNRECOGNIZED_MODEL_LINE });
+  const quiet = await runClaude({ fixture: 'success' });
+
+  assert.equal(warned.run.unrecognizedModel, 'claude-sonnet-9-9');
+  assert.equal(warned.run.status, quiet.run.status);
+  assert.equal(warned.code, quiet.code);
+  assert.equal(warned.run.error, quiet.run.error);
+});
+
+test('given a claude that reports nothing about its model, or other lines on stderr, when the workload ends, then the run carries no warning', async () => {
+  const quiet = await runClaude({ fixture: 'success' });
+  const chatty = await runClaude({
+    fixture: 'success',
+    stderr: '[claude-code:other] {"model":"claude-sonnet-9-9"}\nsome unrelated line',
+  });
+
+  assert.equal(quiet.run.unrecognizedModel, null);
+  assert.equal(chatty.run.unrecognizedModel, null);
 });
 
 test('given a claude-code worker whose provider rejects the model, when its workload runs, then the run ends error with the provider\'s message and the runner exits as for a failure', async () => {

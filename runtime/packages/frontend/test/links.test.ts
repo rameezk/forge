@@ -57,6 +57,7 @@ const dashboard = () => {
     timeoutSeconds: null,
     maxCostUsd: null,
     exceededLimit: null,
+    unrecognizedModel: null,
     counters: null,
   });
   const dispatch = store.workloads.startDispatch(

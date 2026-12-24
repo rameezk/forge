@@ -79,6 +79,7 @@ interface RealClaudeOptions {
   links?: Record<string, string>;
   requestIdSuffix?: string;
   instruction?: string;
+  model?: string;
 }
 
 const git = (cwd: string, ...args: string[]): void => {
@@ -107,6 +108,7 @@ const runRealClaude = async ({
   links = {},
   requestIdSuffix = '',
   instruction,
+  model = 'claude-opus-4-5',
 }: RealClaudeOptions = {}): Promise<RealClaudeRun> => {
   const requests: MessagesRequest[] = [];
   const server = await serveMessages(respond, requests, requestIdSuffix);
@@ -154,7 +156,7 @@ const runRealClaude = async ({
     result = await runWorkload({
       runs: store.runs,
       harness,
-      worker: { name: 'refiner', harness: 'claude-code', provider: 'anthropic', model: 'claude-opus-4-5', prompt, promptTemplate: 'work the ticket' },
+      worker: { name: 'refiner', harness: 'claude-code', provider: 'anthropic', model, prompt, promptTemplate: 'work the ticket' },
       openTranscript: transcripts.open,
       openRawEvents: () => ({ append: (event) => rawEvents.push(event as Record<string, unknown>), close: () => {} }),
       openRequestRecord: () => ({ append: (line) => requestRecord.push(line as Record<string, unknown>), close: () => {} }),
@@ -222,6 +224,26 @@ test(
     );
     const end = events.at(-1);
     assert.deepEqual(end, { ...end, type: 'result', status: 'success', error: null });
+  },
+);
+
+test(
+  'given the locked claude and a worker on a made-up Claude model, when a workload runs, then the run carries the warning for that model, so the form the adapter reads is still the one claude reports',
+  { skip },
+  async () => {
+    const { run } = await runRealClaude({ model: 'claude-sonnet-9-9' });
+
+    assert.equal(run.unrecognizedModel, 'claude-sonnet-9-9');
+  },
+);
+
+test(
+  'given the locked claude and a worker on a model it recognizes, when a workload runs, then the run carries no warning',
+  { skip },
+  async () => {
+    const { run } = await runRealClaude();
+
+    assert.equal(run.unrecognizedModel, null);
   },
 );
 

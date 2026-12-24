@@ -46,6 +46,7 @@ test('given a run written at start, when it is inserted, then it round-trips wit
     timeoutSeconds: null,
     maxCostUsd: null,
     exceededLimit: null,
+    unrecognizedModel: null,
     counters: null,
   });
 
@@ -101,6 +102,7 @@ test('given a run recorded at start, when it is finalized, then result fields ar
       timeoutSeconds: null,
       maxCostUsd: null,
       exceededLimit: null,
+      unrecognizedModel: null,
       counters: null,
     }),
   );
@@ -139,6 +141,7 @@ test('given a run recorded at start, when it is finalized, then result fields ar
     timeoutSeconds: null,
     maxCostUsd: null,
     exceededLimit: null,
+    unrecognizedModel: null,
     counters: null,
   });
 });
@@ -541,6 +544,7 @@ test('given a store file whose runs predate limits, holding a finished run, when
     timeoutSeconds: 60,
     maxCostUsd: 5,
     exceededLimit: 'timeout',
+    unrecognizedModel: null,
   });
 
   const store = Store.open(path);
@@ -780,3 +784,15 @@ for (const [table, list] of [['revisions', 'listRevisions'], ['conflict_resoluti
     store.close();
   });
 }
+
+test('given a run, when an unrecognized model is recorded for it, then the run reads back with that model and other runs carry none', () => {
+  const store = Store.open(':memory:');
+  store.runs.insertRun(sampleRun({ id: 'warned' }));
+  store.runs.insertRun(sampleRun({ id: 'quiet' }));
+
+  store.runs.recordUnrecognizedModel('warned', 'claude-sonnet-9-9');
+
+  assert.equal(store.runs.getRun('warned')?.unrecognizedModel, 'claude-sonnet-9-9');
+  assert.equal(store.runs.getRun('quiet')?.unrecognizedModel, null);
+  store.close();
+});

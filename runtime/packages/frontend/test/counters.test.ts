@@ -34,6 +34,7 @@ const sampleRun = (id: string, counters: RunCounters | null): RunRecord => ({
   harnessStartTime: null,
   timeoutSeconds: null,
   exceededLimit: null,
+  unrecognizedModel: null,
   counters,
   maxCostUsd: null,
 });

@@ -52,6 +52,7 @@ type RunRow = {
   timeout_seconds: number | null;
   max_cost_usd: number | null;
   exceeded_limit: string | null;
+  unrecognized_model: string | null;
   tool_calls: number | null;
   failed_tool_results: number | null;
   retries: number | null;
@@ -180,6 +181,7 @@ const toRow = (run: RunRecord): RunRow => ({
   timeout_seconds: run.timeoutSeconds,
   max_cost_usd: run.maxCostUsd,
   exceeded_limit: run.exceededLimit,
+  unrecognized_model: run.unrecognizedModel,
   tool_calls: run.counters?.toolCalls ?? null,
   failed_tool_results: run.counters?.failedToolResults ?? null,
   retries: run.counters?.retries ?? null,
@@ -254,6 +256,7 @@ const fromRow = (row: RunRow): RunRecord => ({
   timeoutSeconds: row.timeout_seconds,
   maxCostUsd: row.max_cost_usd,
   exceededLimit: row.exceeded_limit as ExceededLimit | null,
+  unrecognizedModel: row.unrecognized_model,
   counters:
     row.tool_calls === null ||
     row.failed_tool_results === null ||
@@ -298,6 +301,7 @@ export class Runs {
           transcript_ref, session_id, error,
           repository, ticket_number, ticket_url, alive_at,
           harness_start_time, timeout_seconds, exceeded_limit, max_cost_usd,
+          unrecognized_model,
           tool_calls, failed_tool_results, retries, compactions,
           skill_loads_recorded
         ) VALUES (
@@ -309,6 +313,7 @@ export class Runs {
           $transcript_ref, $session_id, $error,
           $repository, $ticket_number, $ticket_url, $alive_at,
           $harness_start_time, $timeout_seconds, $exceeded_limit, $max_cost_usd,
+          $unrecognized_model,
           $tool_calls, $failed_tool_results, $retries, $compactions,
           1
         )`,
@@ -346,6 +351,12 @@ export class Runs {
         });
       this.#settleRun(id);
     });
+  }
+
+  recordUnrecognizedModel(id: string, model: string): void {
+    this.#db
+      .prepare('UPDATE runs SET unrecognized_model = $model WHERE id = $id')
+      .run({ id, model });
   }
 
   recordFingerprint(id: string, recorded: RunFingerprint): void {

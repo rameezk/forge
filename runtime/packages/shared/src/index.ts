@@ -58,6 +58,7 @@ export type {
   SignalDeath,
   RetryEvent,
   SkillLoadEvent,
+  UnrecognizedModelEvent,
   TokenUsage,
   ToolCallEvent,
   ToolResultEvent,

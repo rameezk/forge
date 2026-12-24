@@ -158,6 +158,7 @@ export const runWorkload = async (
     timeoutSeconds: worker.timeoutSeconds ?? null,
     maxCostUsd: worker.maxCostUsd ?? null,
     exceededLimit: null,
+    unrecognizedModel: null,
     counters: null,
   });
   const stopHeartbeat = startHeartbeat(
@@ -275,6 +276,10 @@ export const runWorkload = async (
       if (harnessEvent.type === 'skill_load') {
         const { type: _type, ...load } = harnessEvent;
         runs.recordSkillLoad({ ...load, runId: id, loadedAt: now() });
+        continue;
+      }
+      if (harnessEvent.type === 'unrecognized_model') {
+        runs.recordUnrecognizedModel(id, harnessEvent.model);
         continue;
       }
       const event = { ...policy.record(harnessEvent), at: arrived };

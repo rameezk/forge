@@ -97,6 +97,11 @@ export interface SkillLoadEvent {
   coverage: SkillCoverage | null;
 }
 
+export interface UnrecognizedModelEvent {
+  type: 'unrecognized_model';
+  model: string;
+}
+
 export type HarnessEvent = (
   | MessageEvent
   | ToolCallEvent
@@ -107,4 +112,4 @@ export type HarnessEvent = (
   | ResultEvent
 ) & { at?: string };
 
-export type HarnessOutput = HarnessEvent | SkillLoadEvent;
+export type HarnessOutput = HarnessEvent | SkillLoadEvent | UnrecognizedModelEvent;

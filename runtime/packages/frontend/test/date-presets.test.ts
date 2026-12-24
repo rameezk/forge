@@ -37,6 +37,7 @@ const run = (id: string, startTime: string, overrides: Partial<RunRecord> = {}):
   timeoutSeconds: null,
   maxCostUsd: null,
   exceededLimit: null,
+  unrecognizedModel: null,
   counters: null,
   ...overrides,
 });
