@@ -18,7 +18,7 @@ const ticket = (github: string, number: number, overrides: Partial<Ticket> = {})
   forgeReady: true,
   blocked: false,
   forHuman: false,
-  blockedBy: [], assignees: [],
+  unreadableBlockers: 0, blockedBy: [], assignees: [],
   version: `v${number}`,
   ...overrides,
 });

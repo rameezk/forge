@@ -29,6 +29,7 @@ let
             blocked = false;
             forHuman = false;
             blockedBy = [ ];
+            unreadableBlockers = 0;
             assignees = [ ];
             title = "Ticket 13";
             url = "https://github.com/rameezk/forge/issues/13";

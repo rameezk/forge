@@ -115,6 +115,7 @@ export interface FrontierTicketView {
   url: string;
   readyFor: 'agent' | 'human';
   blockedBy: Blocker[];
+  unreadableBlockers: number;
   assignees: Assignee[];
 }
 

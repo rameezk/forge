@@ -17,7 +17,7 @@ const ticket = (overrides: Partial<Ticket> = {}): Ticket => ({
   forgeReady: false,
   blocked: false,
   forHuman: false,
-  blockedBy: [], assignees: [],
+  unreadableBlockers: 0, blockedBy: [], assignees: [],
   ...overrides,
 });
 
@@ -217,6 +217,22 @@ test('given a hud ticket with blockers in another repository and in its own, whe
   assert.match(card, /<a href="https:\/\/github\.com\/rameezk\/forge\/issues\/1049"[^>]*>rameezk\/<wbr \/>forge<wbr \/>#1049<\/a>/);
   assert.match(card, /<a href="https:\/\/github\.com\/Rameezk\/HUD\/issues\/7"[^>]*>#7<\/a>/);
   assert.doesNotMatch(card, /javascript:/);
+});
+
+test('given tickets with unreadable blockers, when the Board is requested, then each blocked line counts them after the blockers it names', async () => {
+  const app = appWith([
+    frontierOf([
+      ticket({ number: 1, blocked: true, blockedBy: [blocker(116)], unreadableBlockers: 2 }),
+      ticket({ number: 2, blocked: true, unreadableBlockers: 2 }),
+      ticket({ number: 3, blocked: true, blockedBy: [blocker(116), blocker(117)], unreadableBlockers: 1 }),
+    ]),
+  ]);
+
+  const body = await (await app.request('/')).text();
+
+  assert.match(textOf(cardOf(body, 1)), /blocked by #116 and 2 tickets forge can&#39;t read$/);
+  assert.match(textOf(cardOf(body, 2)), /blocked by 2 tickets forge can&#39;t read$/);
+  assert.match(textOf(cardOf(body, 3)), /blocked by #116\s*, #117 and 1 ticket forge can&#39;t read$/);
 });
 
 test('given a blocked ready-for-agent ticket, a blocked forge:ready ticket and a blocked ready-for-human ticket, when the Board is requested, then all three are in Blocked, the first with no marker, the second with a queued pill and the third with a ready-for-human tag, and each says which tickets block it', async () => {

@@ -210,7 +210,7 @@ test('given a declared repository whose recorded response holds unblocked ready-
     forgeReady: false,
     blocked: false,
     forHuman: false,
-    blockedBy: [], assignees: [],
+    unreadableBlockers: 0, blockedBy: [], assignees: [],
   });
   const since = github.requests[2]?.body.variables.since;
   assert.equal(typeof since, 'string');
@@ -277,6 +277,36 @@ test('given a repository with a blocked ready-for-agent ticket, a blocked forge:
       { number: 202, blocked: true, blockedBy: [blocker(200), blocker(199, 'rameezk/dotfiles')], forgeReady: true, forHuman: false },
       { number: 203, blocked: true, blockedBy: [blocker(200)], forgeReady: false, forHuman: true },
       { number: 204, blocked: false, blockedBy: [], forgeReady: false, forHuman: true },
+    ],
+  );
+});
+
+test('given GitHub counts more open blockers than it lists, when sync runs, then each ticket stores the difference as unreadable and counts no closed blocker', async () => {
+  const { stateDir, env, app } = declaring({ forge: { github: 'rameezk/forge' } });
+  const listed = (number: number, state: string) => ({ ...blocker(number), state, repository: { nameWithOwner: 'rameezk/forge' } });
+  const blockers: Record<number, [number, ReturnType<typeof listed>[]]> = {
+    201: [3, [listed(116, 'OPEN')]],
+    202: [2, []],
+    203: [1, [listed(116, 'OPEN'), listed(117, 'CLOSED')]],
+  };
+  const agent = recorded('blocked-agent');
+  const human = recorded('ready-for-human');
+  for (const node of [...agent, ...human].flatMap((page) => page.data?.repository?.issues.nodes ?? [])) {
+    const [count, nodes] = blockers[node.number as number] ?? [0, []];
+    node.issueDependenciesSummary = { blockedBy: count };
+    node.blockedBy = { nodes };
+  }
+  const github = replaying({ 'rameezk/forge': agent }, {}, { 'rameezk/forge': human });
+
+  const code = await run(app, ['sync'], env, github.fetch);
+
+  assert.equal(code, 0);
+  assert.deepEqual(
+    storedFrontier(stateDir)[0]?.tickets.slice(0, 3).map(({ number, blocked, blockedBy, unreadableBlockers }) => ({ number, blocked, blockedBy, unreadableBlockers })),
+    [
+      { number: 201, blocked: true, blockedBy: [blocker(116)], unreadableBlockers: 2 },
+      { number: 202, blocked: true, blockedBy: [], unreadableBlockers: 2 },
+      { number: 203, blocked: true, blockedBy: [blocker(116)], unreadableBlockers: 0 },
     ],
   );
 });
@@ -515,7 +545,7 @@ const staleTicket = (github: string, number: number): Ticket => ({
   forgeReady: false,
   blocked: false,
   forHuman: false,
-  blockedBy: [], assignees: [],
+  unreadableBlockers: 0, blockedBy: [], assignees: [],
 });
 
 test('given two declared repositories with stored snapshots where GitHub now fails for one, when sync runs, then the healthy snapshot is replaced and the failing one keeps its previous tickets and polled time with the error as its last error', async () => {

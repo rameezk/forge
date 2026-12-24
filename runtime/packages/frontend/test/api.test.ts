@@ -227,7 +227,7 @@ const aTicket = (number: number, overrides: Partial<Ticket> = {}): Ticket => ({
   forgeReady: false,
   forHuman: false,
   blocked: false,
-  blockedBy: [],
+  unreadableBlockers: 0, blockedBy: [],
   assignees: [],
   ...overrides,
 });
@@ -243,6 +243,15 @@ test('given a hud ticket blocked by a forge ticket, when the frontier route is r
   const { repositories } = (await (await appOver(store).request('/api/frontier')).json()) as FrontierView;
 
   assert.deepEqual(repositories[0]?.queued[0]?.blockedBy, [{ github: 'rameezk/forge', number: 1049, url: 'https://github.com/rameezk/forge/issues/1049' }]);
+});
+
+test('given a ticket with one listed blocker and two unreadable ones, when the frontier route is read, then its unreadableBlockers is 2', async () => {
+  const store = Store.open(':memory:');
+  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, tickets: [aTicket(4, { blocked: true, forgeReady: true, blockedBy: [blocker(116)], unreadableBlockers: 2 })], closed: [], requests: [] });
+
+  const { repositories } = (await (await appOver(store).request('/api/frontier')).json()) as FrontierView;
+
+  assert.equal(repositories[0]?.queued[0]?.unreadableBlockers, 2);
 });
 
 test('given a stored frontier snapshot holding a frontier, a queued and an assigned ticket, when the frontier JSON route is requested, then each is listed under its kind and the assigned one carries its assignees', async () => {
