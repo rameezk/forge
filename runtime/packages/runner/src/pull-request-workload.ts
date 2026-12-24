@@ -107,6 +107,7 @@ interface StoreCalls<Shape extends Shapes[Trigger]> {
     at: string,
     maxConcurrent: number,
     target: Shape['target'],
+    headSha: string,
   ) => { started: number; after: string | null } | Refusal;
   touch: (workloads: Workloads, id: number, at: string) => void;
   recordPush: (workloads: Workloads, id: number, headSha: string) => void;
@@ -124,8 +125,8 @@ const STORE: { [K in Trigger]: StoreCalls<Shapes[K]> } = {
   feedback: {
     recordStartFailure: (workloads, pullRequest, detail, at) =>
       workloads.recordRevisionStartFailure(pullRequest, detail, at),
-    start: (workloads, pullRequest, openedBy, runId, at, maxConcurrent) =>
-      workloads.startRevision(pullRequest, openedBy, runId, at, maxConcurrent),
+    start: (workloads, pullRequest, openedBy, runId, at, maxConcurrent, _target, headSha) =>
+      workloads.startRevision(pullRequest, openedBy, runId, at, maxConcurrent, headSha),
     touch: (workloads, id, at) => workloads.touchRevision(id, at),
     recordPush: (workloads, id, headSha) => workloads.recordRevisionPush(id, headSha),
     failStart: (workloads, id, detail, at) => workloads.failRevisionStart(id, detail, at),
@@ -272,6 +273,7 @@ export const runPullRequestWorkload = async <K extends Trigger>(
       startedAt,
       maxConcurrentOf(config),
       target,
+      pullRequest.headSha,
     );
     if ('refused' in start) {
       console.error(`${name}#${pullRequest.number} ${kind.refusal}: ${startRefusal(start)}`);

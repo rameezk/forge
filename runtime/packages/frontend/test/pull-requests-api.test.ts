@@ -272,6 +272,72 @@ test('given a candidate whose recorded verdict is that auto-merge merges nothing
   assert.deepEqual(pulls[0]?.autoMerge, { outlook: 'none', gates: [] });
 });
 
+const START = '2026-11-01T10:00:00.000Z';
+const END = '2026-11-01T10:20:00.000Z';
+const LATER = '2026-11-01T10:40:00.000Z';
+
+const failedRevision = (store: Store, number: number, startedFrom: string | null, pushed: string | null, runId = `revision-${number}`): number => {
+  const start = store.workloads.startRevision({ repository: 'forge', number, url: pullUrl(number) }, [], runId, START, Number.POSITIVE_INFINITY, startedFrom);
+  assert.ok('started' in start);
+  if (pushed !== null) store.workloads.recordRevisionPush(start.started, pushed);
+  store.workloads.endRevision(start.started, 'failed', END, { reason: 'unanswered', detail: 'https://github.com/rameezk/forge/pull/9#comment' });
+  return start.started;
+};
+
+const failureAt = async (head: string, seed: (store: Store) => void = (store) => void failedRevision(store, 21, 'head-before', 'head-after')) => {
+  const pulls = await read((store) => {
+    watch(store, [{ number: 21, headSha: head }]);
+    seed(store);
+  });
+  return pulls.find(({ number }) => number === 21)?.failure;
+};
+
+test('given a pull request whose latest revision failed, when /api/pull-requests is read at the head it started from, at the head it pushed and after someone else pushed, then failure is present the first two times and null the third', async () => {
+  const atStart = await failureAt('head-before');
+  const atPushed = await failureAt('head-after');
+  const afterOthers = await failureAt('head-elsewhere');
+
+  assert.deepEqual(atStart, { kind: 'revision', reason: 'unanswered', detail: 'https://github.com/rameezk/forge/pull/9#comment', diagnosis: null, dashboard: '/runs/revision-21', failedStarts: 0 });
+  assert.deepEqual(atPushed, atStart);
+  assert.equal(afterOthers, null);
+});
+
+test('given a revision recorded before it knew its starting head, when /api/pull-requests is read at any head, then its failure stays until a later one succeeds', async () => {
+  const failure = await failureAt('head-elsewhere', (store) => void failedRevision(store, 21, null, null));
+
+  assert.equal(failure?.kind, 'revision');
+});
+
+test('given a failed revision followed by a conflict resolution that is done, when /api/pull-requests is read, then failure is null', async () => {
+  const failure = await failureAt('head-before', (store) => {
+    failedRevision(store, 21, 'head-before', null);
+    const resolution = store.workloads.startConflictResolution({ repository: 'forge', number: 21, url: pullUrl(21) }, [], 'resolution-21', LATER, Number.POSITIVE_INFINITY, { headSha: 'head-before', defaultSha: 'main0' });
+    assert.ok('started' in resolution);
+    store.workloads.endConflictResolution(resolution.started, 'done', '2026-11-01T10:50:00.000Z');
+  });
+
+  assert.equal(failure, null);
+});
+
+test('given a conflict resolution that failed to start three times, when /api/pull-requests is read, then failure is a not-started conflict resolution with three failed starts and no run path', async () => {
+  const failure = await failureAt('head-before', (store) => {
+    for (const minute of [1, 2, 3]) store.workloads.recordConflictResolutionStartFailure({ repository: 'forge', number: 21, url: pullUrl(21) }, `clone failed ${minute}`, `2026-11-01T10:0${minute}:00.000Z`);
+  });
+
+  assert.deepEqual(failure, { kind: 'conflict-resolution', reason: 'not-started', detail: 'clone failed 3', diagnosis: null, dashboard: null, failedStarts: 3 });
+});
+
+test('given a failed revision with a finished diagnosis and a later one still running, when /api/pull-requests is read, then failure carries the diagnosis without its evidence and the running one is ignored', async () => {
+  const failure = await failureAt('head-before', (store) => {
+    failedRevision(store, 21, 'head-before', null);
+    const diagnosis = store.diagnoses.startDiagnosis('revision-21', 'diagnosis-21', END);
+    store.diagnoses.endDiagnosis(diagnosis, 'done', END, { verdict: { category: 'worker', evidence: [], suggestedFix: 'Fix it.' } });
+    store.workloads.startConflictResolution({ repository: 'forge', number: 21, url: pullUrl(21) }, [], 'resolution-21', '2026-11-01T10:59:30.000Z', Number.POSITIVE_INFINITY, { headSha: 'head-before', defaultSha: 'main0' });
+  });
+
+  assert.deepEqual(failure?.diagnosis, { state: 'done', category: 'worker', suggestedFix: 'Fix it.' });
+});
+
 const FEEDBACK_AT = '2026-11-01T10:55:00.000Z';
 
 test('given one pull request with a running revision and one with a running conflict resolution, when /api/pull-requests is read, then their working values are revision and conflict-resolution', async () => {

@@ -3,11 +3,13 @@ import {
   ATTENTION_ROUTE,
   BOX_API_PREFIX,
   diagnosisView,
+  failedTicketDiagnosisView,
   FAILED_TICKETS_ROUTE,
   FRONTIER_ROUTE,
   PULL_REQUESTS_ROUTE,
   REPOSITORIES_ROUTE,
   REVIEW_LIMIT_ROUTE,
+  runPath,
   ticketKey,
   ticketPath,
   type AttemptView,
@@ -32,8 +34,6 @@ import { reviewLimitView, type BoardSettings } from './views/board.ts';
 const TICKET_NUMBER = /^[1-9]\d*$/;
 
 const READ_METHODS = 'GET, HEAD';
-
-const runPath = (runId: string): string => `/runs/${encodeURIComponent(runId)}`;
 
 export const ticketView = (store: Store, ticket: { repository: string; number: number }, now: string): TicketView => {
   const records = store.workloads.listAttempts(ticket, now);
@@ -97,8 +97,7 @@ export const failedTicketsView = (store: Store, repositories: readonly Repositor
       tickets.flatMap((ticket) => {
         const dispatch = latest.get(`${repository}#${ticket.number}`);
         if (dispatch?.state !== 'failed' || ticket.forgeReady || ticket.blocked || ticket.forHuman || ticket.assignees.length > 0) return [];
-        const record = dispatch.runId === null ? undefined : store.diagnoses.diagnosesOf(dispatch.runId, now)[0];
-        const diagnosis = record === undefined ? null : diagnosisView(record);
+        const diagnosis = failedTicketDiagnosisView(dispatch.runId === null ? undefined : store.diagnoses.diagnosesOf(dispatch.runId, now)[0]);
         return [
           {
             repository,
@@ -110,7 +109,7 @@ export const failedTicketsView = (store: Store, repositories: readonly Repositor
             failureDetail: dispatch.detail,
             attempts: store.workloads.listAttempts({ repository, number: ticket.number }, now).length,
             failedStarts: dispatch.reason === 'not-started' ? (dispatch.failedStarts ?? 1) : 0,
-            diagnosis: diagnosis === null ? null : { state: diagnosis.state, category: diagnosis.category, suggestedFix: diagnosis.suggestedFix },
+            diagnosis,
           },
         ];
       }),
