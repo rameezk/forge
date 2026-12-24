@@ -337,7 +337,7 @@ export const RAISED_LIMIT_FILES: Record<string, string> = {
 };
 
 export const SUBAGENT_LIMIT_REFUSAL =
-  'Concurrent subagent limit reached. You can run 4 subagents at once';
+  'Concurrent subagent limit reached: 4 are already running, so this one has not started.';
 
 export const manySubagentsScenario = (count: number): ClaudeScenario => {
   let calls = 0;

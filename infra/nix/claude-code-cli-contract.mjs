@@ -43,7 +43,9 @@ const { anthropicReply, anthropicSse, anthropicUsage } = await import(
 
 const MARKER = 'contract check marker for the repository instructions';
 const USAGE = { input: 100, output: 10, cacheRead: 0, cacheWrite: 0 };
-const PER_PROCESS_INIT_FIELDS = ['messaging_socket_path', 'session_id', 'uuid'];
+const PER_PROCESS_INIT_FIELDS = ['messaging_socket_path', 'session_id', 'uuid', 'written_at'];
+
+const WITHHELD_TOOLS = ['AskUserQuestion', 'Monitor'];
 
 const ATTRIBUTION_PATTERNS = [/Generated with \[?Claude Code/i, /Co-Authored-By/i];
 
@@ -112,14 +114,14 @@ const runClaude = async (
   label,
   reasoningEffort,
   configDir,
-  { work = workDir, prompt = 'contract check', endpoint = port, args: extraArgs = [] } = {},
+  { work = workDir, prompt = 'contract check', endpoint = port, args: extraArgs = [], model = 'claude-opus-4-5' } = {},
 ) => {
   const bodiesDir = mkdtempSync(join(scratch, 'bodies-'));
   const config = prepareConfig(work, configDir);
   const args = claudeCodeArgs(
     {
       provider: 'anthropic',
-      model: 'claude-opus-4-5',
+      model,
       prompt,
       workDir: work,
       instruction: UNATTENDED_INSTRUCTION,
@@ -225,6 +227,14 @@ const check = (run, requestsBefore, reasoningEffort) => {
     `${run.label}: forge's instructions were not appended to the system prompt`,
   );
   expectNoAttribution(run.label, mainRequest);
+  for (const withheld of WITHHELD_TOOLS) {
+    expect(
+      !toolNames(mainRequest ?? {}).includes(withheld) &&
+        !(init?.tools ?? []).includes(withheld) &&
+        !wire.includes(`\\n${withheld}\\n`),
+      `${run.label}: ${withheld} is offered to the model, up front or through tool search`,
+    );
+  }
   if (reasoningEffort !== undefined) {
     const effort = mainRequest?.output_config?.effort;
     expect(
@@ -266,7 +276,7 @@ expect(
 
 server.close();
 
-const runScenario = async (label, { respond, prompt, files = {}, args }) => {
+const runScenario = async (label, { respond, prompt, files = {}, args, model }) => {
   const sent = [];
   const subagentServer = await serveMessages(respond, sent);
   const dir = mkdtempSync(join(scratch, 'scenario-'));
@@ -280,6 +290,7 @@ const runScenario = async (label, { respond, prompt, files = {}, args }) => {
     work,
     prompt,
     args,
+    model,
     endpoint: subagentServer.address().port,
   });
   subagentServer.close();
@@ -294,8 +305,26 @@ const runScenario = async (label, { respond, prompt, files = {}, args }) => {
       return [];
     }
   })();
-  return { stream: events(run), sent, index };
+  return { stream: events(run), sent, index, stderr: run.stderr };
 };
+
+const sonnet = await runScenario('sonnet 5.6', {
+  respond: (_call, res) =>
+    anthropicSse(res, anthropicReply('msg_sonnet', { text: 'ok' }, anthropicUsage(10, 0, 0, 5))),
+  prompt: 'contract check',
+  model: 'claude-sonnet-5-6',
+});
+const sonnetUsage = Object.entries(
+  sonnet.stream.find((line) => line.type === 'result')?.modelUsage ?? {},
+).find(([name]) => name.startsWith('claude-sonnet-5-6'))?.[1];
+expect(
+  !sonnet.stderr.includes('unrecognized_model'),
+  'sonnet 5.6: the pinned claude does not recognize claude-sonnet-5-6',
+);
+expect(
+  sonnetUsage?.contextWindow === 1_000_000 && sonnetUsage?.maxOutputTokens === 128_000,
+  `sonnet 5.6: the pinned claude gives claude-sonnet-5-6 a ${sonnetUsage?.contextWindow} token context window and a ${sonnetUsage?.maxOutputTokens} token output limit, expected 1000000 and 128000`,
+);
 
 const subagents = await runScenario('two subagents', subagentsScenario());
 const children = subagents.sent.filter(isSubagentRequest);

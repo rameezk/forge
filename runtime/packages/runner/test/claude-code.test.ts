@@ -1198,7 +1198,10 @@ test('given a claude-code worker with an effort and a budget, when its workload 
   assert.ok(argv.includes('--dangerously-skip-permissions'));
   assert.equal(after('--model'), MODEL);
   assert.equal(after('--effort'), 'ultracode');
-  assert.equal(after('--disallowedTools'), 'AskUserQuestion');
+  assert.deepEqual(
+    argv.slice(argv.indexOf('--disallowedTools') + 1, argv.indexOf('--model')),
+    ['AskUserQuestion', 'Monitor'],
+  );
   assert.equal(after('--max-budget-usd'), '1');
   assert.equal(
     after('--append-system-prompt'),

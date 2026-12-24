@@ -79,6 +79,7 @@ interface RealClaudeOptions {
   links?: Record<string, string>;
   requestIdSuffix?: string;
   instruction?: string;
+  model?: string;
 }
 
 const git = (cwd: string, ...args: string[]): void => {
@@ -107,6 +108,7 @@ const runRealClaude = async ({
   links = {},
   requestIdSuffix = '',
   instruction,
+  model = 'claude-opus-4-5',
 }: RealClaudeOptions = {}): Promise<RealClaudeRun> => {
   const requests: MessagesRequest[] = [];
   const server = await serveMessages(respond, requests, requestIdSuffix);
@@ -154,7 +156,7 @@ const runRealClaude = async ({
     result = await runWorkload({
       runs: store.runs,
       harness,
-      worker: { name: 'refiner', harness: 'claude-code', provider: 'anthropic', model: 'claude-opus-4-5', prompt, promptTemplate: 'work the ticket' },
+      worker: { name: 'refiner', harness: 'claude-code', provider: 'anthropic', model, prompt, promptTemplate: 'work the ticket' },
       openTranscript: transcripts.open,
       openRawEvents: () => ({ append: (event) => rawEvents.push(event as Record<string, unknown>), close: () => {} }),
       openRequestRecord: () => ({ append: (line) => requestRecord.push(line as Record<string, unknown>), close: () => {} }),
@@ -583,6 +585,42 @@ test(
       ],
     );
     assert.deepEqual(loads.at(-1)?.coverage?.coveredLines, loads.at(-1)?.coverage?.totalLines);
+  },
+);
+
+test(
+  'given the locked claude, when a run starts, then neither Monitor nor AskUserQuestion is among the tools offered to the model, up front or through tool search',
+  { skip },
+  async () => {
+    const { requests } = await runRealClaude();
+
+    assert.ok(requests.length > 0);
+    for (const request of requests) {
+      const wire = JSON.stringify(request);
+      assert.ok(toolNames(request).length > 0);
+      for (const withheld of ['Monitor', 'AskUserQuestion']) {
+        assert.ok(!toolNames(request).includes(withheld), `${withheld} was offered up front`);
+        assert.ok(!wire.includes(`"${withheld}"`) && !wire.includes(`\\n${withheld}\\n`), `${withheld} is listed among the deferred tools`);
+      }
+    }
+  },
+);
+
+test(
+  'given a worker on claude-sonnet-5-6, when it runs on the locked claude against the fake endpoint, then claude reports no unrecognized model and gives the model a 1M context window and a 128K output limit',
+  { skip },
+  async () => {
+    const { rawEvents } = await runRealClaude({ model: 'claude-sonnet-5-6' });
+
+    assert.ok(!JSON.stringify(rawEvents).includes('unrecognized_model'));
+    const result = rawEvents.find((event) => event.type === 'result') as
+      | { modelUsage?: Record<string, { contextWindow: number; maxOutputTokens: number }> }
+      | undefined;
+    const usage = Object.entries(result?.modelUsage ?? {}).find(([name]) => name.startsWith('claude-sonnet-5-6'))?.[1];
+    assert.deepEqual(
+      { contextWindow: usage?.contextWindow, maxOutputTokens: usage?.maxOutputTokens },
+      { contextWindow: 1_000_000, maxOutputTokens: 128_000 },
+    );
   },
 );
 
