@@ -69,6 +69,7 @@ const runOf = (attempt: Attempt): RunRecord => ({
   harnessStartTime: null,
   timeoutSeconds: null,
   exceededLimit: null,
+  unrecognizedModel: null,
   counters: attempt.counters,
   maxCostUsd: null,
 });

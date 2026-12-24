@@ -59,6 +59,7 @@ export const versionOutput = async (
 export interface HarnessStream {
   events(lines: AsyncIterable<string>): AsyncIterable<HarnessEvent>;
   result(exitFailure: Error | null, calls: InFlightCalls): HarnessEvent;
+  stderrLine?(line: string): HarnessOutput | null;
 }
 
 export interface HarnessProcessSpec {
@@ -122,6 +123,8 @@ export async function* runHarnessProcess({
     yield stream.result(asError(cause), calls);
     return;
   }
+  let reported: HarnessOutput | null = null;
+  let announced = false;
   let spawned: SandboxedProcess;
   try {
     spawned = spawnSandboxed(sandbox, harness.command, harness.args, {
@@ -134,6 +137,9 @@ export async function* runHarnessProcess({
       broker: { dir: toolsSandbox.dir, role: 'workload' },
       ...(harness.input === undefined ? {} : { input: harness.input }),
       ...(harness.layout === undefined ? {} : { layout: harness.layout }),
+      onStderrLine: (line) => {
+        reported ??= stream.stderrLine?.(line) ?? null;
+      },
     });
   } catch (cause) {
     await toolsSandbox.stop();
@@ -173,14 +179,21 @@ export async function* runHarnessProcess({
   })();
   let eventsCompleted = false;
   let exitFailure: Error | null = null;
+  let streamFailure: { error: unknown } | null = null;
   try {
     for await (const event of stream.events(tracked)) {
       calls.observe(event);
       const load = skillLoads?.observe(event) ?? null;
       if (load !== null) yield { type: 'skill_load', ...load };
+      if (reported !== null && !announced) {
+        announced = true;
+        yield reported;
+      }
       yield event;
     }
     eventsCompleted = true;
+  } catch (error) {
+    streamFailure = { error };
   } finally {
     stop.removeEventListener('abort', killOnStop);
     if (!eventsCompleted || !outputEnded) child.kill('SIGKILL');
@@ -190,6 +203,8 @@ export async function* runHarnessProcess({
     exitFailure = toolsFailure ?? harnessExit;
     await sideFailure;
   }
+  if (reported !== null && !announced) yield reported;
+  if (streamFailure !== null) throw streamFailure.error;
   const failure = await sideFailure;
   if (failure !== null) throw failure.error;
   yield stream.result(exitFailure, calls);

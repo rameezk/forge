@@ -34,6 +34,7 @@ const seedRun = (store: Store): void => {
     timeoutSeconds: null,
     maxCostUsd: null,
     exceededLimit: null,
+    unrecognizedModel: null,
     counters: null,
   };
   store.runs.insertRun(run);

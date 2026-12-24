@@ -31,6 +31,7 @@ const finishedRun: RunRecord = {
   timeoutSeconds: null,
   maxCostUsd: null,
   exceededLimit: null,
+  unrecognizedModel: null,
   counters: { toolCalls: 30, failedToolResults: 1, retries: 0, compactions: 0 },
 };
 

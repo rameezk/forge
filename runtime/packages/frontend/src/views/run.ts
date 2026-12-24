@@ -75,6 +75,11 @@ const renderUnbillableIds = (run: RunRecord, generations: GenerationRecord[]): R
     ? html`<p class="${WARNING_CALLOUT} mb-4" data-unbillable-ids>The harness returned ids that cannot be billed: some generations carry ids that are not OpenRouter generation ids, so their cost is unconfirmed.</p>`
     : '';
 
+const renderUnrecognizedModel = (run: RunRecord): Rendered =>
+  run.unrecognizedModel === null
+    ? ''
+    : html`<p class="${WARNING_CALLOUT} mb-4" data-unrecognized-model>The pinned Claude Code does not recognize the model ${run.unrecognizedModel}, so this run may have had a smaller context window and output limit.</p>`;
+
 const renderExceeded = (run: RunRecord): Rendered => {
   if (run.status !== 'exceeded' || run.endTime === null) return '';
   if (run.exceededLimit === 'budget' && run.maxCostUsd !== null) {
@@ -345,6 +350,7 @@ export const renderDetail = (
         ${renderTiles(run, generations, trace.misses, trace.calls > 0, pullRequest)}
         ${stopped}
         ${renderUnbillableIds(run, generations)}
+        ${renderUnrecognizedModel(run)}
         ${renderRunDetails(run, generations, workload, skillLoads, downloads, config)}
         ${renderContext(context)}
         ${renderTrace(trace, subscription, run.id, running)}

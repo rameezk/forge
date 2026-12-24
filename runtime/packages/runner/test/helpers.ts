@@ -231,6 +231,7 @@ process.stdout.write(lines.slice(held + 1).join('\\n'));
 copyBodies();
 process.stdout.write(stream);
 }
+if (env.FAKE_CLAUDE_STDERR) process.stderr.write(env.FAKE_CLAUDE_STDERR + '\\n');
 process.exitCode = Number(env.FAKE_CLAUDE_EXIT ?? '0');
 if (env.FAKE_CLAUDE_LINGER_MS) setTimeout(() => {}, Number(env.FAKE_CLAUDE_LINGER_MS));
 if (env.FAKE_BWRAP_STATUS_FD) process.on('exit', (code) => writeFileSync(Number(env.FAKE_BWRAP_STATUS_FD), JSON.stringify({ 'exit-code': code }) + '\\n'));

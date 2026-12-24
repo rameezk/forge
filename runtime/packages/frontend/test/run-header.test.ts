@@ -35,6 +35,7 @@ const sampleRun = (overrides: Partial<RunRecord> = {}): RunRecord => ({
   timeoutSeconds: 7200,
   maxCostUsd: null,
   exceededLimit: null,
+  unrecognizedModel: null,
   counters: { toolCalls: 12, failedToolResults: 2, retries: 1, compactions: 0 },
   ...overrides,
 });
@@ -297,6 +298,22 @@ test('given a workload whose only given-up generation has no id, or a subscripti
 
   assert.equal(element(unnamed, 'p', 'data-unbillable-ids'), '');
   assert.equal(element(subscription, 'p', 'data-unbillable-ids'), '');
+});
+
+test('given a run that carries an unrecognized model warning, when its run page is opened, then a warning callout names the model, says the pinned Claude Code does not recognize it and that the run may have had a smaller context window and output limit', async () => {
+  const body = await page({ unrecognizedModel: 'claude-sonnet-9-9' });
+
+  const callout = element(body, 'p', 'data-unrecognized-model');
+  assert.match(callout, /bg-warning-soft/);
+  assert.match(textOf(callout), /claude-sonnet-9-9/);
+  assert.match(textOf(callout), /pinned Claude Code does not recognize/);
+  assert.match(textOf(callout), /smaller context window and output limit/);
+});
+
+test('given a run without an unrecognized model warning, when its run page is opened, then no such callout is shown', async () => {
+  const body = await page({});
+
+  assert.equal(element(body, 'p', 'data-unrecognized-model'), '');
 });
 
 test('given a run page, when it is opened, then the back link, title and summary sit in a header spanning both columns above the figures and the transcript', async () => {

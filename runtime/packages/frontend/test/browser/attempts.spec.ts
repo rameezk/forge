@@ -44,6 +44,7 @@ const attempt = (store: Store, id: string, start: string, merged: boolean): void
     timeoutSeconds: null,
     maxCostUsd: null,
     exceededLimit: null,
+    unrecognizedModel: null,
     counters: { toolCalls: 40, failedToolResults: 2, retries: 1, compactions: 0 },
   };
   store.runs.insertRun(run);
@@ -124,6 +125,7 @@ const revise = (store: Store, runId: string, start: string, state: 'done' | 'fai
     timeoutSeconds: null,
     maxCostUsd: null,
     exceededLimit: null,
+    unrecognizedModel: null,
     counters: null,
   });
   const started = store.workloads.startRevision(

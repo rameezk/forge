@@ -228,6 +228,26 @@ test(
 );
 
 test(
+  'given the locked claude and a worker on a made-up Claude model, when a workload runs, then the run carries the warning for that model, so the form the adapter reads is still the one claude reports',
+  { skip },
+  async () => {
+    const { run } = await runRealClaude({ model: 'claude-sonnet-9-9' });
+
+    assert.equal(run.unrecognizedModel, 'claude-sonnet-9-9');
+  },
+);
+
+test(
+  'given the locked claude and a worker on a model it recognizes, when a workload runs, then the run carries no warning',
+  { skip },
+  async () => {
+    const { run } = await runRealClaude();
+
+    assert.equal(run.unrecognizedModel, null);
+  },
+);
+
+test(
   'given the locked claude, when a workload runs, then its request record holds claude\'s system prompt and tool definitions and one request line per request the endpoint served',
   { skip },
   async () => {

@@ -35,6 +35,7 @@ const sampleRun = (id: string): RunRecord => ({
   timeoutSeconds: 7200,
   maxCostUsd: null,
   exceededLimit: null,
+  unrecognizedModel: null,
   counters: { toolCalls: 12, failedToolResults: 2, retries: 1, compactions: 0 },
 });
 

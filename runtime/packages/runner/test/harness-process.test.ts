@@ -17,7 +17,10 @@ const STAND_IN = `#!${process.execPath}
 import { writeFileSync } from 'node:fs';
 const env = process.env;
 writeFileSync(env.STAND_IN_RECORD, JSON.stringify({ pid: process.pid }));
+if (env.STAND_IN_STDERR) process.stderr.write(env.STAND_IN_STDERR + '\\n');
+if (env.STAND_IN_STDOUT_DELAY_MS) await new Promise((resolve) => setTimeout(resolve, Number(env.STAND_IN_STDOUT_DELAY_MS)));
 for (const line of JSON.parse(env.STAND_IN_LINES ?? '[]')) process.stdout.write(line + '\\n');
+if (env.STAND_IN_STDERR_LAST) process.stderr.write(env.STAND_IN_STDERR_LAST + '\\n');
 process.exitCode = Number(env.STAND_IN_EXIT ?? '0');
 if (env.STAND_IN_CLOSE_STDOUT) process.stdout.end();
 if (env.STAND_IN_LINGER_MS) setTimeout(() => {}, Number(env.STAND_IN_LINGER_MS));
@@ -57,6 +60,10 @@ class TestStream implements HarnessStream {
     this.#behaviour = behaviour;
   }
 
+  stderrLine(line: string): HarnessOutput | null {
+    return line.startsWith('model:') ? { type: 'unrecognized_model', model: line.slice(6) } : null;
+  }
+
   async *events(lines: AsyncIterable<string>): AsyncIterable<HarnessEvent> {
     for await (const line of lines) {
       if (this.#behaviour.throwsOnFirstEvent !== undefined) throw this.#behaviour.throwsOnFirstEvent;
@@ -89,6 +96,9 @@ interface Scenario {
   spawnFails?: boolean;
   alongsideRejects?: Error;
   skill?: boolean;
+  stderr?: string;
+  stderrLast?: string;
+  stopsAfterFirstEvent?: boolean;
   readOnlyPaths?: string[];
   harnessReadOnlyPaths?: string[];
   cutBy?: (result: ToolResultEvent) => boolean;
@@ -119,6 +129,9 @@ const run = async ({
   spawnFails = false,
   alongsideRejects,
   skill,
+  stderr,
+  stderrLast,
+  stopsAfterFirstEvent = false,
   readOnlyPaths,
   harnessReadOnlyPaths,
   cutBy,
@@ -147,6 +160,8 @@ const run = async ({
         STAND_IN_RECORD: join(dir, 'stand-in.json'),
         STAND_IN_LINES: JSON.stringify(events.map((event) => JSON.stringify(event))),
         STAND_IN_EXIT: String(exit),
+        ...(stderrLast === undefined ? {} : { STAND_IN_STDERR_LAST: stderrLast }),
+        ...(stderr === undefined ? {} : { STAND_IN_STDERR: stderr, STAND_IN_STDOUT_DELAY_MS: '300' }),
         ...(spawnFails ? { UNSPAWNABLE: 'a\0b' } : {}),
         ...(closesStdout ? { STAND_IN_CLOSE_STDOUT: '1' } : {}),
         ...(lingerMs === undefined ? {} : { STAND_IN_LINGER_MS: String(lingerMs) }),
@@ -176,7 +191,10 @@ const run = async ({
   const outputs: HarnessOutput[] = [];
   let thrown: unknown = null;
   try {
-    for await (const output of runHarnessProcess(spec)) outputs.push(output);
+    for await (const output of runHarnessProcess(spec)) {
+      outputs.push(output);
+      if (stopsAfterFirstEvent && outputs.length === 2) break;
+    }
   } catch (error) {
     thrown = error;
   }
@@ -240,6 +258,53 @@ test('given a harness that dies from SIGKILL after a tool result the cut rule ma
 
   assert.ok(handed?.failure instanceof SignalDeath);
   assert.deepEqual(handed.call, { id: 't1', name: 'bash' });
+});
+
+test('given a harness whose stderr reports the same thing twice, when the harness process runs, then the report is yielded once, ahead of the events', async () => {
+  const { outputs } = await run({ events: [toolCall('t1')], stderr: 'model:x\nmodel:x' });
+
+  assert.deepEqual(
+    outputs.map((output) => output.type),
+    ['unrecognized_model', 'tool_call', 'result'],
+  );
+});
+
+test('given a harness whose stderr reports something and whose event stream then fails, when the harness process runs, then the report is still yielded and the failure is still thrown', async () => {
+  const failure = new Error('stream broke');
+  const { outputs, thrown } = await run({
+    events: [toolCall('t1')],
+    stderr: 'model:x',
+    stream: { throwsAfterOutputEnds: failure },
+  });
+
+  assert.equal(thrown, failure);
+  assert.deepEqual(outputs.map((output) => output.type), ['unrecognized_model', 'tool_call']);
+});
+
+test('given a harness whose stderr reports something before its first event and a consumer that stops after that event, when the harness process runs, then the report was yielded ahead of the event', async () => {
+  const { outputs } = await run({ events: [toolCall('t1'), toolResult('t1')], stderr: 'model:x', stopsAfterFirstEvent: true });
+
+  assert.deepEqual(
+    outputs.map((output) => output.type),
+    ['unrecognized_model', 'tool_call'],
+  );
+});
+
+test('given a harness whose stderr reports something only after its last event, when the harness process runs, then the report is yielded after the events and before the result, or before the failure thrown', async () => {
+  const completed = await run({ events: [toolCall('t1')], stderrLast: 'model:x' });
+  const failure = new Error('stream broke');
+  const failed = await run({
+    events: [toolCall('t1')],
+    stderrLast: 'model:x',
+    stream: { throwsAfterOutputEnds: failure },
+  });
+
+  assert.deepEqual(
+    completed.outputs.map((output) => output.type),
+    ['tool_call', 'unrecognized_model', 'result'],
+  );
+  assert.equal(failed.thrown, failure);
+  assert.deepEqual(failed.outputs.map((output) => output.type), ['tool_call', 'unrecognized_model']);
 });
 
 const stoppedHarness = ({ harnessPid }: Outcome): boolean => harnessPid === null || !isAlive(harnessPid);

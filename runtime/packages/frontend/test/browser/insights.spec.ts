@@ -42,6 +42,7 @@ const workload = (id: string, overrides: Partial<RunRecord> = {}): RunRecord => 
   timeoutSeconds: null,
   maxCostUsd: null,
   exceededLimit: null,
+  unrecognizedModel: null,
   counters: { toolCalls: 4, failedToolResults: 0, retries: 0, compactions: 0 },
   ...overrides,
 });

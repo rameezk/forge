@@ -40,6 +40,7 @@ const aRun = (id: string, worker: string, overrides: Partial<RunRecord> = {}): R
   timeoutSeconds: null,
   maxCostUsd: null,
   exceededLimit: null,
+  unrecognizedModel: null,
   counters: null,
   ...overrides,
 });
