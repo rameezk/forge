@@ -5,12 +5,15 @@ import { createOperations, FakeBox, FakeGitHub, type FakeIssue } from '../src/in
 
 const FORGE: ManagedRepositoryView = { name: 'forge', github: 'rameezk/forge', ticketPrompt: '/work-on {url}' };
 const NOTES: ManagedRepositoryView = { name: 'notes', github: 'rameezk/notes', ticketPrompt: null };
+const HUD: ManagedRepositoryView = { name: 'hud', github: 'rameezk/hud', ticketPrompt: null };
+
+const blocker = (number: number, github: string) => ({ github, number, url: `https://github.com/${github}/issues/${number}` });
 
 const READY: FakeIssue = { github: 'rameezk/forge', number: 7, open: true, labels: ['ready-for-agent'], assignees: [], blockedBy: [] };
 
 const setup = ({ issues = [READY], running }: { issues?: FakeIssue[]; running?: RunningView } = {}) => {
   const github = new FakeGitHub({ operator: 'operator', issues });
-  const box = new FakeBox({ managed: [FORGE, NOTES], ...(running === undefined ? {} : { running }) });
+  const box = new FakeBox({ managed: [FORGE, NOTES, HUD], ...(running === undefined ? {} : { running }) });
   return { github, operations: createOperations({ box, github }) };
 };
 
@@ -24,7 +27,7 @@ test('given an unassigned, unblocked ready-for-agent ticket, when dispatch is ca
 });
 
 test('given an unassigned ready-for-agent ticket with an open blocker, when dispatch is called, then forge:ready is applied and the result says the ticket is queued behind its blocker', async () => {
-  const { github, operations } = setup({ issues: [{ ...READY, blockedBy: [3] }] });
+  const { github, operations } = setup({ issues: [{ ...READY, blockedBy: [blocker(3, 'Rameezk/Forge')] }] });
 
   const result = await operations.dispatch({ repository: 'forge', number: 7 });
 
@@ -32,6 +35,16 @@ test('given an unassigned ready-for-agent ticket with an open blocker, when disp
   assert.equal(result.queued, true);
   assert.match(result.message, /queued behind #3/);
   assert.equal(github.writes.length, 1);
+});
+
+test('given a ready-for-agent hud ticket blocked by a forge ticket, when dispatch is called, then forge:ready is applied and the message names the blocker\'s repository', async () => {
+  const { github, operations } = setup({ issues: [{ ...READY, github: 'rameezk/hud', blockedBy: [blocker(1049, 'rameezk/forge')] }] });
+
+  const result = await operations.dispatch({ repository: 'hud', number: 7 });
+
+  assert.ok(result.dispatched);
+  assert.match(result.message, /queued behind rameezk\/forge#1049 /);
+  assert.deepEqual(github.writes, [{ kind: 'label', github: 'rameezk/hud', number: 7, label: 'forge:ready' }]);
 });
 
 test('given a ready-for-human ticket, when dispatch is called, then it is refused with its reason and GitHub receives no write', async () => {

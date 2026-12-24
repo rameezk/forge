@@ -42,7 +42,7 @@ test('given the operator signed in with gh, when the adapter writes, then each w
   for (const request of requests) assert.equal(request.authorization, 'bearer operator-token');
 });
 
-test('given a recorded issue response, when the adapter reads the ticket, then it returns its labels, assignees and open blockers', async () => {
+test('given a recorded issue response, when the adapter reads the ticket, then it returns its labels, assignees and open blockers with their repositories', async () => {
   const { github } = recording(() => ({
     data: {
       repository: {
@@ -51,7 +51,12 @@ test('given a recorded issue response, when the adapter reads the ticket, then i
           state: 'OPEN',
           labels: { nodes: [{ name: 'ready-for-agent' }] },
           assignees: { nodes: [{ login: 'alice' }] },
-          blockedBy: { nodes: [{ number: 3, state: 'OPEN' }, { number: 4, state: 'CLOSED' }] },
+          blockedBy: {
+            nodes: [
+              { number: 3, state: 'OPEN', url: 'https://github.com/rameezk/dotfiles/issues/3', repository: { nameWithOwner: 'rameezk/dotfiles' } },
+              { number: 4, state: 'CLOSED', url: 'https://github.com/rameezk/forge/issues/4', repository: { nameWithOwner: 'rameezk/forge' } },
+            ],
+          },
         },
       },
     },
@@ -62,7 +67,7 @@ test('given a recorded issue response, when the adapter reads the ticket, then i
     open: true,
     labels: ['ready-for-agent'],
     assignees: ['alice'],
-    blockedBy: [3],
+    blockedBy: [{ github: 'rameezk/dotfiles', number: 3, url: 'https://github.com/rameezk/dotfiles/issues/3' }],
   });
 });
 
