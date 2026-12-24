@@ -1,7 +1,7 @@
 import type { RevisedPullRequest, RevisionFailure } from './revision.ts';
 import type { ConflictResolutionFailure } from './conflict-resolution.ts';
 import type { DiagnosisCategory, DiagnosisEvidence, DiagnosisRecord, DiagnosisState } from './diagnosis.ts';
-import type { Assignee, PollFailure } from './frontier.ts';
+import type { Assignee, Blocker, PollFailure } from './frontier.ts';
 import type { RiskLevel } from './store/grades.ts';
 import type { FailingGate } from './auto-merge-verdict.ts';
 import type { GradingFailure } from './store/grading-policy.ts';
@@ -114,7 +114,7 @@ export interface FrontierTicketView {
   title: string;
   url: string;
   readyFor: 'agent' | 'human';
-  blockedBy: number[];
+  blockedBy: Blocker[];
   assignees: Assignee[];
 }
 

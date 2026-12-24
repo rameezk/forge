@@ -234,6 +234,17 @@ const aTicket = (number: number, overrides: Partial<Ticket> = {}): Ticket => ({
 
 const OCTOCAT = { login: 'octocat', avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4' };
 
+const blocker = (number: number) => ({ github: 'rameezk/forge', number, url: `https://github.com/rameezk/forge/issues/${number}` });
+
+test('given a hud ticket blocked by a forge ticket, when the frontier route is read, then its blockedBy says which repository, number and URL the blocker is', async () => {
+  const store = Store.open(':memory:');
+  store.frontier.replaceFrontier({ repository: 'hud', github: 'rameezk/hud', polledAt: NOW, tickets: [aTicket(4, { blocked: true, forgeReady: true, blockedBy: [blocker(1049)] })], closed: [], requests: [] });
+
+  const { repositories } = (await (await appOver(store).request('/api/frontier')).json()) as FrontierView;
+
+  assert.deepEqual(repositories[0]?.queued[0]?.blockedBy, [{ github: 'rameezk/forge', number: 1049, url: 'https://github.com/rameezk/forge/issues/1049' }]);
+});
+
 test('given a stored frontier snapshot holding a frontier, a queued and an assigned ticket, when the frontier JSON route is requested, then each is listed under its kind and the assigned one carries its assignees', async () => {
   const store = Store.open(':memory:');
   store.frontier.replaceFrontier({
@@ -244,8 +255,8 @@ test('given a stored frontier snapshot holding a frontier, a queued and an assig
       aTicket(1),
       aTicket(2, { forgeReady: true }),
       aTicket(3, { assignees: [OCTOCAT] }),
-      aTicket(4, { forgeReady: true, blocked: true, blockedBy: [1] }),
-      aTicket(5, { blocked: true, blockedBy: [1] }),
+      aTicket(4, { forgeReady: true, blocked: true, blockedBy: [blocker(1)] }),
+      aTicket(5, { blocked: true, blockedBy: [blocker(1)] }),
       aTicket(6, { forHuman: true }),
       aTicket(7, { forHuman: true, forgeReady: true }),
     ],
@@ -261,7 +272,7 @@ test('given a stored frontier snapshot holding a frontier, a queued and an assig
   const [forge] = repositories;
   assert.equal(forge?.repository, 'forge');
   assert.deepEqual(forge?.frontier.map(({ number, readyFor }) => [number, readyFor]), [[1, 'agent'], [6, 'human'], [7, 'human']]);
-  assert.deepEqual(forge?.queued.map(({ number, blockedBy }) => [number, blockedBy]), [[2, []], [4, [1]]]);
+  assert.deepEqual(forge?.queued.map(({ number, blockedBy }) => [number, blockedBy]), [[2, []], [4, [blocker(1)]]]);
   assert.deepEqual(forge?.assigned.map(({ number, assignees }) => [number, assignees]), [[3, [OCTOCAT]]]);
   assert.equal(forge?.frontier[0]?.url, 'https://github.com/rameezk/forge/issues/1');
 });
@@ -379,7 +390,7 @@ test('given failed tickets of which one is requeued, assigned, blocked, ready-fo
     aTicket(1),
     aTicket(2, { forgeReady: true }),
     aTicket(3, { assignees: [OCTOCAT] }),
-    aTicket(4, { blocked: true, blockedBy: [9] }),
+    aTicket(4, { blocked: true, blockedBy: [blocker(9)] }),
     aTicket(5, { forHuman: true }),
     aTicket(6),
   ];

@@ -3,6 +3,8 @@ import type { RunRecord, Store, Ticket } from '@forge/shared';
 import { drawSample } from '@forge/shared';
 import { expect, test } from './dashboard.ts';
 
+const blocker = (number: number) => ({ github: 'rameezk/forge', number, url: `https://github.com/rameezk/forge/issues/${number}` });
+
 const ticket = (number: number): Ticket => ({
   number,
   title: `Ticket ${number}`,
@@ -23,7 +25,7 @@ const spec = (number: number) => ({ number, title: `Spec ${number}`, url: `https
 const stagedTickets = (): Ticket[] => [
   ticket(1),
   { ...ticket(2), forHuman: true },
-  { ...ticket(3), blocked: true, blockedBy: [9] },
+  { ...ticket(3), blocked: true, blockedBy: [blocker(9)] },
 ];
 
 const stagesOf = (scope: ReturnType<Page['locator']>) =>
@@ -83,7 +85,7 @@ test.describe('on a narrow screen', () => {
     seed(dashboard.store, [
       { ...ticket(1), parent: spec(20) },
       { ...ticket(2), parent: spec(20), forHuman: true },
-      { ...ticket(3), parent: spec(10), blocked: true, blockedBy: [9] },
+      { ...ticket(3), parent: spec(10), blocked: true, blockedBy: [blocker(9)] },
       ticket(4),
     ]);
 
@@ -934,3 +936,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+test('given blockers in other repositories, when the Board is opened on a desktop screen, then every blocker stays inside its card\'s padding', async ({ dashboard, page }) => {
+  const elsewhere = (github: string, number: number) => ({ github, number, url: `https://github.com/${github}/issues/${number}` });
+  seed(dashboard.store, [
+    { ...ticket(1), blocked: true, blockedBy: [elsewhere('rameezk/forge', 1049), elsewhere('organisation/averyveryverylongrepositoryname', 1052)] },
+  ]);
+
+  await page.goto('/');
+
+  const overflow = await page.locator('[data-ticket]:visible').evaluate((card) => {
+    const view = globalThis as unknown as { getComputedStyle: (element: unknown) => { paddingRight: string } };
+    const edge = card.getBoundingClientRect().right - parseFloat(view.getComputedStyle(card).paddingRight);
+    return Math.max(...[...card.querySelectorAll('a:not([data-card-link])')].flatMap((link) => [...link.getClientRects()].map((rect) => rect.right - edge)));
+  });
+  expect(overflow).toBeLessThanOrEqual(0.5);
+});

@@ -7,6 +7,8 @@ import { Store, type PolledFrontier, type Ticket, type UrgencyLevel } from '@for
 import { main } from '../src/pass-main.ts';
 import { journaled, leaveOpenPullRequests, startedDispatch } from './helpers.ts';
 
+const blocker = (number: number, github = 'rameezk/forge') => ({ github, number, url: `https://github.com/${github}/issues/${number}` });
+
 const ticket = (github: string, number: number, overrides: Partial<Ticket> = {}): Ticket => ({
   number,
   title: `Ticket ${number}`,
@@ -558,7 +560,7 @@ test('given the urgency order, a low frontier ticket blocking a queued critical 
       polled('forge', 'rameezk/forge', [
         ticket('rameezk/forge', 1),
         later('rameezk/forge', 3),
-        later('rameezk/forge', 4, { blocked: true, blockedBy: [3] }),
+        later('rameezk/forge', 4, { blocked: true, blockedBy: [blocker(3)] }),
       ]),
     ],
   });
@@ -575,8 +577,8 @@ test('given the urgency order, a low frontier ticket blocking a queued ticket th
       polled('forge', 'rameezk/forge', [ticket('rameezk/forge', 1)]),
       polled('dotfiles', 'rameezk/dotfiles', [
         later('rameezk/dotfiles', 3),
-        later('rameezk/dotfiles', 4, { blocked: true, blockedBy: [3] }),
-        later('rameezk/dotfiles', 5, { blocked: true, blockedBy: [4] }),
+        later('rameezk/dotfiles', 4, { blocked: true, blockedBy: [blocker(3, 'rameezk/dotfiles')] }),
+        later('rameezk/dotfiles', 5, { blocked: true, blockedBy: [blocker(4, 'rameezk/dotfiles')] }),
       ]),
     ],
   });

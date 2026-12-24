@@ -55,6 +55,10 @@ export const FRONTIER_QUERY = `
             nodes {
               number
               state
+              url
+              repository {
+                nameWithOwner
+              }
             }
           }
           parent {
@@ -321,6 +325,12 @@ export interface Assignee {
   avatarUrl: string;
 }
 
+export interface Blocker {
+  github: string;
+  number: number;
+  url: string;
+}
+
 export interface Ticket {
   number: number;
   title: string;
@@ -330,7 +340,7 @@ export interface Ticket {
   forgeReady: boolean;
   forHuman: boolean;
   blocked: boolean;
-  blockedBy: number[];
+  blockedBy: Blocker[];
   assignees: Assignee[];
   version?: string;
   awaitingRedispatch?: boolean;
@@ -400,7 +410,7 @@ interface IssueNode {
   labels: { nodes: { name: string }[] };
   assignees: { nodes: Assignee[] };
   issueDependenciesSummary: { blockedBy: number };
-  blockedBy: { nodes: { number: number; state: string }[] };
+  blockedBy: { nodes: { number: number; state: string; url: string; repository: { nameWithOwner: string } }[] };
   parent: SpecRef | null;
 }
 
@@ -457,7 +467,9 @@ const toTicket = (issue: IssueNode): PolledTicket => ({
   forgeLabelled: issue.labels.nodes.some((label) => label.name.startsWith(FORGE_LABEL_PREFIX)),
   forHuman: issue.labels.nodes.some((label) => label.name === READY_FOR_HUMAN),
   blocked: issue.issueDependenciesSummary.blockedBy > 0,
-  blockedBy: issue.blockedBy.nodes.filter((blocker) => blocker.state === 'OPEN').map((blocker) => blocker.number),
+  blockedBy: issue.blockedBy.nodes
+    .filter((blocker) => blocker.state === 'OPEN')
+    .map(({ repository, number, url }) => ({ github: repository.nameWithOwner, number, url: ticketUrl(url) })),
   assignees: issue.assignees.nodes.map(({ login, avatarUrl }) => ({ login, avatarUrl })),
   version: ticketVersion(issue),
 });
