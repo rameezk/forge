@@ -13,6 +13,8 @@ const READY_FOR_HUMAN = 'ready-for-human';
 
 export const BLOCKERS_PAGE_SIZE = 50;
 
+export const BLOCKER_FIELDS = 'number state url repository { nameWithOwner }';
+
 const ASSIGNEES_PAGE_SIZE = 10;
 
 const READY_FOR_REFINEMENT = 'ready-for-refinement';
@@ -53,12 +55,7 @@ export const FRONTIER_QUERY = `
           }
           blockedBy(first: ${BLOCKERS_PAGE_SIZE}) {
             nodes {
-              number
-              state
-              url
-              repository {
-                nameWithOwner
-              }
+              ${BLOCKER_FIELDS}
             }
           }
           parent {

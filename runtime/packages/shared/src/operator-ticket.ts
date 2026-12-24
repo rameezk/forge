@@ -1,5 +1,5 @@
 import { FORGE_READY } from './dispatch.ts';
-import { BLOCKERS_PAGE_SIZE, isGithubUrl, openBlockers, readGraphql, requestGraphql, type Blocker, type BlockerNode, type Fetch } from './frontier.ts';
+import { BLOCKER_FIELDS, BLOCKERS_PAGE_SIZE, isGithubUrl, openBlockers, readGraphql, requestGraphql, type Blocker, type BlockerNode, type Fetch } from './frontier.ts';
 import { GITHUB_REST_API } from './github-api.ts';
 import { relabel, requestRest } from './labels.ts';
 
@@ -23,12 +23,7 @@ export const OPERATOR_TICKET_QUERY = `
         }
         blockedBy(first: ${BLOCKERS_PAGE_SIZE}) {
           nodes {
-            number
-            state
-            url
-            repository {
-              nameWithOwner
-            }
+            ${BLOCKER_FIELDS}
           }
         }
       }
