@@ -1036,7 +1036,13 @@ test('given a claude that reports nothing about its model, or other lines on std
   const quiet = await runClaude({ fixture: 'success' });
   const chatty = await runClaude({
     fixture: 'success',
-    stderr: '[claude-code:other] {"model":"claude-sonnet-9-9"}\nsome unrelated line',
+    stderr: [
+      '[claude-code:other] {"model":"claude-sonnet-9-9"}',
+      'some unrelated line',
+      '[claude-code:unrecognized_model] {not json',
+      '[claude-code:unrecognized_model] {"model":"<b>x</b>"}',
+      '[claude-code:unrecognized_model] {"model":7}',
+    ].join('\n'),
   });
 
   assert.equal(quiet.run.unrecognizedModel, null);

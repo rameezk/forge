@@ -178,6 +178,7 @@ export async function* runHarnessProcess({
   })();
   let eventsCompleted = false;
   let exitFailure: Error | null = null;
+  let streamFailure: { error: unknown } | null = null;
   try {
     for await (const event of stream.events(tracked)) {
       calls.observe(event);
@@ -186,6 +187,8 @@ export async function* runHarnessProcess({
       yield event;
     }
     eventsCompleted = true;
+  } catch (error) {
+    streamFailure = { error };
   } finally {
     stop.removeEventListener('abort', killOnStop);
     if (!eventsCompleted || !outputEnded) child.kill('SIGKILL');
@@ -194,8 +197,9 @@ export async function* runHarnessProcess({
     await toolsSandbox.stop();
     exitFailure = toolsFailure ?? harnessExit;
     await sideFailure;
-    if (reported !== null) yield reported;
   }
+  if (reported !== null) yield reported;
+  if (streamFailure !== null) throw streamFailure.error;
   const failure = await sideFailure;
   if (failure !== null) throw failure.error;
   yield stream.result(exitFailure, calls);
