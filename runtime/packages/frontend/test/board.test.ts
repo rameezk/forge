@@ -1772,7 +1772,7 @@ const crossRepositoryBoard = async (
   return (repository: string) => cardsByColumn(laneOf(body, repository))['waiting-for-slot'];
 };
 
-const queued = (number: number, day: number, overrides: Partial<Ticket> = {}): Ticket =>
+const readyTicket = (number: number, day: number, overrides: Partial<Ticket> = {}): Ticket =>
   ticket({ number, ...READY, createdAt: `2026-09-${day}T10:00:00Z`, version: `v${number}`, ...overrides });
 
 const blockedOn = (...blockers: ReturnType<typeof blocker>[]) => ({ blocked: true, blockedBy: blockers });
@@ -1780,7 +1780,7 @@ const blockedOn = (...blockers: ReturnType<typeof blocker>[]) => ({ blocked: tru
 test('given the urgency order, a queued critical hud ticket blocked by forge ticket 50 and an unrelated normal hud ticket 50, when the Board is requested, then hud ticket 50 is ordered as normal', async () => {
   const waiting = await crossRepositoryBoard(
     [],
-    [queued(49, 20), queued(50, 21), queued(60, 22, blockedOn(blocker(50)))],
+    [readyTicket(49, 20), readyTicket(50, 21), readyTicket(60, 22, blockedOn(blocker(50)))],
     [['hud', 60, 'critical']],
   );
 
@@ -1789,8 +1789,8 @@ test('given the urgency order, a queued critical hud ticket blocked by forge tic
 
 test('given the urgency order and a normal forge ticket blocking a queued critical hud ticket, when the Board is requested, then the forge ticket is ordered as critical', async () => {
   const waiting = await crossRepositoryBoard(
-    [queued(1, 20), queued(50, 21)],
-    [queued(60, 22, blockedOn(blocker(50, 'Rameezk/Forge')))],
+    [readyTicket(1, 20), readyTicket(50, 21)],
+    [readyTicket(60, 22, blockedOn(blocker(50, 'Rameezk/Forge')))],
     [['hud', 60, 'critical']],
   );
 
@@ -1799,8 +1799,8 @@ test('given the urgency order and a normal forge ticket blocking a queued critic
 
 test('given the urgency order, hud of higher priority than forge and a forge ticket blocking a queued hud ticket of the same urgency, when the Board is requested, then the forge ticket is ordered with the priority of hud', async () => {
   const waiting = await crossRepositoryBoard(
-    [queued(1, 20), queued(50, 21)],
-    [queued(60, 22, blockedOn(blocker(50)))],
+    [readyTicket(1, 20), readyTicket(50, 21)],
+    [readyTicket(60, 22, blockedOn(blocker(50)))],
     [],
     { hud: 10 },
   );
@@ -1810,10 +1810,10 @@ test('given the urgency order, hud of higher priority than forge and a forge tic
 
 test('given the urgency order and a forge ticket blocking an unqueued critical hud ticket that blocks a queued high hud ticket, when the Board is requested, then the forge ticket is ordered as high and the unqueued ticket lends nothing of its own', async () => {
   const waiting = await crossRepositoryBoard(
-    [queued(1, 20), queued(2, 21), queued(50, 22)],
+    [readyTicket(1, 20), readyTicket(2, 21), readyTicket(50, 22)],
     [
-      queued(55, 23, { forgeReady: false, ...blockedOn(blocker(50)) }),
-      queued(60, 24, blockedOn(blocker(55, 'rameezk/hud'))),
+      readyTicket(55, 23, { forgeReady: false, ...blockedOn(blocker(50)) }),
+      readyTicket(60, 24, blockedOn(blocker(55, 'rameezk/hud'))),
     ],
     [['forge', 2, 'high'], ['hud', 55, 'critical'], ['hud', 60, 'high']],
   );

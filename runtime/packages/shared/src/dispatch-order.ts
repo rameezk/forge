@@ -48,15 +48,18 @@ const tiersOf = (
   { priorities, urgencies }: DispatchOrdering,
 ): Map<string, Tier> => {
   const entries = frontier.flatMap(({ repository, github, tickets }) =>
-    tickets.map((ticket) => ({
-      ticket,
-      key: ticketKey(repository, ticket.number),
-      issue: issueKey(github, ticket.number),
-      own: {
-        urgency: URGENCY_LEVELS.indexOf(urgencies.get(ticketKey(repository, ticket.number)) ?? 'normal'),
-        priority: priorities.get(repository) ?? 0,
-      },
-    })),
+    tickets.map((ticket) => {
+      const key = ticketKey(repository, ticket.number);
+      return {
+        ticket,
+        key,
+        issue: issueKey(github, ticket.number),
+        own: {
+          urgency: URGENCY_LEVELS.indexOf(urgencies.get(key) ?? 'normal'),
+          priority: priorities.get(repository) ?? 0,
+        },
+      };
+    }),
   );
   const blocking = new Map<string, typeof entries>();
   for (const entry of entries) {
