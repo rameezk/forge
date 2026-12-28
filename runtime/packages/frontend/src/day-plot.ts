@@ -3,8 +3,8 @@ import { scaleLinear } from 'd3-scale';
 import { addDays, formatDay, labelledIndices, type DaySpan } from './days.ts';
 
 export const COST_BASES = [
-  { basis: 'billed', title: 'Billed cost', listPrice: false },
-  { basis: 'list-price', title: 'List-price equivalent', listPrice: true },
+  { basis: 'billed', label: 'Billed', title: 'Billed cost', listPrice: false },
+  { basis: 'list-price', label: 'List-price equivalent', title: 'List-price equivalent', listPrice: true },
 ] as const;
 
 export type CostBasis = (typeof COST_BASES)[number]['basis'];

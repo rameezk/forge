@@ -1,6 +1,7 @@
 import { html } from 'hono/html';
 import { renderSizeChart, renderCriteriaChart, renderProviderShares } from '../chart.ts';
 import { renderTypicalCostChart } from '../typical-cost-chart.ts';
+import { renderSpendTiles } from '../spend-tiles.ts';
 import { renderSpendChart, spendPanels } from '../spend-chart.ts';
 import { dayOf, formatDayRange, type CoveredDays } from '../days.ts';
 import { GROUP_HEADER, renderCollapsedGroup } from '../cohort-group.ts';
@@ -352,6 +353,7 @@ export const renderInsights = (
     ${renderTabs(filter)}
     ${renderRange(filter, covered)}
     ${renderInsightsFilters(filter, options)}
+    ${panels.length === 0 ? '' : renderSpendTiles(spend)}
     ${panels.length === 0 ? '' : renderSpendChart(panels, covered, dayOf(now, display.timeZone))}
     ${filter.tab === 'cost' ? renderBelowFilters(filter) : ''}
     ${content}`;
