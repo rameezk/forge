@@ -16,7 +16,7 @@ import type { DeployStatus } from './deploy-status.ts';
 import { attentionItems, type AttentionInput } from './attention.ts';
 import { needsOperator, type GradingAttention } from './grading.ts';
 import { dayRange, parseDay } from './days.ts';
-import { parsePage, parseWorkloadFilter } from './workload-filter.ts';
+import { parsePage, parseRange, parseWorkloadFilter, rangeDays } from './workload-filter.ts';
 import { renderList } from './views/workloads.ts';
 
 const TICKET_NUMBER = /^[1-9]\d*$/;
@@ -179,6 +179,7 @@ export const createApp = ({
   const queryOf = (query: Record<string, string>): InsightsQuery => {
     const from = parseDay(query['from']);
     const to = parseDay(query['to']);
+    const range = parseRange(query['range']);
     const tab = INSIGHTS_TABS.find((candidate) => candidate === query['tab']) ?? DEFAULT_INSIGHTS_TAB;
     return {
       tab,
@@ -187,13 +188,20 @@ export const createApp = ({
       ...(query['worker'] ? { worker: query['worker'] } : {}),
       ...(query['repository'] ? { repository: query['repository'] } : {}),
       ...(query['cohort'] ? { cohort: query['cohort'] } : {}),
+      ...(range === undefined ? {} : { range }),
       ...(from === undefined ? {} : { from }),
       ...(to === undefined ? {} : { to }),
     };
   };
 
-  const filterOf = ({ from, to, tab: _tab, cohort: _cohort, ...rest }: InsightsQuery): InsightsFilter => {
-    const { startedFrom, startedBefore } = dayRange(from, to, timeZone);
+  const boundsOf = (query: InsightsQuery) => {
+    const { from, to } = rangeDays(query, clock().getTime(), timeZone);
+    return dayRange(from, to, timeZone);
+  };
+
+  const filterOf = (query: InsightsQuery): InsightsFilter => {
+    const { from: _from, to: _to, range: _range, tab: _tab, cohort: _cohort, ...rest } = query;
+    const { startedFrom, startedBefore } = boundsOf(query);
     return {
       ...rest,
       ...(startedFrom === undefined ? {} : { startedFrom: new Date(startedFrom).toISOString() }),
@@ -207,7 +215,7 @@ export const createApp = ({
     if (query.tab === 'risk') {
       const options = store.grades.riskOptions();
       const fingerprint = query.cohort ?? options.cohorts[0];
-      const { startedFrom, startedBefore } = dayRange(query.from, query.to, timeZone);
+      const { startedFrom, startedBefore } = boundsOf(query);
       const range = {
         ...(query.repository === undefined ? {} : { repository: query.repository }),
         ...(startedFrom === undefined ? {} : { gradedFrom: new Date(startedFrom).toISOString() }),
@@ -218,7 +226,7 @@ export const createApp = ({
     }
     const filter = filterOf(query);
     if (query.tab === 'size') {
-      const { startedFrom, startedBefore } = dayRange(query.from, query.to, timeZone);
+      const { startedFrom, startedBefore } = boundsOf(query);
       const sizes = store.pullRequestSizes.listForInsights({
         ...(query.worker === undefined ? {} : { worker: query.worker }),
         ...(query.repository === undefined ? {} : { repository: query.repository }),

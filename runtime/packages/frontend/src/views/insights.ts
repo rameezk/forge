@@ -2,10 +2,10 @@ import { html } from 'hono/html';
 import { renderChartLegend, renderCostChart, renderSizeChart, renderCriteriaChart, renderProviderShares, cohortSeriesOf } from '../chart.ts';
 import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, DEFAULT_HARNESS, type CohortInsight, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { workloadsHref } from '../workload-filter.ts';
+import { ANY_TIME, workloadsHref } from '../workload-filter.ts';
 import { cacheHitRate, formatCost, formatMinute, formatStarted, formatMeasure, formatElapsed, formatRate, formatBudget } from '../format.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
-import { type Rendered, ROW, renderCohortLink, externalLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded } from './shared.ts';
+import { type Rendered, ROW, renderCohortLink, externalLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded, renderRangePresets } from './shared.ts';
 
 export const INSIGHTS_TABS = ['delivery', 'cost', 'failures', 'risk', 'size'] as const;
 
@@ -17,6 +17,7 @@ export const defaultKindOf = (tab: InsightsTab): InsightKindFilter => (tab === '
 
 export interface InsightsQuery extends InsightsFilter {
   tab: InsightsTab;
+  range?: string;
   from?: string;
   to?: string;
   cohort?: string;
@@ -52,15 +53,25 @@ const KIND_LABELS: Record<InsightKindFilter, string> = {
   all: 'All',
 };
 
-const tabHref = (filter: InsightsQuery, tab: InsightsTab): string => {
+const tabParams = (filter: InsightsQuery, tab: InsightsTab): URLSearchParams => {
   const params = new URLSearchParams();
   if (tab !== DEFAULT_INSIGHTS_TAB) params.set('tab', tab);
   if (filter.kind !== defaultKindOf(filter.tab)) params.set('kind', filter.kind);
   if (filter.worker) params.set('worker', filter.worker);
   if (filter.repository) params.set('repository', filter.repository);
+  if (filter.range) params.set('range', filter.range);
   if (filter.from) params.set('from', filter.from);
   if (filter.to) params.set('to', filter.to);
   if (filter.includeManual) params.set('manual', '1');
+  return params;
+};
+
+const tabHref = (filter: InsightsQuery, tab: InsightsTab): string => `/insights?${tabParams(filter, tab).toString()}`;
+
+const rangeHref = ({ from: _from, to: _to, ...filter }: InsightsQuery, range: string): string => {
+  const params = tabParams(filter, filter.tab);
+  if (filter.cohort) params.set('cohort', filter.cohort);
+  params.set('range', range);
   return `/insights?${params.toString()}`;
 };
 
@@ -72,12 +83,19 @@ const renderTabs = (filter: InsightsQuery): Rendered =>
     )}
   </nav>`;
 
+const renderRange = (filter: InsightsQuery): Rendered =>
+  html`<div class="mb-4">${renderRangePresets('Range', filter.from !== undefined || filter.to !== undefined ? undefined : (filter.range ?? ANY_TIME), (range) => rangeHref(filter, range))}</div>`;
+
+const renderRangeField = (range: string | undefined): Rendered =>
+  range === undefined ? '' : html`<input type="hidden" name="range" value="${range}" />`;
+
 const renderInsightsFilters = (
   filter: InsightsQuery,
   options: InsightsOptions,
 ): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<form method="get" action="/insights" class="mb-4 flex flex-wrap items-end gap-3" data-filters>
     <input type="hidden" name="tab" value="${filter.tab}" />
+    ${renderRangeField(filter.range)}
     <label class="${FIELD}">Worker
       <select name="worker" class="${INPUT}">
         <option value="">All</option>
@@ -313,6 +331,7 @@ export const renderInsights = (
           : table();
   const body = html`<h1 class="${PAGE_TITLE}">Insights</h1>
     ${renderTabs(filter)}
+    ${renderRange(filter)}
     ${renderInsightsFilters(filter, options)}
     ${content}`;
   return layout('Insights', 'insights', true, display, body);
@@ -373,6 +392,7 @@ export const renderReviewableSize = (
         </section>`;
   const body = html`<h1 class="${PAGE_TITLE}">Insights</h1>
     ${renderTabs(filter)}
+    ${renderRange(filter)}
     ${renderInsightsFilters(filter, options)}
     ${content}`;
   return layout('Insights', 'insights', true, display, body);
@@ -386,6 +406,7 @@ const cohortOptionLabel = (fingerprint: string): string => {
 const renderRiskFilters = (filter: InsightsQuery, options: RiskOptions): Rendered =>
   html`<form method="get" action="/insights" class="mb-4 flex flex-wrap items-end gap-3" data-filters>
     <input type="hidden" name="tab" value="risk" />
+    ${renderRangeField(filter.range)}
     <label class="${FIELD}">Grading cohort
       <select name="cohort" class="${INPUT}">
         ${options.cohorts.map((cohort) => html`<option value="${cohort}"${cohort === filter.cohort ? html` selected` : ''}>${cohortOptionLabel(cohort)}</option>`)}
@@ -554,6 +575,7 @@ export const renderRisk = (
       <p class="m-0 mt-2 text-[0.8rem] text-muted" data-risk-note>Held up is the share of settled grades merged at the graded head, leaving out those superseded by a conflict resolution. Settled means merged, auto-merged, superseded or closed; open grades and auto-merged grades are counted only, never in the rate. Conflict resolution supersedes are counted only. Revision, other and unknown supersedes count against the grade. Revisions after grade is the mean number of completed revisions that started after the grade and before its outcome, over settled grades.</p>`;
   const body = html`<h1 class="${PAGE_TITLE}">Insights</h1>
     ${renderTabs(filter)}
+    ${renderRange(filter)}
     ${renderRiskFilters(filter, options)}
     ${renderGradingStatus(display.grading)}
     ${renderAutoMergeStatus(autoMerge, autoMergeCounts, autoMergeRepositories)}

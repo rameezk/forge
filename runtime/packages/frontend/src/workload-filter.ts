@@ -23,6 +23,15 @@ export const ANY_TIME = 'any';
 
 export const ANY_TIME_LABEL = 'Any time';
 
+export const parseRange = (value: string | undefined): string | undefined =>
+  value === ANY_TIME ? ANY_TIME : RANGE_PRESETS.find((candidate) => candidate.key === value)?.key;
+
+export const rangeDays = ({ range, from, to }: { range?: string; from?: string; to?: string }, now: number, timeZone: string): { from?: string; to?: string } => {
+  const preset = RANGE_PRESETS.find(({ key }) => key === range);
+  if (preset !== undefined && from === undefined && to === undefined) return preset.resolve(dayOf(now, timeZone));
+  return { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) };
+};
+
 export interface WorkloadFilter {
   range?: string;
   byDefault?: true;
@@ -43,7 +52,7 @@ const DEFAULT_RANGE = 'today';
 
 export const parseWorkloadFilter = (query: Record<string, string>): WorkloadFilter => {
   const status = STATUSES.find((candidate) => candidate === query['status']);
-  const range = query['range'] === ANY_TIME ? ANY_TIME : RANGE_PRESETS.find((candidate) => candidate.key === query['range'])?.key;
+  const range = parseRange(query['range']);
   const from = parseDay(query['from']);
   const to = parseDay(query['to']);
   const category = isDiagnosisCategory(query['category']) ? query['category'] : undefined;
@@ -79,8 +88,7 @@ export const filterWorkloads = (
   cohorts: ReadonlyMap<string, string>,
   ignoreStatus = false,
 ): RunRecord[] => {
-  const preset = RANGE_PRESETS.find(({ key }) => key === filter.range);
-  const days = preset === undefined || filter.from !== undefined || filter.to !== undefined ? filter : preset.resolve(dayOf(now, timeZone));
+  const days = rangeDays(filter, now, timeZone);
   const { startedFrom, startedBefore } = dayRange(days.from, days.to, timeZone);
   const inCohorts = filter.cohort === undefined ? undefined : new Set(filter.cohort.split(','));
   return runs.filter(

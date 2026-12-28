@@ -7,6 +7,7 @@ import { attentionItems, type AttentionInput } from '../attention.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { renderMarkdown } from '../markdown.ts';
 import { DEFAULT_EFFORT } from '../request-record.ts';
+import { ANY_TIME, ANY_TIME_LABEL, RANGE_PRESETS } from '../workload-filter.ts';
 
 export type Rendered = HtmlEscapedString | Promise<HtmlEscapedString> | '';
 
@@ -528,3 +529,17 @@ export const renderTile = (name: string, label: string, value: Rendered, note: R
       <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 break-words text-[1.15rem] font-semibold tabular-nums [&_[data-badge]]:ml-0" data-tile-value>${value}</div>
       ${note === '' ? '' : html`<span class="${SUMMARY_FIGURE} break-words">${note}</span>`}
     </div>`;
+
+export const CHIP = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-[0.85rem] font-medium text-fg no-underline hover:bg-raised';
+
+export const CHIP_CURRENT = 'border-fg bg-raised font-semibold';
+
+export const CHIP_IDLE = 'border-line';
+
+export const renderRangePresets = (label: string, current: string | undefined, hrefOf: (range: string) => string): Rendered =>
+  html`<nav class="flex flex-wrap gap-2" aria-label="${label}" data-range-presets>
+    ${[{ key: ANY_TIME, label: ANY_TIME_LABEL }, ...RANGE_PRESETS].map(
+      ({ key, label: name }) =>
+        html`<a href="${hrefOf(key)}" class="${CHIP} ${current === key ? CHIP_CURRENT : CHIP_IDLE}" data-range-preset="${key}"${current === key ? html` aria-current="true"` : ''}>${name}</a>`,
+    )}
+  </nav>`;
