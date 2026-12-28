@@ -29,8 +29,8 @@ export const AUTOMATIC = 'auto';
 
 export const AUTOMATIC_LABEL = 'Automatic';
 
-export const isAutomatic = ({ range, from, to }: { range?: string; from?: string; to?: string }): boolean =>
-  range === undefined && from === undefined && to === undefined;
+export const isAutomatic = (filter: { range?: string; from?: string; to?: string }): boolean =>
+  filter.range === undefined && !hasDates(filter);
 
 export const automaticDays = (now: number, timeZone: string): { from: string; to: string } => lastDays(30)(dayOf(now, timeZone));
 

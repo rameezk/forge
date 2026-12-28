@@ -102,6 +102,8 @@ export interface RunSpend {
   costUsd: number;
   unconfirmedUsd: number;
   listPrice: boolean;
+  pending: boolean;
+  partial: boolean;
 }
 
 export interface ProviderShare {

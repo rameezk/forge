@@ -79,3 +79,30 @@ test('given a workload that started at 23:30 UTC and a display time zone ahead o
   assert.deepEqual(columnsOf(await open(seeds, '', 'Africa/Johannesburg')), { '2026-10-16': 1 });
   assert.deepEqual(columnsOf(await open(seeds)), { '2026-10-15': 1 });
 });
+
+const caveatsOf = (page: string): string =>
+  [...page.matchAll(/data-spend-caveat[^>]*>([^<]*)</g)].map(([, text]) => text!).join(' | ');
+
+test('given billed spend with an unconfirmed estimate and a pending workload, when the Cost tab is opened, then the billed panel says so beside its title', async () => {
+  const page = await open([workload('unconfirmed', { cost: 2, unconfirmedEstimate: 0.5 }), workload('running', { cost: 1, running: true })]);
+
+  assert.deepEqual(columnsOf(page), { '2026-10-17': 3.5 });
+  assert.equal(caveatsOf(page), 'includes ~$0.50 unconfirmed estimate, 1 workload pending and still rising');
+  assert.equal(caveatsOf(await open([workload('settled')])), '');
+});
+
+test('given a subscription workload with an unpriced generation, when the Cost tab is opened, then the list-price panel is marked partial', async () => {
+  const page = await open([workload('partial', { cost: 0, listPrice: 3, unpricedGeneration: true })]);
+
+  assert.deepEqual(columnsOf(page, 'list-price'), { '2026-10-17': 3 });
+  assert.equal(caveatsOf(page), 'partial: some generations have no list price');
+});
+
+test('given a range long enough for narrow columns, when the Cost tab is opened, then the last date label stays inside the chart', async () => {
+  const page = await open([workload('today')], '?from=2026-07-01&to=2026-10-17');
+  const widestHalfLabel = 18;
+
+  const labels = [...panelOf(page, 'billed').matchAll(/<text x="([^"]+)"[^>]*data-day-label/g)].map(([, x]) => Number(x));
+
+  assert.ok(Math.max(...labels) + widestHalfLabel <= 720, `labels at ${labels}`);
+});

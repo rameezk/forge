@@ -212,16 +212,21 @@ export class Insights {
             THEN (SELECT COALESCE(SUM(list_price_equivalent_usd), 0) FROM generations WHERE run_id = r.id)
             ELSE r.cost_usd + r.unconfirmed_estimate_usd END AS cost_usd,
           CASE WHEN r.cost_status = 'subscription' THEN 0 ELSE r.unconfirmed_estimate_usd END AS unconfirmed_usd,
-          r.cost_status = 'subscription' AS list_price
+          r.cost_status = 'subscription' AS list_price,
+          r.cost_status = 'pending' AS pending,
+          r.cost_status = 'subscription'
+            AND EXISTS (SELECT 1 FROM generations WHERE run_id = r.id AND list_price_equivalent_usd IS NULL) AS partial
         FROM runs r
         WHERE ${SCOPE_WHERE}`,
       )
-      .all(scopeParameters(filter)) as { start_time: string; cost_usd: number; unconfirmed_usd: number; list_price: number }[];
+      .all(scopeParameters(filter)) as { start_time: string; cost_usd: number; unconfirmed_usd: number; list_price: number; pending: number; partial: number }[];
     return rows.map((row) => ({
       startTime: row.start_time,
       costUsd: row.cost_usd,
       unconfirmedUsd: row.unconfirmed_usd,
       listPrice: row.list_price === 1,
+      pending: row.pending === 1,
+      partial: row.partial === 1,
     }));
   }
 

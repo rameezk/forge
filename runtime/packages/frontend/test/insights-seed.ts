@@ -79,7 +79,7 @@ const runOf = (seed: Seed): RunRecord => {
     startTime: start,
     endTime: seed.running === true ? null : new Date(Date.parse(start) + seed.seconds * 1000).toISOString(),
     status: seed.running === true ? 'running' : 'success',
-    costStatus: seed.listPrice !== undefined ? 'subscription' : seed.unconfirmedEstimate !== undefined ? 'unconfirmed' : 'billed',
+    costStatus: seed.listPrice !== undefined ? 'subscription' : seed.unconfirmedEstimate !== undefined ? 'unconfirmed' : seed.running === true ? 'pending' : 'billed',
     costUsd: seed.cost,
     costEstimated: false,
     unconfirmedEstimateUsd: seed.unconfirmedEstimate ?? 0,

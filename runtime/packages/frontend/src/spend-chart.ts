@@ -1,12 +1,9 @@
 import { html } from 'hono/html';
-import type { HtmlEscapedString } from 'hono/utils/html';
 import { scaleLinear } from 'd3-scale';
 import type { RunSpend } from '@forge/shared';
-import { addDays, dayOf } from './days.ts';
+import { addDays, dayOf, formatDay } from './days.ts';
 import { formatTotal } from './format.ts';
-import { CARD } from './views/shared.ts';
-
-type Rendered = HtmlEscapedString | Promise<HtmlEscapedString>;
+import { CARD, type Rendered } from './views/shared.ts';
 
 export interface CoveredDays {
   from?: string;
@@ -23,6 +20,7 @@ interface Panel {
   basis: 'billed' | 'list-price';
   title: string;
   days: Day[];
+  caveats: string[];
 }
 
 const PANELS: { basis: Panel['basis']; title: string; listPrice: boolean }[] = [
@@ -32,16 +30,22 @@ const PANELS: { basis: Panel['basis']; title: string; listPrice: boolean }[] = [
 
 const WIDTH = 720;
 const HEIGHT = 170;
-const MARGIN = { top: 10, right: 10, bottom: 24, left: 58 };
+const MARGIN = { top: 10, right: 20, bottom: 24, left: 58 };
 const TARGET_LABELS = 8;
 const WIDEST_COLUMN = 40;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const daysFrom = (first: string, day: string): number => Math.round((Date.parse(day) - Date.parse(first)) / DAY_MS);
 
-const dayLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-
-const nameOfDay = (day: string): string => dayLabel.format(new Date(day));
+const caveatsOf = (spend: RunSpend[]): string[] => {
+  const unconfirmed = spend.reduce((total, { unconfirmedUsd }) => total + unconfirmedUsd, 0);
+  const pending = spend.filter((workload) => workload.pending).length;
+  return [
+    ...(unconfirmed > 0 ? [`includes ~${formatTotal(unconfirmed)} unconfirmed estimate`] : []),
+    ...(pending > 0 ? [`${pending} workload${pending === 1 ? '' : 's'} pending and still rising`] : []),
+    ...(spend.some((workload) => workload.partial) ? ['partial: some generations have no list price'] : []),
+  ];
+};
 
 const dailySpend = (spend: RunSpend[], timeZone: string): Day[] => {
   const days = new Map<string, Day>();
@@ -54,7 +58,7 @@ const dailySpend = (spend: RunSpend[], timeZone: string): Day[] => {
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
 };
 
-const renderPanel = ({ basis, title, days }: Panel, first: string, count: number): Rendered => {
+const renderPanel = ({ basis, title, days, caveats }: Panel, first: string, count: number): Rendered => {
   const y = scaleLinear()
     .domain([0, Math.max(...days.map(({ cost }) => cost))])
     .nice(4)
@@ -67,6 +71,7 @@ const renderPanel = ({ basis, title, days }: Panel, first: string, count: number
   const stride = Math.ceil(count / TARGET_LABELS);
   const labelled = Array.from({ length: Math.ceil(count / stride) }, (_, index) => count - 1 - index * stride);
   return html`<h3 class="m-0 mt-3 text-xs font-semibold uppercase tracking-[0.05em] text-muted">${title}</h3>
+    ${caveats.length === 0 ? '' : html`<p class="m-0 mt-0.5 text-[0.8rem] tabular-nums text-muted" data-spend-caveat>${caveats.join(', ')}</p>`}
     <svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="${title} per day" class="mt-1 block h-auto w-full max-w-[45rem]" data-spend-panel="${basis}">
     ${y.ticks(4).map(
       (tick) => html`<g data-tick="spend" data-value="${tick}">
@@ -75,11 +80,11 @@ const renderPanel = ({ basis, title, days }: Panel, first: string, count: number
       </g>`,
     )}
     ${labelled.map(
-      (index) => html`<text x="${center(index)}" y="${bottom + 16}" text-anchor="middle" font-size="11" class="fill-muted" data-day-label>${nameOfDay(addDays(first, index))}</text>`,
+      (index) => html`<text x="${center(index)}" y="${bottom + 16}" text-anchor="middle" font-size="11" class="fill-muted" data-day-label>${formatDay(addDays(first, index))}</text>`,
     )}
     ${days.map(
       ({ day, cost, unconfirmed }) => html`<rect data-column data-day="${day}" data-value="${Number(cost.toFixed(6))}" x="${center(daysFrom(first, day)) - width / 2}" y="${y(cost)}" width="${width}" height="${bottom - y(cost)}" class="fill-series-1">
-        <title>${nameOfDay(day)} - ${formatTotal(cost)}${unconfirmed > 0 ? `, of which ~${formatTotal(unconfirmed)} unconfirmed estimate` : ''}</title>
+        <title>${formatDay(day)} - ${formatTotal(cost)}${unconfirmed > 0 ? `, of which ~${formatTotal(unconfirmed)} unconfirmed estimate` : ''}</title>
       </rect>`,
     )}
     <line x1="${MARGIN.left}" x2="${WIDTH - MARGIN.right}" y1="${bottom}" y2="${bottom}" class="stroke-muted" stroke-width="1"></line>
@@ -87,11 +92,10 @@ const renderPanel = ({ basis, title, days }: Panel, first: string, count: number
 };
 
 export const spendPanels = (spend: RunSpend[], timeZone: string): Panel[] =>
-  PANELS.map(({ basis, title, listPrice }) => ({
-    basis,
-    title,
-    days: dailySpend(spend.filter((workload) => workload.listPrice === listPrice), timeZone),
-  })).filter(({ days }) => days.length > 0);
+  PANELS.map(({ basis, title, listPrice }) => {
+    const shown = spend.filter((workload) => workload.listPrice === listPrice);
+    return { basis, title, days: dailySpend(shown, timeZone), caveats: caveatsOf(shown) };
+  }).filter(({ days }) => days.length > 0);
 
 export const renderSpendChart = (panels: Panel[], covered: CoveredDays, today: string): Rendered => {
   const days = panels.flatMap((panel) => panel.days.map(({ day }) => day)).sort();
