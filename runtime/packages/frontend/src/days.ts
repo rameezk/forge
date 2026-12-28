@@ -18,7 +18,12 @@ export interface CoveredDays {
 
 export const daysFrom = (first: string, day: string): number => Math.round((Date.parse(day) - Date.parse(first)) / DAY_MS);
 
-export const daySpan = (days: string[], covered: CoveredDays, today: string): { first: string; count: number } => {
+export interface DaySpan {
+  first: string;
+  count: number;
+}
+
+export const daySpan = (days: string[], covered: CoveredDays, today: string): DaySpan => {
   const sorted = days.toSorted();
   const first = covered.from ?? sorted[0]!;
   const last = covered.to ?? [today, sorted.at(-1)!].sort().at(-1)!;

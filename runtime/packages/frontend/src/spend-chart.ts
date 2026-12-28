@@ -1,7 +1,7 @@
 import { html } from 'hono/html';
-import { scaleLinear } from 'd3-scale';
 import type { RunSpend } from '@forge/shared';
-import { addDays, dayOf, daySpan, daysFrom, formatDay, labelledIndices, type CoveredDays } from './days.ts';
+import { COST_BASES, dayPlot, type CostBasis } from './day-plot.ts';
+import { dayOf, daySpan, daysFrom, formatDay, type CoveredDays, type DaySpan } from './days.ts';
 import { formatTotal } from './format.ts';
 import { CARD, type Rendered } from './views/shared.ts';
 
@@ -21,16 +21,11 @@ interface Day {
 }
 
 interface Panel {
-  basis: 'billed' | 'list-price';
+  basis: CostBasis;
   title: string;
   days: Day[];
   caveats: string[];
 }
-
-const PANELS: { basis: Panel['basis']; title: string; listPrice: boolean }[] = [
-  { basis: 'billed', title: 'Billed cost', listPrice: false },
-  { basis: 'list-price', title: 'List-price equivalent', listPrice: true },
-];
 
 const WIDTH = 720;
 const HEIGHT = 170;
@@ -87,52 +82,37 @@ const renderLegend = (): Rendered =>
     )}
   </ul>`;
 
-const renderPanel = ({ basis, title, days, caveats }: Panel, first: string, count: number): Rendered => {
-  const y = scaleLinear()
-    .domain([0, Math.max(...days.map(({ cost }) => cost))])
-    .nice(4)
-    .range([HEIGHT - MARGIN.bottom, MARGIN.top]);
-  const format = y.tickFormat(4);
-  const slot = (WIDTH - MARGIN.left - MARGIN.right) / count;
+const renderPanel = ({ basis, title, days, caveats }: Panel, span: DaySpan): Rendered => {
+  const { y, slot, center, grid, baseline } = dayPlot({ width: WIDTH, height: HEIGHT, margin: MARGIN, top: Math.max(...days.map(({ cost }) => cost)), span, labels: TARGET_LABELS, tickName: 'spend' });
   const width = Math.min(slot * 0.75, WIDEST_COLUMN);
-  const center = (index: number): number => MARGIN.left + slot * (index + 0.5);
-  const bottom = HEIGHT - MARGIN.bottom;
   return html`<h3 class="m-0 mt-3 text-xs font-semibold uppercase tracking-[0.05em] text-muted">${title}</h3>
     ${caveats.length === 0 ? '' : html`<p class="m-0 mt-0.5 text-[0.8rem] tabular-nums text-muted" data-spend-caveat>${caveats.join('; ')}</p>`}
     <svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="${title} per day" class="mt-1 block h-auto w-full max-w-[45rem]" data-spend-panel="${basis}">
-    ${y.ticks(4).map(
-      (tick) => html`<g data-tick="spend" data-value="${tick}">
-        <line x1="${MARGIN.left}" x2="${WIDTH - MARGIN.right}" y1="${y(tick)}" y2="${y(tick)}" class="stroke-line" stroke-width="1"></line>
-        <text x="${MARGIN.left - 6}" y="${y(tick)}" text-anchor="end" dominant-baseline="middle" font-size="11" class="fill-muted">$${format(tick)}</text>
-      </g>`,
-    )}
-    ${labelledIndices(count, TARGET_LABELS).map(
-      (index) => html`<text x="${center(index)}" y="${bottom + 16}" text-anchor="middle" font-size="11" class="fill-muted" data-day-label>${formatDay(addDays(first, index))}</text>`,
-    )}
+    ${grid}
     ${days.map(
       ({ day, cost, unconfirmed, results }) => html`<g data-column data-day="${day}" data-value="${rounded(cost)}">
         <title>${formatDay(day)} - ${formatTotal(cost)}${unconfirmed > 0 ? ` (of which ~${formatTotal(unconfirmed)} unconfirmed estimate)` : ''}: ${RESULTS.map(({ result, label }) => `${label.toLowerCase()} ${formatTotal(results[result])}`).join(', ')}</title>
         ${segmentsOf(results).map(
-          ({ result, fill, from, to }) => html`<rect data-segment="${result}" data-value="${rounded(results[result])}" x="${center(daysFrom(first, day)) - width / 2}" y="${y(to)}" width="${width}" height="${y(from) - y(to)}" class="${fill}"></rect>`,
+          ({ result, fill, from, to }) => html`<rect data-segment="${result}" data-value="${rounded(results[result])}" x="${center(daysFrom(span.first, day)) - width / 2}" y="${y(to)}" width="${width}" height="${y(from) - y(to)}" class="${fill}"></rect>`,
         )}
       </g>`,
     )}
-    <line x1="${MARGIN.left}" x2="${WIDTH - MARGIN.right}" y1="${bottom}" y2="${bottom}" class="stroke-muted" stroke-width="1"></line>
+    ${baseline}
   </svg>`;
 };
 
 export const spendPanels = (spend: RunSpend[], timeZone: string): Panel[] =>
-  PANELS.map(({ basis, title, listPrice }) => {
+  COST_BASES.map(({ basis, title, listPrice }) => {
     const shown = spend.filter((workload) => workload.listPrice === listPrice);
     return { basis, title, days: dailySpend(shown, timeZone), caveats: caveatsOf(shown) };
   }).filter(({ days }) => days.length > 0);
 
 export const renderSpendChart = (panels: Panel[], covered: CoveredDays, today: string): Rendered => {
-  const { first, count } = daySpan(panels.flatMap((panel) => panel.days.map(({ day }) => day)), covered, today);
+  const span = daySpan(panels.flatMap((panel) => panel.days.map(({ day }) => day)), covered, today);
   return html`<section class="${CARD} mb-4 p-4" data-spend-chart aria-label="Spend per day">
     <h2 class="m-0 text-sm font-semibold text-fg">Spend per day</h2>
     <p class="m-0 mt-1 text-[0.8rem] text-muted" data-spend-note>Counts every workload on the day it started: dispatches, revisions, conflict resolutions, manual workloads, diagnoses and the cost so far of running ones, estimates included. Kind and "Include manual workloads" do not apply.${panels.length > 1 ? ' The two panels have different dollar scales.' : ''}</p>
     ${renderLegend()}
-    ${panels.map((panel) => renderPanel(panel, first, count))}
+    ${panels.map((panel) => renderPanel(panel, span))}
   </section>`;
 };

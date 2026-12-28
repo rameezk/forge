@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { textOf } from './html.ts';
+import { slice, textOf } from './html.ts';
 import { dashboard, SONNET, type Seed } from './insights-seed.ts';
 
 const workload = (id: string, overrides: Partial<Seed> = {}): Seed => ({ id, fingerprint: SONNET, seconds: 60, cost: 1, toolCalls: 1, retries: 0, ...overrides });
@@ -71,8 +71,6 @@ test('given 5 manual workloads, which have no repository, when the Cost tab is o
   assert.deepEqual(namesOf(await open(seeds)), []);
   assert.deepEqual(namesOf(await open(seeds, '?manual=1')), ['manual//billed']);
 });
-
-const slice = (page: string, pattern: RegExp): string => page.match(pattern)?.[0] ?? '';
 
 const controlsOf = (markup: string): string[] => [...markup.matchAll(/<(?:select|input type="checkbox")\s[^>]*name="(kind|manual)"/g)].map(([, name]) => name!);
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fingerprintHash } from '@forge/shared';
-import { textOf } from './html.ts';
+import { slice, textOf } from './html.ts';
 import { dashboard, GLM, SONNET, type Seed } from './insights-seed.ts';
 
 const attribute = (tag: string, name: string): string => tag.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1] ?? '';
@@ -63,8 +63,6 @@ const PREVIOUS_SEEDS: Seed[] = [
   { id: 'old1', fingerprint: GLM, start: '2026-09-20T10:00:00.000Z', seconds: 60, cost: 0.4, toolCalls: 1, retries: 0, providers: { Anthropic: 100, 'Amazon Bedrock': 100 } },
   { id: 'new1', fingerprint: SONNET, start: '2026-09-21T10:00:00.000Z', seconds: 60, cost: 0.9, toolCalls: 1, retries: 0, providers: { Anthropic: 100, 'Amazon Bedrock': 100 } },
 ];
-
-const slice = (page: string, pattern: RegExp): string => page.match(pattern)?.[0] ?? '';
 
 test('given an active cohort and a previous cohort with provider shares, when the insights page is requested, then both are listed and the previous cohort bar is muted grey', async () => {
   const page = await dashboard(PREVIOUS_SEEDS).costPage();
