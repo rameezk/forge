@@ -234,7 +234,7 @@ export class Insights {
       pending: row.pending === 1,
       partial: row.partial === 1,
       pullRequestState: row.pr_state as PullRequestState | null,
-      pullRequest: row.pull_request,
+      pullRequestKey: row.pull_request,
     }));
   }
 

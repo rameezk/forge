@@ -1,17 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dashboard, SONNET, type Seed } from './insights-seed.ts';
-
-const NOW = '2026-10-17T12:00:00.000Z';
-
-const workload = (id: string, overrides: Partial<Seed> = {}): Seed => ({ id, fingerprint: SONNET, start: '2026-10-17T09:00:00.000Z', seconds: 60, cost: 1, toolCalls: 1, retries: 0, ...overrides });
+import { textOf } from './html.ts';
+import { openSpend as open, spendWorkload as workload } from './insights-seed.ts';
 
 const merged = (number: number) => ({ number, pullRequest: { state: 'merged' as const, rework: 0 } });
-
-const open = (seeds: Seed[], query = ''): Promise<string> =>
-  dashboard(seeds, undefined, { clock: () => new Date(NOW) }).costPage(query);
-
-const textOf = (markup: string): string => markup.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
 const tileOf = (page: string, basis: 'billed' | 'list-price'): string =>
   textOf(page.match(new RegExp(`<div[^>]*data-tile="spend-${basis}"[\\s\\S]*?(?=<div[^>]*data-tile=|<p[^>]*data-spend-tiles-note)`))?.[0] ?? '');
@@ -25,7 +17,7 @@ test('given $6 billed on workloads whose two pull requests merged and $2 billed 
   ]);
 
   assert.equal(tileOf(page, 'billed'), 'Billed $8.00 75% merged · $4.00 all spend per merged PR');
-  assert.match(page, /data-spend-tiles-note[^>]*>[^<]*whatever its Kind[^<]*cost per merged PR[^<]*chosen Kind/);
+  assert.match(page, /data-spend-tiles-note[^>]*>All spend per merged PR divides a tile's total, from workloads of every Kind, by the merged pull requests those workloads worked on\. [^<]*cost per merged PR covers only the chosen Kind/);
   assert.ok(page.indexOf('data-spend-tiles') < page.indexOf('data-spend-chart'));
 });
 
@@ -44,12 +36,13 @@ test('given spend but no merged pull request, when the Cost tab is opened, then 
 test('given billed and subscription workloads, when the Cost tab is opened, then each basis has its own tile with its own merged pull requests, the list-price one says it is not billed and no figure adds them together', async () => {
   const page = await open([
     workload('billed', { cost: 2, ...merged(11) }),
-    workload('subscription', { cost: 0, listPrice: 90, ...merged(12) }),
+    workload('subscription', { cost: 0, listPrice: 80, ...merged(12) }),
+    workload('subscription-revision', { cost: 0, listPrice: 10, kind: 'revision', number: 11 }),
     workload('subscription-failed', { cost: 0, listPrice: 10 }),
   ]);
 
   assert.equal(tileOf(page, 'billed'), 'Billed $2.00 100% merged · $2.00 all spend per merged PR');
-  assert.equal(tileOf(page, 'list-price'), 'List-price equivalent $100.00 Not billed · 90% merged · $100.00 all spend per merged PR');
+  assert.equal(tileOf(page, 'list-price'), 'List-price equivalent $100.00 Not billed · 90% merged · $50.00 all spend per merged PR');
   assert.doesNotMatch(textOf(page), /\$102\.00/);
 });
 

@@ -1,13 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dashboard, SONNET, type Seed } from './insights-seed.ts';
-
-const NOW = '2026-10-17T12:00:00.000Z';
-
-const workload = (id: string, overrides: Partial<Seed> = {}): Seed => ({ id, fingerprint: SONNET, start: '2026-10-17T09:00:00.000Z', seconds: 60, cost: 1, toolCalls: 1, retries: 0, ...overrides });
-
-const open = (seeds: Seed[], query = '', timeZone?: string): Promise<string> =>
-  dashboard(seeds, timeZone, { clock: () => new Date(NOW) }).costPage(query);
+import { openSpend as open, spendWorkload as workload } from './insights-seed.ts';
 
 const panelOf = (page: string, basis: 'billed' | 'list-price'): string =>
   page.match(new RegExp(`<svg[^>]*data-spend-panel="${basis}"[\\s\\S]*?</svg>`))?.[0] ?? '';

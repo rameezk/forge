@@ -4,7 +4,7 @@ import type { HtmlEscapedString } from 'hono/utils/html';
 import { ANY_TIME, ANY_TIME_LABEL, currentRange, filterWorkloads, isFiltered, paginate, RANGE_PRESETS, STATUSES, type Page, workloadsHref, type WorkloadFilter } from '../workload-filter.ts';
 import { renderWorkloadCell } from './workload-cell.ts';
 import { formatCost, formatTotal, isSubscription, pendingCount, totalCost, totalUnconfirmedEstimate } from '../format.ts';
-import { type Rendered, type RunOutcome, renderRunCost, SUBSCRIPTION_BADGE, PARTIAL_BADGE, TD, NUMERIC, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, CLICKABLE_ROW, STRETCHED_LINK, LINK, configuredEffort, renderTimestamp, renderDuration, renderRunLead, renderCacheHitRate, runOutcomeOf, runReasonOf, reasonLine, runStateOf, NUMERIC_WRAPPING, layout, renderTile, pendingBadge, UNCONFIRMED_ESTIMATE_TITLE, renderRangePresets, CHIP, CHIP_CURRENT, CHIP_IDLE } from './shared.ts';
+import { type Rendered, type RunOutcome, renderRunCost, SUBSCRIPTION_BADGE, PARTIAL_BADGE, TD, NUMERIC, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, CLICKABLE_ROW, STRETCHED_LINK, LINK, configuredEffort, renderTimestamp, renderDuration, renderRunLead, renderCacheHitRate, runOutcomeOf, runReasonOf, reasonLine, runStateOf, NUMERIC_WRAPPING, layout, renderTile, pendingBadge, renderUnconfirmedTotal, renderRangePresets, CHIP, CHIP_CURRENT, CHIP_IDLE } from './shared.ts';
 
 const renderReasonLine = (run: RunRecord, outcome: RunOutcome | null): Rendered => {
   const reason = runReasonOf(run, outcome);
@@ -28,11 +28,8 @@ const pendingTitle = (count: number): string =>
   `${count} ${count === 1 ? 'workload is' : 'workloads are'} still being billed`;
 
 const renderCostFigure = (runs: RunRecord[]): Rendered => {
-  const unconfirmed = totalUnconfirmedEstimate(runs);
   const pending = pendingCount(runs);
-  return html`${formatTotal(totalCost(runs))}${unconfirmed === 0
-    ? ''
-    : html`<span class="text-[0.9rem] font-normal text-muted" data-unconfirmed-estimate-total title="${UNCONFIRMED_ESTIMATE_TITLE}">+ ~${formatTotal(unconfirmed)} unconfirmed</span>`}${pending === 0 ? '' : pendingBadge(pendingTitle(pending))}`;
+  return html`${formatTotal(totalCost(runs))}${renderUnconfirmedTotal(totalUnconfirmedEstimate(runs))}${pending === 0 ? '' : pendingBadge(pendingTitle(pending))}`;
 };
 
 const listPriceOf = (
