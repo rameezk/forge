@@ -4,6 +4,7 @@ import { extent, max } from 'd3-array';
 import { scaleLinear, scaleUtc } from 'd3-scale';
 import { cohortLabel, REVIEW_BUDGET } from '@forge/shared';
 import type { CohortInsight, InsightPullRequestSize, InsightPoint, ProviderShare, WorkloadOutcome } from '@forge/shared';
+import { renderCollapsedGroup } from './cohort-group.ts';
 import { dayOf, nextDay, startOfDay } from './days.ts';
 import { formatCost, formatRate } from './format.ts';
 
@@ -248,25 +249,33 @@ export const renderChartLegend = (
 export const renderProviderShares = (cohorts: CohortInsight[], shares: ProviderShare[]): Rendered => {
   const byCohort = new Map(shares.map((share) => [share.hash, share]));
   const swatches = providerSeriesOf([...new Set(shares.flatMap(({ providers }) => providers.map(({ provider }) => provider)))].sort());
-  const previous = new Set(cohorts.filter(isPreviousCohort).map(({ hash }) => hash));
+  const active = cohorts.filter((cohort) => !isPreviousCohort(cohort));
+  const previous = cohorts.filter(isPreviousCohort);
+  const previousHashes = new Set(previous.map(({ hash }) => hash));
   const swatchOf = (hash: string | null, provider: string): string =>
-    previous.has(hash) ? PREVIOUS_SERIES.swatch : (swatches.get(provider)?.swatch ?? '');
+    previousHashes.has(hash) ? PREVIOUS_SERIES.swatch : (swatches.get(provider)?.swatch ?? '');
+  const renderShare = ({ hash, fingerprint }: CohortInsight): Rendered => {
+    const served = byCohort.get(hash)?.providers ?? [];
+    const total = served.reduce((sum, { tokens }) => sum + tokens, 0);
+    return html`<div class="mt-4 first:mt-0">
+      <div class="mb-1.5 text-[0.8rem] font-medium text-fg">${cohortLabel(fingerprint, hash)}</div>
+      ${total === 0
+        ? html`<div class="text-[0.8rem] text-muted">No provider data</div>`
+        : html`<div class="flex h-3 w-full gap-px overflow-hidden rounded-full" aria-hidden="true" data-provider-bar="${hash ?? ''}">
+              ${served.map(({ provider, tokens }) => html`<div class="${swatchOf(hash, provider)}" style="width: ${(tokens / total) * 100}%" title="${provider}"></div>`)}
+            </div>
+            <ul class="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.8rem] text-muted" data-provider-share="${hash ?? ''}">
+              ${served.map(({ provider, tokens }) => html`<li class="flex items-center gap-1.5" data-provider="${provider}" data-share="${(tokens / total) * 100}"><span class="inline-block h-2.5 w-2.5 rounded-full ${swatchOf(hash, provider)}"></span>${provider} ${formatRate(tokens / total)}</li>`)}
+            </ul>`}
+    </div>`;
+  };
   return html`<section class="overflow-x-auto rounded-lg border border-line bg-surface mt-4 p-4" data-provider-shares aria-label="Provider share">
     <h2 class="mb-2 text-sm font-semibold text-fg">Provider share</h2>
-    ${cohorts.map(({ hash, fingerprint }) => {
-      const served = byCohort.get(hash)?.providers ?? [];
-      const total = served.reduce((sum, { tokens }) => sum + tokens, 0);
-      return html`<div class="mt-4 first:mt-0">
-        <div class="mb-1.5 text-[0.8rem] font-medium text-fg">${cohortLabel(fingerprint, hash)}</div>
-        ${total === 0
-          ? html`<div class="text-[0.8rem] text-muted">No provider data</div>`
-          : html`<div class="flex h-3 w-full gap-px overflow-hidden rounded-full" aria-hidden="true" data-provider-bar="${hash ?? ''}">
-                ${served.map(({ provider, tokens }) => html`<div class="${swatchOf(hash, provider)}" style="width: ${(tokens / total) * 100}%" title="${provider}"></div>`)}
-              </div>
-              <ul class="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.8rem] text-muted" data-provider-share="${hash ?? ''}">
-                ${served.map(({ provider, tokens }) => html`<li class="flex items-center gap-1.5" data-provider="${provider}" data-share="${(tokens / total) * 100}"><span class="inline-block h-2.5 w-2.5 rounded-full ${swatchOf(hash, provider)}"></span>${provider} ${formatRate(tokens / total)}</li>`)}
-              </ul>`}
-      </div>`;
-    })}
+    ${active.map(renderShare)}
+    ${previous.length === 0
+      ? ''
+      : html`<table class="w-full border-collapse${active.length === 0 ? '' : ' mt-4'}">
+          ${renderCollapsedGroup({ group: 'previous-providers', title: 'Previous cohorts', count: previous.length, rows: html`<tr><td class="p-0 pt-4">${previous.map(renderShare)}</td></tr>` })}
+        </table>`}
   </section>`;
 };

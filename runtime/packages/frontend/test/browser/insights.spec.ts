@@ -311,3 +311,31 @@ for (const tab of ['delivery', 'risk']) {
     expect(new Set(boxes).size, boxes.join(' ')).toBe(1);
   });
 }
+
+const SERVED: Seed[] = [
+  { id: 'old1', fingerprint: GLM, start: '2026-09-01T10:00:00.000Z', providers: { Anthropic: 100 }, ...quick },
+  { id: 'old2', fingerprint: THIRD, start: '2026-09-05T10:00:00.000Z', providers: { Anthropic: 100 }, ...quick },
+  { id: 'now', fingerprint: SONNET, start: '2026-09-21T10:00:00.000Z', providers: { Anthropic: 100 }, ...quick },
+];
+
+test('given expanded previous cohorts in Provider share, when a workload ends and the page updates live, then they show their bars and stay expanded', async ({ dashboard, page }) => {
+  seedStore(dashboard.store, [...SERVED, { id: 'running', fingerprint: GLM, dispatched: false, running: true, start: '2026-09-03T10:00:00.000Z', ...quick }]);
+  await page.goto('/insights?tab=cost&manual=1');
+  await expect(page.locator('#live')).toHaveText('Live');
+  const section = page.locator('[data-provider-shares]');
+  const bars = section.locator('[data-cohort-group="previous-providers"] [data-provider-bar]');
+  await expect(bars.first()).toBeHidden();
+
+  await section.getByRole('button', { name: /Previous cohorts/ }).click();
+  await expect(bars).toHaveCount(2);
+  await expect(bars.first()).toBeVisible();
+  await expect(bars.last()).toBeVisible();
+
+  const workloads = page.locator(`tr[data-cohort="${fingerprintHash(GLM)}"] [data-metric="workloads"]`);
+  await expect(workloads).toHaveText('1');
+  dashboard.store.runs.finalizeRun('running', { status: 'success', sessionId: null, error: null, endTime: '2026-09-03T10:05:00.000Z' });
+
+  await expect(workloads).toHaveText('2');
+  await expect(bars.first()).toBeVisible();
+  await expect(section.getByRole('button', { name: /Previous cohorts/ })).toHaveAttribute('aria-expanded', 'true');
+});
