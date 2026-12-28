@@ -15,14 +15,14 @@ Each token is a Tailwind colour that switches between its light and dark value b
 | raised | #F5F7FA | #434C5E | Table header band, running pill, tool argument and result blocks |
 | line | #D8DEE9 | #4C566A | Borders and dividers. A subagent report's card border is `fg` at 35% instead |
 | fg | #2E3440 | #ECEFF4 | Body text |
-| muted | #4C566A | #AEB7C7 | Secondary text, pending costs, inactive nav |
+| muted | #4C566A | #AEB7C7 | Secondary text, pending costs, inactive nav, spend that merged nothing on the spend chart |
 | accent | #F26B1D | #F26B1D | Decoration only: active nav underline, focus rings, the logo |
 | accent-text | #AE4A0A | #F79A63 | Links |
 | accent-soft | #FDE7DA | #4A3A35 | The `active` cohort pill background |
 | success / success-soft | #3F6B2B / #E4EEDC | #A3BE8C / #3E4A42 | Success pill |
 | error / error-soft | #A8404B / #F6E1E3 | #EE9CA3 / #4D3D46 | Error pill and badge, poll error callouts, the failed reason block on the run page, the border and label of a failed tool, error message or failed result |
 | warning / warning-soft | #8A6512 / #F8EED6 | #EBCB8B / #4B4843 | Unconfirmed badge |
-| series-1 | #3B6EA8 | #85CBEC | Insights chart: first cohort, provider |
+| series-1 | #3B6EA8 | #85CBEC | Insights chart: first cohort, provider. Spend chart: merged, and still open at half strength |
 | series-2 | #C76E52 | #D0815D | Insights chart: second cohort, provider |
 | series-3 | #1F9A86 | #629F9A | Insights chart: third cohort, provider |
 | series-4 | #914A76 | #B990D7 | Insights chart: fourth cohort, provider |
@@ -36,7 +36,8 @@ Each token is a Tailwind colour that switches between its light and dark value b
 - Status colours stay separate from the accent. Success is green, error is red, and unconfirmed is a yellow badge. Pending is muted italic, running is a grey pill, and a queued ticket is a `muted` pill outlined in `line` on the surface.
 - Every text colour passes WCAG AA (4.5:1) against the surface it sits on. The ratios below say which pairings that allows. In dark mode `muted` and `accent-text` fall below AA on `raised`, so `raised` only ever carries `fg` text, and hovered rows turn `bg` rather than `raised`.
 - Every focusable element shows a 2px `accent` outline when focused from the keyboard.
-- Series colours tell cohorts and providers apart on the Insights page, assigned in order and reused after the sixth. They are graphics only, never text, and the unknown-config cohort uses `muted`. A point's outcome is carried by its shape, never by colour, so status colours stay out of charts. The shapes are a filled circle for merged, a filled diamond for opened (a pull request opened, merged or not), a cross for failed (no pull request), and a hollow square for a manual workload, which has no outcome.
+- On the spend chart, colour says what came of the money, not which cohort spent it. Merged is `series-1`, still open is `series-1` at half strength, and nothing merged is `muted`. The chart carries a legend, and each column's hover text gives the amounts, so colour is never the only way to read it.
+- Elsewhere on the Insights page, series colours tell cohorts and providers apart, assigned in order and reused after the sixth. They are graphics only, never text, and the unknown-config cohort uses `muted`. A point's outcome is carried by its shape, never by colour. Status colours stay out of charts. The shapes are a filled circle for merged, a filled diamond for opened (a pull request opened, merged or not), a cross for failed (no pull request), and a hollow square for a manual workload, which has no outcome.
 - Fonts are the native stacks: system UI for text and UI monospace for code.
 
 ## Contrast ratios
@@ -60,7 +61,7 @@ WCAG 2 contrast ratios of each text colour against the surfaces in the palette. 
 | error | bg | 5.21 | 5.90 |
 | warning | warning-soft | 4.60 | 5.83 |
 
-Each series colour measures at least 3:1 against `surface`, the card it is drawn on, which is what WCAG asks of graphics.
+Each series colour at full strength measures at least 3:1 against `surface`, the card it is drawn on, which is what WCAG asks of graphics.
 
 | Colour on `surface` | Light | Dark |
 |---|---|---|
@@ -94,3 +95,13 @@ Any two providers can sit side by side, so every pair of series colours has to b
 | 4 and 5 | 16.8 | 15.1 | 12.6 | 25.5 | 25.2 | 25.5 |
 | 4 and 6 | 22.9 | 12.8 | 14.5 | 22.8 | 20.9 | 17.9 |
 | 5 and 6 | 15.6 | 10.2 | 14.6 | 15.6 | 11.3 | 13.6 |
+
+## Spend chart differences
+
+The three fills of the spend chart, measured the same way as the series pairs, with half strength being an opaque even mix of `series-1` and `surface` so gridlines do not show through it. They are not series colours, so the minimums above do not apply to them. Merged and nothing merged are the closest pair in dark mode, and still open measures below 3:1 against `surface` (2.08 light, 2.60 dark), which is why the legend and hover text are required.
+
+| Fills | Light normal | Light protan | Light deutan | Dark normal | Dark protan | Dark deutan |
+|---|---|---|---|---|---|---|
+| merged and still open | 24.5 | 23.3 | 25.2 | 20.7 | 21.6 | 20.4 |
+| merged and nothing merged | 10.7 | 11.3 | 10.1 | 7.1 | 6.2 | 5.1 |
+| still open and nothing merged | 31.7 | 32.2 | 31.5 | 17.9 | 16.3 | 18.0 |

@@ -215,11 +215,16 @@ export class Insights {
           r.cost_status = 'subscription' AS list_price,
           r.cost_status = 'pending' AS pending,
           r.cost_status = 'subscription'
-            AND EXISTS (SELECT 1 FROM generations WHERE run_id = r.id AND list_price_equivalent_usd IS NULL) AS partial
-        FROM runs r
+            AND EXISTS (SELECT 1 FROM generations WHERE run_id = r.id AND list_price_equivalent_usd IS NULL) AS partial,
+          COALESCE(d.pr_state, (
+            SELECT pr_state FROM dispatches
+            WHERE repository = COALESCE(v.repository, c.repository) AND pr_number = COALESCE(v.number, c.number)
+            ORDER BY id DESC LIMIT 1
+          )) AS pr_state
+        ${INSIGHT_FROM}
         WHERE ${SCOPE_WHERE}`,
       )
-      .all(scopeParameters(filter)) as { start_time: string; cost_usd: number; unconfirmed_usd: number; list_price: number; pending: number; partial: number }[];
+      .all(scopeParameters(filter)) as { start_time: string; cost_usd: number; unconfirmed_usd: number; list_price: number; pending: number; partial: number; pr_state: string | null }[];
     return rows.map((row) => ({
       startTime: row.start_time,
       costUsd: row.cost_usd,
@@ -227,6 +232,7 @@ export class Insights {
       listPrice: row.list_price === 1,
       pending: row.pending === 1,
       partial: row.partial === 1,
+      pullRequestState: row.pr_state as PullRequestState | null,
     }));
   }
 
