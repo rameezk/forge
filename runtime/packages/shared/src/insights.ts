@@ -95,6 +95,17 @@ export interface InsightPoint {
   outcome: WorkloadOutcome | null;
 }
 
+export type SpendFilter = Pick<InsightsFilter, 'worker' | 'repository' | 'startedFrom' | 'startedBefore'>;
+
+export interface RunSpend {
+  startTime: string;
+  costUsd: number;
+  unconfirmedUsd: number;
+  listPrice: boolean;
+  pending: boolean;
+  partial: boolean;
+}
+
 export interface ProviderShare {
   hash: string | null;
   providers: { provider: string; tokens: number }[];

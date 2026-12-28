@@ -86,7 +86,7 @@ test('given the insights page, when it is opened at phone width, then the naviga
 test('given the insights page open on the chart, when a workload ends, then its point appears without a reload', async ({ dashboard, page }) => {
   record(dashboard.store, workload('done'));
   record(dashboard.store, workload('running', { status: 'running', endTime: null, costStatus: 'pending', costUsd: 0 }));
-  await page.goto('/insights?manual=1&tab=cost');
+  await page.goto('/insights?manual=1&tab=cost&range=any');
   await expect(page.locator('[data-point]')).toHaveCount(1);
   await expect(page.locator('#live')).toHaveText('Live');
 
@@ -99,7 +99,7 @@ test('given workloads on the insights page, when it is opened at phone width, th
   record(dashboard.store, workload('one'));
   record(dashboard.store, workload('two', { startTime: '2026-09-23T10:00:00.000Z', endTime: '2026-09-23T10:02:00.000Z', costUsd: 2 }));
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto('/insights?manual=1&tab=cost');
+  await page.goto('/insights?manual=1&tab=cost&range=any');
   await expect(page.locator('[data-chart="cost"]')).toBeVisible();
 
   const box = await page.locator('[data-chart="cost"]').boundingBox();
@@ -125,7 +125,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     dispatched('new2', '2026-09-21T10:00:00.000Z', '2026-09-21T10:03:00.000Z', fingerprint);
     await page.emulateMedia({ colorScheme });
 
-    await page.goto('/insights?tab=cost');
+    await page.goto('/insights?tab=cost&range=any');
 
     const styleOf = (selector: string, property: 'stroke' | 'backgroundColor'): Promise<string> =>
       page.locator(selector).evaluate((element, name) => element.ownerDocument.defaultView!.getComputedStyle(element)[name], property);
@@ -211,7 +211,7 @@ test('given expanded previous cohorts, when the page is opened at phone width, t
 
 test('given the Cost tab open, when the page reloads or its link is opened in a fresh browser, then the Cost tab is open', async ({ dashboard, page, browser }) => {
   seedStore(dashboard.store, COHORTS);
-  await page.goto('/insights');
+  await page.goto('/insights?range=any');
   await expect(page.getByRole('link', { name: 'Delivery' })).toHaveAttribute('aria-current', 'page');
 
   await page.getByRole('link', { name: 'Cost' }).click();
@@ -246,7 +246,7 @@ for (const tab of ['', '&tab=cost', '&tab=failures']) {
   test(`given a table wider than the viewport on ${tab === '' ? 'Delivery' : tab === '&tab=cost' ? 'Cost' : 'Failures'}, when it is scrolled sideways, then the Cohort column stays pinned to the left edge`, async ({ dashboard, page }) => {
     seedStore(dashboard.store, COHORTS);
     await page.setViewportSize({ width: 375, height: 800 });
-    await page.goto(`/insights?kind=dispatch${tab}`);
+    await page.goto(`/insights?kind=dispatch&range=any${tab}`);
     const region = page.locator('[data-cohorts]');
     const cell = page.locator('[data-cohort-group="active"] [data-cohort]').first().locator('[data-metric="label"]');
     const heading = page.getByRole('columnheader', { name: 'Cohort', exact: true });
@@ -320,7 +320,7 @@ const SERVED: Seed[] = [
 
 test('given expanded previous cohorts in Provider share, when a workload ends and the page updates live, then they show their bars and stay expanded', async ({ dashboard, page }) => {
   seedStore(dashboard.store, [...SERVED, { id: 'running', fingerprint: GLM, dispatched: false, running: true, start: '2026-09-03T10:00:00.000Z', ...quick }]);
-  await page.goto('/insights?tab=cost&manual=1');
+  await page.goto('/insights?tab=cost&manual=1&range=any');
   await expect(page.locator('#live')).toHaveText('Live');
   const section = page.locator('[data-provider-shares]');
   const bars = section.locator('[data-cohort-group="previous-providers"] [data-provider-bar]');

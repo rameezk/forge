@@ -79,7 +79,7 @@ const runOf = (seed: Seed): RunRecord => {
     startTime: start,
     endTime: seed.running === true ? null : new Date(Date.parse(start) + seed.seconds * 1000).toISOString(),
     status: seed.running === true ? 'running' : 'success',
-    costStatus: seed.listPrice !== undefined ? 'subscription' : seed.unconfirmedEstimate !== undefined ? 'unconfirmed' : 'billed',
+    costStatus: seed.listPrice !== undefined ? 'subscription' : seed.unconfirmedEstimate !== undefined ? 'unconfirmed' : seed.running === true ? 'pending' : 'billed',
     costUsd: seed.cost,
     costEstimated: false,
     unconfirmedEstimateUsd: seed.unconfirmedEstimate ?? 0,
@@ -238,6 +238,8 @@ export const seedStore = (store: Store, seeds: Seed[]): void => {
 
 export const onSizeTab = (query: string): string => `${query === '' ? '?' : `${query}&`}tab=size`;
 
+const SEEDED_NOW = '2026-09-28T12:00:00.000Z';
+
 export const dashboard = (seeds: Seed[], timeZone?: string, extra: Partial<AppOptions> = {}) => {
   const store = Store.open(':memory:');
   seedStore(store, seeds);
@@ -248,6 +250,7 @@ export const dashboard = (seeds: Seed[], timeZone?: string, extra: Partial<AppOp
     logo: '',
     idiomorph: '',
     client: '',
+    clock: () => new Date(SEEDED_NOW),
     ...(timeZone === undefined ? {} : { timeZone }),
     ...extra,
   });

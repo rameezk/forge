@@ -536,9 +536,9 @@ export const CHIP_CURRENT = 'border-fg bg-raised font-semibold';
 
 export const CHIP_IDLE = 'border-line';
 
-export const renderRangePresets = (label: string, current: string | undefined, hrefOf: (range: string) => string): Rendered =>
+export const renderRangePresets = (label: string, current: string | undefined, hrefOf: (range: string) => string, leading: { key: string; label: string }[] = []): Rendered =>
   html`<nav class="flex flex-wrap gap-2" aria-label="${label}" data-range-presets>
-    ${[{ key: ANY_TIME, label: ANY_TIME_LABEL }, ...RANGE_PRESETS].map(
+    ${[...leading, { key: ANY_TIME, label: ANY_TIME_LABEL }, ...RANGE_PRESETS].map(
       ({ key, label: name }) =>
         html`<a href="${hrefOf(key)}" class="${CHIP} ${current === key ? CHIP_CURRENT : CHIP_IDLE}" data-range-preset="${key}"${current === key ? html` aria-current="true"` : ''}>${name}</a>`,
     )}

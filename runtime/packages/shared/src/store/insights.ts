@@ -1,6 +1,6 @@
 import type { Connection } from './connection.ts';
 import { aggregateCohorts, outcomeOf } from '../insights.ts';
-import type { ActivePair, CohortActivity, CohortInsight, InsightKind, InsightOutcome, InsightPoint, InsightsFilter, InsightsOptions, ProviderShare } from '../insights.ts';
+import type { ActivePair, CohortActivity, CohortInsight, InsightKind, InsightOutcome, InsightPoint, InsightsFilter, InsightsOptions, ProviderShare, SpendFilter, RunSpend } from '../insights.ts';
 import type { ConfigFingerprint } from '../fingerprint.ts';
 import type { DiagnosisCategory } from '../diagnosis.ts';
 import type { PullRequestState } from '../dispatch.ts';
@@ -49,6 +49,13 @@ const INSIGHT_KIND = `
 
 const NOT_A_DIAGNOSIS = `AND NOT EXISTS (SELECT 1 FROM diagnoses WHERE run_id = r.id)`;
 
+const SCOPE_WHERE = `
+    ($worker IS NULL OR r.worker = $worker)
+    AND ($repository IS NULL OR r.repository = $repository)
+    AND ($started_from IS NULL OR substr(r.start_time, 1, 19) >= substr($started_from, 1, 19))
+    AND ($started_before IS NULL OR substr(r.start_time, 1, 19) < substr($started_before, 1, 19))
+`;
+
 const INSIGHT_WHERE = `
   WHERE r.end_time IS NOT NULL
     ${NOT_A_DIAGNOSIS}
@@ -56,19 +63,20 @@ const INSIGHT_WHERE = `
       ($include_manual = 1 AND (${INSIGHT_KIND}) IS NULL)
       OR (${INSIGHT_KIND}) = COALESCE($kind, ${INSIGHT_KIND})
     )
-    AND ($worker IS NULL OR r.worker = $worker)
-    AND ($repository IS NULL OR r.repository = $repository)
-    AND ($started_from IS NULL OR substr(r.start_time, 1, 19) >= substr($started_from, 1, 19))
-    AND ($started_before IS NULL OR substr(r.start_time, 1, 19) < substr($started_before, 1, 19))
+    AND ${SCOPE_WHERE}
 `;
 
-const insightParameters = (filter: InsightsFilter) => ({
-  include_manual: filter.includeManual ? 1 : 0,
-  kind: filter.kind === 'all' ? null : filter.kind,
+const scopeParameters = (filter: SpendFilter) => ({
   worker: filter.worker ?? null,
   repository: filter.repository ?? null,
   started_from: filter.startedFrom ?? null,
   started_before: filter.startedBefore ?? null,
+});
+
+const insightParameters = (filter: InsightsFilter) => ({
+  include_manual: filter.includeManual ? 1 : 0,
+  kind: filter.kind === 'all' ? null : filter.kind,
+  ...scopeParameters(filter),
 });
 
 export class Insights {
@@ -194,6 +202,32 @@ export class Insights {
       shares.set(hash, share);
     }
     return [...shares.values()];
+  }
+
+  listSpend(filter: SpendFilter): RunSpend[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT r.start_time,
+          CASE WHEN r.cost_status = 'subscription'
+            THEN (SELECT COALESCE(SUM(list_price_equivalent_usd), 0) FROM generations WHERE run_id = r.id)
+            ELSE r.cost_usd + r.unconfirmed_estimate_usd END AS cost_usd,
+          CASE WHEN r.cost_status = 'subscription' THEN 0 ELSE r.unconfirmed_estimate_usd END AS unconfirmed_usd,
+          r.cost_status = 'subscription' AS list_price,
+          r.cost_status = 'pending' AS pending,
+          r.cost_status = 'subscription'
+            AND EXISTS (SELECT 1 FROM generations WHERE run_id = r.id AND list_price_equivalent_usd IS NULL) AS partial
+        FROM runs r
+        WHERE ${SCOPE_WHERE}`,
+      )
+      .all(scopeParameters(filter)) as { start_time: string; cost_usd: number; unconfirmed_usd: number; list_price: number; pending: number; partial: number }[];
+    return rows.map((row) => ({
+      startTime: row.start_time,
+      costUsd: row.cost_usd,
+      unconfirmedUsd: row.unconfirmed_usd,
+      listPrice: row.list_price === 1,
+      pending: row.pending === 1,
+      partial: row.partial === 1,
+    }));
   }
 
   options(): InsightsOptions {
