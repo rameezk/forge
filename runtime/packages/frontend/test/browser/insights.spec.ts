@@ -260,3 +260,54 @@ for (const tab of ['', '&tab=cost', '&tab=failures']) {
     expect(Math.abs((await heading.boundingBox())!.x - before)).toBeLessThan(2);
   });
 }
+
+test('given the Delivery tab at phone width, when a range is clicked, another tab is opened and dates are applied, then the range carries across and the typed dates win', async ({
+  dashboard,
+  page,
+}) => {
+  const now = new Date().toISOString();
+  record(dashboard.store, workload('today', { startTime: now, endTime: now }));
+  record(dashboard.store, workload('old'));
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/insights?manual=1');
+  const button = (name: string) => page.getByRole('navigation', { name: 'Range' }).getByRole('link', { name });
+  const counted = page.locator('[data-cohort] [data-metric="workloads"]');
+  await expect(counted).toHaveText('2');
+  await expect(button('Any time')).toHaveAttribute('aria-current', 'true');
+
+  await button('Last 30 days').click();
+
+  await expect(page).toHaveURL(/range=30d/);
+  await expect(button('Last 30 days')).toHaveAttribute('aria-current', 'true');
+  await expect(counted).toHaveText('1');
+  expect(await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+
+  await page.getByRole('navigation', { name: 'Insights views' }).getByRole('link', { name: 'Cost' }).click();
+
+  await expect(button('Last 30 days')).toHaveAttribute('aria-current', 'true');
+  await expect(counted).toHaveText('1');
+
+  await page.getByLabel('From').fill('2026-09-21');
+  await page.getByLabel('To', { exact: true }).fill('2026-09-21');
+  await page.getByRole('button', { name: 'Apply' }).click();
+
+  await expect(page).toHaveURL(/from=2026-09-21/);
+  await expect(counted).toHaveText('1');
+  await expect(page.locator('[data-range-preset][aria-current]')).toHaveCount(0);
+});
+
+for (const tab of ['delivery', 'risk']) {
+  test(`given the ${tab} tab on a wide screen, when the filter form is shown, then its selects, date fields and Apply button share one top and height`, async ({ dashboard, page }) => {
+    record(dashboard.store, workload('one'));
+    await page.goto(`/insights?tab=${tab}`);
+
+    const boxes = await page.locator('[data-filters] select, [data-filters] input[type="date"], [data-filters] button').evaluateAll((elements) =>
+      elements.map((element) => {
+        const { top, height } = element.getBoundingClientRect();
+        return `${Math.round(top)}+${Math.round(height)}`;
+      }),
+    );
+
+    expect(new Set(boxes).size, boxes.join(' ')).toBe(1);
+  });
+}

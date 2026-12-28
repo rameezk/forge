@@ -474,3 +474,15 @@ test('given a level with no settled grades, when the Risk tab loads, then its ro
 
   assert.equal(rowOf(await page('?tab=risk'), 'high').revisions, 'n/a');
 });
+
+test('given grades from today and from 40 days ago under an older grading cohort, when Last 30 days is chosen on the Risk tab, then only today\'s is counted and every range button keeps the cohort', async () => {
+  const { store, page } = dashboard([], undefined, { clock: () => new Date('2026-10-17T12:00:00.000Z') });
+  grade(store, { fingerprint: PREVIOUS, at: '2026-09-07T10:00:00.000Z' });
+  grade(store, { fingerprint: PREVIOUS, at: '2026-10-17T10:00:00.000Z' });
+
+  const body = await page(`?tab=risk&range=30d&cohort=${encodeURIComponent(PREVIOUS)}`);
+  const links = [...body.matchAll(/<a href="([^"]*)"[^>]*\sdata-range-preset=/g)].map(([, href]) => new URL(href!.replaceAll('&amp;', '&'), 'http://forge').searchParams.get('cohort'));
+
+  assert.equal(rowOf(body, 'low')['heads'], '1');
+  assert.deepEqual(links, Array(6).fill(PREVIOUS));
+});

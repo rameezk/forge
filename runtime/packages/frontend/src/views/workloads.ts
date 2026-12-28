@@ -1,10 +1,10 @@
 import { html } from 'hono/html';
 import { DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, type DiagnosisCategory, type ListPriceEquivalent, type RunRecord, type DispatchState, type PullRequestWorkloadRecord, type RunPullRequestWorkload, type DispatchRecord } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { ANY_TIME, ANY_TIME_LABEL, filterWorkloads, isFiltered, paginate, RANGE_PRESETS, STATUSES, type Page, workloadsHref, type WorkloadFilter } from '../workload-filter.ts';
+import { ANY_TIME, ANY_TIME_LABEL, currentRange, filterWorkloads, isFiltered, paginate, RANGE_PRESETS, STATUSES, type Page, workloadsHref, type WorkloadFilter } from '../workload-filter.ts';
 import { renderWorkloadCell } from './workload-cell.ts';
 import { formatCost, formatTotal, isSubscription, pendingCount, totalCost, totalUnconfirmedEstimate } from '../format.ts';
-import { type Rendered, type RunOutcome, renderRunCost, SUBSCRIPTION_BADGE, PARTIAL_BADGE, TD, NUMERIC, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, CLICKABLE_ROW, STRETCHED_LINK, LINK, configuredEffort, renderTimestamp, renderDuration, renderRunLead, renderCacheHitRate, runOutcomeOf, runReasonOf, reasonLine, runStateOf, NUMERIC_WRAPPING, layout, renderTile, pendingBadge, UNCONFIRMED_ESTIMATE_TITLE } from './shared.ts';
+import { type Rendered, type RunOutcome, renderRunCost, SUBSCRIPTION_BADGE, PARTIAL_BADGE, TD, NUMERIC, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, CLICKABLE_ROW, STRETCHED_LINK, LINK, configuredEffort, renderTimestamp, renderDuration, renderRunLead, renderCacheHitRate, runOutcomeOf, runReasonOf, reasonLine, runStateOf, NUMERIC_WRAPPING, layout, renderTile, pendingBadge, UNCONFIRMED_ESTIMATE_TITLE, renderRangePresets, CHIP, CHIP_CURRENT, CHIP_IDLE } from './shared.ts';
 
 const renderReasonLine = (run: RunRecord, outcome: RunOutcome | null): Rendered => {
   const reason = runReasonOf(run, outcome);
@@ -68,12 +68,6 @@ const LABEL = 'text-xs font-semibold uppercase tracking-[0.05em] text-muted';
 
 const FIELD = `flex flex-col gap-1 ${LABEL}`;
 
-const CHIP = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-[0.85rem] font-medium text-fg no-underline hover:bg-raised';
-
-const CHIP_CURRENT = 'border-fg bg-raised font-semibold';
-
-const CHIP_IDLE = 'border-line';
-
 const renderOptions = (values: string[], selected: string | undefined): Rendered =>
   html`${values.map((value) => html`<option value="${value}"${value === selected ? html` selected` : ''}>${value}</option>`)}`;
 
@@ -127,17 +121,11 @@ const startedRange = ({ range, from, to }: WorkloadFilter): string =>
 const renderFilters = (all: RunRecord[], filter: WorkloadFilter): Rendered => {
   const range = startedRange(filter);
   const { range: _range, from: _from, to: _to, byDefault: _byDefault, ...rest } = filter;
-  const custom = filter.from !== undefined || filter.to !== undefined;
   return html`<details class="mb-4 sm:[&:not([open])::details-content]:block sm:[&:not([open])::details-content]:[content-visibility:visible]" data-filters>
   <summary class="flex h-9 cursor-pointer list-none items-center gap-2 rounded-md border border-line bg-surface px-3 text-[0.9rem] font-semibold text-fg sm:hidden [&::-webkit-details-marker]:hidden">Filters${range === '' ? '' : html` <span class="font-normal text-muted" data-started-range>${range}</span>`}</summary>
   <div class="mt-3 sm:mt-0">
     <span class="${LABEL} mb-1 block" data-chip-label="started">Started</span>
-    <nav class="flex flex-wrap gap-2" aria-label="Started" data-range-presets>
-      ${[{ key: ANY_TIME, label: ANY_TIME_LABEL }, ...RANGE_PRESETS].map(({ key, label }) => {
-        const current = !custom && filter.range === key;
-        return html`<a href="${workloadsHref({ ...rest, range: key })}" class="${CHIP} ${current ? CHIP_CURRENT : CHIP_IDLE}" data-range-preset="${key}"${current ? html` aria-current="true"` : ''}>${label}</a>`;
-      })}
-    </nav>
+    ${renderRangePresets('Started', currentRange(filter), (key) => workloadsHref({ ...rest, range: key }))}
   </div>
   <form method="get" action="/workloads" class="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
     ${filter.status === undefined ? '' : html`<input type="hidden" name="status" value="${filter.status}" />`}
