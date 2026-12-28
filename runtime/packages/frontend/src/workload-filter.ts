@@ -26,10 +26,15 @@ export const ANY_TIME_LABEL = 'Any time';
 export const parseRange = (value: string | undefined): string | undefined =>
   value === ANY_TIME ? ANY_TIME : RANGE_PRESETS.find((candidate) => candidate.key === value)?.key;
 
+const hasDates = ({ from, to }: { from?: string; to?: string }): boolean => from !== undefined || to !== undefined;
+
+export const currentRange = (filter: { range?: string; from?: string; to?: string }, fallback?: string): string | undefined =>
+  hasDates(filter) ? undefined : (filter.range ?? fallback);
+
 export const rangeDays = ({ range, from, to }: { range?: string; from?: string; to?: string }, now: number, timeZone: string): { from?: string; to?: string } => {
   const preset = RANGE_PRESETS.find(({ key }) => key === range);
-  if (preset !== undefined && from === undefined && to === undefined) return preset.resolve(dayOf(now, timeZone));
-  return { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) };
+  const dates = { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) };
+  return preset !== undefined && !hasDates(dates) ? preset.resolve(dayOf(now, timeZone)) : dates;
 };
 
 export interface WorkloadFilter {

@@ -2,7 +2,7 @@ import { html } from 'hono/html';
 import { renderChartLegend, renderCostChart, renderSizeChart, renderCriteriaChart, renderProviderShares, cohortSeriesOf } from '../chart.ts';
 import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, DEFAULT_HARNESS, type CohortInsight, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { ANY_TIME, workloadsHref } from '../workload-filter.ts';
+import { ANY_TIME, currentRange, workloadsHref } from '../workload-filter.ts';
 import { cacheHitRate, formatCost, formatMinute, formatStarted, formatMeasure, formatElapsed, formatRate, formatBudget } from '../format.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { type Rendered, ROW, renderCohortLink, externalLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded, renderRangePresets } from './shared.ts';
@@ -40,6 +40,8 @@ const COHORT_TD = 'border-t border-line px-2.5 py-2.5 align-baseline whitespace-
 const RUN_TD = 'border-t border-line px-2.5 py-2.5 align-baseline text-right tabular-nums';
 
 const INPUT = 'h-9 rounded-md border border-line bg-surface px-2 py-1.5 text-[0.9rem] font-normal normal-case tracking-normal text-fg';
+
+const BUTTON = 'h-9 rounded-md border border-line bg-raised px-3 py-1.5 text-[0.9rem] font-semibold text-fg hover:bg-line';
 
 const renderOptions = (values: string[], selected: string | undefined): Rendered =>
   html`${values.map((value) => html`<option value="${value}"${value === selected ? html` selected` : ''}>${value}</option>`)}`;
@@ -84,7 +86,7 @@ const renderTabs = (filter: InsightsQuery): Rendered =>
   </nav>`;
 
 const renderRange = (filter: InsightsQuery): Rendered =>
-  html`<div class="mb-4">${renderRangePresets('Range', filter.from !== undefined || filter.to !== undefined ? undefined : (filter.range ?? ANY_TIME), (range) => rangeHref(filter, range))}</div>`;
+  html`<div class="mb-4">${renderRangePresets('Range', currentRange(filter, ANY_TIME), (range) => rangeHref(filter, range))}</div>`;
 
 const renderRangeField = (range: string | undefined): Rendered =>
   range === undefined ? '' : html`<input type="hidden" name="range" value="${range}" />`;
@@ -122,7 +124,7 @@ const renderInsightsFilters = (
     ${filter.tab === 'failures' || filter.tab === 'size' ? '' : html`<label class="flex items-center gap-2 py-2 text-[0.9rem] text-fg">
       <input type="checkbox" name="manual" value="1"${filter.includeManual ? html` checked` : ''} />Include manual workloads
     </label>`}
-    <button type="submit" class="h-9 rounded-md border border-line bg-raised px-3 py-1.5 text-[0.9rem] font-semibold text-fg hover:bg-line">Apply</button>
+    <button type="submit" class="${BUTTON}">Apply</button>
   </form>`;
 
 const COST_TITLE = html` title="List-price equivalent, not billed"`;
@@ -424,7 +426,7 @@ const renderRiskFilters = (filter: InsightsQuery, options: RiskOptions): Rendere
     <label class="${FIELD}">To
       <input type="date" name="to" value="${filter.to ?? ''}" class="${INPUT}" />
     </label>
-    <button type="submit" class="h-9 rounded-md border border-line bg-raised px-3 py-1.5 text-[0.9rem] font-semibold text-fg hover:bg-line">Apply</button>
+    <button type="submit" class="${BUTTON}">Apply</button>
   </form>`;
 
 const SUPERSEDE_COLUMNS: { cause: SupersedeCause; label: string; muted: boolean; note: string }[] = [
@@ -636,7 +638,7 @@ const renderCompareForm = (current: CohortConfig, against: CohortConfig | null, 
           .map(({ hash, fingerprint }) => html`<option value="${hash}"${hash === against?.hash ? html` selected` : ''}>${cohortLabel(fingerprint, hash)}</option>`)}
       </select>
     </label>
-    <button type="submit" class="h-9 rounded-md border border-line bg-raised px-3 py-1.5 text-[0.9rem] font-semibold text-fg hover:bg-line">Compare</button>
+    <button type="submit" class="${BUTTON}">Compare</button>
   </form>`;
 
 const renderCohortFailures = (subject: FailureSubject): HtmlEscapedString | Promise<HtmlEscapedString> =>

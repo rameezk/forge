@@ -1,7 +1,7 @@
 import { html } from 'hono/html';
 import { DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, type DiagnosisCategory, type ListPriceEquivalent, type RunRecord, type DispatchState, type PullRequestWorkloadRecord, type RunPullRequestWorkload, type DispatchRecord } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { ANY_TIME, ANY_TIME_LABEL, filterWorkloads, isFiltered, paginate, RANGE_PRESETS, STATUSES, type Page, workloadsHref, type WorkloadFilter } from '../workload-filter.ts';
+import { ANY_TIME, ANY_TIME_LABEL, currentRange, filterWorkloads, isFiltered, paginate, RANGE_PRESETS, STATUSES, type Page, workloadsHref, type WorkloadFilter } from '../workload-filter.ts';
 import { renderWorkloadCell } from './workload-cell.ts';
 import { formatCost, formatTotal, isSubscription, pendingCount, totalCost, totalUnconfirmedEstimate } from '../format.ts';
 import { type Rendered, type RunOutcome, renderRunCost, SUBSCRIPTION_BADGE, PARTIAL_BADGE, TD, NUMERIC, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, CLICKABLE_ROW, STRETCHED_LINK, LINK, configuredEffort, renderTimestamp, renderDuration, renderRunLead, renderCacheHitRate, runOutcomeOf, runReasonOf, reasonLine, runStateOf, NUMERIC_WRAPPING, layout, renderTile, pendingBadge, UNCONFIRMED_ESTIMATE_TITLE, renderRangePresets, CHIP, CHIP_CURRENT, CHIP_IDLE } from './shared.ts';
@@ -121,12 +121,11 @@ const startedRange = ({ range, from, to }: WorkloadFilter): string =>
 const renderFilters = (all: RunRecord[], filter: WorkloadFilter): Rendered => {
   const range = startedRange(filter);
   const { range: _range, from: _from, to: _to, byDefault: _byDefault, ...rest } = filter;
-  const custom = filter.from !== undefined || filter.to !== undefined;
   return html`<details class="mb-4 sm:[&:not([open])::details-content]:block sm:[&:not([open])::details-content]:[content-visibility:visible]" data-filters>
   <summary class="flex h-9 cursor-pointer list-none items-center gap-2 rounded-md border border-line bg-surface px-3 text-[0.9rem] font-semibold text-fg sm:hidden [&::-webkit-details-marker]:hidden">Filters${range === '' ? '' : html` <span class="font-normal text-muted" data-started-range>${range}</span>`}</summary>
   <div class="mt-3 sm:mt-0">
     <span class="${LABEL} mb-1 block" data-chip-label="started">Started</span>
-    ${renderRangePresets('Started', custom ? undefined : filter.range, (key) => workloadsHref({ ...rest, range: key }))}
+    ${renderRangePresets('Started', currentRange(filter), (key) => workloadsHref({ ...rest, range: key }))}
   </div>
   <form method="get" action="/workloads" class="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
     ${filter.status === undefined ? '' : html`<input type="hidden" name="status" value="${filter.status}" />`}
