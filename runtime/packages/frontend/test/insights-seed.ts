@@ -238,6 +238,8 @@ export const seedStore = (store: Store, seeds: Seed[]): void => {
 
 export const onSizeTab = (query: string): string => `${query === '' ? '?' : `${query}&`}tab=size`;
 
+const SEEDED_NOW = '2026-09-28T12:00:00.000Z';
+
 export const dashboard = (seeds: Seed[], timeZone?: string, extra: Partial<AppOptions> = {}) => {
   const store = Store.open(':memory:');
   seedStore(store, seeds);
@@ -248,6 +250,7 @@ export const dashboard = (seeds: Seed[], timeZone?: string, extra: Partial<AppOp
     logo: '',
     idiomorph: '',
     client: '',
+    clock: () => new Date(SEEDED_NOW),
     ...(timeZone === undefined ? {} : { timeZone }),
     ...extra,
   });

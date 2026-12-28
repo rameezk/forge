@@ -23,10 +23,19 @@ export const ANY_TIME = 'any';
 
 export const ANY_TIME_LABEL = 'Any time';
 
+const hasDates = ({ from, to }: { from?: string; to?: string }): boolean => from !== undefined || to !== undefined;
+
+export const AUTOMATIC = 'auto';
+
+export const AUTOMATIC_LABEL = 'Automatic';
+
+export const isAutomatic = ({ range, from, to }: { range?: string; from?: string; to?: string }): boolean =>
+  range === undefined && from === undefined && to === undefined;
+
+export const automaticDays = (now: number, timeZone: string): { from: string; to: string } => lastDays(30)(dayOf(now, timeZone));
+
 export const parseRange = (value: string | undefined): string | undefined =>
   value === ANY_TIME ? ANY_TIME : RANGE_PRESETS.find((candidate) => candidate.key === value)?.key;
-
-const hasDates = ({ from, to }: { from?: string; to?: string }): boolean => from !== undefined || to !== undefined;
 
 export const currentRange = (filter: { range?: string; from?: string; to?: string }, fallback?: string): string | undefined =>
   hasDates(filter) ? undefined : (filter.range ?? fallback);

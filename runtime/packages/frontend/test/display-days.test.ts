@@ -102,7 +102,7 @@ test('given costs either side of local midnight and Africa/Johannesburg, when th
     JOHANNESBURG,
   );
 
-  const ticks = ticksOf(await page());
+  const ticks = ticksOf(await page('?range=any'));
 
   assert.ok(ticks.length >= 2);
   for (const { value } of ticks) assert.match(value, /T22:00:00\.000Z$/);
@@ -112,7 +112,7 @@ test('given costs either side of local midnight and Africa/Johannesburg, when th
 test('given no display time zone, when the insights page is requested, then ticks fall on UTC midnights', async () => {
   const { costPage: page } = dashboard([seed('a', '2026-10-13T21:30:00.000Z'), seed('b', '2026-10-17T10:00:00.000Z')]);
 
-  const ticks = ticksOf(await page());
+  const ticks = ticksOf(await page('?range=any'));
 
   assert.deepEqual(ticks[0], { value: '2026-10-13T00:00:00.000Z', label: 'Oct 13' });
   for (const { value } of ticks) assert.match(value, /T00:00:00\.000Z$/);
@@ -121,7 +121,7 @@ test('given no display time zone, when the insights page is requested, then tick
 test('given Europe/London and a range crossing the clocks going back, when the insights page is requested, then each local day has one tick and one label', async () => {
   const { costPage: page } = dashboard([seed('a', '2026-10-22T10:00:00.000Z'), seed('b', '2026-11-05T10:00:00.000Z')], LONDON);
 
-  const ticks = ticksOf(await page());
+  const ticks = ticksOf(await page('?range=any'));
   const labels = ticks.map(({ label }) => label);
 
   assert.equal(new Set(labels).size, labels.length);
@@ -132,7 +132,7 @@ test('given Europe/London and a range crossing the clocks going back, when the i
 test('given Europe/London and a range crossing the clocks going forward, when the insights page is requested, then no local day is skipped or repeated', async () => {
   const { costPage: page } = dashboard([seed('a', '2027-03-24T10:00:00.000Z'), seed('b', '2027-04-03T10:00:00.000Z')], LONDON);
 
-  const ticks = ticksOf(await page());
+  const ticks = ticksOf(await page('?range=any'));
   const labels = ticks.map(({ label }) => label);
 
   assert.equal(new Set(labels).size, labels.length);
@@ -149,5 +149,5 @@ test('given a well-formed but impossible date, when the insights page is request
   const { app, costPage: page } = dashboard([seed('before', BEFORE_MIDNIGHT), seed('after', AFTER_MIDNIGHT)], JOHANNESBURG);
 
   assert.equal((await app.request('/insights?from=2026-13-45&to=2026-02-30&range=any')).status, 200);
-  assert.deepEqual(plotted(await page('?from=2026-13-45&to=9999-12-31')), ['after', 'before']);
+  assert.deepEqual(plotted(await page('?from=2026-13-45&to=9999-12-31&range=any')), ['after', 'before']);
 });

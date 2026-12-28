@@ -1,9 +1,11 @@
 import { html } from 'hono/html';
 import { renderChartLegend, renderCostChart, renderSizeChart, renderCriteriaChart, renderProviderShares, cohortSeriesOf } from '../chart.ts';
+import { renderSpendChart, spendPanels, type CoveredDays } from '../spend-chart.ts';
+import { dayOf, formatDayRange } from '../days.ts';
 import { GROUP_HEADER, renderCollapsedGroup } from '../cohort-group.ts';
-import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, DEFAULT_HARNESS, type CohortInsight, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
+import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, DEFAULT_HARNESS, type CohortInsight, type RunSpend, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { ANY_TIME, currentRange, workloadsHref } from '../workload-filter.ts';
+import { ANY_TIME, AUTOMATIC, AUTOMATIC_LABEL, currentRange, workloadsHref } from '../workload-filter.ts';
 import { cacheHitRate, formatCost, formatMinute, formatStarted, formatMeasure, formatElapsed, formatRate, formatBudget } from '../format.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { type Rendered, ROW, renderCohortLink, externalLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded, renderRangePresets } from './shared.ts';
@@ -86,8 +88,14 @@ const renderTabs = (filter: InsightsQuery): Rendered =>
     )}
   </nav>`;
 
-const renderRange = (filter: InsightsQuery): Rendered =>
-  html`<div class="mb-4">${renderRangePresets('Range', currentRange(filter, ANY_TIME), (range) => rangeHref(filter, range))}</div>`;
+const renderRange = (filter: InsightsQuery, covered: CoveredDays = {}): Rendered => {
+  const automatic = filter.tab === 'cost';
+  const current = currentRange(filter, automatic ? AUTOMATIC : ANY_TIME);
+  return html`<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+    ${renderRangePresets('Range', current, (range) => rangeHref(filter, range), automatic ? [{ key: AUTOMATIC, label: AUTOMATIC_LABEL }] : [])}
+    ${current === AUTOMATIC && covered.from !== undefined && covered.to !== undefined ? html`<span class="text-[0.8rem] tabular-nums text-muted" data-range-covered>${formatDayRange(covered.from, covered.to)}</span>` : ''}
+  </div>`;
+};
 
 const renderRangeField = (range: string | undefined): Rendered =>
   range === undefined ? '' : html`<input type="hidden" name="range" value="${range}" />`;
@@ -318,11 +326,16 @@ export const renderInsights = (
   filter: InsightsQuery,
   options: InsightsOptions,
   display: Display,
+  spend: RunSpend[],
+  covered: CoveredDays,
+  now: number,
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {
   const table = (): HtmlEscapedString | Promise<HtmlEscapedString> => renderCohortTable(cohorts, filter.tab, display.timeZone);
+  const panels = filter.tab === 'cost' ? spendPanels(spend, display.timeZone) : [];
+  const empty = html`<p class="${EMPTY}" data-empty>No workloads match.</p>`;
   const content =
     cohorts.length === 0
-      ? html`<p class="${EMPTY}" data-empty>No workloads match.</p>`
+      ? empty
       : filter.tab === 'cost'
         ? html`${renderCostSection(cohorts, points, display.timeZone)}
           <div class="mt-4">${table()}</div>
@@ -333,8 +346,9 @@ export const renderInsights = (
           : table();
   const body = html`<h1 class="${PAGE_TITLE}">Insights</h1>
     ${renderTabs(filter)}
-    ${renderRange(filter)}
+    ${renderRange(filter, covered)}
     ${renderInsightsFilters(filter, options)}
+    ${panels.length === 0 ? '' : renderSpendChart(panels, covered, dayOf(now, display.timeZone))}
     ${content}`;
   return layout('Insights', 'insights', true, display, body);
 };

@@ -40,7 +40,7 @@ test('given a bare tab, when it is opened, then it covers all time and Any time 
 test('given a tab with other filters and typed dates, when its range buttons are read, then each keeps the filters and drops the dates', async () => {
   const links = linksOf(await open(SPREAD, '?tab=cost&kind=all&worker=builder&repository=forge&manual=1&from=2026-09-01&to=2026-09-30'));
 
-  assert.deepEqual(Object.keys(links), ['any', 'today', 'yesterday', '7d', '30d', 'month']);
+  assert.deepEqual(Object.keys(links), ['auto', 'any', 'today', 'yesterday', '7d', '30d', 'month']);
   for (const [range, href] of Object.entries(links)) {
     assert.deepEqual(paramsOf(href), { tab: 'cost', kind: 'all', worker: 'builder', repository: 'forge', manual: '1', range }, range);
   }

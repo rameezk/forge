@@ -42,3 +42,9 @@ export const dayRange = (from: string | undefined, to: string | undefined, timeZ
   ...(from === undefined ? {} : { startedFrom: startOfDay(from, timeZone) }),
   ...(to === undefined ? {} : { startedBefore: startOfDay(nextDay(to), timeZone) }),
 });
+
+export const formatDayRange = (from: string, to: string): string => {
+  const format = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const yearOf = (day: string): string => (from.slice(0, 4) === to.slice(0, 4) && day === from ? '' : `, ${day.slice(0, 4)}`);
+  return [from, to].map((day) => `${format.format(new Date(day))}${yearOf(day)}`).join(' - ');
+};

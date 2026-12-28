@@ -16,7 +16,7 @@ import type { DeployStatus } from './deploy-status.ts';
 import { attentionItems, type AttentionInput } from './attention.ts';
 import { needsOperator, type GradingAttention } from './grading.ts';
 import { dayRange, parseDay } from './days.ts';
-import { parsePage, parseRange, parseWorkloadFilter, rangeDays } from './workload-filter.ts';
+import { automaticDays, isAutomatic, parsePage, parseRange, parseWorkloadFilter, rangeDays } from './workload-filter.ts';
 import { renderList } from './views/workloads.ts';
 
 const TICKET_NUMBER = /^[1-9]\d*$/;
@@ -194,8 +194,11 @@ export const createApp = ({
     };
   };
 
+  const daysOf = (query: InsightsQuery) =>
+    query.tab === 'cost' && isAutomatic(query) ? automaticDays(clock().getTime(), timeZone) : rangeDays(query, clock().getTime(), timeZone);
+
   const boundsOf = (query: InsightsQuery) => {
-    const { from, to } = rangeDays(query, clock().getTime(), timeZone);
+    const { from, to } = daysOf(query);
     return dayRange(from, to, timeZone);
   };
 
@@ -235,7 +238,9 @@ export const createApp = ({
       });
       return c.html(renderReviewableSize(sizes, query, store.insights.options(), shown));
     }
-    return c.html(renderInsights(store.insights.listCohorts(filter), store.insights.listPoints(filter), store.insights.listProviderShares(filter), query, store.insights.options(), shown));
+    const covered = daysOf(query);
+    const spend = query.tab === 'cost' ? store.insights.listSpend(filter) : [];
+    return c.html(renderInsights(store.insights.listCohorts(filter), store.insights.listPoints(filter), store.insights.listProviderShares(filter), query, store.insights.options(), shown, spend, covered, clock().getTime()));
   });
 
   app.get(`/cohorts/${UNKNOWN_COHORT}`, (c) => {
