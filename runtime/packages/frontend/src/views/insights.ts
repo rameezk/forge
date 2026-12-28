@@ -1,7 +1,8 @@
 import { html } from 'hono/html';
-import { renderChartLegend, renderCostChart, renderSizeChart, renderCriteriaChart, renderProviderShares, cohortSeriesOf } from '../chart.ts';
-import { renderSpendChart, spendPanels, type CoveredDays } from '../spend-chart.ts';
-import { dayOf, formatDayRange } from '../days.ts';
+import { renderSizeChart, renderCriteriaChart, renderProviderShares } from '../chart.ts';
+import { renderTypicalCostChart } from '../typical-cost-chart.ts';
+import { renderSpendChart, spendPanels } from '../spend-chart.ts';
+import { dayOf, formatDayRange, type CoveredDays } from '../days.ts';
 import { GROUP_HEADER, renderCollapsedGroup } from '../cohort-group.ts';
 import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, DEFAULT_HARNESS, type CohortInsight, type RunSpend, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
@@ -100,11 +101,35 @@ const renderRange = (filter: InsightsQuery, covered: CoveredDays = {}): Rendered
 const renderRangeField = (range: string | undefined): Rendered =>
   range === undefined ? '' : html`<input type="hidden" name="range" value="${range}" />`;
 
+const FILTERS_FORM = 'insights-filters';
+
+const renderKindField = (filter: InsightsQuery, form: Rendered | '' = ''): Rendered =>
+  html`<label class="${FIELD}">Kind
+      <select name="kind"${form} class="${INPUT}">
+        ${INSIGHT_KIND_FILTERS.map((kind) => html`<option value="${kind}"${kind === filter.kind ? html` selected` : ''}>${KIND_LABELS[kind]}</option>`)}
+      </select>
+    </label>`;
+
+const renderManualField = (filter: InsightsQuery, form: Rendered | '' = ''): Rendered =>
+  html`<label class="flex items-center gap-2 py-2 text-[0.9rem] text-fg">
+      <input type="checkbox" name="manual" value="1"${form}${filter.includeManual ? html` checked` : ''} />Include manual workloads
+    </label>`;
+
+const renderBelowFilters = (filter: InsightsQuery): Rendered => {
+  const form = html` form="${FILTERS_FORM}"`;
+  return html`<fieldset class="m-0 mb-4 flex min-w-0 flex-wrap items-end gap-3 border-0 p-0" data-below-filters>
+    <legend class="mb-2 p-0 text-xs font-semibold uppercase tracking-[0.05em] text-muted">Applies to everything below</legend>
+    ${renderKindField(filter, form)}
+    ${renderManualField(filter, form)}
+    <button type="submit"${form} class="${BUTTON}">Apply</button>
+  </fieldset>`;
+};
+
 const renderInsightsFilters = (
   filter: InsightsQuery,
   options: InsightsOptions,
 ): HtmlEscapedString | Promise<HtmlEscapedString> =>
-  html`<form method="get" action="/insights" class="mb-4 flex flex-wrap items-end gap-3" data-filters>
+  html`<form id="${FILTERS_FORM}" method="get" action="/insights" class="mb-4 flex flex-wrap items-end gap-3" data-filters>
     <input type="hidden" name="tab" value="${filter.tab}" />
     ${renderRangeField(filter.range)}
     <label class="${FIELD}">Worker
@@ -119,20 +144,14 @@ const renderInsightsFilters = (
         ${renderOptions(options.repositories, filter.repository)}
       </select>
     </label>
-    ${filter.tab === 'size' ? '' : html`<label class="${FIELD}">Kind
-      <select name="kind" class="${INPUT}">
-        ${INSIGHT_KIND_FILTERS.map((kind) => html`<option value="${kind}"${kind === filter.kind ? html` selected` : ''}>${KIND_LABELS[kind]}</option>`)}
-      </select>
-    </label>`}
+    ${filter.tab === 'size' || filter.tab === 'cost' ? '' : renderKindField(filter)}
     <label class="${FIELD}">From
       <input type="date" name="from" value="${filter.from ?? ''}" class="${INPUT}" />
     </label>
     <label class="${FIELD}">To
       <input type="date" name="to" value="${filter.to ?? ''}" class="${INPUT}" />
     </label>
-    ${filter.tab === 'failures' || filter.tab === 'size' ? '' : html`<label class="flex items-center gap-2 py-2 text-[0.9rem] text-fg">
-      <input type="checkbox" name="manual" value="1"${filter.includeManual ? html` checked` : ''} />Include manual workloads
-    </label>`}
+    ${filter.tab === 'delivery' ? renderManualField(filter) : ''}
     <button type="submit" class="${BUTTON}">Apply</button>
   </form>`;
 
@@ -264,21 +283,6 @@ const renderGroup = (
   return renderCollapsedGroup({ group, title, count: cohorts.length, detail, span, rows });
 };
 
-const renderCostSection = (
-  cohorts: CohortInsight[],
-  points: InsightPoint[],
-  timeZone: string,
-): HtmlEscapedString | Promise<HtmlEscapedString> => {
-  const series = cohortSeriesOf(cohorts);
-  return html`<section class="${CARD} p-4" data-cost-chart aria-label="Cost over time">
-    <h2 class="mb-2 text-sm font-semibold text-fg">Cost over time</h2>
-    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
-      <div class="w-full max-w-[30rem] shrink-0">${points.length === 0 ? html`<p class="m-0 text-[0.8rem] text-muted" data-chart-empty>No workload has a cost to plot.</p>` : renderCostChart(points, series, timeZone)}</div>
-      ${renderChartLegend(cohorts, points, series)}
-    </div>
-  </section>`;
-};
-
 const renderCauses = (cohorts: CohortInsight[]): HtmlEscapedString | Promise<HtmlEscapedString> => {
   const active = cohorts.filter(({ activeFor }) => activeFor.length > 0);
   const cohort = active.map(({ hash }) => cohortKey(hash)).join(',');
@@ -337,7 +341,7 @@ export const renderInsights = (
     cohorts.length === 0
       ? empty
       : filter.tab === 'cost'
-        ? html`${renderCostSection(cohorts, points, display.timeZone)}
+        ? html`${renderTypicalCostChart(points, covered, dayOf(now, display.timeZone), display.timeZone)}
           <div class="mt-4">${table()}</div>
           ${cohorts.some(({ listPrice }) => listPrice) ? LIST_PRICE_NOTE : ''}
           ${renderProviderShares(cohorts, shares)}`
@@ -349,6 +353,7 @@ export const renderInsights = (
     ${renderRange(filter, covered)}
     ${renderInsightsFilters(filter, options)}
     ${panels.length === 0 ? '' : renderSpendChart(panels, covered, dayOf(now, display.timeZone))}
+    ${filter.tab === 'cost' ? renderBelowFilters(filter) : ''}
     ${content}`;
   return layout('Insights', 'insights', true, display, body);
 };

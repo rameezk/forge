@@ -22,12 +22,12 @@ Each token is a Tailwind colour that switches between its light and dark value b
 | success / success-soft | #3F6B2B / #E4EEDC | #A3BE8C / #3E4A42 | Success pill |
 | error / error-soft | #A8404B / #F6E1E3 | #EE9CA3 / #4D3D46 | Error pill and badge, poll error callouts, the failed reason block on the run page, the border and label of a failed tool, error message or failed result |
 | warning / warning-soft | #8A6512 / #F8EED6 | #EBCB8B / #4B4843 | Unconfirmed badge |
-| series-1 | #3B6EA8 | #85CBEC | Insights chart: first cohort, provider. Spend chart: merged, and still open at half strength |
-| series-2 | #C76E52 | #D0815D | Insights chart: second cohort, provider |
-| series-3 | #1F9A86 | #629F9A | Insights chart: third cohort, provider |
-| series-4 | #914A76 | #B990D7 | Insights chart: fourth cohort, provider |
-| series-5 | #7F6102 | #FBDEAF | Insights chart: fifth cohort, provider |
-| series-6 | #244E25 | #A6C475 | Insights chart: sixth cohort, provider |
+| series-1 | #3B6EA8 | #85CBEC | First provider. Spend chart: merged, and still open at half strength. Typical cost chart: every dot. Size charts: a pull request within the review budget |
+| series-2 | #C76E52 | #D0815D | Second provider |
+| series-3 | #1F9A86 | #629F9A | Third provider |
+| series-4 | #914A76 | #B990D7 | Fourth provider |
+| series-5 | #7F6102 | #FBDEAF | Fifth provider |
+| series-6 | #244E25 | #A6C475 | Sixth provider |
 
 ## Usage rules
 
@@ -37,7 +37,10 @@ Each token is a Tailwind colour that switches between its light and dark value b
 - Every text colour passes WCAG AA (4.5:1) against the surface it sits on. The ratios below say which pairings that allows. In dark mode `muted` and `accent-text` fall below AA on `raised`, so `raised` only ever carries `fg` text, and hovered rows turn `bg` rather than `raised`.
 - Every focusable element shows a 2px `accent` outline when focused from the keyboard.
 - On the spend chart, colour says what came of the money, not which cohort spent it. Merged is `series-1`, still open is `series-1` at half strength, and nothing merged is `muted`. The chart carries a legend, and each column's hover text gives the amounts, so colour is never the only way to read it.
-- Elsewhere on the Insights page, series colours tell cohorts and providers apart, assigned in order and reused after the sixth. They are graphics only, never text, and the unknown-config cohort uses `muted`. A point's outcome is carried by its shape, never by colour. Status colours stay out of charts. The shapes are a filled circle for merged, a filled diamond for opened (a pull request opened, merged or not), a cross for failed (no pull request), and a hollow square for a manual workload, which has no outcome.
+- On the typical cost chart, colour carries no meaning: every dot is `series-1`, whatever the worker, repository, cohort or outcome. A panel's heading says which worker and repository it is and whether it shows billed cost or list-price equivalent.
+- In Provider share, series colours tell providers apart, assigned in order and reused after the sixth, and previous cohorts are drawn in `muted`. Each bar is followed by the providers' names and shares.
+- On the Size tab, a shape carries the outcome, a filled circle for merged and a cross for closed unmerged, and a pull request over the review budget is drawn in `warning` with the budget line.
+- Series colours are graphics only, never text.
 - Fonts are the native stacks: system UI for text and UI monospace for code.
 
 ## Contrast ratios

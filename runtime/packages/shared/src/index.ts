@@ -167,7 +167,6 @@ export type {
   ProviderShare,
   SpendFilter,
   RunSpend,
-  WorkloadOutcome,
 } from './insights.ts';
 export { INSIGHT_KIND_FILTERS, noFailures, sumFailures } from './insights.ts';
 export {

@@ -1,14 +1,9 @@
 import { html } from 'hono/html';
 import { scaleLinear } from 'd3-scale';
 import type { RunSpend } from '@forge/shared';
-import { addDays, dayOf, formatDay } from './days.ts';
+import { addDays, dayOf, daySpan, daysFrom, formatDay, labelledIndices, type CoveredDays } from './days.ts';
 import { formatTotal } from './format.ts';
 import { CARD, type Rendered } from './views/shared.ts';
-
-export interface CoveredDays {
-  from?: string;
-  to?: string;
-}
 
 const RESULTS = [
   { result: 'merged', label: 'Merged', fill: 'fill-series-1', swatch: 'bg-series-1' },
@@ -42,9 +37,6 @@ const HEIGHT = 170;
 const MARGIN = { top: 10, right: 20, bottom: 24, left: 58 };
 const TARGET_LABELS = 8;
 const WIDEST_COLUMN = 40;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const daysFrom = (first: string, day: string): number => Math.round((Date.parse(day) - Date.parse(first)) / DAY_MS);
 
 const resultOf = ({ pullRequestState }: RunSpend): Result =>
   pullRequestState === 'merged' || pullRequestState === 'open' ? pullRequestState : 'nothing';
@@ -105,8 +97,6 @@ const renderPanel = ({ basis, title, days, caveats }: Panel, first: string, coun
   const width = Math.min(slot * 0.75, WIDEST_COLUMN);
   const center = (index: number): number => MARGIN.left + slot * (index + 0.5);
   const bottom = HEIGHT - MARGIN.bottom;
-  const stride = Math.ceil(count / TARGET_LABELS);
-  const labelled = Array.from({ length: Math.ceil(count / stride) }, (_, index) => count - 1 - index * stride);
   return html`<h3 class="m-0 mt-3 text-xs font-semibold uppercase tracking-[0.05em] text-muted">${title}</h3>
     ${caveats.length === 0 ? '' : html`<p class="m-0 mt-0.5 text-[0.8rem] tabular-nums text-muted" data-spend-caveat>${caveats.join('; ')}</p>`}
     <svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="${title} per day" class="mt-1 block h-auto w-full max-w-[45rem]" data-spend-panel="${basis}">
@@ -116,7 +106,7 @@ const renderPanel = ({ basis, title, days, caveats }: Panel, first: string, coun
         <text x="${MARGIN.left - 6}" y="${y(tick)}" text-anchor="end" dominant-baseline="middle" font-size="11" class="fill-muted">$${format(tick)}</text>
       </g>`,
     )}
-    ${labelled.map(
+    ${labelledIndices(count, TARGET_LABELS).map(
       (index) => html`<text x="${center(index)}" y="${bottom + 16}" text-anchor="middle" font-size="11" class="fill-muted" data-day-label>${formatDay(addDays(first, index))}</text>`,
     )}
     ${days.map(
@@ -138,10 +128,7 @@ export const spendPanels = (spend: RunSpend[], timeZone: string): Panel[] =>
   }).filter(({ days }) => days.length > 0);
 
 export const renderSpendChart = (panels: Panel[], covered: CoveredDays, today: string): Rendered => {
-  const days = panels.flatMap((panel) => panel.days.map(({ day }) => day)).sort();
-  const first = covered.from ?? days[0]!;
-  const last = covered.to ?? [today, days.at(-1)!].sort().at(-1)!;
-  const count = daysFrom(first, last) + 1;
+  const { first, count } = daySpan(panels.flatMap((panel) => panel.days.map(({ day }) => day)), covered, today);
   return html`<section class="${CARD} mb-4 p-4" data-spend-chart aria-label="Spend per day">
     <h2 class="m-0 text-sm font-semibold text-fg">Spend per day</h2>
     <p class="m-0 mt-1 text-[0.8rem] text-muted" data-spend-note>Counts every workload on the day it started: dispatches, revisions, conflict resolutions, manual workloads, diagnoses and the cost so far of running ones, estimates included. Kind and "Include manual workloads" do not apply.${panels.length > 1 ? ' The two panels have different dollar scales.' : ''}</p>

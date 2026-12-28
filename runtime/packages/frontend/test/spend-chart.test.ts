@@ -69,7 +69,6 @@ test('given workloads from today and from 40 days ago, when the Cost tab is open
   assert.deepEqual(current(page), ['auto']);
   assert.match(page, /data-range-covered[^>]*>Sep 18 - Oct 17, 2026</);
   assert.deepEqual(columnsOf(page), { '2026-10-17': 1 });
-  assert.deepEqual([...page.matchAll(/data-point data-run="([^"]+)"/g)].map(([, run]) => run), ['today']);
   assert.match(page, /data-metric="workloads">1</);
 });
 

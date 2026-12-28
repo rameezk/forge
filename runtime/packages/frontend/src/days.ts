@@ -11,6 +11,25 @@ export const addDays = (date: string, days: number): string => new Date(Date.par
 
 export const nextDay = (date: string): string => addDays(date, 1);
 
+export interface CoveredDays {
+  from?: string;
+  to?: string;
+}
+
+export const daysFrom = (first: string, day: string): number => Math.round((Date.parse(day) - Date.parse(first)) / DAY_MS);
+
+export const daySpan = (days: string[], covered: CoveredDays, today: string): { first: string; count: number } => {
+  const sorted = days.toSorted();
+  const first = covered.from ?? sorted[0]!;
+  const last = covered.to ?? [today, sorted.at(-1)!].sort().at(-1)!;
+  return { first, count: daysFrom(first, last) + 1 };
+};
+
+export const labelledIndices = (count: number, target: number): number[] => {
+  const stride = Math.ceil(count / target);
+  return Array.from({ length: Math.ceil(count / stride) }, (_, index) => count - 1 - index * stride);
+};
+
 export const startOfDay = (date: string, timeZone: string): number => {
   const midnight = Date.parse(`${date}T00:00:00Z`);
   return midnight - offsetAt(midnight - offsetAt(midnight, timeZone), timeZone);
