@@ -239,6 +239,13 @@ export const seedStore = (store: Store, seeds: Seed[]): void => {
 
 export const onSizeTab = (query: string): string => `${query === '' ? '?' : `${query}&`}tab=size`;
 
+export const SPEND_NOW = '2026-10-17T12:00:00.000Z';
+
+export const spendWorkload = (id: string, overrides: Partial<Seed> = {}): Seed => ({ id, fingerprint: SONNET, start: '2026-10-17T09:00:00.000Z', seconds: 60, cost: 1, toolCalls: 1, retries: 0, ...overrides });
+
+export const openSpend = (seeds: Seed[], query = '', timeZone?: string): Promise<string> =>
+  dashboard(seeds, timeZone, { clock: () => new Date(SPEND_NOW) }).costPage(query);
+
 const SEEDED_NOW = '2026-09-28T12:00:00.000Z';
 
 export const dashboard = (seeds: Seed[], timeZone?: string, extra: Partial<AppOptions> = {}) => {

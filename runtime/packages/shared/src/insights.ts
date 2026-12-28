@@ -105,6 +105,7 @@ export interface RunSpend {
   pending: boolean;
   partial: boolean;
   pullRequestState: PullRequestState | null;
+  pullRequestKey: string | null;
 }
 
 export interface ProviderShare {
