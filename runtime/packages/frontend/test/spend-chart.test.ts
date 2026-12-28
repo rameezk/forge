@@ -87,7 +87,7 @@ test('given billed spend with an unconfirmed estimate and a pending workload, wh
   const page = await open([workload('unconfirmed', { cost: 2, unconfirmedEstimate: 0.5 }), workload('running', { cost: 1, running: true })]);
 
   assert.deepEqual(columnsOf(page), { '2026-10-17': 3.5 });
-  assert.equal(caveatsOf(page), 'includes ~$0.50 unconfirmed estimate, 1 workload pending and still rising');
+  assert.equal(caveatsOf(page), 'includes ~$0.50 unconfirmed estimate; 1 workload still being billed, estimates included');
   assert.equal(caveatsOf(await open([workload('settled')])), '');
 });
 

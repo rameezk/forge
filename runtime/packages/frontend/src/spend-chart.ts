@@ -42,7 +42,7 @@ const caveatsOf = (spend: RunSpend[]): string[] => {
   const pending = spend.filter((workload) => workload.pending).length;
   return [
     ...(unconfirmed > 0 ? [`includes ~${formatTotal(unconfirmed)} unconfirmed estimate`] : []),
-    ...(pending > 0 ? [`${pending} workload${pending === 1 ? '' : 's'} pending and still rising`] : []),
+    ...(pending > 0 ? [`${pending} workload${pending === 1 ? '' : 's'} still being billed, estimates included`] : []),
     ...(spend.some((workload) => workload.partial) ? ['partial: some generations have no list price'] : []),
   ];
 };
@@ -71,7 +71,7 @@ const renderPanel = ({ basis, title, days, caveats }: Panel, first: string, coun
   const stride = Math.ceil(count / TARGET_LABELS);
   const labelled = Array.from({ length: Math.ceil(count / stride) }, (_, index) => count - 1 - index * stride);
   return html`<h3 class="m-0 mt-3 text-xs font-semibold uppercase tracking-[0.05em] text-muted">${title}</h3>
-    ${caveats.length === 0 ? '' : html`<p class="m-0 mt-0.5 text-[0.8rem] tabular-nums text-muted" data-spend-caveat>${caveats.join(', ')}</p>`}
+    ${caveats.length === 0 ? '' : html`<p class="m-0 mt-0.5 text-[0.8rem] tabular-nums text-muted" data-spend-caveat>${caveats.join('; ')}</p>`}
     <svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="${title} per day" class="mt-1 block h-auto w-full max-w-[45rem]" data-spend-panel="${basis}">
     ${y.ticks(4).map(
       (tick) => html`<g data-tick="spend" data-value="${tick}">
