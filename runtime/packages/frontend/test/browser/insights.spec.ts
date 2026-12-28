@@ -295,3 +295,19 @@ test('given the Delivery tab at phone width, when a range is clicked, another ta
   await expect(counted).toHaveText('1');
   await expect(page.locator('[data-range-preset][aria-current]')).toHaveCount(0);
 });
+
+for (const tab of ['delivery', 'risk']) {
+  test(`given the ${tab} tab on a wide screen, when the filter form is shown, then its selects, date fields and Apply button share one top and height`, async ({ dashboard, page }) => {
+    record(dashboard.store, workload('one'));
+    await page.goto(`/insights?tab=${tab}`);
+
+    const boxes = await page.locator('[data-filters] select, [data-filters] input[type="date"], [data-filters] button').evaluateAll((elements) =>
+      elements.map((element) => {
+        const { top, height } = element.getBoundingClientRect();
+        return `${Math.round(top)}+${Math.round(height)}`;
+      }),
+    );
+
+    expect(new Set(boxes).size, boxes.join(' ')).toBe(1);
+  });
+}

@@ -39,7 +39,7 @@ const COHORT_TD = 'border-t border-line px-2.5 py-2.5 align-baseline whitespace-
 
 const RUN_TD = 'border-t border-line px-2.5 py-2.5 align-baseline text-right tabular-nums';
 
-const INPUT = 'rounded-md border border-line bg-surface px-2 py-1.5 text-[0.9rem] font-normal normal-case tracking-normal text-fg';
+const INPUT = 'h-9 rounded-md border border-line bg-surface px-2 py-1.5 text-[0.9rem] font-normal normal-case tracking-normal text-fg';
 
 const renderOptions = (values: string[], selected: string | undefined): Rendered =>
   html`${values.map((value) => html`<option value="${value}"${value === selected ? html` selected` : ''}>${value}</option>`)}`;
@@ -122,7 +122,7 @@ const renderInsightsFilters = (
     ${filter.tab === 'failures' || filter.tab === 'size' ? '' : html`<label class="flex items-center gap-2 py-2 text-[0.9rem] text-fg">
       <input type="checkbox" name="manual" value="1"${filter.includeManual ? html` checked` : ''} />Include manual workloads
     </label>`}
-    <button type="submit" class="rounded-md border border-line bg-raised px-3 py-1.5 text-[0.9rem] font-semibold text-fg hover:bg-line">Apply</button>
+    <button type="submit" class="h-9 rounded-md border border-line bg-raised px-3 py-1.5 text-[0.9rem] font-semibold text-fg hover:bg-line">Apply</button>
   </form>`;
 
 const COST_TITLE = html` title="List-price equivalent, not billed"`;
@@ -424,7 +424,7 @@ const renderRiskFilters = (filter: InsightsQuery, options: RiskOptions): Rendere
     <label class="${FIELD}">To
       <input type="date" name="to" value="${filter.to ?? ''}" class="${INPUT}" />
     </label>
-    <button type="submit" class="rounded-md border border-line bg-raised px-3 py-1.5 text-[0.9rem] font-semibold text-fg hover:bg-line">Apply</button>
+    <button type="submit" class="h-9 rounded-md border border-line bg-raised px-3 py-1.5 text-[0.9rem] font-semibold text-fg hover:bg-line">Apply</button>
   </form>`;
 
 const SUPERSEDE_COLUMNS: { cause: SupersedeCause; label: string; muted: boolean; note: string }[] = [
@@ -636,7 +636,7 @@ const renderCompareForm = (current: CohortConfig, against: CohortConfig | null, 
           .map(({ hash, fingerprint }) => html`<option value="${hash}"${hash === against?.hash ? html` selected` : ''}>${cohortLabel(fingerprint, hash)}</option>`)}
       </select>
     </label>
-    <button type="submit" class="rounded-md border border-line bg-raised px-3 py-1.5 text-[0.9rem] font-semibold text-fg hover:bg-line">Compare</button>
+    <button type="submit" class="h-9 rounded-md border border-line bg-raised px-3 py-1.5 text-[0.9rem] font-semibold text-fg hover:bg-line">Compare</button>
   </form>`;
 
 const renderCohortFailures = (subject: FailureSubject): HtmlEscapedString | Promise<HtmlEscapedString> =>
