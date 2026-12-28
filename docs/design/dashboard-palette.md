@@ -22,12 +22,12 @@ Each token is a Tailwind colour that switches between its light and dark value b
 | success / success-soft | #3F6B2B / #E4EEDC | #A3BE8C / #3E4A42 | Success pill |
 | error / error-soft | #A8404B / #F6E1E3 | #EE9CA3 / #4D3D46 | Error pill and badge, poll error callouts, the failed reason block on the run page, the border and label of a failed tool, error message or failed result |
 | warning / warning-soft | #8A6512 / #F8EED6 | #EBCB8B / #4B4843 | Unconfirmed badge |
-| series-1 | #3B6EA8 | #88C0D0 | Insights chart: first cohort, provider |
-| series-2 | #B0563B | #D08770 | Insights chart: second cohort, provider |
-| series-3 | #2F7F6F | #8FBCBB | Insights chart: third cohort, provider |
-| series-4 | #7B5A9E | #B48EAD | Insights chart: fourth cohort, provider |
-| series-5 | #8A6512 | #EBCB8B | Insights chart: fifth cohort, provider |
-| series-6 | #4F7D2D | #A3BE8C | Insights chart: sixth cohort, provider |
+| series-1 | #3B6EA8 | #85CBEC | Insights chart: first cohort, provider |
+| series-2 | #C76E52 | #D0815D | Insights chart: second cohort, provider |
+| series-3 | #1F9A86 | #629F9A | Insights chart: third cohort, provider |
+| series-4 | #914A76 | #B990D7 | Insights chart: fourth cohort, provider |
+| series-5 | #7F6102 | #FBDEAF | Insights chart: fifth cohort, provider |
+| series-6 | #244E25 | #A6C475 | Insights chart: sixth cohort, provider |
 
 ## Usage rules
 
@@ -60,6 +60,37 @@ WCAG 2 contrast ratios of each text colour against the surfaces in the palette. 
 | error | bg | 5.21 | 5.90 |
 | warning | warning-soft | 4.60 | 5.83 |
 
-Each series colour measures at least 4.46 (light) against `surface` and `raised`, and 3.54 (dark) against `surface`, above the 3:1 WCAG asks of graphics.
+Each series colour measures at least 3:1 against `surface`, the card it is drawn on, which is what WCAG asks of graphics.
+
+| Colour on `surface` | Light | Dark |
+|---|---|---|
+| series-1 | 5.27 | 5.63 |
+| series-2 | 3.63 | 3.34 |
+| series-3 | 3.49 | 3.33 |
+| series-4 | 6.10 | 3.85 |
+| series-5 | 5.81 | 7.75 |
+| series-6 | 9.58 | 5.16 |
 
 `accent` is never text. As decoration it measures 2.64 (light) and 4.10 (dark) against `bg`, and 3.05 (light) and 3.30 (dark) against `surface`.
+
+## Series differences
+
+Any two providers can sit side by side, so every pair of series colours has to be told apart, not only neighbours. A difference is the OKLab distance times 100. Protanopia and deuteranopia are simulated with the Machado 2009 matrices at full severity, applied to linear RGB. Every pair differs by at least 15 in normal vision and at least 8 under each simulation, in both modes. A change to a series colour measures all fifteen pairs again.
+
+| Series | Light normal | Light protan | Light deutan | Dark normal | Dark protan | Dark deutan |
+|---|---|---|---|---|---|---|
+| 1 and 2 | 24.0 | 15.9 | 22.6 | 23.3 | 23.6 | 19.0 |
+| 1 and 3 | 15.6 | 15.0 | 14.1 | 15.8 | 16.1 | 15.3 |
+| 1 and 4 | 15.6 | 9.3 | 8.7 | 15.6 | 13.9 | 8.9 |
+| 1 and 5 | 21.0 | 20.5 | 21.0 | 18.2 | 13.6 | 18.2 |
+| 1 and 6 | 21.4 | 21.6 | 20.3 | 15.6 | 15.9 | 15.5 |
+| 2 and 3 | 21.4 | 8.6 | 9.2 | 16.7 | 8.5 | 10.4 |
+| 2 and 4 | 16.2 | 15.4 | 16.7 | 16.6 | 17.5 | 16.6 |
+| 2 and 5 | 15.6 | 9.9 | 12.8 | 24.4 | 26.5 | 23.1 |
+| 2 and 6 | 29.9 | 18.2 | 26.2 | 17.5 | 15.9 | 9.6 |
+| 3 and 4 | 24.0 | 19.3 | 10.4 | 16.3 | 9.4 | 8.5 |
+| 3 and 5 | 18.5 | 18.5 | 14.7 | 27.6 | 22.5 | 27.5 |
+| 3 and 6 | 24.3 | 25.8 | 23.7 | 15.6 | 14.5 | 16.1 |
+| 4 and 5 | 16.8 | 15.1 | 12.6 | 25.5 | 25.2 | 25.5 |
+| 4 and 6 | 22.9 | 12.8 | 14.5 | 22.8 | 20.9 | 17.9 |
+| 5 and 6 | 15.6 | 10.2 | 14.6 | 15.6 | 11.3 | 13.6 |
