@@ -24,7 +24,7 @@ export const periodStart = (period: Period, day: string): string => {
 };
 
 export const periodsBetween = (period: Period, first: string, last: string): number =>
-  period === 'month' ? monthsSinceYearZero(last) - monthsSinceYearZero(first) : daysBetween(first, last) / PERIOD_DAYS[period];
+  period === 'month' ? monthsSinceYearZero(last) - monthsSinceYearZero(first) : daysBetween(periodStart(period, first), periodStart(period, last)) / PERIOD_DAYS[period];
 
 export const addPeriods = (period: Period, start: string, count: number): string =>
   period === 'month' ? new Date(Date.UTC(Number(start.slice(0, 4)), Number(start.slice(5, 7)) - 1 + count, 1)).toISOString().slice(0, 10) : addDays(start, count * PERIOD_DAYS[period]);

@@ -121,3 +121,14 @@ test('given no spend in the 30 days Day covers, when the Cost tab is opened, the
   assert.match(page, /data-spend-empty/);
   assert.deepEqual(columnsOf(page), {});
 });
+
+test('given weekly columns ending in the middle of a week, when the date labels are read, then they are Mondays and the current week\'s label and so far mark sit under its column', async () => {
+  const page = await open([workload('today', '2026-10-17T09:00:00.000Z')], '?per=week');
+  const labels = [...page.matchAll(/<text x="([^"]+)"[^>]*data-day-label>([^<]*)</g)].map(([, x, label]) => ({ x: Number(x), label }));
+  const columnCenter = [...page.matchAll(/<rect data-segment="[^"]+" data-value="[^"]+" x="([^"]+)" y="[^"]+" width="([^"]+)"/g)].map(([, x, width]) => Number(x) + Number(width) / 2)[0]!;
+  const soFarAt = Number(page.match(/<text x="([^"]+)"[^>]*data-so-far/)?.[1]);
+
+  assert.deepEqual(labels.slice(0, 2).map(({ label }) => label), ['Oct 12', 'Sep 14']);
+  assert.ok(Math.abs(labels[0]!.x - columnCenter) < 0.01, `label at ${labels[0]!.x}, column at ${columnCenter}`);
+  assert.ok(Math.abs(soFarAt - columnCenter) < 0.01, `so far at ${soFarAt}, column at ${columnCenter}`);
+});
