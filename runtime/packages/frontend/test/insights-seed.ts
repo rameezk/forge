@@ -50,6 +50,7 @@ export interface Seed {
   unpricedGeneration?: boolean;
   diagnoses?: (DiagnosisCategory | 'failed')[];
   size?: SizeSeed;
+  number?: number;
 }
 
 export interface SizeSeed {
@@ -92,7 +93,7 @@ const runOf = (seed: Seed): RunRecord => {
     sessionId: null,
     error: null,
     ticket: dispatched
-      ? { repository, number: seed.id.length * 1000 + seed.id.charCodeAt(seed.id.length - 1), url: `${GITHUB}${repository}/issues/1` }
+      ? { repository, number: seed.number ?? seed.id.length * 1000 + seed.id.charCodeAt(seed.id.length - 1), url: `${GITHUB}${repository}/issues/1` }
       : null,
     aliveAt: null,
     harnessStartTime: null,
@@ -205,7 +206,7 @@ export const seedStore = (store: Store, seeds: Seed[]): void => {
       started.started,
       seed.pullRequest === undefined
         ? { state: 'failed', reason: 'no-pull-request', detail: null }
-        : { state: 'done', pullRequest: { number: seed.size?.number ?? 7, url: seed.size?.url ?? `${GITHUB}${run.ticket.repository}/pull/${seed.size?.number ?? 7}` } },
+        : { state: 'done', pullRequest: { number: seed.number ?? seed.size?.number ?? 7, url: seed.size?.url ?? `${GITHUB}${run.ticket.repository}/pull/${seed.number ?? seed.size?.number ?? 7}` } },
       run.endTime!,
     );
     if (seed.pullRequest !== undefined && seed.pullRequest.state !== 'open') {

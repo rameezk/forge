@@ -104,6 +104,7 @@ export interface RunSpend {
   listPrice: boolean;
   pending: boolean;
   partial: boolean;
+  pullRequestState: PullRequestState | null;
 }
 
 export interface ProviderShare {

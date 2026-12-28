@@ -106,3 +106,52 @@ test('given a range long enough for narrow columns, when the Cost tab is opened,
 
   assert.ok(Math.max(...labels) + widestHalfLabel <= 720, `labels at ${labels}`);
 });
+
+const segmentsOf = (page: string, day: string): Record<string, number> => {
+  const column = panelOf(page, 'billed').match(new RegExp(`<g data-column data-day="${day}"[\\s\\S]*?</g>`))?.[0] ?? '';
+  return Object.fromEntries([...column.matchAll(/data-segment="([^"]+)" data-value="([^"]+)"/g)].map(([, result, value]) => [result!, Number(value)]));
+};
+
+test('given workloads on one day whose pull requests are merged, open and closed, and a failed dispatch with no pull request, when the Cost tab is opened, then the column shows the first as merged, the second as still open and the other two together as nothing merged', async () => {
+  const page = await open([
+    workload('merged', { cost: 1, number: 11, pullRequest: { state: 'merged', rework: 0 } }),
+    workload('open', { cost: 2, number: 12, pullRequest: { state: 'open', rework: 0 } }),
+    workload('closed', { cost: 4, number: 13, pullRequest: { state: 'closed', rework: 0 } }),
+    workload('failed', { cost: 8 }),
+  ]);
+
+  assert.deepEqual(segmentsOf(page, '2026-10-17'), { merged: 1, open: 2, nothing: 12 });
+  assert.deepEqual(columnsOf(page), { '2026-10-17': 15 });
+  assert.deepEqual(
+    [...page.matchAll(/data-spend-legend-entry="([^"]+)"[^>]*>[\s\S]*?<\/span>([^<]+)</g)].map(([, result, label]) => [result, label]),
+    [['merged', 'Merged'], ['open', 'Still open'], ['nothing', 'Nothing merged']],
+  );
+});
+
+test('given a revision and a conflict resolution on pull requests opened before the covered days, one since merged and one still open, when the Cost tab is opened, then the revision counts as merged and the conflict resolution as still open', async () => {
+  const before = '2026-08-01T09:00:00.000Z';
+
+  const page = await open([
+    workload('dispatch-merged', { cost: 100, start: before, number: 11, pullRequest: { state: 'merged', rework: 1 } }),
+    workload('dispatch-open', { cost: 100, start: before, number: 12, pullRequest: { state: 'open', rework: 0 } }),
+    workload('revision', { cost: 1, kind: 'revision', number: 11 }),
+    workload('conflict', { cost: 2, kind: 'conflict-resolution', number: 12, failed: true }),
+  ]);
+
+  assert.deepEqual(segmentsOf(page, '2026-10-17'), { merged: 1, open: 2 });
+});
+
+const hoverOf = (page: string, day: string): string =>
+  panelOf(page, 'billed').match(new RegExp(`<g data-column data-day="${day}"[^>]*>\\s*<title>([^<]*)</title>`))?.[1] ?? '';
+
+test('given a column with all three groups, and one with only one, when its hover text is read, then it gives the date, the total and each group\'s amount', async () => {
+  const page = await open([
+    workload('merged', { cost: 1, number: 11, pullRequest: { state: 'merged', rework: 0 } }),
+    workload('open', { cost: 2, number: 12, pullRequest: { state: 'open', rework: 0 } }),
+    workload('failed', { cost: 4, unconfirmedEstimate: 0.5 }),
+    workload('earlier', { cost: 8, start: '2026-10-16T09:00:00.000Z' }),
+  ]);
+
+  assert.equal(hoverOf(page, '2026-10-17'), 'Oct 17 - $7.50 (of which ~$0.50 unconfirmed estimate): merged $1.00, still open $2.00, nothing merged $4.50');
+  assert.equal(hoverOf(page, '2026-10-16'), 'Oct 16 - $8.00: merged $0.00, still open $0.00, nothing merged $8.00');
+});
