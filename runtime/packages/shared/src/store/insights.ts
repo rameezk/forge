@@ -220,11 +220,12 @@ export class Insights {
             SELECT pr_state FROM dispatches
             WHERE repository = COALESCE(v.repository, c.repository) AND pr_number = COALESCE(v.number, c.number)
             ORDER BY id DESC LIMIT 1
-          )) AS pr_state
+          )) AS pr_state,
+          COALESCE(d.repository, v.repository, c.repository) || '#' || COALESCE(d.pr_number, v.number, c.number) AS pull_request
         ${INSIGHT_FROM}
         WHERE ${SCOPE_WHERE}`,
       )
-      .all(scopeParameters(filter)) as { start_time: string; cost_usd: number; unconfirmed_usd: number; list_price: number; pending: number; partial: number; pr_state: string | null }[];
+      .all(scopeParameters(filter)) as { start_time: string; cost_usd: number; unconfirmed_usd: number; list_price: number; pending: number; partial: number; pr_state: string | null; pull_request: string | null }[];
     return rows.map((row) => ({
       startTime: row.start_time,
       costUsd: row.cost_usd,
@@ -233,6 +234,7 @@ export class Insights {
       pending: row.pending === 1,
       partial: row.partial === 1,
       pullRequestState: row.pr_state as PullRequestState | null,
+      pullRequestKey: row.pull_request,
     }));
   }
 

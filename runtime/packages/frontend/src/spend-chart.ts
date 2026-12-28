@@ -33,9 +33,9 @@ interface Panel {
   caveats: string[];
 }
 
-const PANELS: { basis: Panel['basis']; title: string; listPrice: boolean }[] = [
-  { basis: 'billed', title: 'Billed cost', listPrice: false },
-  { basis: 'list-price', title: 'List-price equivalent', listPrice: true },
+export const SPEND_BASES: { basis: Panel['basis']; label: string; title: string; listPrice: boolean }[] = [
+  { basis: 'billed', label: 'Billed', title: 'Billed cost', listPrice: false },
+  { basis: 'list-price', label: 'List-price equivalent', title: 'List-price equivalent', listPrice: true },
 ];
 
 const WIDTH = 720;
@@ -149,7 +149,7 @@ const renderPanel = ({ basis, title, spend, caveats }: Panel, { period, first, c
 };
 
 export const spendPanels = (spend: RunSpend[]): Panel[] =>
-  PANELS.map(({ basis, title, listPrice }) => {
+  SPEND_BASES.map(({ basis, title, listPrice }) => {
     const onBasis = spend.filter((workload) => workload.listPrice === listPrice);
     return { basis, title, spend: onBasis.filter((workload) => workload.costUsd > 0), caveats: caveatsOf(onBasis) };
   }).filter((panel) => panel.spend.length > 0);

@@ -2,7 +2,7 @@ import { html, raw } from 'hono/html';
 import { cohortHref, cohortLabel, isGithubUrl, ticketPath, type AttentionItemView, type AutoMergeStatus, type ConfigFingerprint, type ConflictResolutionFailure, type DispatchFailure, type DispatchRecord, type DispatchState, type PullRequestState, type RepositoryProblems, type PullRequestWorkloadRecord, type RevisionFailure, type RevisionState, type RunRecord, type RunStatus, type RunTicket } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { DeployStatus } from '../deploy-status.ts';
-import { cacheHitRate, formatBudget, formatCost, formatDate, formatDuration, formatElapsed, formatSpan, formatSpend, formatStarted, formatTokens } from '../format.ts';
+import { formatTotal, cacheHitRate, formatBudget, formatCost, formatDate, formatDuration, formatElapsed, formatSpan, formatSpend, formatStarted, formatTokens } from '../format.ts';
 import { attentionItems, type AttentionInput } from '../attention.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { renderMarkdown } from '../markdown.ts';
@@ -340,7 +340,12 @@ const PENDING_BADGE = pendingBadge();
 
 export type Cost = Pick<RunRecord, 'costStatus' | 'costUsd' | 'costEstimated' | 'unconfirmedEstimateUsd'>;
 
-export const UNCONFIRMED_ESTIMATE_TITLE = "forge's estimate at OpenRouter's list price for generations billing gave up on. Not billed, and kept apart from the billed cost";
+export const renderUnconfirmedTotal = (usd: number): Rendered =>
+  usd === 0
+    ? ''
+    : html`<span class="text-[0.9rem] font-normal text-muted" data-unconfirmed-estimate-total title="${UNCONFIRMED_ESTIMATE_TITLE}">+ ~${formatTotal(usd)} unconfirmed</span>`;
+
+const UNCONFIRMED_ESTIMATE_TITLE = "forge's estimate at OpenRouter's list price for generations billing gave up on. Not billed, and kept apart from the billed cost";
 
 const renderUnconfirmedEstimate = (usd: number): Rendered =>
   usd > 0

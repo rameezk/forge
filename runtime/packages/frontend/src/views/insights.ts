@@ -1,5 +1,6 @@
 import { html } from 'hono/html';
 import { renderChartLegend, renderCostChart, renderSizeChart, renderCriteriaChart, renderProviderShares, cohortSeriesOf } from '../chart.ts';
+import { renderSpendTiles } from '../spend-tiles.ts';
 import { renderSpendChart, spendPanels, type CoveredDays } from '../spend-chart.ts';
 import { dayOf, formatDayRange } from '../days.ts';
 import type { Period } from '../periods.ts';
@@ -337,8 +338,9 @@ export const renderInsights = (
   now: number,
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {
   const table = (): HtmlEscapedString | Promise<HtmlEscapedString> => renderCohortTable(cohorts, filter.tab, display.timeZone);
+  const panels = filter.tab === 'cost' ? spendPanels(spend) : [];
   const chart = (): Rendered =>
-    renderSpendChart(spendPanels(spend), covered, dayOf(now, display.timeZone), filter.per ?? (isAutomatic(filter) ? 'day' : undefined), display.timeZone, (per) => periodHref(filter, per));
+    renderSpendChart(panels, covered, dayOf(now, display.timeZone), filter.per ?? (isAutomatic(filter) ? 'day' : undefined), display.timeZone, (per) => periodHref(filter, per));
   const empty = html`<p class="${EMPTY}" data-empty>No workloads match.</p>`;
   const content =
     cohorts.length === 0
@@ -355,6 +357,7 @@ export const renderInsights = (
     ${renderTabs(filter)}
     ${renderRange(filter, covered)}
     ${renderInsightsFilters(filter, options)}
+    ${panels.length === 0 ? '' : renderSpendTiles(spend)}
     ${filter.tab === 'cost' ? chart() : ''}
     ${content}`;
   return layout('Insights', 'insights', true, display, body);
