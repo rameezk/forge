@@ -102,11 +102,8 @@ const renderRange = (filter: InsightsQuery, covered: CoveredDays = {}): Rendered
   </div>`;
 };
 
-const renderRangeField = (range: string | undefined): Rendered =>
-  range === undefined ? '' : html`<input type="hidden" name="range" value="${range}" />`;
-
-const renderPeriodField = (per: Period | undefined): Rendered =>
-  per === undefined ? '' : html`<input type="hidden" name="per" value="${per}" />`;
+const renderHiddenField = (name: string, value: string | undefined): Rendered =>
+  value === undefined ? '' : html`<input type="hidden" name="${name}" value="${value}" />`;
 
 const renderInsightsFilters = (
   filter: InsightsQuery,
@@ -114,8 +111,8 @@ const renderInsightsFilters = (
 ): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<form method="get" action="/insights" class="mb-4 flex flex-wrap items-end gap-3" data-filters>
     <input type="hidden" name="tab" value="${filter.tab}" />
-    ${renderRangeField(filter.range)}
-    ${renderPeriodField(filter.per)}
+    ${renderHiddenField('range', filter.range)}
+    ${renderHiddenField('per', filter.per)}
     <label class="${FIELD}">Worker
       <select name="worker" class="${INPUT}">
         <option value="">All</option>
@@ -432,8 +429,8 @@ const cohortOptionLabel = (fingerprint: string): string => {
 const renderRiskFilters = (filter: InsightsQuery, options: RiskOptions): Rendered =>
   html`<form method="get" action="/insights" class="mb-4 flex flex-wrap items-end gap-3" data-filters>
     <input type="hidden" name="tab" value="risk" />
-    ${renderRangeField(filter.range)}
-    ${renderPeriodField(filter.per)}
+    ${renderHiddenField('range', filter.range)}
+    ${renderHiddenField('per', filter.per)}
     <label class="${FIELD}">Grading cohort
       <select name="cohort" class="${INPUT}">
         ${options.cohorts.map((cohort) => html`<option value="${cohort}"${cohort === filter.cohort ? html` selected` : ''}>${cohortOptionLabel(cohort)}</option>`)}

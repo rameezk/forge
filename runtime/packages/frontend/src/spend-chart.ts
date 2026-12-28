@@ -150,8 +150,8 @@ const renderPanel = ({ basis, title, spend, caveats }: Panel, { period, first, c
 
 export const spendPanels = (spend: RunSpend[]): Panel[] =>
   PANELS.map(({ basis, title, listPrice }) => {
-    const shown = spend.filter((workload) => workload.listPrice === listPrice && workload.costUsd > 0);
-    return { basis, title, spend: shown, caveats: caveatsOf(spend.filter((workload) => workload.listPrice === listPrice)) };
+    const onBasis = spend.filter((workload) => workload.listPrice === listPrice);
+    return { basis, title, spend: onBasis.filter((workload) => workload.costUsd > 0), caveats: caveatsOf(onBasis) };
   }).filter((panel) => panel.spend.length > 0);
 
 export const renderSpendChart = (panels: Panel[], covered: CoveredDays, today: string, chosen: Period | undefined, timeZone: string, hrefOf: (period: Period) => string): Rendered => {
