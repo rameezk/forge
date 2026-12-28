@@ -4,6 +4,7 @@ import { extent, max } from 'd3-array';
 import { scaleLinear, scaleUtc } from 'd3-scale';
 import { cohortLabel, REVIEW_BUDGET } from '@forge/shared';
 import type { CohortInsight, InsightPullRequestSize, InsightPoint, ProviderShare, WorkloadOutcome } from '@forge/shared';
+import { renderCollapsedGroup } from './cohort-group.ts';
 import { dayOf, nextDay, startOfDay } from './days.ts';
 import { formatCost, formatRate } from './format.ts';
 
@@ -251,9 +252,7 @@ export const renderProviderShares = (cohorts: CohortInsight[], shares: ProviderS
   const previous = new Set(cohorts.filter(isPreviousCohort).map(({ hash }) => hash));
   const swatchOf = (hash: string | null, provider: string): string =>
     previous.has(hash) ? PREVIOUS_SERIES.swatch : (swatches.get(provider)?.swatch ?? '');
-  return html`<section class="overflow-x-auto rounded-lg border border-line bg-surface mt-4 p-4" data-provider-shares aria-label="Provider share">
-    <h2 class="mb-2 text-sm font-semibold text-fg">Provider share</h2>
-    ${cohorts.map(({ hash, fingerprint }) => {
+  const renderShare = ({ hash, fingerprint }: CohortInsight): Rendered => {
       const served = byCohort.get(hash)?.providers ?? [];
       const total = served.reduce((sum, { tokens }) => sum + tokens, 0);
       return html`<div class="mt-4 first:mt-0">
@@ -267,6 +266,16 @@ export const renderProviderShares = (cohorts: CohortInsight[], shares: ProviderS
                 ${served.map(({ provider, tokens }) => html`<li class="flex items-center gap-1.5" data-provider="${provider}" data-share="${(tokens / total) * 100}"><span class="inline-block h-2.5 w-2.5 rounded-full ${swatchOf(hash, provider)}"></span>${provider} ${formatRate(tokens / total)}</li>`)}
               </ul>`}
       </div>`;
-    })}
+  };
+  const active = cohorts.filter((cohort) => !isPreviousCohort(cohort));
+  const collapsed = cohorts.filter(isPreviousCohort);
+  return html`<section class="overflow-x-auto rounded-lg border border-line bg-surface mt-4 p-4" data-provider-shares aria-label="Provider share">
+    <h2 class="mb-2 text-sm font-semibold text-fg">Provider share</h2>
+    ${active.map(renderShare)}
+    ${collapsed.length === 0
+      ? ''
+      : html`<table class="w-full border-collapse${active.length === 0 ? '' : ' mt-4'}">
+          ${renderCollapsedGroup({ group: 'previous-providers', title: 'Previous cohorts', count: collapsed.length, rows: html`<tr><td class="p-0 pt-4">${collapsed.map(renderShare)}</td></tr>` })}
+        </table>`}
   </section>`;
 };

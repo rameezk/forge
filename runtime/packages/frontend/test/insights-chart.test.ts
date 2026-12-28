@@ -238,3 +238,20 @@ test('given an active cohort and a previous cohort with provider shares, when th
   assert.match(bar(fingerprintHash(GLM)), /bg-muted/);
   assert.doesNotMatch(bar(fingerprintHash(GLM)), /series/);
 });
+
+test('given an active and two previous cohorts with provider data, when the Cost tab is requested, then Provider share shows the active cohort outside a collapsed "Previous cohorts" group counting 2', async () => {
+  const section = slice(
+    await dashboard([
+      ...PREVIOUS_SEEDS,
+      { id: 'old2', fingerprint: { ...GLM, promptTemplate: 'c3c3c3c3' }, start: '2026-09-19T10:00:00.000Z', seconds: 60, cost: 0.2, toolCalls: 1, retries: 0, providers: { Anthropic: 100 } },
+    ]).costPage(),
+    /<section[^>]*data-provider-shares[\s\S]*?<\/section>/,
+  );
+  const [shown, collapsed = ''] = section.split(/(?=<tbody[^>]*data-cohort-group="previous-providers")/);
+
+  assert.deepEqual([...barsOf(shown!).keys()], [fingerprintHash(SONNET)]);
+  assert.match(collapsed, /^<tbody[^>]*\sdata-collapsed[\s>]/);
+  assert.match(collapsed, /<button[^>]*data-group-toggle[^>]*aria-expanded="false"/);
+  assert.match(textOf(slice(collapsed, /<button[\s\S]*?<\/button>/)), /Previous cohorts\s*2$/);
+  assert.equal(barsOf(collapsed).size, 2);
+});
