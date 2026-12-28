@@ -345,7 +345,7 @@ export const renderUnconfirmedTotal = (usd: number): Rendered =>
     ? ''
     : html`<span class="text-[0.9rem] font-normal text-muted" data-unconfirmed-estimate-total title="${UNCONFIRMED_ESTIMATE_TITLE}">+ ~${formatTotal(usd)} unconfirmed</span>`;
 
-export const UNCONFIRMED_ESTIMATE_TITLE = "forge's estimate at OpenRouter's list price for generations billing gave up on. Not billed, and kept apart from the billed cost";
+const UNCONFIRMED_ESTIMATE_TITLE = "forge's estimate at OpenRouter's list price for generations billing gave up on. Not billed, and kept apart from the billed cost";
 
 const renderUnconfirmedEstimate = (usd: number): Rendered =>
   usd > 0
