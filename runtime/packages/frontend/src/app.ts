@@ -9,6 +9,7 @@ import type { TranscriptSource } from './transcript.ts';
 import { renderTicketAttempts } from './views/attempts.ts';
 import { boardPage, type BoardSettings } from './views/board.ts';
 import { parseTranscriptShow, renderFullTranscript } from './views/full-transcript.ts';
+import { parsePeriod } from './periods.ts';
 import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderCohortPage, renderInsights, renderReviewableSize, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
 import { isSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES, type AssetHrefs, type Display } from './views/shared.ts';
@@ -180,6 +181,7 @@ export const createApp = ({
     const from = parseDay(query['from']);
     const to = parseDay(query['to']);
     const range = parseRange(query['range']);
+    const per = parsePeriod(query['per']);
     const tab = INSIGHTS_TABS.find((candidate) => candidate === query['tab']) ?? DEFAULT_INSIGHTS_TAB;
     return {
       tab,
@@ -189,13 +191,14 @@ export const createApp = ({
       ...(query['repository'] ? { repository: query['repository'] } : {}),
       ...(query['cohort'] ? { cohort: query['cohort'] } : {}),
       ...(range === undefined ? {} : { range }),
+      ...(per === undefined ? {} : { per }),
       ...(from === undefined ? {} : { from }),
       ...(to === undefined ? {} : { to }),
     };
   };
 
   const daysOf = (query: InsightsQuery) =>
-    query.tab === 'cost' && isAutomatic(query) ? automaticDays(clock().getTime(), timeZone) : rangeDays(query, clock().getTime(), timeZone);
+    query.tab === 'cost' && isAutomatic(query) ? automaticDays(clock().getTime(), timeZone, query.per) : rangeDays(query, clock().getTime(), timeZone);
 
   const boundsOf = (query: InsightsQuery) => {
     const { from, to } = daysOf(query);
@@ -203,7 +206,7 @@ export const createApp = ({
   };
 
   const filterOf = (query: InsightsQuery): InsightsFilter => {
-    const { from: _from, to: _to, range: _range, tab: _tab, cohort: _cohort, ...rest } = query;
+    const { from: _from, to: _to, range: _range, per: _per, tab: _tab, cohort: _cohort, ...rest } = query;
     const { startedFrom, startedBefore } = boundsOf(query);
     return {
       ...rest,

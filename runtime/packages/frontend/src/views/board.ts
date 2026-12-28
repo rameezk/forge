@@ -5,7 +5,7 @@ import { formatElapsed } from '../format.ts';
 import { laneId } from '../attention.ts';
 import { isHeldByReviewLimit, reviewFull, reviewLimit, type ReviewSlots } from '../review-limit.ts';
 import { NO_REVIEW, pullRequestReviews, runnerUpOf, type PullRequestReviews, type PullRequestRisk } from '../pull-request-review.ts';
-import { type Rendered, dispatchFailureText as failureText, repeatedStart, detailSuffix, externalLink, PILL, renderTimestamp, SECTION_TITLE, ERROR_CALLOUT, EMPTY, renderAttemptsLink, renderDate, type Display, PAGE_TITLE, layout } from './shared.ts';
+import { type Rendered, dispatchFailureText as failureText, repeatedStart, detailSuffix, externalLink, PILL, renderTimestamp, SECTION_TITLE, ERROR_CALLOUT, EMPTY, renderAttemptsLink, renderDate, type Display, PAGE_TITLE, layout, renderSegmented } from './shared.ts';
 
 const HUMAN = 'Needs a human in the loop';
 
@@ -634,9 +634,7 @@ const GROUPINGS: readonly { value: Grouping; label: string; href: string }[] = [
 ];
 
 const renderGroupControl = (grouping: Grouping): Rendered =>
-  html`<div class="flex items-center gap-2 mb-3"><span id="group-label" class="text-xs text-muted">Group by</span><div data-group-control role="group" aria-labelledby="group-label" class="inline-flex overflow-hidden rounded-md border border-line bg-surface text-[0.8125rem]">${GROUPINGS.map(
-    ({ value, label, href }) => html`<a href="${href}"${value === grouping ? html` aria-current="true"` : ''} class="px-3 py-1 no-underline ${value === grouping ? 'bg-raised font-semibold text-fg' : 'text-muted hover:text-fg'}${value === 'none' ? '' : ' border-l border-line'}">${label}</a>`,
-  )}</div></div>`;
+  html`<div class="mb-3">${renderSegmented('group', 'Group by', GROUPINGS.map(({ value, label, href }) => ({ label, href, current: value === grouping })))}</div>`;
 
 const groupingOf = (group: string | undefined): Grouping => (group === 'spec' ? 'spec' : 'none');
 
