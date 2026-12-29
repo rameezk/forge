@@ -1,6 +1,6 @@
 import { html } from 'hono/html';
 import type { RunSpend } from '@forge/shared';
-import { COST_BASES, timePlot, type CostBasis } from './time-plot.ts';
+import { chartLayouts, COST_BASES, timePlot, type ChartLayout, type CostBasis } from './time-plot.ts';
 import { addDays, dayOf, daySpan, formatDay, type CoveredDays } from './days.ts';
 import { addPeriods, periodsBetween, periodStart, fittingPeriod, PERIODS, PERIOD_LABELS, type Period } from './periods.ts';
 import { formatTotal } from './format.ts';
@@ -38,10 +38,9 @@ interface Panel {
   caveats: string[];
 }
 
-const WIDTH = 720;
+const LAYOUTS = chartLayouts({ width: 720, labels: 8 }, { labels: 3 });
 const HEIGHT = 170;
 const MARGIN = { top: 10, right: 20, bottom: 24, left: 58 };
-const TARGET_LABELS = 8;
 const WIDEST_COLUMN = 40;
 const WIDEST_TARGET = 48;
 const SO_FAR_HEIGHT = 13;
@@ -112,8 +111,7 @@ interface Axis {
   columnHref: SpendHrefs['column'];
 }
 
-const renderPanel = ({ basis, label, title, spend, caveats }: Panel, { period, first, count, current, timeZone, covered, today, columnHref }: Axis): Rendered => {
-  const columns = columnsBy(period, spend, timeZone);
+const renderPlot = ({ basis, label, title }: Panel, columns: Column[], { layout, width: chartWidth, labels, classes }: ChartLayout, { period, first, count, current, timeZone, covered, today, columnHref }: Axis): Rendered => {
   const soFar = (start: string): string => (period !== 'day' && start === current ? ' (so far)' : '');
   const nameOf = ({ start, cost }: Column): string =>
     `${period === 'week' ? 'Week of ' : ''}${formatStart[period](start)}${soFar(start)}: ${formatTotal(cost)} ${label.toLowerCase()}`;
@@ -126,12 +124,10 @@ const renderPanel = ({ basis, label, title, spend, caveats }: Panel, { period, f
   };
   const marked = period === 'day' ? -1 : periodsBetween(period, first, current);
   const height = HEIGHT + (period === 'day' ? 0 : SO_FAR_HEIGHT);
-  const { y, slot, center, labelY, grid, baseline } = timePlot({ width: WIDTH, height: HEIGHT, margin: MARGIN, top: Math.max(...columns.map(({ cost }) => cost)), count, labelOf: (index) => formatStart[period](addPeriods(period, first, index)), labels: TARGET_LABELS, tickName: 'spend' });
+  const { y, slot, center, labelY, grid, baseline } = timePlot({ width: chartWidth, height: HEIGHT, margin: MARGIN, top: Math.max(...columns.map(({ cost }) => cost)), count, labelOf: (index) => formatStart[period](addPeriods(period, first, index)), labels, tickName: 'spend' });
   const width = Math.min(slot * 0.75, WIDEST_COLUMN);
   const target = Math.min(slot, WIDEST_TARGET);
-  return html`<h3 class="m-0 mt-3 text-xs font-semibold uppercase tracking-[0.05em] text-muted">${title}</h3>
-    ${caveats.length === 0 ? '' : html`<p class="m-0 mt-0.5 text-[0.8rem] tabular-nums text-muted" data-spend-caveat>${caveats.join('; ')}</p>`}
-    <svg viewBox="0 0 ${WIDTH} ${height}" role="group" aria-label="${title} per ${period}" class="mt-1 block h-auto w-full max-w-[45rem]" data-spend-panel="${basis}">
+  return html`<svg viewBox="0 0 ${chartWidth} ${height}" role="group" aria-label="${title} per ${period}" class="mt-1 h-auto w-full ${classes}" data-spend-panel="${basis}" data-chart-layout="${layout}">
     ${grid}
     ${marked < 0 || marked >= count ? '' : html`<text x="${center(marked)}" y="${labelY + SO_FAR_HEIGHT}" text-anchor="middle" font-size="11" class="fill-muted" data-so-far="${current}">so far</text>`}
     ${columns.map(
@@ -149,6 +145,14 @@ const renderPanel = ({ basis, label, title, spend, caveats }: Panel, { period, f
     )}
     ${baseline}
   </svg>`;
+};
+
+const renderPanel = (panel: Panel, axis: Axis): Rendered => {
+  const { title, spend, caveats } = panel;
+  const columns = columnsBy(axis.period, spend, axis.timeZone);
+  return html`<h3 class="m-0 mt-3 text-xs font-semibold uppercase tracking-[0.05em] text-muted">${title}</h3>
+    ${caveats.length === 0 ? '' : html`<p class="m-0 mt-0.5 text-[0.8rem] tabular-nums text-muted" data-spend-caveat>${caveats.join('; ')}</p>`}
+    ${LAYOUTS.map((chartLayout) => renderPlot(panel, columns, chartLayout, axis))}`;
 };
 
 export const spendPanels = (spend: RunSpend[]): Panel[] =>

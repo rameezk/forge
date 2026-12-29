@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { slice, textOf } from './html.ts';
+import { slice, textOf, withoutNarrowCharts } from './html.ts';
 import { fingerprintHash } from '@forge/shared';
 import { dashboard, GLM, SONNET, type Seed } from './insights-seed.ts';
 
@@ -9,7 +9,7 @@ const workload = (id: string, overrides: Partial<Seed> = {}): Seed => ({ id, fin
 const several = (prefix: string, count: number, overrides: Partial<Seed> = {}): Seed[] =>
   Array.from({ length: count }, (_, index) => workload(`${prefix}${index}`, overrides));
 
-const open = (seeds: Seed[], query = ''): Promise<string> => dashboard(seeds).costPage(query);
+const open = async (seeds: Seed[], query = ''): Promise<string> => withoutNarrowCharts(await dashboard(seeds).costPage(query));
 
 const panelsOf = (page: string): { worker: string; repository: string; basis: string; body: string }[] =>
   [...page.matchAll(/<figure[^>]*data-typical-panel data-worker="([^"]*)" data-repository="([^"]*)" data-cost-basis="([^"]*)"[^>]*>([\s\S]*?)<\/figure>/g)].map(
@@ -248,7 +248,7 @@ test('given workloads on one harness version and then a newer one, when the Cost
 
 test('given a triangle on a panel, when its link is followed, then the new cohort\'s page opens', async () => {
   const { app, costPage } = dashboard([...onDay('before', 5, '2026-09-01'), ...onDay('after', 5, '2026-09-15', { fingerprint: NEWER })]);
-  const [triangle] = trianglesOf(panelsOf(await costPage())[0]!.body);
+  const [triangle] = trianglesOf(panelsOf(withoutNarrowCharts(await costPage()))[0]!.body);
 
   const cohort = await app.request(triangle!.href);
 

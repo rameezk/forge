@@ -10,3 +10,9 @@ export const tile = (body: string, name: string): string =>
   body.match(new RegExp(`<div[^>]*\\sdata-tile="${name}"[^>]*>[\\s\\S]*?</div>\\s*(?:<span[^>]*>[\\s\\S]*?</span>\\s*)?</div>`))?.[0] ?? 'missing';
 
 export const slice = (markup: string, pattern: RegExp): string => markup.match(pattern)?.[0] ?? '';
+
+const chartPattern = (layout: 'wide' | 'narrow'): RegExp => new RegExp(`<svg[^>]*\\sdata-chart-layout="${layout}"[\\s\\S]*?</svg>`, 'g');
+
+export const chartsIn = (page: string, layout: 'wide' | 'narrow'): string[] => page.match(chartPattern(layout)) ?? [];
+
+export const withoutNarrowCharts = (page: string): string => page.replace(chartPattern('narrow'), '');

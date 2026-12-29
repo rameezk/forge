@@ -1,7 +1,7 @@
 import { html } from 'hono/html';
 import { group, max, sum } from 'd3-array';
 import { cohortHref, type ConfigRun, type InsightPoint } from '@forge/shared';
-import { COST_BASES, timePlot, type CostBasis } from './time-plot.ts';
+import { chartLayouts, COST_BASES, timePlot, type ChartLayout, type CostBasis } from './time-plot.ts';
 import { addDays, dayOf, daySpan, daysFrom, formatDay, type CoveredDays, type DaySpan } from './days.ts';
 import { formatTotal, joinNames } from './format.ts';
 import { configChangesOf, stepsOf, type ConfigChange, type Day, type Step } from './typical-cost-steps.ts';
@@ -9,12 +9,11 @@ import { CARD, type Rendered } from './views/shared.ts';
 
 const WORKLOADS_FOR_A_PANEL = 5;
 
-const WIDTH = 350;
+const LAYOUTS = chartLayouts({ width: 348, labels: 4 }, { labels: 3 });
 const HEIGHT = 186;
 const MARGIN = { top: 36, right: 20, bottom: 24, left: 50 };
-const TARGET_LABELS = 4;
-const LABEL_LINE = 12;
-const LABEL_CHARACTER = 6;
+const LABEL_LINE = 13;
+const LABEL_CHARACTER = 6.5;
 const LABEL_GAP = 4;
 const EDGE = 2;
 const TRIANGLE_HALF_WIDTH = 4;
@@ -100,22 +99,29 @@ interface Label {
   width: number;
 }
 
-const labelOf = ({ step: { config, typical }, from }: Placed): Label | null => {
+const shortened = (config: string, chartWidth: number): string => {
+  const most = Math.floor((chartWidth - 2 * EDGE) / LABEL_CHARACTER);
+  if (config.length <= most) return config;
+  const effort = config.slice(config.lastIndexOf(' · '));
+  return `${config.slice(0, most - effort.length - 1)}…${effort}`;
+};
+
+const labelOf = ({ step: { config, typical }, from }: Placed, chartWidth: number): Label | null => {
   if (typical === null) return null;
-  const lines: Label['lines'] = [config, `${formatTotal(typical.median)}${typical.change === null ? '' : ` ${signed(typical.change)}`}`];
+  const lines: Label['lines'] = [shortened(config, chartWidth), `${formatTotal(typical.median)}${typical.change === null ? '' : ` ${signed(typical.change)}`}`];
   return { lines, x: from, width: Math.max(...lines.map((line) => line.length)) * LABEL_CHARACTER };
 };
 
-const fittingLabels = (placed: Placed[]): (Label | null)[] => {
-  const labels = placed.map(labelOf);
+const fittingLabels = (placed: Placed[], chartWidth: number): (Label | null)[] => {
+  const labels = placed.map((step) => labelOf(step, chartWidth));
   const last = labels.at(-1) ?? null;
-  const newest = last === null ? null : { ...last, x: Math.min(last.x, WIDTH - EDGE - last.width) };
-  const limit = newest === null ? WIDTH - EDGE : newest.x - LABEL_GAP;
+  const newest = last === null ? null : { ...last, x: Math.min(last.x, chartWidth - EDGE - last.width) };
+  const limit = newest === null ? chartWidth - EDGE : newest.x - LABEL_GAP;
   return [...labels.slice(0, -1).map((label, index) => (label !== null && label.x + label.width <= Math.min(placed[index]!.to, limit) ? label : null)), newest];
 };
 
 const renderLabel = ({ lines: [config, cost], x }: Label): Rendered =>
-  html`<text x="${x}" y="${LABEL_LINE}" font-size="10" class="fill-fg"><tspan x="${x}">${config}</tspan> <tspan x="${x}" dy="${LABEL_LINE}">${cost}</tspan></text>`;
+  html`<text x="${x}" y="${LABEL_LINE}" font-size="11" class="fill-fg"><tspan x="${x}">${config}</tspan> <tspan x="${x}" dy="${LABEL_LINE}">${cost}</tspan></text>`;
 
 const renderStep = ({ step, from, to }: Placed, label: Label | null, y: (cost: number) => number): Rendered => {
   const { config, typical } = step;
@@ -134,10 +140,10 @@ const renderStep = ({ step, from, to }: Placed, label: Label | null, y: (cost: n
       </g>`;
 };
 
-const spread = (centers: number[]): number[] => {
+const spread = (centers: number[], chartWidth: number): number[] => {
   const apart = 2 * TRIANGLE_HALF_WIDTH;
   const rightwards = centers.reduce<number[]>((placed, x) => [...placed, Math.max(x, (placed.at(-1) ?? -apart) + apart)], []);
-  return rightwards.reduceRight<number[]>((placed, x) => [Math.min(x, (placed[0] ?? WIDTH - EDGE - TRIANGLE_HALF_WIDTH + apart) - apart), ...placed], []);
+  return rightwards.reduceRight<number[]>((placed, x) => [Math.min(x, (placed[0] ?? chartWidth - EDGE - TRIANGLE_HALF_WIDTH + apart) - apart), ...placed], []);
 };
 
 const renderChange = ({ day, hash, changed }: ConfigChange, x: number): Rendered => {
@@ -149,15 +155,15 @@ const renderChange = ({ day, hash, changed }: ConfigChange, x: number): Rendered
       </a>`;
 };
 
-const renderPlot = (steps: Step[], changes: ConfigChange[], span: DaySpan, name: string): Rendered => {
+const renderPlot = (steps: Step[], changes: ConfigChange[], span: DaySpan, name: string, { layout, width, labels, classes }: ChartLayout): Rendered => {
   const top = max(steps.flatMap(({ days, typical }) => [...days.map(({ cost }) => cost), typical?.high ?? 0])) || 1;
-  const { y, slot, center, grid, baseline } = timePlot({ width: WIDTH, height: HEIGHT, margin: MARGIN, top, count: span.count, labelOf: (index) => formatDay(addDays(span.first, index)), labels: TARGET_LABELS, tickName: 'typical' });
+  const { y, slot, center, grid, baseline } = timePlot({ width, height: HEIGHT, margin: MARGIN, top, count: span.count, labelOf: (index) => formatDay(addDays(span.first, index)), labels, tickName: 'typical' });
   const placed = placeSteps(steps, span.first, center, slot);
-  const labels = fittingLabels(placed);
-  const changeXs = spread(changes.map(({ day }) => center(daysFrom(span.first, day))));
-  return html`<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="${name}" class="mt-1 block h-auto w-full">
+  const stepLabels = fittingLabels(placed, width);
+  const changeXs = spread(changes.map(({ day }) => center(daysFrom(span.first, day))), width);
+  return html`<svg viewBox="0 0 ${width} ${HEIGHT}" role="group" aria-label="${name}" class="mt-1 h-auto w-full ${classes}" data-chart-layout="${layout}">
     ${grid}
-    ${placed.map((step, index) => renderStep(step, labels[index]!, y))}
+    ${placed.map((step, index) => renderStep(step, stepLabels[index]!, y))}
     ${baseline}
     ${placed.flatMap(({ dots }) => dots).map(
       ({ day, cost, workloads, x }) => html`<g data-median data-day="${day}" data-value="${rounded(cost)}" class="fill-series-1" transform="translate(${x} ${y(cost)})">
@@ -182,12 +188,14 @@ const changesShown = (runs: ConfigRun[], { worker, repository, basis }: Panel, s
 const renderPanel = (panel: Panel, runs: ConfigRun[], span: DaySpan, timeZone: string): Rendered => {
   const { worker, repository, basis, title, points } = panel;
   const name = `${worker} · ${repository ?? 'no repository'}`;
+  const steps = stepsOf(points, timeZone);
+  const changes = changesShown(runs, panel, span, timeZone);
   return html`<figure class="m-0 min-w-0" data-typical-panel data-worker="${worker}" data-repository="${repository ?? ''}" data-cost-basis="${basis}">
     <figcaption>
       <h3 class="m-0 break-words text-[0.8rem] font-semibold text-fg">${name}</h3>
       <p class="m-0 text-[0.8rem] tabular-nums text-muted">${title}, ${points.length} workload${points.length === 1 ? '' : 's'}</p>
     </figcaption>
-    ${renderPlot(stepsOf(points, timeZone), changesShown(runs, panel, span, timeZone), span, `${title} per day for ${name}`)}
+    ${LAYOUTS.map((chartLayout) => renderPlot(steps, changes, span, `${title} per day for ${name}`, chartLayout))}
   </figure>`;
 };
 
