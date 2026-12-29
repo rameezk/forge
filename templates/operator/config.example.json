@@ -6,7 +6,7 @@
   "serverType": "cx23",
   "location": "nbg1",
 
-  "nixosRelease": "26.05",
+  "nixosRelease": "26.11",
   "locale": "en_US.UTF-8",
   "sshPort": 22,
   "adminUser": "forge",

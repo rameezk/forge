@@ -21,7 +21,7 @@
     "test:browser": "npm run build && playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.59.1",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/cli": "^4.3.3",
     "@tailwindcss/typography": "0.5.20",
     "@types/d3-array": "3.2.2",
