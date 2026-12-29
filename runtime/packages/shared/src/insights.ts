@@ -90,6 +90,10 @@ export interface InsightPoint {
   startTime: string;
   costUsd: number;
   listPrice: boolean;
+  harness: string;
+  model: string;
+  reasoningEffort: string | null;
+  provider: string | null;
 }
 
 export type SpendFilter = Pick<InsightsFilter, 'worker' | 'repository' | 'startedFrom' | 'startedBefore'>;

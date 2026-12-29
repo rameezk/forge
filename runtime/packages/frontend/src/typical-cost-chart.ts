@@ -1,17 +1,22 @@
 import { html } from 'hono/html';
-import { group, max, median, sum } from 'd3-array';
+import { group, max, sum } from 'd3-array';
 import type { InsightPoint } from '@forge/shared';
 import { COST_BASES, timePlot, type CostBasis } from './time-plot.ts';
 import { addDays, dayOf, daySpan, daysFrom, formatDay, type CoveredDays, type DaySpan } from './days.ts';
 import { formatTotal } from './format.ts';
+import { stepsOf, type Step } from './typical-cost-steps.ts';
 import { CARD, type Rendered } from './views/shared.ts';
 
 const WORKLOADS_FOR_A_PANEL = 5;
 
 const WIDTH = 350;
-const HEIGHT = 160;
-const MARGIN = { top: 10, right: 20, bottom: 24, left: 50 };
+const HEIGHT = 186;
+const MARGIN = { top: 36, right: 20, bottom: 24, left: 50 };
 const TARGET_LABELS = 4;
+const LABEL_LINE = 12;
+const LABEL_CHARACTER = 6;
+const LABEL_GAP = 4;
+const EDGE = 2;
 
 interface Panel {
   worker: string;
@@ -20,17 +25,6 @@ interface Panel {
   title: string;
   points: InsightPoint[];
 }
-
-interface Day {
-  day: string;
-  cost: number;
-  workloads: number;
-}
-
-const dailyMedians = (points: InsightPoint[], timeZone: string): Day[] =>
-  [...group(points, ({ startTime }) => dayOf(Date.parse(startTime), timeZone))]
-    .map(([day, started]) => ({ day, cost: median(started, ({ costUsd }) => costUsd)!, workloads: started.length }))
-    .sort((a, b) => a.day.localeCompare(b.day));
 
 const spendOf = ({ points }: Panel): number => sum(points, ({ costUsd }) => costUsd);
 
@@ -53,16 +47,105 @@ const panelsOf = (points: InsightPoint[]): Panel[] => {
     .flat();
 };
 
-const renderPlot = (days: Day[], span: DaySpan, name: string): Rendered => {
-  const { y, center, grid, baseline } = timePlot({ width: WIDTH, height: HEIGHT, margin: MARGIN, top: max(days, ({ cost }) => cost) || 1, count: span.count, labelOf: (index) => formatDay(addDays(span.first, index)), labels: TARGET_LABELS, tickName: 'typical' });
+interface Placed {
+  step: Step;
+  from: number;
+  to: number;
+  dots: { day: string; cost: number; workloads: number; x: number }[];
+}
+
+const placeSteps = (steps: Step[], first: string, center: (index: number) => number, slot: number): Placed[] => {
+  const sharing = group(
+    steps.flatMap(({ days }, step) => days.map(({ day }) => ({ day, step }))),
+    ({ day }) => day,
+  );
+  const partOf = (day: string, step: number) => {
+    const onDay = sharing.get(day)!;
+    const width = slot / onDay.length;
+    const left = center(daysFrom(first, day)) - slot / 2 + width * onDay.findIndex((part) => part.step === step);
+    return { left, width };
+  };
+  const starts = steps.map(({ days }, step) => partOf(days[0]!.day, step).left);
+  return steps.map((step, index) => {
+    const end = partOf(step.days.at(-1)!.day, index);
+    return {
+      step,
+      from: starts[index]!,
+      to: starts[index + 1] ?? end.left + end.width,
+      dots: step.days.map((day) => {
+        const { left, width } = partOf(day.day, index);
+        return { ...day, x: left + width / 2 };
+      }),
+    };
+  });
+};
+
+const rounded = (value: number): number => Number(value.toFixed(6));
+
+const signed = (change: number): string => `${change > 0 ? '+' : ''}${change}%`;
+
+const summaryOf = ({ config, ranOn, workloads, typical }: Step): string => {
+  const counted = `${workloads} workload${workloads === 1 ? '' : 's'}`;
+  if (typical === null) return `${config} - ${counted} (${ranOn}), too few for a median`;
+  const { median, low, high, previous, change } = typical;
+  const compared = change === null ? '' : `, ${signed(change)} from ${formatTotal(previous!)}`;
+  return `${config} - median ${formatTotal(median)}${compared}, middle half ${formatTotal(low)} to ${formatTotal(high)}, ${counted} (${ranOn})`;
+};
+
+interface Label {
+  lines: [string, string];
+  x: number;
+  width: number;
+}
+
+const labelOf = ({ step: { config, typical }, from }: Placed): Label | null => {
+  if (typical === null) return null;
+  const lines: Label['lines'] = [config, `${formatTotal(typical.median)}${typical.change === null ? '' : ` ${signed(typical.change)}`}`];
+  return { lines, x: from, width: Math.max(...lines.map((line) => line.length)) * LABEL_CHARACTER };
+};
+
+const fittingLabels = (placed: Placed[]): (Label | null)[] => {
+  const labels = placed.map(labelOf);
+  const last = labels.at(-1) ?? null;
+  const newest = last === null ? null : { ...last, x: Math.min(last.x, WIDTH - EDGE - last.width) };
+  const limit = newest === null ? WIDTH - EDGE : newest.x - LABEL_GAP;
+  return [...labels.slice(0, -1).map((label, index) => (label !== null && label.x + label.width <= Math.min(placed[index]!.to, limit) ? label : null)), newest];
+};
+
+const renderLabel = ({ lines: [config, cost], x }: Label): Rendered =>
+  html`<text x="${x}" y="${LABEL_LINE}" font-size="10" class="fill-fg"><tspan x="${x}">${config}</tspan> <tspan x="${x}" dy="${LABEL_LINE}">${cost}</tspan></text>`;
+
+const renderStep = ({ step, from, to }: Placed, label: Label | null, y: (cost: number) => number): Rendered => {
+  const { config, typical } = step;
+  const width = to - from;
+  const change = typical?.change ?? null;
+  return html`<g data-step="${config}" data-from="${step.days[0]!.day}"${typical === null ? '' : html` data-step-median="${rounded(typical.median)}"`}${change === null ? '' : html` data-step-change="${change}"`}>
+        <title>${summaryOf(step)}</title>
+        <rect x="${from}" y="0" width="${width}" height="${HEIGHT - MARGIN.bottom}" fill="transparent"></rect>
+        <line data-step-start x1="${from}" x2="${from}" y1="${MARGIN.top}" y2="${HEIGHT - MARGIN.bottom}" class="stroke-muted" stroke-width="1" stroke-dasharray="2 3"></line>
+        ${typical === null
+          ? ''
+          : html`<rect data-step-middle data-low="${rounded(typical.low)}" data-high="${rounded(typical.high)}" x="${from}" y="${y(typical.high)}" width="${width}" height="${y(typical.low) - y(typical.high)}" class="fill-series-1" opacity="0.2"></rect>
+        <line data-step-bar x1="${from}" x2="${to}" y1="${y(typical.median)}" y2="${y(typical.median)}" class="stroke-series-1" stroke-width="2"></line>
+        `}
+        ${label === null ? '' : renderLabel(label)}
+      </g>`;
+};
+
+const renderPlot = (steps: Step[], span: DaySpan, name: string): Rendered => {
+  const top = max(steps.flatMap(({ days, typical }) => [...days.map(({ cost }) => cost), typical?.high ?? 0])) || 1;
+  const { y, slot, center, grid, baseline } = timePlot({ width: WIDTH, height: HEIGHT, margin: MARGIN, top, count: span.count, labelOf: (index) => formatDay(addDays(span.first, index)), labels: TARGET_LABELS, tickName: 'typical' });
+  const placed = placeSteps(steps, span.first, center, slot);
+  const labels = fittingLabels(placed);
   return html`<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="${name}" class="mt-1 block h-auto w-full">
     ${grid}
+    ${placed.map((step, index) => renderStep(step, labels[index]!, y))}
     ${baseline}
-    ${days.map(
-      ({ day, cost, workloads }) => html`<g data-median data-day="${day}" data-value="${Number(cost.toFixed(6))}" class="fill-series-1" transform="translate(${center(daysFrom(span.first, day))} ${y(cost)})">
+    ${placed.flatMap(({ dots }) => dots).map(
+      ({ day, cost, workloads, x }) => html`<g data-median data-day="${day}" data-value="${rounded(cost)}" class="fill-series-1" transform="translate(${x} ${y(cost)})">
         <title>${formatDay(day)} - median ${formatTotal(cost)} of ${workloads} workload${workloads === 1 ? '' : 's'}</title>
         <circle r="10" fill="transparent"></circle>
-        <circle r="4"></circle>
+        <circle r="3"></circle>
       </g>`,
     )}
   </svg>`;
@@ -75,13 +158,13 @@ const renderPanel = ({ worker, repository, basis, title, points }: Panel, span: 
       <h3 class="m-0 break-words text-[0.8rem] font-semibold text-fg">${name}</h3>
       <p class="m-0 text-[0.8rem] tabular-nums text-muted">${title}, ${points.length} workload${points.length === 1 ? '' : 's'}</p>
     </figcaption>
-    ${renderPlot(dailyMedians(points, timeZone), span, `${title} per day for ${name}`)}
+    ${renderPlot(stepsOf(points, timeZone), span, `${title} per day for ${name}`)}
   </figure>`;
 };
 
 const renderPanels = (panels: Panel[], covered: CoveredDays, today: string, timeZone: string): Rendered => {
   const span = daySpan(panels.flatMap((panel) => panel.points.map(({ startTime }) => dayOf(Date.parse(startTime), timeZone))), covered, today);
-  return html`<p class="m-0 mt-1 text-[0.8rem] text-muted">Each dot is the median cost of one day's workloads. Each panel has its own dollar scale.</p>
+  return html`<p class="m-0 mt-1 text-[0.8rem] text-muted">Each dot is the median cost of one day's workloads. A new harness, provider, model or reasoning effort starts a step, with a bar at its median and shading over its middle half. Each panel has its own dollar scale.</p>
     <div class="mt-3 grid max-w-[45rem] grid-cols-1 gap-6 md:grid-cols-2">${panels.map((panel) => renderPanel(panel, span, timeZone))}</div>`;
 };
 

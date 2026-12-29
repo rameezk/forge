@@ -27,12 +27,18 @@ type InsightRow = {
   pr_state: string | null;
   pr_rework: number | null;
   diagnosis: string | null;
+  harness: string;
+  model: string;
+  reasoning_effort: string | null;
 };
 
 const pullRequestOfRow = (row: InsightRow): { state: PullRequestState; rework: number | null } | null =>
   row.pr_number === null || row.pr_state === null
     ? null
     : { state: row.pr_state as PullRequestState, rework: row.pr_rework };
+
+const providerOfRow = (row: InsightRow): string | null =>
+  row.fingerprint === null ? null : ((JSON.parse(row.fingerprint) as ConfigFingerprint).provider ?? 'openrouter');
 
 const INSIGHT_FROM = `
   FROM runs r
@@ -90,7 +96,7 @@ export class Insights {
     return this.#db
       .prepare(
         `SELECT
-          r.id, r.worker, r.repository, r.fingerprint, r.fingerprint_hash, r.start_time, r.end_time,
+          r.id, r.worker, r.repository, r.fingerprint, r.fingerprint_hash, r.start_time, r.end_time, r.harness, r.model, r.reasoning_effort,
           CASE WHEN r.cost_status = 'subscription'
             THEN (SELECT CASE WHEN COUNT(*) = COUNT(list_price_equivalent_usd) THEN SUM(list_price_equivalent_usd) END FROM generations WHERE run_id = r.id)
             ELSE r.cost_usd + r.unconfirmed_estimate_usd END AS cost_usd,
@@ -174,6 +180,10 @@ export class Insights {
                 startTime: row.start_time,
                 costUsd: row.cost_usd,
                 listPrice: row.list_price === 1,
+                harness: row.harness,
+                model: row.model,
+                reasoningEffort: row.reasoning_effort,
+                provider: providerOfRow(row),
               },
             ],
       );

@@ -59,7 +59,7 @@ export const canonicalHash = (value: unknown): string => sha256(canonical(value)
 export const fingerprintHash = (fingerprint: ConfigFingerprint): string =>
   canonicalHash(fingerprint);
 
-const modelName = (model: string): string =>
+export const modelName = (model: string): string =>
   (model.split('/').pop() ?? model).replace(/^claude-/, '');
 
 export const cohortLabel = (fingerprint: ConfigFingerprint | null, hash: string | null): string =>

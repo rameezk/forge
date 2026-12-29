@@ -74,7 +74,7 @@ const runOf = (seed: Seed): RunRecord => {
   return {
     id: seed.id,
     worker: seed.worker ?? 'builder',
-    harness: 'pi',
+    harness: seed.fingerprint?.harness ?? 'pi',
     model: seed.fingerprint?.model ?? 'anthropic/claude-sonnet-5.5',
     reasoningEffort: seed.fingerprint?.reasoningEffort ?? null,
     startTime: start,
