@@ -243,7 +243,7 @@ export const createApp = ({
     }
     const covered = daysOf(query);
     const spend = query.tab === 'cost' ? store.insights.listSpend(filter) : [];
-    return c.html(renderInsights(store.insights.listCohorts(filter), store.insights.listPoints(filter), store.insights.listProviderShares(filter), query, store.insights.options(), shown, spend, covered, clock().getTime()));
+    return c.html(renderInsights(store.insights.listCohorts(filter), store.insights.listPoints(filter), query.tab === 'cost' ? store.insights.listConfigRuns(filter) : [], store.insights.listProviderShares(filter), query, store.insights.options(), shown, spend, covered, clock().getTime()));
   });
 
   app.get(`/cohorts/${UNKNOWN_COHORT}`, (c) => {

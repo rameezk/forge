@@ -6,9 +6,11 @@ import { renderSpendChart, spendPanels } from '../spend-chart.ts';
 import { dayOf, formatDayRange, type CoveredDays } from '../days.ts';
 import type { Period } from '../periods.ts';
 import { GROUP_HEADER, renderCollapsedGroup } from '../cohort-group.ts';
-import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, DEFAULT_HARNESS, DEFAULT_FINGERPRINT_PROVIDER, type CohortInsight, type RunSpend, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
+import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, type CohortInsight, type RunSpend, type RanPair, type InsightPoint, type ConfigRun, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { ANY_TIME, AUTOMATIC, AUTOMATIC_LABEL, currentRange, isAutomatic, workloadsHref } from '../workload-filter.ts';
+import { FINGERPRINT_FIELDS } from '../fingerprint-fields.ts';
+import { joinNames } from '../format.ts';
 import { cacheHitRate, formatCost, formatMinute, formatStarted, formatMeasure, formatElapsed, formatRate, formatBudget } from '../format.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { type Rendered, ROW, renderCohortLink, externalLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded, renderRangePresets } from './shared.ts';
@@ -172,9 +174,6 @@ const renderRunTime = (metric: string, iso: string | null, timeZone: string): Ht
     ? html`<td class="${RUN_TD}" data-metric="${metric}">n/a</td>`
     : html`<td class="${RUN_TD}" data-metric="${metric}" title="${formatStarted(iso, timeZone)}">${formatMinute(iso, timeZone).split(' ').map((part) => html`<span class="whitespace-nowrap">${part}</span>`).reduce((joined, part) => html`${joined} ${part}`)}</td>`;
 
-const joinNames = (names: string[]): string =>
-  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-
 const ownersOf = (pairs: RanPair[]): string => {
   const repositories = new Map<string, string[]>();
   for (const { worker, repository } of pairs) {
@@ -336,6 +335,7 @@ const renderCohortTable = (cohorts: CohortInsight[], tab: InsightsTab, timeZone:
 export const renderInsights = (
   cohorts: CohortInsight[],
   points: InsightPoint[],
+  configRuns: ConfigRun[],
   shares: ProviderShare[],
   filter: InsightsQuery,
   options: InsightsOptions,
@@ -353,7 +353,7 @@ export const renderInsights = (
     cohorts.length === 0
       ? empty
       : filter.tab === 'cost'
-        ? html`${renderTypicalCostChart(points, covered, dayOf(now, display.timeZone), display.timeZone)}
+        ? html`${renderTypicalCostChart(points, configRuns, covered, dayOf(now, display.timeZone), display.timeZone)}
           <div class="mt-4">${table()}</div>
           ${cohorts.some(({ listPrice }) => listPrice) ? LIST_PRICE_NOTE : ''}
           ${renderProviderShares(cohorts, shares)}`
@@ -617,24 +617,6 @@ export const renderRisk = (
     ${content}`;
   return layout('Insights', 'insights', true, display, body);
 };
-
-const FINGERPRINT_FIELDS: { key: string; label: string; valueOf: (fingerprint: ConfigFingerprint) => string }[] = [
-  { key: 'harness', label: 'Harness', valueOf: ({ harness }) => harness ?? DEFAULT_HARNESS },
-  { key: 'provider', label: 'Provider', valueOf: ({ provider }) => provider ?? DEFAULT_FINGERPRINT_PROVIDER },
-  { key: 'model', label: 'Model', valueOf: ({ model }) => model },
-  { key: 'reasoning-effort', label: 'Reasoning effort', valueOf: ({ reasoningEffort }) => reasoningEffort ?? 'default' },
-  { key: 'harness-args', label: 'Harness extra args', valueOf: ({ harnessArgs }) => (harnessArgs.length === 0 ? 'none' : harnessArgs.join(' ')) },
-  { key: 'harness-version', label: 'Harness version', valueOf: ({ harnessVersion }) => harnessVersion ?? 'unknown' },
-  { key: 'prompt-template', label: 'Prompt template', valueOf: ({ promptTemplate }) => promptTemplate },
-  { key: 'system-prompt', label: 'System prompt', valueOf: ({ systemPrompt }) => systemPrompt ?? 'not recorded' },
-  { key: 'tools', label: 'Tool definitions', valueOf: ({ tools }) => tools ?? 'not recorded' },
-  { key: 'skills', label: 'Skill files', valueOf: ({ skills }) => skills ?? 'not recorded' },
-  { key: 'settings', label: 'Forge settings', valueOf: ({ settings }) => settings ?? 'none' },
-  { key: 'agents', label: 'Agents', valueOf: ({ agents }) => agents ?? 'none' },
-  { key: 'commands', label: 'Commands', valueOf: ({ commands }) => commands ?? 'none' },
-  { key: 'plugin', label: 'Plugin directory', valueOf: ({ plugin }) => plugin ?? 'none' },
-  { key: 'instructions', label: 'Repository instructions', valueOf: ({ instructions }) => (instructions === undefined ? 'not recorded' : (instructions ?? 'no instructions file')) },
-];
 
 const renderFingerprintRow = (
   { key, label, valueOf }: (typeof FINGERPRINT_FIELDS)[number],

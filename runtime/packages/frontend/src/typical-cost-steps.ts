@@ -1,6 +1,7 @@
 import { group, median, quantile } from 'd3-array';
-import { modelName, type InsightPoint } from '@forge/shared';
+import { modelName, type ConfigFingerprint, type ConfigRun, type InsightPoint } from '@forge/shared';
 import { dayOf } from './days.ts';
+import { smallerChanges } from './fingerprint-fields.ts';
 
 const WORKLOADS_FOR_A_MEDIAN = 5;
 
@@ -40,9 +41,11 @@ const continues = (stretch: Stretch, point: InsightPoint): boolean =>
   stretch.reasoningEffort === point.reasoningEffort &&
   (stretch.provider === null || point.provider === null || stretch.provider === point.provider);
 
+const inStartOrder = <Run extends { startTime: string }>(runs: Run[]): Run[] => runs.toSorted((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
+
 const stretchesOf = (points: InsightPoint[]): Stretch[] => {
   const stretches: Stretch[] = [];
-  for (const point of points.toSorted((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime))) {
+  for (const point of inStartOrder(points)) {
     const stretch = stretches.at(-1);
     if (stretch !== undefined && continues(stretch, point)) {
       stretch.provider ??= point.provider;
@@ -88,4 +91,26 @@ export const stepsOf = (points: InsightPoint[], timeZone: string): Step[] => {
       typical,
     };
   });
+};
+
+export interface ConfigChange {
+  day: string;
+  hash: string;
+  changed: string[];
+}
+
+export const configChangesOf = (runs: ConfigRun[], timeZone: string): ConfigChange[] => {
+  const seen = new Set<string>();
+  const latest = new Map<ConfigRun['kind'], ConfigFingerprint>();
+  const changes: ConfigChange[] = [];
+  for (const { startTime, kind, hash, fingerprint } of inStartOrder(runs)) {
+    if (hash === null || fingerprint === null) continue;
+    const before = latest.get(kind);
+    latest.set(kind, fingerprint);
+    if (seen.has(hash)) continue;
+    seen.add(hash);
+    const changed = before === undefined ? [] : smallerChanges(before, fingerprint);
+    if (changed.length > 0) changes.push({ day: dayOf(Date.parse(startTime), timeZone), hash, changed });
+  }
+  return changes;
 };
