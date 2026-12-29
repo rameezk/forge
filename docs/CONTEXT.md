@@ -80,6 +80,10 @@ _Avoid_: version, run config
 The workloads sharing one config fingerprint, compared as a group against other cohorts. Workloads recorded before fingerprints existed form the unknown-config cohort (ADR-0034).
 _Avoid_: variant, experiment, arm
 
+**Step**:
+On the typical cost chart, a stretch of one worker and repository pair's workloads, in start order, that ran on the same harness, provider, model and reasoning effort. A change in any of those four starts a new step, so one step can span several cohorts.
+_Avoid_: phase, segment
+
 **Active cohort**:
 For a worker and repository pair, the cohort of that pair's most recent finished dispatch, revision or conflict resolution, never a manual workload or a diagnosis, so several cohorts can be active at once. It reflects the latest workload, not the config deployed now, because part of the fingerprint is known only once a run starts.
 _Avoid_: current cohort, live cohort

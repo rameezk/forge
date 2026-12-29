@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 
 export const DEFAULT_HARNESS = 'pi';
 
+export const DEFAULT_FINGERPRINT_PROVIDER = 'openrouter';
+
 export interface ConfigFingerprint {
   provider?: string;
   harness?: string;
@@ -59,7 +61,7 @@ export const canonicalHash = (value: unknown): string => sha256(canonical(value)
 export const fingerprintHash = (fingerprint: ConfigFingerprint): string =>
   canonicalHash(fingerprint);
 
-const modelName = (model: string): string =>
+export const modelName = (model: string): string =>
   (model.split('/').pop() ?? model).replace(/^claude-/, '');
 
 export const cohortLabel = (fingerprint: ConfigFingerprint | null, hash: string | null): string =>

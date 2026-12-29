@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { slice, textOf } from './html.ts';
-import { dashboard, SONNET, type Seed } from './insights-seed.ts';
+import { dashboard, GLM, SONNET, type Seed } from './insights-seed.ts';
 
 const workload = (id: string, overrides: Partial<Seed> = {}): Seed => ({ id, fingerprint: SONNET, seconds: 60, cost: 1, toolCalls: 1, retries: 0, ...overrides });
 
@@ -128,4 +128,101 @@ test('given a panel, when the Cost tab is opened, then its plot is a labelled gr
   const page = await open(several('labelled', 5));
 
   assert.match(panelsOf(page)[0]!.body, /<svg[^>]*role="group" aria-label="Billed cost per day for builder · forge"/);
+});
+
+const onDay = (prefix: string, count: number, day: string, overrides: Partial<Seed> = {}): Seed[] => several(prefix, count, { start: `${day}T10:00:00.000Z`, ...overrides });
+
+const stepsOf = (body: string) =>
+  [...body.matchAll(/<g data-step="([^"]*)"([^>]*)>([\s\S]*?)<\/g>/g)].map(([, config, attributes, inner]) => ({
+    config: config!,
+    median: attributes!.match(/data-step-median="([^"]+)"/)?.[1],
+    change: attributes!.match(/data-step-change="([^"]+)"/)?.[1],
+    title: textOf(slice(inner!, /<title>[\s\S]*?<\/title>/)),
+    label: textOf(slice(inner!, /<text[\s\S]*<\/text>/)).replace(/\s+/g, ' ').trim(),
+    inner: inner!,
+  }));
+
+const OPUS = { ...SONNET, model: 'anthropic/claude-opus-5.5' };
+
+test('given 5 workloads on one model and then 5 on another, when the Cost tab is opened, then there are two steps and the second gives its median and the change from the first', async () => {
+  const page = await open([...onDay('sonnet', 5, '2026-09-01', { cost: 4 }), ...onDay('opus', 5, '2026-09-15', { cost: 3, fingerprint: OPUS })]);
+  const [panel] = panelsOf(page);
+  const steps = stepsOf(panel!.body);
+
+  assert.deepEqual(steps.map(({ config, median, change }) => [config, median, change]), [['sonnet-5.5 · high', '4', undefined], ['opus-5.5 · high', '3', '-25']]);
+  assert.deepEqual(steps.map(({ label }) => label), ['sonnet-5.5 · high $4.00', 'opus-5.5 · high $3.00 -25%']);
+  for (const { inner } of steps) {
+    assert.match(inner, /data-step-start[^>]*stroke-dasharray/);
+    assert.match(inner, /data-step-bar[^>]*stroke-series-1/);
+  }
+});
+
+const labelX = (step: { inner: string }): number => Number(step.inner.match(/<text x="([^"]+)"/)?.[1]);
+const startX = (step: { inner: string }): number => Number(step.inner.match(/data-step-start x1="([^"]+)"/)![1]);
+
+test('given a long step and a new one covering the last few days of 26 weeks, when the Cost tab is opened, then the newest label shows in full and the labels that do not fit are left to the hover text', async () => {
+  const seeds = (second: string): Seed[] => [
+    ...onDay('long', 5, '2026-04-10'),
+    ...onDay('middle', 5, second, { cost: 2, fingerprint: OPUS }),
+    ...onDay('newest', 5, '2026-09-26', { cost: 3, fingerprint: GLM }),
+  ];
+  for (const second of ['2026-09-15', '2026-07-20']) {
+    const [long, middle, newest] = stepsOf(panelsOf(await open(seeds(second), '?per=week'))[0]!.body);
+
+    assert.deepEqual([long!.label, middle!.label, newest!.label], ['sonnet-5.5 · high $1.00', '', 'glm-5 · default $3.00 +50%'], second);
+    assert.match(middle!.title, /^opus-5\.5 · high - median \$2\.00, \+100% from \$1\.00/);
+    assert.ok(labelX(newest!) < startX(newest!), 'the newest label reaches back from its narrow step');
+    assert.ok(labelX(newest!) + 'glm-5 · default'.length * 6 <= 350, 'the newest label stays inside the chart');
+    assert.ok(labelX(long!) + 'sonnet-5.5 · high'.length * 6 <= labelX(newest!), 'no label overlaps the newest');
+  }
+});
+
+test('given a change of harness, provider or reasoning effort, when the Cost tab is opened, then each starts a step, and a change of harness version or a run without a fingerprint does not', async () => {
+  const stepsAfter = async (second: Partial<Seed>): Promise<number> =>
+    stepsOf(panelsOf(await open([...onDay('before', 5, '2026-09-01'), ...onDay('after', 5, '2026-09-15', second)]))[0]!.body).length;
+
+  assert.equal(await stepsAfter({ fingerprint: { ...SONNET, harness: 'claude-code' } }), 2);
+  assert.equal(await stepsAfter({ fingerprint: { ...SONNET, provider: 'anthropic' } }), 2);
+  assert.equal(await stepsAfter({ fingerprint: { ...SONNET, reasoningEffort: 'low' } }), 2);
+  assert.equal(await stepsAfter({ fingerprint: { ...SONNET, harnessVersion: '2.0.0', promptTemplate: '9b1e77aa' } }), 1);
+  const unfingerprinted = await open([
+    ...onDay('before', 5, '2026-09-01', { fingerprint: { ...SONNET, reasoningEffort: null, provider: 'anthropic' } }),
+    { id: 'setup', start: '2026-09-02T10:00:00.000Z', seconds: 60, cost: 1, toolCalls: 1, retries: 0 },
+  ]);
+  assert.equal(stepsOf(panelsOf(unfingerprinted)[0]!.body).length, 1);
+});
+
+test('given a step of 3 workloads between two larger ones, when the Cost tab is opened, then it has only dots and the next change is measured from the step before it', async () => {
+  const page = await open([
+    ...onDay('first', 5, '2026-09-01', { cost: 4 }),
+    ...onDay('few', 3, '2026-09-08', { cost: 9, fingerprint: GLM }),
+    ...onDay('next', 5, '2026-09-15', { cost: 5, fingerprint: OPUS }),
+  ]);
+  const { body } = panelsOf(page)[0]!;
+  const [, few, next] = stepsOf(body);
+
+  assert.deepEqual([few!.median, few!.change, few!.label], [undefined, undefined, '']);
+  assert.doesNotMatch(few!.inner, /data-step-bar|data-step-middle|%/);
+  assert.match(few!.inner, /data-step-start/);
+  assert.match(few!.title, /^glm-5 · default - 3 workloads/);
+  assert.deepEqual(dotsOf(body).map(([, cost]) => cost), [4, 9, 5]);
+  assert.equal(next!.change, '25');
+});
+
+test('given a step costing $1, $2, $3, $4 and $20, when the Cost tab is opened, then it shades $2 to $4 around a bar at $3, on a scale that holds them', async () => {
+  const page = await open([1, 2, 3, 4, 20].map((cost) => workload(`spread${cost}`, { cost, start: `2026-09-0${cost === 20 ? 5 : cost}T10:00:00.000Z` })));
+  const [step] = stepsOf(panelsOf(page)[0]!.body);
+
+  assert.equal(step!.median, '3');
+  assert.match(step!.inner, /data-step-middle data-low="2" data-high="4"/);
+  assert.match(step!.title, /middle half \$2\.00 to \$4\.00/);
+});
+
+test('given two configs that both ran on the only day shown, when the Cost tab is opened, then their steps sit side by side with each dot inside its own', async () => {
+  const page = await open([...onDay('morning', 5, '2026-09-28'), ...several('evening', 5, { start: '2026-09-28T11:00:00.000Z', fingerprint: OPUS })], '?from=2026-09-28&to=2026-09-28');
+  const { body } = panelsOf(page)[0]!;
+  const [morning, evening] = stepsOf(body);
+  const [first, second] = [...body.matchAll(/data-median[^>]*translate\(([\d.]+) /g)].map(([, x]) => Number(x));
+
+  assert.ok(startX(morning!) < first! && first! < startX(evening!) && startX(evening!) < second!);
 });
