@@ -29,15 +29,15 @@ const CHILD_OUTPUT = fixture('child.jsonl');
 const TASK = 'Run echo alpha and report what it printed.';
 
 const ALPHA_RESPONSES = [
-    {
-      responseId: 'gen-child-alpha-1',
-      usage: { input: 600, output: 20, cacheRead: 0, cacheWrite: 0 },
-    },
-    {
-      responseId: 'gen-child-alpha-2',
-      usage: { input: 100, output: 12, cacheRead: 600, cacheWrite: 0 },
-    },
-  ];
+  {
+    responseId: 'gen-child-alpha-1',
+    usage: { input: 600, output: 20, cacheRead: 0, cacheWrite: 0 },
+  },
+  {
+    responseId: 'gen-child-alpha-2',
+    usage: { input: 100, output: 12, cacheRead: 600, cacheWrite: 0 },
+  },
+];
 
 interface ChildStart {
   argv: string[];
@@ -366,10 +366,7 @@ test('given a child that reports a provider error in-stream and exits 0, when th
   );
   assert.deepEqual(Object.keys(result.details), ['error']);
   assert.deepEqual(forwardedResponses(result.updates), [
-    {
-      responseId: 'gen-child-alpha-1',
-      usage: { input: 600, output: 20, cacheRead: 0, cacheWrite: 0 },
-    },
+    ALPHA_RESPONSES[0],
     { usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } },
   ]);
 });
