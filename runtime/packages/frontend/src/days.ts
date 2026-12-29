@@ -20,14 +20,15 @@ export const daysFrom = (first: string, day: string): number => Math.round((Date
 
 export interface DaySpan {
   first: string;
+  last: string;
   count: number;
 }
 
 export const daySpan = (days: string[], covered: CoveredDays, today: string): DaySpan => {
   const sorted = days.toSorted();
-  const first = covered.from ?? sorted[0]!;
-  const last = covered.to ?? [today, sorted.at(-1)!].sort().at(-1)!;
-  return { first, count: daysFrom(first, last) + 1 };
+  const first = covered.from ?? sorted[0] ?? today;
+  const last = covered.to ?? [today, ...sorted].sort().at(-1)!;
+  return { first, last, count: daysFrom(first, last) + 1 };
 };
 
 export const labelledIndices = (count: number, target: number): number[] => {

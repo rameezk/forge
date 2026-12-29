@@ -1,5 +1,6 @@
 import { isDiagnosisCategory, UNKNOWN_COHORT, type DiagnosisCategory, type DispatchState, type RunRecord } from '@forge/shared';
 import { addDays, dayOf, dayRange, parseDay } from './days.ts';
+import { automaticRange, type Period } from './periods.ts';
 
 export const STATUSES: readonly DispatchState[] = ['running', 'done', 'failed'];
 
@@ -32,7 +33,7 @@ export const AUTOMATIC_LABEL = 'Automatic';
 export const isAutomatic = (filter: { range?: string; from?: string; to?: string }): boolean =>
   filter.range === undefined && !hasDates(filter);
 
-export const automaticDays = (now: number, timeZone: string): { from: string; to: string } => lastDays(30)(dayOf(now, timeZone));
+export const automaticDays = (now: number, timeZone: string, period: Period = 'day'): { from: string; to: string } => automaticRange(period, dayOf(now, timeZone));
 
 export const parseRange = (value: string | undefined): string | undefined =>
   value === ANY_TIME ? ANY_TIME : RANGE_PRESETS.find((candidate) => candidate.key === value)?.key;

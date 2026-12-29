@@ -1,7 +1,7 @@
 import { html } from 'hono/html';
 import type { RunSpend } from '@forge/shared';
 import { formatTotal } from './format.ts';
-import { COST_BASES } from './day-plot.ts';
+import { COST_BASES } from './time-plot.ts';
 import { PARTIAL_BADGE, pendingBadge, renderTile, renderUnconfirmedTotal, type Rendered } from './views/shared.ts';
 
 const SPEND_PENDING_TITLE = 'Includes running workloads, at their cost so far, and estimates for generations not yet billed';

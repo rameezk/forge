@@ -1,8 +1,8 @@
 import { html } from 'hono/html';
 import { group, max, median, sum } from 'd3-array';
 import type { InsightPoint } from '@forge/shared';
-import { COST_BASES, dayPlot, type CostBasis } from './day-plot.ts';
-import { dayOf, daySpan, daysFrom, formatDay, type CoveredDays, type DaySpan } from './days.ts';
+import { COST_BASES, timePlot, type CostBasis } from './time-plot.ts';
+import { addDays, dayOf, daySpan, daysFrom, formatDay, type CoveredDays, type DaySpan } from './days.ts';
 import { formatTotal } from './format.ts';
 import { CARD, type Rendered } from './views/shared.ts';
 
@@ -54,7 +54,7 @@ const panelsOf = (points: InsightPoint[]): Panel[] => {
 };
 
 const renderPlot = (days: Day[], span: DaySpan, name: string): Rendered => {
-  const { y, center, grid, baseline } = dayPlot({ width: WIDTH, height: HEIGHT, margin: MARGIN, top: max(days, ({ cost }) => cost) || 1, span, labels: TARGET_LABELS, tickName: 'typical' });
+  const { y, center, grid, baseline } = timePlot({ width: WIDTH, height: HEIGHT, margin: MARGIN, top: max(days, ({ cost }) => cost) || 1, count: span.count, labelOf: (index) => formatDay(addDays(span.first, index)), labels: TARGET_LABELS, tickName: 'typical' });
   return html`<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="${name}" class="mt-1 block h-auto w-full">
     ${grid}
     ${baseline}
