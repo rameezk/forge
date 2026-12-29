@@ -26,7 +26,7 @@ export interface Step {
   typical: Typical | null;
 }
 
-interface Run {
+interface Stretch {
   harness: string;
   model: string;
   reasoningEffort: string | null;
@@ -34,25 +34,25 @@ interface Run {
   points: InsightPoint[];
 }
 
-const continues = (run: Run, point: InsightPoint): boolean =>
-  run.harness === point.harness &&
-  run.model === point.model &&
-  run.reasoningEffort === point.reasoningEffort &&
-  (run.provider === null || point.provider === null || run.provider === point.provider);
+const continues = (stretch: Stretch, point: InsightPoint): boolean =>
+  stretch.harness === point.harness &&
+  stretch.model === point.model &&
+  stretch.reasoningEffort === point.reasoningEffort &&
+  (stretch.provider === null || point.provider === null || stretch.provider === point.provider);
 
-const runsOf = (points: InsightPoint[]): Run[] => {
-  const runs: Run[] = [];
+const stretchesOf = (points: InsightPoint[]): Stretch[] => {
+  const stretches: Stretch[] = [];
   for (const point of points.toSorted((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime))) {
-    const run = runs.at(-1);
-    if (run !== undefined && continues(run, point)) {
-      run.provider ??= point.provider;
-      run.points.push(point);
+    const stretch = stretches.at(-1);
+    if (stretch !== undefined && continues(stretch, point)) {
+      stretch.provider ??= point.provider;
+      stretch.points.push(point);
     } else {
       const { harness, model, reasoningEffort, provider } = point;
-      runs.push({ harness, model, reasoningEffort, provider, points: [point] });
+      stretches.push({ harness, model, reasoningEffort, provider, points: [point] });
     }
   }
-  return runs;
+  return stretches;
 };
 
 const dailyMedians = (points: InsightPoint[], timeZone: string): Day[] =>
@@ -77,7 +77,7 @@ const typicalOf = (points: InsightPoint[], previous: number | null): Typical | n
 
 export const stepsOf = (points: InsightPoint[], timeZone: string): Step[] => {
   let previous: number | null = null;
-  return runsOf(points).map(({ harness, model, reasoningEffort, provider, points: started }) => {
+  return stretchesOf(points).map(({ harness, model, reasoningEffort, provider, points: started }) => {
     const typical = typicalOf(started, previous);
     previous = typical?.median ?? previous;
     return {

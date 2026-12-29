@@ -144,6 +144,7 @@ export type { AttemptConflictResolution, AttemptRevision, TicketAttempt } from '
 export type { ConfigFingerprint, RunFingerprint } from './fingerprint.ts';
 export {
   DEFAULT_HARNESS,
+  DEFAULT_FINGERPRINT_PROVIDER,
   modelName,
   UNKNOWN_COHORT,
   UNKNOWN_CONFIG,

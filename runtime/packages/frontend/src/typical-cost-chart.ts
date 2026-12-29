@@ -4,7 +4,7 @@ import type { InsightPoint } from '@forge/shared';
 import { COST_BASES, timePlot, type CostBasis } from './time-plot.ts';
 import { addDays, dayOf, daySpan, daysFrom, formatDay, type CoveredDays, type DaySpan } from './days.ts';
 import { formatTotal } from './format.ts';
-import { stepsOf, type Step } from './typical-cost-steps.ts';
+import { stepsOf, type Day, type Step } from './typical-cost-steps.ts';
 import { CARD, type Rendered } from './views/shared.ts';
 
 const WORKLOADS_FOR_A_PANEL = 5;
@@ -51,7 +51,7 @@ interface Placed {
   step: Step;
   from: number;
   to: number;
-  dots: { day: string; cost: number; workloads: number; x: number }[];
+  dots: (Day & { x: number })[];
 }
 
 const placeSteps = (steps: Step[], first: string, center: (index: number) => number, slot: number): Placed[] => {

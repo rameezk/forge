@@ -1,7 +1,7 @@
 import type { Connection } from './connection.ts';
 import { aggregateCohorts } from '../insights.ts';
 import type { ActivePair, CohortActivity, CohortInsight, InsightKind, InsightOutcome, InsightPoint, InsightsFilter, InsightsOptions, ProviderShare, SpendFilter, RunSpend } from '../insights.ts';
-import type { ConfigFingerprint } from '../fingerprint.ts';
+import { DEFAULT_FINGERPRINT_PROVIDER, type ConfigFingerprint } from '../fingerprint.ts';
 import type { DiagnosisCategory } from '../diagnosis.ts';
 import type { PullRequestState } from '../dispatch.ts';
 
@@ -38,7 +38,7 @@ const pullRequestOfRow = (row: InsightRow): { state: PullRequestState; rework: n
     : { state: row.pr_state as PullRequestState, rework: row.pr_rework };
 
 const providerOfRow = (row: InsightRow): string | null =>
-  row.fingerprint === null ? null : ((JSON.parse(row.fingerprint) as ConfigFingerprint).provider ?? 'openrouter');
+  row.fingerprint === null ? null : ((JSON.parse(row.fingerprint) as ConfigFingerprint).provider ?? DEFAULT_FINGERPRINT_PROVIDER);
 
 const INSIGHT_FROM = `
   FROM runs r

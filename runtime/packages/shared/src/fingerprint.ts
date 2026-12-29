@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 
 export const DEFAULT_HARNESS = 'pi';
 
+export const DEFAULT_FINGERPRINT_PROVIDER = 'openrouter';
+
 export interface ConfigFingerprint {
   provider?: string;
   harness?: string;
