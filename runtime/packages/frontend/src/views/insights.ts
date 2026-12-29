@@ -3,10 +3,11 @@ import { renderChartLegend, renderCostChart, renderSizeChart, renderCriteriaChar
 import { renderSpendTiles } from '../spend-tiles.ts';
 import { renderSpendChart, spendPanels, type CoveredDays } from '../spend-chart.ts';
 import { dayOf, formatDayRange } from '../days.ts';
+import type { Period } from '../periods.ts';
 import { GROUP_HEADER, renderCollapsedGroup } from '../cohort-group.ts';
 import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, DEFAULT_HARNESS, type CohortInsight, type RunSpend, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { ANY_TIME, AUTOMATIC, AUTOMATIC_LABEL, currentRange, workloadsHref } from '../workload-filter.ts';
+import { ANY_TIME, AUTOMATIC, AUTOMATIC_LABEL, currentRange, isAutomatic, workloadsHref } from '../workload-filter.ts';
 import { cacheHitRate, formatCost, formatMinute, formatStarted, formatMeasure, formatElapsed, formatRate, formatBudget } from '../format.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { type Rendered, ROW, renderCohortLink, externalLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded, renderRangePresets } from './shared.ts';
@@ -22,6 +23,7 @@ export const defaultKindOf = (tab: InsightsTab): InsightKindFilter => (tab === '
 export interface InsightsQuery extends InsightsFilter {
   tab: InsightsTab;
   range?: string;
+  per?: Period;
   from?: string;
   to?: string;
   cohort?: string;
@@ -68,6 +70,7 @@ const tabParams = (filter: InsightsQuery, tab: InsightsTab): URLSearchParams => 
   if (filter.range) params.set('range', filter.range);
   if (filter.from) params.set('from', filter.from);
   if (filter.to) params.set('to', filter.to);
+  if (filter.per) params.set('per', filter.per);
   if (filter.includeManual) params.set('manual', '1');
   return params;
 };
@@ -80,6 +83,8 @@ const rangeHref = ({ from: _from, to: _to, ...filter }: InsightsQuery, range: st
   params.set('range', range);
   return `/insights?${params.toString()}`;
 };
+
+const periodHref = (filter: InsightsQuery, per: Period): string => `/insights?${tabParams({ ...filter, per }, filter.tab).toString()}`;
 
 const renderTabs = (filter: InsightsQuery): Rendered =>
   html`<nav class="mb-4 flex gap-1 border-b border-line" aria-label="Insights views" data-tabs>
@@ -98,8 +103,8 @@ const renderRange = (filter: InsightsQuery, covered: CoveredDays = {}): Rendered
   </div>`;
 };
 
-const renderRangeField = (range: string | undefined): Rendered =>
-  range === undefined ? '' : html`<input type="hidden" name="range" value="${range}" />`;
+const renderHiddenField = (name: string, value: string | undefined): Rendered =>
+  value === undefined ? '' : html`<input type="hidden" name="${name}" value="${value}" />`;
 
 const renderInsightsFilters = (
   filter: InsightsQuery,
@@ -107,7 +112,8 @@ const renderInsightsFilters = (
 ): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<form method="get" action="/insights" class="mb-4 flex flex-wrap items-end gap-3" data-filters>
     <input type="hidden" name="tab" value="${filter.tab}" />
-    ${renderRangeField(filter.range)}
+    ${renderHiddenField('range', filter.range)}
+    ${renderHiddenField('per', filter.per)}
     <label class="${FIELD}">Worker
       <select name="worker" class="${INPUT}">
         <option value="">All</option>
@@ -332,7 +338,9 @@ export const renderInsights = (
   now: number,
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {
   const table = (): HtmlEscapedString | Promise<HtmlEscapedString> => renderCohortTable(cohorts, filter.tab, display.timeZone);
-  const panels = filter.tab === 'cost' ? spendPanels(spend, display.timeZone) : [];
+  const panels = filter.tab === 'cost' ? spendPanels(spend) : [];
+  const chart = (): Rendered =>
+    renderSpendChart(panels, covered, dayOf(now, display.timeZone), filter.per ?? (isAutomatic(filter) ? 'day' : undefined), display.timeZone, (per) => periodHref(filter, per));
   const empty = html`<p class="${EMPTY}" data-empty>No workloads match.</p>`;
   const content =
     cohorts.length === 0
@@ -350,7 +358,7 @@ export const renderInsights = (
     ${renderRange(filter, covered)}
     ${renderInsightsFilters(filter, options)}
     ${panels.length === 0 ? '' : renderSpendTiles(spend)}
-    ${panels.length === 0 ? '' : renderSpendChart(panels, covered, dayOf(now, display.timeZone))}
+    ${filter.tab === 'cost' ? chart() : ''}
     ${content}`;
   return layout('Insights', 'insights', true, display, body);
 };
@@ -424,7 +432,8 @@ const cohortOptionLabel = (fingerprint: string): string => {
 const renderRiskFilters = (filter: InsightsQuery, options: RiskOptions): Rendered =>
   html`<form method="get" action="/insights" class="mb-4 flex flex-wrap items-end gap-3" data-filters>
     <input type="hidden" name="tab" value="risk" />
-    ${renderRangeField(filter.range)}
+    ${renderHiddenField('range', filter.range)}
+    ${renderHiddenField('per', filter.per)}
     <label class="${FIELD}">Grading cohort
       <select name="cohort" class="${INPUT}">
         ${options.cohorts.map((cohort) => html`<option value="${cohort}"${cohort === filter.cohort ? html` selected` : ''}>${cohortOptionLabel(cohort)}</option>`)}

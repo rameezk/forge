@@ -92,7 +92,7 @@ test('given a subscription workload with an unpriced generation, when the Cost t
 });
 
 test('given a range long enough for narrow columns, when the Cost tab is opened, then the last date label stays inside the chart', async () => {
-  const page = await open([workload('today')], '?from=2026-07-01&to=2026-10-17');
+  const page = await open([workload('today')], '?from=2026-07-01&to=2026-10-17&per=day');
   const widestHalfLabel = 18;
 
   const labels = [...panelOf(page, 'billed').matchAll(/<text x="([^"]+)"[^>]*data-day-label/g)].map(([, x]) => Number(x));

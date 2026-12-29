@@ -541,6 +541,11 @@ export const CHIP_CURRENT = 'border-fg bg-raised font-semibold';
 
 export const CHIP_IDLE = 'border-line';
 
+export const renderSegmented = (control: string, label: string, options: readonly { label: string; href: string; current: boolean }[]): Rendered =>
+  html`<div class="flex items-center gap-2"><span id="${control}-label" class="text-xs text-muted">${label}</span><div data-${control}-control role="group" aria-labelledby="${control}-label" class="inline-flex overflow-hidden rounded-md border border-line bg-surface text-[0.8125rem]">${options.map(
+    ({ label: name, href, current }, index) => html`<a href="${href}"${current ? html` aria-current="true"` : ''} class="px-3 py-1 no-underline ${current ? 'bg-raised font-semibold text-fg' : 'text-muted hover:text-fg'}${index === 0 ? '' : ' border-l border-line'}">${name}</a>`,
+  )}</div></div>`;
+
 export const renderRangePresets = (label: string, current: string | undefined, hrefOf: (range: string) => string, leading: { key: string; label: string }[] = []): Rendered =>
   html`<nav class="flex flex-wrap gap-2" aria-label="${label}" data-range-presets>
     ${[...leading, { key: ANY_TIME, label: ANY_TIME_LABEL }, ...RANGE_PRESETS].map(
