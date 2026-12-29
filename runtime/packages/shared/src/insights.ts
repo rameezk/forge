@@ -84,15 +84,12 @@ export interface CohortInsight {
   failures: CohortFailures;
 }
 
-export type WorkloadOutcome = 'merged' | 'opened' | 'failed';
-
 export interface InsightPoint {
-  runId: string;
-  fingerprintHash: string | null;
+  worker: string;
+  repository: string | null;
   startTime: string;
   costUsd: number;
   listPrice: boolean;
-  outcome: WorkloadOutcome | null;
 }
 
 export type SpendFilter = Pick<InsightsFilter, 'worker' | 'repository' | 'startedFrom' | 'startedBefore'>;
@@ -117,15 +114,6 @@ export interface InsightsOptions {
   workers: string[];
   repositories: string[];
 }
-
-export const outcomeOf = (
-  dispatched: boolean,
-  pullRequest: { state: PullRequestState } | null,
-): WorkloadOutcome | null => {
-  if (!dispatched) return null;
-  if (pullRequest === null) return 'failed';
-  return pullRequest.state === 'merged' ? 'merged' : 'opened';
-};
 
 const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0);
 

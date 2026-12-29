@@ -461,13 +461,13 @@ test('given a dispatch, a revision, a conflict resolution and a manual workload,
   assert.deepEqual(new Set(rowsOf(withManual).keys()), new Set([HASH.sonnet, HASH.glm, fingerprintHash(THIRD), fingerprintHash(FOURTH)]));
 });
 
-test('given a dispatch and a revision in one date range, when the insights page is requested with Kind All and then Kind Dispatch, then the cost chart plots both and then only the dispatch', async () => {
+test('given a dispatch, a revision and a conflict resolution in one date range, when the Cost tab is requested with Kind All, Dispatch and Conflict resolution, then only that Kind\'s cohorts are listed', async () => {
   const { page } = dashboard(KINDS);
-  const plotted = (html: string): string[] => [...html.matchAll(/data-point data-run="([^"]*)"/g)].map(([, run]) => run!);
+  const listed = async (kind: string): Promise<(string | null)[]> => [...rowsOf(await page(`?kind=${kind}&tab=cost`)).keys()].sort();
 
-  assert.deepEqual(plotted(await page('?kind=all&tab=cost')), ['k1', 'k2', 'k3']);
-  assert.deepEqual(plotted(await page('?kind=dispatch&tab=cost')), ['k1']);
-  assert.deepEqual(plotted(await page('?kind=conflict-resolution&tab=cost')), ['k3']);
+  assert.deepEqual(await listed('all'), [HASH.sonnet, HASH.glm, fingerprintHash(THIRD)].sort());
+  assert.deepEqual(await listed('dispatch'), [HASH.sonnet]);
+  assert.deepEqual(await listed('conflict-resolution'), [fingerprintHash(THIRD)]);
 });
 
 test('given a conflict resolution cohort, when the insights page is requested with Kind Conflict resolution or an unknown Kind, then the cohort is active for its resolver and an unknown Kind falls back to Dispatch', async () => {
@@ -508,7 +508,7 @@ test('given cohorts with dispatches and costs, when the insights page is request
     [...page.matchAll(/<th class="[^"]*">([^<]+)<\/th>/g)].map(([, text]) => text),
     ['Cohort', 'First run', 'Last run', 'Workloads', 'Done', 'Opened', 'Merged', 'Retries per workload', 'Rework per merged PR', 'Median duration', 'Median tool calls'],
   );
-  assert.doesNotMatch(page, /data-cost-chart|data-provider-shares|data-cost-note/);
+  assert.doesNotMatch(page, /data-typical-cost|data-provider-shares|data-cost-note/);
 });
 
 test('given the same cohorts, when the Cost tab is requested, then the chart comes first, the table shows only the Cost columns and Provider share follows', async () => {
@@ -521,7 +521,7 @@ test('given the same cohorts, when the Cost tab is requested, then the chart com
     ['Cohort', 'Workloads', 'Median cost', 'p90 cost', 'Cost per merged PR', 'Cache hit'],
   );
   const at = (marker: string): number => page.indexOf(marker);
-  assert.ok(at('data-cost-chart') > 0 && at('data-cost-chart') < at('data-cohorts'), 'chart before table');
+  assert.ok(at('data-typical-cost') > 0 && at('data-typical-cost') < at('data-cohorts'), 'chart before table');
   assert.ok(at('data-cohorts') < at('data-provider-shares'), 'provider share after table');
 });
 

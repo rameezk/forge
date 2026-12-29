@@ -52,6 +52,13 @@ const record = (store: Store, run: RunRecord): void => {
   store.runs.recordFingerprint(run.id, { fingerprint, hash: fingerprintHash(fingerprint), forgeGitSha: null, baseCommit: null });
 };
 
+const fiveOf = (prefix: string, overrides: Partial<Seed> = {}): Seed[] =>
+  [1, 2, 3, 4, 5].map((index) => ({ id: `${prefix}${index}`, fingerprint: SONNET, seconds: 60, cost: 1, toolCalls: 1, retries: 0, ...overrides }));
+
+const TWO_PAIRS: Seed[] = [...fiveOf('forge'), ...fiveOf('site', { repository: 'site' })];
+
+const TWO_KINDS: Seed[] = [...fiveOf('dispatch'), ...fiveOf('revision', { kind: 'revision', cost: 3 })];
+
 test('given the insights page open on a cohort, when one of its workloads ends, then the cohort row updates without a reload', async ({
   dashboard,
   page,
@@ -83,64 +90,57 @@ test('given the insights page, when it is opened at phone width, then the naviga
   expect(await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 });
 
-test('given the insights page open on the chart, when a workload ends, then its point appears without a reload', async ({ dashboard, page }) => {
-  record(dashboard.store, workload('done'));
+test('given the insights page open on the Cost tab with 4 workloads and a fifth running, when it ends, then the pair\'s panel appears without a reload', async ({ dashboard, page }) => {
+  for (const id of ['one', 'two', 'three', 'four']) record(dashboard.store, workload(id));
   record(dashboard.store, workload('running', { status: 'running', endTime: null, costStatus: 'pending', costUsd: 0 }));
   await page.goto('/insights?manual=1&tab=cost&range=any');
-  await expect(page.locator('[data-point]')).toHaveCount(1);
+  await expect(page.locator('[data-typical-empty]')).toBeVisible();
   await expect(page.locator('#live')).toHaveText('Live');
 
   dashboard.store.runs.finalizeRun('running', { status: 'success', sessionId: null, error: null, endTime: '2026-09-21T10:05:00.000Z' });
 
-  await expect(page.locator('[data-point]')).toHaveCount(2);
+  await expect(page.locator('[data-typical-panel] [data-median]')).toHaveCount(1);
 });
 
-test('given workloads on the insights page, when it is opened at phone width, then the chart fits inside the viewport', async ({ dashboard, page }) => {
-  record(dashboard.store, workload('one'));
-  record(dashboard.store, workload('two', { startTime: '2026-09-23T10:00:00.000Z', endTime: '2026-09-23T10:02:00.000Z', costUsd: 2 }));
+test('given two panels on the Cost tab, when it is opened at phone width, then the panels stack inside the viewport and the page does not scroll sideways', async ({ dashboard, page }) => {
+  seedStore(dashboard.store, TWO_PAIRS);
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto('/insights?manual=1&tab=cost&range=any');
-  await expect(page.locator('[data-chart="cost"]')).toBeVisible();
+  await page.goto('/insights?tab=cost&range=any');
+  const panels = page.locator('[data-typical-panel] svg');
+  await expect(panels).toHaveCount(2);
 
-  const box = await page.locator('[data-chart="cost"]').boundingBox();
+  const [first, second] = [await panels.nth(0).boundingBox(), await panels.nth(1).boundingBox()];
 
-  expect(box!.x).toBeGreaterThanOrEqual(0);
-  expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+  expect(second!.y).toBeGreaterThan(first!.y + first!.height);
+  for (const box of [first!, second!]) {
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+  }
   expect(await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 });
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`given an active and a previous cohort in ${colorScheme} mode, when the insights page loads, then the chart, legend and provider shares draw the previous cohort in a receding grey and the active one in a series colour`, async ({ dashboard, page }) => {
-    const previous: ConfigFingerprint = { ...fingerprint, model: 'z-ai/glm-5', reasoningEffort: null, promptTemplate: '9b1e77aa' };
-    const hashOf = (config: ConfigFingerprint): string => fingerprintHash(config);
-    const dispatched = (id: string, startTime: string, endTime: string, config: ConfigFingerprint): void => {
-      const run = workload(id, { startTime, endTime, ticket: { repository: 'forge', number: Number(id.slice(-1)), url: 'https://github.com/rameezk/forge/issues/1' } });
-      dashboard.store.runs.insertRun(run);
-      dashboard.store.runs.recordFingerprint(id, { fingerprint: config, hash: hashOf(config), forgeGitSha: null, baseCommit: null });
-      const started = dashboard.store.workloads.startDispatch(run.ticket!, id, startTime, 100, null);
-      if (!('started' in started)) throw new Error('dispatch did not start');
-      dashboard.store.workloads.endDispatch(started.started, { state: 'failed', reason: 'no-pull-request', detail: null }, endTime);
-    };
-    dispatched('old1', '2026-09-20T10:00:00.000Z', '2026-09-20T10:03:00.000Z', previous);
-    dispatched('new2', '2026-09-21T10:00:00.000Z', '2026-09-21T10:03:00.000Z', fingerprint);
-    await page.emulateMedia({ colorScheme });
+test('given dispatches and revisions on the Cost tab, when Kind is changed between the charts and applied, then the typical cost chart follows, the spend chart does not and the other filters stay', async ({ dashboard, page }) => {
+  seedStore(dashboard.store, TWO_KINDS);
+  await page.goto('/insights?tab=cost&range=any&worker=builder');
+  const medians = page.locator('[data-typical-panel] [data-median]');
+  const column = page.locator('[data-spend-panel] [data-column]');
+  await expect(medians).toHaveAttribute('data-value', '1');
+  const spent = await column.getAttribute('data-value');
 
-    await page.goto('/insights?tab=cost&range=any');
+  const below = page.getByRole('group', { name: 'Applies to everything below' });
+  await below.getByLabel('Kind').selectOption('revision');
+  await below.getByRole('button', { name: 'Apply' }).click();
 
-    const styleOf = (selector: string, property: 'stroke' | 'backgroundColor'): Promise<string> =>
-      page.locator(selector).evaluate((element, name) => element.ownerDocument.defaultView!.getComputedStyle(element)[name], property);
-    const activePoint = '[data-point][data-run="new2"]';
-    const previousPoint = '[data-point][data-run="old1"]';
-    await expect(page.locator(`${activePoint} [data-shape]`)).toBeVisible();
-    await expect(page.locator(`${previousPoint} [data-shape]`)).toBeVisible();
-    expect(await styleOf(previousPoint, 'stroke')).not.toBe(await styleOf(activePoint, 'stroke'));
-    await expect(page.locator(activePoint)).toHaveCSS('opacity', '1');
-    await expect(page.locator(previousPoint)).toHaveCSS('opacity', '0.6');
-    const swatch = (hash: string): string => `[data-legend-cohort="${hash}"] span:first-child`;
-    expect(await styleOf(swatch(hashOf(previous)), 'backgroundColor')).not.toBe(await styleOf(swatch(hashOf(fingerprint)), 'backgroundColor'));
-    await page.screenshot({ path: `test-results/insights-charts-${colorScheme}.png`, fullPage: true });
-  });
-}
+  await expect(page).toHaveURL(/kind=revision/);
+  await expect(page).toHaveURL(/worker=builder/);
+  await expect(page).toHaveURL(/range=any/);
+  await expect(medians).toHaveAttribute('data-value', '3');
+  await expect(column).toHaveAttribute('data-value', spent!);
+
+  await page.locator('[data-filters]').getByRole('button', { name: 'Apply' }).click();
+
+  await expect(page).toHaveURL(/kind=revision/);
+});
 
 const THIRD: ConfigFingerprint = { ...SONNET, promptTemplate: 'c3c3c3c3' };
 const quick = { seconds: 60, cost: 0.1, toolCalls: 1, retries: 0 };
@@ -218,13 +218,13 @@ test('given the Cost tab open, when the page reloads or its link is opened in a 
 
   await expect(page).toHaveURL(/tab=cost/);
   await expect(page.getByRole('link', { name: 'Cost' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('[data-cost-chart]')).toBeVisible();
+  await expect(page.locator('[data-typical-cost]')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('link', { name: 'Cost' })).toHaveAttribute('aria-current', 'page');
   const fresh = await browser.newPage();
   await fresh.goto(page.url());
   await expect(fresh.getByRole('link', { name: 'Cost' })).toHaveAttribute('aria-current', 'page');
-  await expect(fresh.locator('[data-cost-chart]')).toBeVisible();
+  await expect(fresh.locator('[data-typical-cost]')).toBeVisible();
   await fresh.close();
 });
 
@@ -233,8 +233,9 @@ test('given a filter chosen on Delivery, when the Cost tab is opened and the fil
   await page.goto('/insights?worker=builder');
 
   await page.getByRole('link', { name: 'Cost' }).click();
-  await page.getByLabel('Kind').selectOption('all');
-  await page.getByRole('button', { name: 'Apply' }).click();
+  const below = page.getByRole('group', { name: 'Applies to everything below' });
+  await below.getByLabel('Kind').selectOption('all');
+  await below.getByRole('button', { name: 'Apply' }).click();
 
   await expect(page).toHaveURL(/tab=cost/);
   await expect(page).toHaveURL(/worker=builder/);
@@ -289,7 +290,7 @@ test('given the Delivery tab at phone width, when a range is clicked, another ta
 
   await page.getByLabel('From').fill('2026-09-21');
   await page.getByLabel('To', { exact: true }).fill('2026-09-21');
-  await page.getByRole('button', { name: 'Apply' }).click();
+  await page.locator('[data-filters]').getByRole('button', { name: 'Apply' }).click();
 
   await expect(page).toHaveURL(/from=2026-09-21/);
   await expect(counted).toHaveText('1');

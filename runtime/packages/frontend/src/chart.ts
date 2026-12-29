@@ -3,48 +3,18 @@ import type { HtmlEscapedString } from 'hono/utils/html';
 import { extent, max } from 'd3-array';
 import { scaleLinear, scaleUtc } from 'd3-scale';
 import { cohortLabel, REVIEW_BUDGET } from '@forge/shared';
-import type { CohortInsight, InsightPullRequestSize, InsightPoint, ProviderShare, WorkloadOutcome } from '@forge/shared';
+import type { CohortInsight, InsightPullRequestSize, ProviderShare } from '@forge/shared';
 import { renderCollapsedGroup } from './cohort-group.ts';
 import { dayOf, nextDay, startOfDay } from './days.ts';
 import { formatCost, formatRate } from './format.ts';
 
 type Rendered = HtmlEscapedString | Promise<HtmlEscapedString>;
 
-export interface Series {
-  mark: string;
-  swatch: string;
-}
+const SERIES_SWATCHES = ['bg-series-1', 'bg-series-2', 'bg-series-3', 'bg-series-4', 'bg-series-5', 'bg-series-6'];
 
-const SERIES: Series[] = [
-  { mark: 'fill-series-1 stroke-series-1', swatch: 'bg-series-1' },
-  { mark: 'fill-series-2 stroke-series-2', swatch: 'bg-series-2' },
-  { mark: 'fill-series-3 stroke-series-3', swatch: 'bg-series-3' },
-  { mark: 'fill-series-4 stroke-series-4', swatch: 'bg-series-4' },
-  { mark: 'fill-series-5 stroke-series-5', swatch: 'bg-series-5' },
-  { mark: 'fill-series-6 stroke-series-6', swatch: 'bg-series-6' },
-];
-
-const PREVIOUS_SERIES: Series = { mark: 'fill-muted stroke-muted opacity-60', swatch: 'bg-muted opacity-60' };
-
-export const providerSeriesOf = (keys: string[]): Map<string, Series> =>
-  new Map(keys.map((key, index) => [key, SERIES[index % SERIES.length]!]));
+const PREVIOUS_SWATCH = 'bg-muted opacity-60';
 
 const isPreviousCohort = ({ hash, activeFor }: CohortInsight): boolean => hash === null || activeFor.length === 0;
-
-export const cohortSeriesOf = (cohorts: CohortInsight[]): Map<string | null, Series> => {
-  const active = cohorts.filter((cohort) => !isPreviousCohort(cohort));
-  return new Map<string | null, Series>([
-    ...cohorts.map(({ hash }): [string | null, Series] => [hash, PREVIOUS_SERIES]),
-    ...active.map(({ hash }, index): [string | null, Series] => [hash, SERIES[index % SERIES.length]!]),
-  ]);
-};
-
-const previousFirst = (series: Map<string | null, Series>) => (a: InsightPoint, b: InsightPoint): number =>
-  Number(seriesFor(series, b.fingerprintHash) === PREVIOUS_SERIES) - Number(seriesFor(series, a.fingerprintHash) === PREVIOUS_SERIES);
-
-const SUBSCRIPTION_LABEL = 'subscription';
-
-const seriesFor = (series: Map<string | null, Series>, key: string | null): Series => series.get(key) ?? PREVIOUS_SERIES;
 
 const WIDTH = 420;
 const HEIGHT = 250;
@@ -72,26 +42,14 @@ const tickDays = (days: string[]): string[] => {
   return ticks;
 };
 
-type Shape = 'circle' | 'diamond' | 'cross' | 'square';
-
-const MANUAL = 'manual';
-
-type Mark = WorkloadOutcome | typeof MANUAL;
-
-const SHAPE_OF: Record<Mark, Shape> = { merged: 'circle', opened: 'diamond', failed: 'cross', [MANUAL]: 'square' };
-
-const markOf = (outcome: WorkloadOutcome | null): Mark => outcome ?? MANUAL;
+type Shape = 'circle' | 'cross';
 
 const renderShape = (shape: Shape): Rendered => {
   switch (shape) {
     case 'circle':
       return html`<circle data-shape="circle" r="5" stroke-width="0"></circle>`;
-    case 'diamond':
-      return html`<rect data-shape="diamond" x="-4" y="-4" width="8" height="8" transform="rotate(45)" stroke-width="0"></rect>`;
     case 'cross':
       return html`<path data-shape="cross" d="M-4 -4L4 4M-4 4L4 -4" fill="none" stroke-width="2" stroke-linecap="round"></path>`;
-    case 'square':
-      return html`<rect data-shape="square" x="-4" y="-4" width="8" height="8" fill="none" stroke-width="1.5"></rect>`;
   }
 };
 
@@ -112,41 +70,6 @@ const renderTimeTicks = ({ x, timeTicks, label }: ReturnType<typeof timeAxisOf>)
         <text x="${x(tick)}" y="${bottom + 16}" text-anchor="middle" font-size="11" class="fill-muted">${label.format(tick)}</text>
       </g>`,
   )}`;
-};
-
-export const renderCostChart = (
-  points: InsightPoint[],
-  series: Map<string | null, Series>,
-  timeZone: string,
-): Rendered => {
-  const axis = timeAxisOf(points.map(({ startTime }) => Date.parse(startTime)), timeZone);
-  const { x } = axis;
-  const y = scaleLinear()
-    .domain([0, max(points, ({ costUsd }) => costUsd) || 1])
-    .nice(5)
-    .range([HEIGHT - MARGIN.bottom, MARGIN.top]);
-  const costTicks = y.ticks(5);
-  const costFormat = y.tickFormat(5);
-  const left = MARGIN.left;
-  const right = WIDTH - MARGIN.right;
-  const bottom = HEIGHT - MARGIN.bottom;
-  return html`<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="Cost over time, one point per workload" class="block h-auto w-full" data-chart="cost">
-    ${costTicks.map(
-      (tick) => html`<g data-tick="cost" data-value="${tick}">
-        <line x1="${left}" x2="${right}" y1="${y(tick)}" y2="${y(tick)}" class="stroke-line" stroke-width="1"></line>
-        <text x="${left - 6}" y="${y(tick)}" text-anchor="end" dominant-baseline="middle" font-size="11" class="fill-muted">$${costFormat(tick)}</text>
-      </g>`,
-    )}
-    ${renderTimeTicks(axis)}
-    <line x1="${left}" x2="${right}" y1="${bottom}" y2="${bottom}" class="stroke-muted" stroke-width="1"></line>
-    ${[...points].sort(previousFirst(series)).map(
-      ({ runId, fingerprintHash, startTime, costUsd, listPrice, outcome }) => html`<g data-point data-run="${runId}" data-cohort="${fingerprintHash ?? ''}" data-cost-basis="${listPrice ? 'list-price' : 'billed'}" data-outcome="${markOf(outcome)}" class="${seriesFor(series, fingerprintHash).mark}" transform="translate(${x(new Date(startTime))} ${y(costUsd)})">
-        <title>${runId} - ${formatCost(costUsd)}${listPrice ? ' list-price equivalent' : ''} - ${markOf(outcome)}</title>
-        <circle r="10" fill="transparent" stroke-width="0"></circle>
-        ${renderShape(SHAPE_OF[markOf(outcome)])}
-      </g>`,
-    )}
-  </svg>`;
 };
 
 export const renderSizeChart = (sizes: InsightPullRequestSize[], timeZone: string): Rendered => {
@@ -224,36 +147,15 @@ export const renderCriteriaChart = (sizes: InsightPullRequestSize[]): Rendered =
   </svg>`;
 };
 
-export const renderChartLegend = (
-  cohorts: CohortInsight[],
-  points: InsightPoint[],
-  series: Map<string | null, Series>,
-): Rendered => {
-  const marks = (['merged', 'opened', 'failed', MANUAL] as const).filter(
-    (mark) => mark !== MANUAL || points.some((point) => point.outcome === null),
-  );
-  return html`<div class="flex flex-col gap-3 text-[0.8rem] text-muted">
-    <ul class="flex flex-col gap-1" data-legend="cohorts">
-      ${cohorts.map(
-        ({ hash, fingerprint, listPrice }) => html`<li class="flex items-center gap-1.5" data-legend-cohort="${hash ?? ''}"><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full ${seriesFor(series, hash).swatch}"></span><span>${cohortLabel(fingerprint, hash)}${listPrice ? html` <span class="text-muted">${SUBSCRIPTION_LABEL}, list-price equivalent</span>` : ''}</span></li>`,
-      )}
-    </ul>
-    <ul class="flex flex-wrap gap-x-4 gap-y-1 lg:flex-col lg:gap-y-1" data-legend="outcomes">
-      ${marks.map(
-        (mark) => html`<li class="flex items-center gap-1.5"><svg viewBox="-7 -7 14 14" class="h-3.5 w-3.5 fill-muted stroke-muted" aria-hidden="true">${renderShape(SHAPE_OF[mark])}</svg>${mark}</li>`,
-      )}
-    </ul>
-  </div>`;
-};
-
 export const renderProviderShares = (cohorts: CohortInsight[], shares: ProviderShare[]): Rendered => {
   const byCohort = new Map(shares.map((share) => [share.hash, share]));
-  const swatches = providerSeriesOf([...new Set(shares.flatMap(({ providers }) => providers.map(({ provider }) => provider)))].sort());
+  const providerKeys = [...new Set(shares.flatMap(({ providers }) => providers.map(({ provider }) => provider)))].sort();
+  const swatches = new Map(providerKeys.map((key, index) => [key, SERIES_SWATCHES[index % SERIES_SWATCHES.length]!]));
   const active = cohorts.filter((cohort) => !isPreviousCohort(cohort));
   const previous = cohorts.filter(isPreviousCohort);
   const previousHashes = new Set(previous.map(({ hash }) => hash));
   const swatchOf = (hash: string | null, provider: string): string =>
-    previousHashes.has(hash) ? PREVIOUS_SERIES.swatch : (swatches.get(provider)?.swatch ?? '');
+    previousHashes.has(hash) ? PREVIOUS_SWATCH : (swatches.get(provider) ?? '');
   const renderShare = ({ hash, fingerprint }: CohortInsight): Rendered => {
     const served = byCohort.get(hash)?.providers ?? [];
     const total = served.reduce((sum, { tokens }) => sum + tokens, 0);
