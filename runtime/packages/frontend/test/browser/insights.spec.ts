@@ -99,14 +99,14 @@ test('given the insights page open on the Cost tab with 4 workloads and a fifth 
 
   dashboard.store.runs.finalizeRun('running', { status: 'success', sessionId: null, error: null, endTime: '2026-09-21T10:05:00.000Z' });
 
-  await expect(page.locator('[data-typical-panel] [data-median]')).toHaveCount(1);
+  await expect(page.locator('[data-typical-panel] svg:visible [data-median]')).toHaveCount(1);
 });
 
 test('given two panels on the Cost tab, when it is opened at phone width, then the panels stack inside the viewport and the page does not scroll sideways', async ({ dashboard, page }) => {
   seedStore(dashboard.store, TWO_PAIRS);
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/insights?tab=cost&range=any');
-  const panels = page.locator('[data-typical-panel] svg');
+  const panels = page.locator('[data-typical-panel] svg:visible');
   await expect(panels).toHaveCount(2);
 
   const [first, second] = [await panels.nth(0).boundingBox(), await panels.nth(1).boundingBox()];
@@ -122,8 +122,8 @@ test('given two panels on the Cost tab, when it is opened at phone width, then t
 test('given dispatches and revisions on the Cost tab, when Kind is changed between the charts and applied, then the typical cost chart follows, the spend chart does not and the other filters stay', async ({ dashboard, page }) => {
   seedStore(dashboard.store, TWO_KINDS);
   await page.goto('/insights?tab=cost&range=any&worker=builder');
-  const medians = page.locator('[data-typical-panel] [data-median]');
-  const column = page.locator('[data-spend-panel] [data-column]');
+  const medians = page.locator('[data-typical-panel] svg:visible [data-median]');
+  const column = page.locator('[data-spend-panel]:visible [data-column]');
   await expect(medians).toHaveAttribute('data-value', '1');
   const spent = await column.getAttribute('data-value');
 

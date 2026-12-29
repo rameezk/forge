@@ -10,3 +10,5 @@ export const tile = (body: string, name: string): string =>
   body.match(new RegExp(`<div[^>]*\\sdata-tile="${name}"[^>]*>[\\s\\S]*?</div>\\s*(?:<span[^>]*>[\\s\\S]*?</span>\\s*)?</div>`))?.[0] ?? 'missing';
 
 export const slice = (markup: string, pattern: RegExp): string => markup.match(pattern)?.[0] ?? '';
+
+export const withoutNarrowCharts = (page: string): string => page.replace(/<svg[^>]*\sdata-chart-width="narrow"[\s\S]*?<\/svg>/g, '');
