@@ -2,9 +2,7 @@ export type {
   JsonValue,
   SubagentDetails,
   SubagentInvocation,
-  SubagentResponse,
   SubagentUpdate,
-  SubagentUsage,
 } from './contract.ts';
 export {
   childArgs,

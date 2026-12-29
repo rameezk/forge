@@ -26,20 +26,7 @@ export type JsonValue =
   | readonly JsonValue[]
   | { readonly [key: string]: JsonValue };
 
-export type SubagentUsage = {
-  input: number;
-  output: number;
-  cacheRead: number;
-  cacheWrite: number;
-};
-
-export type SubagentResponse = {
-  responseId?: string;
-  usage: SubagentUsage;
-};
-
 export type SubagentDetails = {
-  responses: SubagentResponse[];
   error?: string;
 };
 

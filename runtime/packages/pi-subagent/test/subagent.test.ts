@@ -28,6 +28,17 @@ const CHILD_OUTPUT = fixture('child.jsonl');
 
 const TASK = 'Run echo alpha and report what it printed.';
 
+const ALPHA_RESPONSES = [
+  {
+    responseId: 'gen-child-alpha-1',
+    usage: { input: 600, output: 20, cacheRead: 0, cacheWrite: 0 },
+  },
+  {
+    responseId: 'gen-child-alpha-2',
+    usage: { input: 100, output: 12, cacheRead: 600, cacheWrite: 0 },
+  },
+];
+
 interface ChildStart {
   argv: string[];
   cwd: string;
@@ -98,7 +109,7 @@ setTimeout(() => {
 
 interface PiToolResult {
   content: { type: 'text'; text: string }[];
-  details: SubagentDetails | Record<string, never>;
+  details: SubagentDetails;
   isError: boolean;
   updates: SubagentUpdate[];
 }
@@ -207,7 +218,31 @@ test('given the extension loaded by pi, when it registers, then it offers one su
   assert.match(tool.description, /parallel/);
 });
 
-test('given a fake child pi replaying a successful recorded child run, when the tool executes a task, then the result is the child final assistant message, the details carry every child response id with its usage, and every child event is forwarded as an update', async () => {
+const forwardedResponses = (updates: SubagentUpdate[]) =>
+  updates.flatMap(({ event }) => {
+    const { type, message } = event as {
+      type?: string;
+      message?: {
+        role?: string;
+        responseId?: string;
+        usage: Record<'input' | 'output' | 'cacheRead' | 'cacheWrite', number>;
+      };
+    };
+    if (type !== 'message_end' || message?.role !== 'assistant') {
+      return [];
+    }
+    const { input, output, cacheRead, cacheWrite } = message.usage;
+    return [
+      {
+        ...(message.responseId === undefined
+          ? {}
+          : { responseId: message.responseId }),
+        usage: { input, output, cacheRead, cacheWrite },
+      },
+    ];
+  });
+
+test('given a fake child pi replaying a successful recorded child run, when the tool executes a task, then the result is the child final assistant message, the details are empty, and every child event is forwarded as an update, its response ids and usage included', async () => {
   const child = fakeChildPi();
   const extension = loadExtension(childInvocation(child.path));
 
@@ -217,16 +252,8 @@ test('given a fake child pi replaying a successful recorded child run, when the 
   assert.deepEqual(result.content, [
     { type: 'text', text: 'Alpha report: echo alpha printed alpha.' },
   ]);
-  assert.deepEqual(result.details.responses, [
-    {
-      responseId: 'gen-child-alpha-1',
-      usage: { input: 600, output: 20, cacheRead: 0, cacheWrite: 0 },
-    },
-    {
-      responseId: 'gen-child-alpha-2',
-      usage: { input: 100, output: 12, cacheRead: 600, cacheWrite: 0 },
-    },
-  ]);
+  assert.deepEqual(result.details, {});
+  assert.deepEqual(forwardedResponses(result.updates), ALPHA_RESPONSES);
   assert.deepEqual(
     result.updates.map((update) => update.event),
     readFileSync(CHILD_OUTPUT, 'utf8')
@@ -310,7 +337,7 @@ test('given no usable child invocation in the environment, when pi loads the ext
   }
 });
 
-test('given a child invocation whose pi binary cannot be started, when the tool executes, then the call fails as a tool error naming the failure instead of taking pi down', async () => {
+test('given a child invocation whose pi binary cannot be started, when the tool executes, then the call fails as a tool error naming the failure instead of taking pi down, the details hold only the error and no event is forwarded', async () => {
   const missing = join(mkdtempSync(join(tmpdir(), 'forge-subagent-')), 'no-pi');
 
   const result = await loadExtension(childInvocation(missing)).call(
@@ -320,10 +347,11 @@ test('given a child invocation whose pi binary cannot be started, when the tool 
 
   assert.equal(result.isError, true);
   assert.match(result.content[0]?.text ?? '', /ENOENT/);
-  assert.deepEqual((result.details as SubagentDetails).responses, []);
+  assert.deepEqual(Object.keys(result.details), ['error']);
+  assert.deepEqual(result.updates, []);
 });
 
-test('given a child that reports a provider error in-stream and exits 0, when the tool executes, then pi sees a tool error carrying the provider failure, and the details still carry the usage and response id the child produced', async () => {
+test('given a child that reports a provider error in-stream and exits 0, when the tool executes, then pi sees a tool error carrying the provider failure, and the details hold only the error while the usage and response id the child produced were forwarded', async () => {
   const child = fakeChildPi({ output: fixture('child-provider-error.jsonl') });
 
   const result = await loadExtension(childInvocation(child.path)).call(
@@ -336,16 +364,14 @@ test('given a child that reports a provider error in-stream and exits 0, when th
     result.content.map((part) => part.text).join(''),
     /400: \{"code":400,"message":"z-ai\/glm-5 is not a valid model ID"\}/,
   );
-  assert.deepEqual((result.details as SubagentDetails).responses, [
-    {
-      responseId: 'gen-child-alpha-1',
-      usage: { input: 600, output: 20, cacheRead: 0, cacheWrite: 0 },
-    },
+  assert.deepEqual(Object.keys(result.details), ['error']);
+  assert.deepEqual(forwardedResponses(result.updates), [
+    ALPHA_RESPONSES[0],
     { usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } },
   ]);
 });
 
-test('given a child that exits non-zero with its reason on stderr, when the tool executes, then pi sees a tool error carrying the exit and that reason, and the details still carry the usage and response ids the child produced', async () => {
+test('given a child that exits non-zero with its reason on stderr, when the tool executes, then pi sees a tool error carrying the exit and that reason, and the details hold only the error while the usage and response ids the child produced were forwarded', async () => {
   const child = fakeChildPi({
     exit: 3,
     stderr: 'No API key found for openrouter.\n',
@@ -361,12 +387,8 @@ test('given a child that exits non-zero with its reason on stderr, when the tool
     result.content[0]?.text ?? '',
     /exited with code 3: No API key found for openrouter\./,
   );
-  assert.deepEqual(
-    (result.details as SubagentDetails).responses.map(
-      (response) => response.responseId,
-    ),
-    ['gen-child-alpha-1', 'gen-child-alpha-2'],
-  );
+  assert.deepEqual(Object.keys(result.details), ['error']);
+  assert.deepEqual(forwardedResponses(result.updates), ALPHA_RESPONSES);
 });
 
 const isZombie = (pid: number): boolean => {
@@ -408,7 +430,7 @@ const abortOnceDone = (
   };
 };
 
-test('given a call that is aborted while its child is still running a tool, when the tool executes, then pi sees a tool error saying it was aborted, the details still carry the usage and response ids the child produced, and the child is asked to stop so it takes its running tools down with it', async () => {
+test('given a call that is aborted while its child is still running a tool, when the tool executes, then pi sees a tool error saying it was aborted, the details hold only the error while the usage and response ids the child produced were forwarded, and the child is asked to stop so it takes its running tools down with it', async () => {
   const child = fakeChildPi({ lingerMs: 60_000, onTerm: 'clean-up' });
   const abort = new AbortController();
 
@@ -419,12 +441,8 @@ test('given a call that is aborted while its child is still running a tool, when
 
   assert.equal(result.isError, true);
   assert.match(result.content[0]?.text ?? '', /aborted/);
-  assert.deepEqual(
-    (result.details as SubagentDetails).responses.map(
-      (response) => response.responseId,
-    ),
-    ['gen-child-alpha-1', 'gen-child-alpha-2'],
-  );
+  assert.deepEqual(Object.keys(result.details), ['error']);
+  assert.deepEqual(forwardedResponses(result.updates), ALPHA_RESPONSES);
   const [start] = child.starts() as [ChildStart];
   assert.equal(isAlive(start.pid), false);
   const tools = child
@@ -589,7 +607,7 @@ test('given four running children and a fifth call queued behind them, when the 
   assert.equal(child.starts().length, 4);
 });
 
-test('given a child that exits 0 with its stream cut off before a final agent_end, ending on an agent_end that will retry, or cut off in a run it continued after a final agent_end, when the tool executes, then pi sees a tool error saying the stream ended early, and the details still carry the usage and response ids the child produced', async () => {
+test('given a child that exits 0 with its stream cut off before a final agent_end, ending on an agent_end that will retry, or cut off in a run it continued after a final agent_end, when the tool executes, then pi sees a tool error saying the stream ended early, and the details hold only the error while the usage and response ids the child produced were forwarded', async () => {
   const lines = readFileSync(CHILD_OUTPUT, 'utf8').trimEnd().split('\n');
   const end = lines.findIndex((line) => line.includes('"type":"agent_end"'));
   const outputs = [
@@ -616,11 +634,7 @@ test('given a child that exits 0 with its stream cut off before a final agent_en
 
     assert.equal(result.isError, true);
     assert.match(result.content[0]?.text ?? '', /without a final agent_end/);
-    assert.deepEqual(
-      (result.details as SubagentDetails).responses.map(
-        (response) => response.responseId,
-      ),
-      ['gen-child-alpha-1', 'gen-child-alpha-2'],
-    );
+    assert.deepEqual(Object.keys(result.details), ['error']);
+    assert.deepEqual(forwardedResponses(result.updates), ALPHA_RESPONSES);
   }
 });

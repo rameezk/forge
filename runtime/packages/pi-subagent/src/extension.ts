@@ -11,9 +11,7 @@ import {
   SUBAGENT_TOOL,
   type SubagentDetails,
   type SubagentInvocation,
-  type SubagentResponse,
   type SubagentUpdate,
-  type SubagentUsage,
 } from './contract.ts';
 
 export interface ToolResult<T extends JsonValue> {
@@ -65,8 +63,6 @@ export interface ExtensionApi {
 interface ChildMessage {
   role?: string;
   content?: { type: string; text?: string }[];
-  usage?: SubagentUsage;
-  responseId?: string;
   stopReason?: string;
   errorMessage?: string;
 }
@@ -124,21 +120,6 @@ const textOf = (message: ChildMessage): string =>
     )
     .join('');
 
-const responseOf = (message: ChildMessage): SubagentResponse => {
-  const {
-    input = 0,
-    output = 0,
-    cacheRead = 0,
-    cacheWrite = 0,
-  } = message.usage ?? {};
-  return {
-    ...(message.responseId === undefined
-      ? {}
-      : { responseId: message.responseId }),
-    usage: { input, output, cacheRead, cacheWrite },
-  };
-};
-
 const STDERR_TAIL_CHARS = 4000;
 
 const FAILED_STOP_REASONS = new Set(['error', 'aborted']);
@@ -158,12 +139,9 @@ const streamFailure = (
   );
 };
 
-const failed = (
-  responses: SubagentResponse[],
-  error: string,
-): ToolResult<SubagentDetails> => ({
+const failed = (error: string): ToolResult<SubagentDetails> => ({
   content: [{ type: 'text', text: `Sub-agent failed: ${error}` }],
-  details: { responses, error },
+  details: { error },
 });
 
 const isFailure = (details: unknown): boolean =>
@@ -350,7 +328,6 @@ const runChild = async (
   };
   signal?.addEventListener('abort', stop, { once: true });
 
-  const responses: SubagentResponse[] = [];
   let last: ChildMessage | null = null;
   let ended = false;
   try {
@@ -365,7 +342,6 @@ const runChild = async (
       onUpdate?.({ content: [], details: { event: parsed } });
       const event = parsed as ChildEvent;
       if (event.type === 'message_end' && event.message?.role === 'assistant') {
-        responses.push(responseOf(event.message));
         last = event.message;
       }
       if (event.type === 'agent_start') {
@@ -379,11 +355,11 @@ const runChild = async (
     const failure =
       signal?.aborted === true ? ABORTED : (exit ?? streamFailure(ended, last));
     if (failure !== null) {
-      return failed(responses, failure);
+      return failed(failure);
     }
     return {
       content: [{ type: 'text', text: last === null ? '' : textOf(last) }],
-      details: { responses },
+      details: {},
     };
   } finally {
     signal?.removeEventListener('abort', stop);
@@ -421,7 +397,7 @@ export default function subagentExtension(pi: ExtensionApi): void {
       const workDir =
         cwd === undefined ? ctx.cwd : await confinedWorkDir(ctx.cwd, cwd);
       if (typeof workDir !== 'string') {
-        return failed([], workDir.rejected);
+        return failed(workDir.rejected);
       }
       const result = await inSlot(signal, () =>
         runChild(
@@ -436,7 +412,7 @@ export default function subagentExtension(pi: ExtensionApi): void {
           onUpdate,
         ),
       );
-      return result ?? failed([], ABORTED);
+      return result ?? failed(ABORTED);
     },
   });
 
