@@ -164,6 +164,7 @@ export type {
   InsightKindFilter,
   InsightOutcome,
   InsightPoint,
+  ConfigRun,
   InsightsFilter,
   InsightsOptions,
   ProviderShare,

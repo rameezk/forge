@@ -6,7 +6,7 @@ import { renderSpendChart, spendPanels } from '../spend-chart.ts';
 import { dayOf, formatDayRange, type CoveredDays } from '../days.ts';
 import type { Period } from '../periods.ts';
 import { GROUP_HEADER, renderCollapsedGroup } from '../cohort-group.ts';
-import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, type CohortInsight, type RunSpend, type RanPair, type InsightPoint, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
+import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, type CohortInsight, type RunSpend, type RanPair, type InsightPoint, type ConfigRun, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { ANY_TIME, AUTOMATIC, AUTOMATIC_LABEL, currentRange, isAutomatic, workloadsHref } from '../workload-filter.ts';
 import { FINGERPRINT_FIELDS } from '../fingerprint-fields.ts';
@@ -335,6 +335,7 @@ const renderCohortTable = (cohorts: CohortInsight[], tab: InsightsTab, timeZone:
 export const renderInsights = (
   cohorts: CohortInsight[],
   points: InsightPoint[],
+  configRuns: ConfigRun[],
   shares: ProviderShare[],
   filter: InsightsQuery,
   options: InsightsOptions,
@@ -352,7 +353,7 @@ export const renderInsights = (
     cohorts.length === 0
       ? empty
       : filter.tab === 'cost'
-        ? html`${renderTypicalCostChart(points, covered, dayOf(now, display.timeZone), display.timeZone)}
+        ? html`${renderTypicalCostChart(points, configRuns, covered, dayOf(now, display.timeZone), display.timeZone)}
           <div class="mt-4">${table()}</div>
           ${cohorts.some(({ listPrice }) => listPrice) ? LIST_PRICE_NOTE : ''}
           ${renderProviderShares(cohorts, shares)}`

@@ -1,5 +1,5 @@
 import { group, median, quantile } from 'd3-array';
-import { modelName, type ConfigFingerprint, type InsightPoint } from '@forge/shared';
+import { modelName, type ConfigFingerprint, type ConfigRun, type InsightPoint } from '@forge/shared';
 import { dayOf } from './days.ts';
 import { smallerChanges } from './fingerprint-fields.ts';
 
@@ -41,7 +41,7 @@ const continues = (stretch: Stretch, point: InsightPoint): boolean =>
   stretch.reasoningEffort === point.reasoningEffort &&
   (stretch.provider === null || point.provider === null || stretch.provider === point.provider);
 
-const inStartOrder = (points: InsightPoint[]): InsightPoint[] => points.toSorted((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
+const inStartOrder = <Run extends { startTime: string }>(runs: Run[]): Run[] => runs.toSorted((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
 
 const stretchesOf = (points: InsightPoint[]): Stretch[] => {
   const stretches: Stretch[] = [];
@@ -99,11 +99,11 @@ export interface ConfigChange {
   changed: string[];
 }
 
-export const configChangesOf = (points: InsightPoint[], timeZone: string): ConfigChange[] => {
+export const configChangesOf = (runs: ConfigRun[], timeZone: string): ConfigChange[] => {
   const seen = new Set<string>();
-  const latest = new Map<InsightPoint['kind'], ConfigFingerprint>();
+  const latest = new Map<ConfigRun['kind'], ConfigFingerprint>();
   const changes: ConfigChange[] = [];
-  for (const { startTime, kind, hash, fingerprint } of inStartOrder(points)) {
+  for (const { startTime, kind, hash, fingerprint } of inStartOrder(runs)) {
     if (hash === null || fingerprint === null) continue;
     const before = latest.get(kind);
     latest.set(kind, fingerprint);

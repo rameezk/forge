@@ -1,6 +1,6 @@
 import type { Connection } from './connection.ts';
 import { aggregateCohorts } from '../insights.ts';
-import type { ActivePair, CohortActivity, CohortInsight, InsightKind, InsightOutcome, InsightPoint, InsightsFilter, InsightsOptions, ProviderShare, SpendFilter, RunSpend } from '../insights.ts';
+import type { ActivePair, CohortActivity, CohortInsight, InsightKind, InsightOutcome, InsightPoint, ConfigRun, InsightsFilter, InsightsOptions, ProviderShare, SpendFilter, RunSpend } from '../insights.ts';
 import { DEFAULT_FINGERPRINT_PROVIDER, type ConfigFingerprint } from '../fingerprint.ts';
 import type { DiagnosisCategory } from '../diagnosis.ts';
 import type { PullRequestState } from '../dispatch.ts';
@@ -183,12 +183,21 @@ export class Insights {
           model: row.model,
           reasoningEffort: row.reasoning_effort,
           provider: fingerprint === null ? null : (fingerprint.provider ?? DEFAULT_FINGERPRINT_PROVIDER),
-          kind: row.kind as InsightKind | null,
-          hash: row.fingerprint_hash,
-          fingerprint,
         },
       ];
     });
+  }
+
+  listConfigRuns({ startedFrom: _from, startedBefore: _before, ...filter }: InsightsFilter): ConfigRun[] {
+    return this.#insightRows(filter).map((row) => ({
+      worker: row.worker,
+      repository: row.repository,
+      startTime: row.start_time,
+      listPrice: row.list_price === 1,
+      kind: row.kind as InsightKind | null,
+      hash: row.fingerprint_hash,
+      fingerprint: fingerprintOfRow(row),
+    }));
   }
 
   listProviderShares(filter: InsightsFilter): ProviderShare[] {

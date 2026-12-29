@@ -307,3 +307,27 @@ test('given two new cohorts on one day at the end of the range, when the Cost ta
   assert.equal(second!.x - first!.x, 8);
   assert.ok(second!.x + 4 <= 350);
 });
+
+const marked = (page: string) => trianglesOf(panelsOf(page)[0]!.body).map(({ day, title }) => [day, title]);
+
+const SEPTEMBER_SECOND_HALF = '?from=2026-09-15&to=2026-09-28';
+
+test('given a cohort that first ran just before the picked range and one that first ran inside it, when the Cost tab is opened, then only the second\'s first day has a triangle', async () => {
+  const before = [...onDay('old', 1, '2026-09-01'), ...onDay('newer', 1, '2026-09-02', { fingerprint: NEWER })];
+
+  const alreadyRun = await open([...before, ...onDay('old-again', 5, '2026-09-16'), ...onDay('newer-again', 1, '2026-09-20', { fingerprint: NEWER })], SEPTEMBER_SECOND_HALF);
+  const firstInRange = await open([...onDay('old', 1, '2026-09-01'), ...onDay('newer', 5, '2026-09-16', { fingerprint: NEWER })], SEPTEMBER_SECOND_HALF);
+
+  assert.deepEqual(marked(alreadyRun), []);
+  assert.deepEqual(marked(firstInRange), [['2026-09-16', 'Sep 16 - Harness version changed']]);
+});
+
+test('given a new cohort whose first workload has no price, when the Cost tab is opened, then the triangle is on the day it first ran', async () => {
+  const page = await open([
+    ...onDay('before', 5, '2026-09-01', { cost: 0, listPrice: 2 }),
+    ...onDay('unpriced', 1, '2026-09-08', { cost: 0, listPrice: null, fingerprint: NEWER }),
+    ...onDay('priced', 1, '2026-09-15', { cost: 0, listPrice: 2, fingerprint: NEWER }),
+  ]);
+
+  assert.deepEqual(marked(page), [['2026-09-08', 'Sep 8 - Harness version changed']]);
+});

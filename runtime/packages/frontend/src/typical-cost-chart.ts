@@ -1,6 +1,6 @@
 import { html } from 'hono/html';
 import { group, max, sum } from 'd3-array';
-import { cohortHref, type InsightPoint } from '@forge/shared';
+import { cohortHref, type ConfigRun, type InsightPoint } from '@forge/shared';
 import { COST_BASES, timePlot, type CostBasis } from './time-plot.ts';
 import { addDays, dayOf, daySpan, daysFrom, formatDay, type CoveredDays, type DaySpan } from './days.ts';
 import { formatTotal, joinNames } from './format.ts';
@@ -170,29 +170,39 @@ const renderPlot = (steps: Step[], changes: ConfigChange[], span: DaySpan, name:
   </svg>`;
 };
 
-const renderPanel = ({ worker, repository, basis, title, points }: Panel, span: DaySpan, timeZone: string): Rendered => {
+const changesShown = (runs: ConfigRun[], { worker, repository, basis }: Panel, span: DaySpan, timeZone: string): ConfigChange[] => {
+  const listPrice = basis === 'list-price';
+  const history = runs.filter((run) => run.worker === worker && run.repository === repository && run.listPrice === listPrice);
+  return configChangesOf(history, timeZone).filter(({ day }) => {
+    const index = daysFrom(span.first, day);
+    return index >= 0 && index < span.count;
+  });
+};
+
+const renderPanel = (panel: Panel, runs: ConfigRun[], span: DaySpan, timeZone: string): Rendered => {
+  const { worker, repository, basis, title, points } = panel;
   const name = `${worker} · ${repository ?? 'no repository'}`;
   return html`<figure class="m-0 min-w-0" data-typical-panel data-worker="${worker}" data-repository="${repository ?? ''}" data-cost-basis="${basis}">
     <figcaption>
       <h3 class="m-0 break-words text-[0.8rem] font-semibold text-fg">${name}</h3>
       <p class="m-0 text-[0.8rem] tabular-nums text-muted">${title}, ${points.length} workload${points.length === 1 ? '' : 's'}</p>
     </figcaption>
-    ${renderPlot(stepsOf(points, timeZone), configChangesOf(points, timeZone), span, `${title} per day for ${name}`)}
+    ${renderPlot(stepsOf(points, timeZone), changesShown(runs, panel, span, timeZone), span, `${title} per day for ${name}`)}
   </figure>`;
 };
 
-const renderPanels = (panels: Panel[], covered: CoveredDays, today: string, timeZone: string): Rendered => {
+const renderPanels = (panels: Panel[], runs: ConfigRun[], covered: CoveredDays, today: string, timeZone: string): Rendered => {
   const span = daySpan(panels.flatMap((panel) => panel.points.map(({ startTime }) => dayOf(Date.parse(startTime), timeZone))), covered, today);
   return html`<p class="m-0 mt-1 text-[0.8rem] text-muted">Each dot is the median cost of one day's workloads. A new harness, provider, model or reasoning effort starts a step, with a bar at its median and shading over its middle half. A triangle on the axis marks any other config change and links to its cohort. Each panel has its own dollar scale.</p>
-    <div class="mt-3 grid max-w-[45rem] grid-cols-1 gap-6 md:grid-cols-2">${panels.map((panel) => renderPanel(panel, span, timeZone))}</div>`;
+    <div class="mt-3 grid max-w-[45rem] grid-cols-1 gap-6 md:grid-cols-2">${panels.map((panel) => renderPanel(panel, runs, span, timeZone))}</div>`;
 };
 
-export const renderTypicalCostChart = (points: InsightPoint[], covered: CoveredDays, today: string, timeZone: string): Rendered => {
+export const renderTypicalCostChart = (points: InsightPoint[], runs: ConfigRun[], covered: CoveredDays, today: string, timeZone: string): Rendered => {
   const panels = panelsOf(points);
   return html`<section class="${CARD} p-4" data-typical-cost aria-label="Typical cost per workload">
     <h2 class="m-0 text-sm font-semibold text-fg">Typical cost per workload</h2>
     ${panels.length === 0
       ? html`<p class="m-0 mt-1 text-[0.8rem] text-muted" data-typical-empty>No worker and repository pair has ${WORKLOADS_FOR_A_PANEL} workloads with a cost here.</p>`
-      : renderPanels(panels, covered, today, timeZone)}
+      : renderPanels(panels, runs, covered, today, timeZone)}
   </section>`;
 };

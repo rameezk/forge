@@ -91,9 +91,9 @@ test('given finished runs, when insights read options, then the workers and repo
 
 test('given the store, when its interface is inspected, then it offers no insight read and insights offers only reads', () => {
   const store = seeded();
-  for (const name of ['listCohorts', 'listPoints', 'listProviderShares', 'listSpend', 'insightsOptions']) {
+  for (const name of ['listCohorts', 'listConfigRuns', 'listPoints', 'listProviderShares', 'listSpend', 'insightsOptions']) {
     assert.equal(name in store, false, name);
   }
   const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(store.insights)).filter((name) => name !== 'constructor');
-  assert.deepEqual(methods.sort(), ['listCohorts', 'listPoints', 'listProviderShares', 'listSpend', 'options']);
+  assert.deepEqual(methods.sort(), ['listCohorts', 'listConfigRuns', 'listPoints', 'listProviderShares', 'listSpend', 'options']);
 });

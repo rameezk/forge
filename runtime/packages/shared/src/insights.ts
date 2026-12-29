@@ -94,6 +94,13 @@ export interface InsightPoint {
   model: string;
   reasoningEffort: string | null;
   provider: string | null;
+}
+
+export interface ConfigRun {
+  worker: string;
+  repository: string | null;
+  startTime: string;
+  listPrice: boolean;
   kind: InsightKind | null;
   hash: string | null;
   fingerprint: ConfigFingerprint | null;
