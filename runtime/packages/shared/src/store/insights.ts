@@ -1,5 +1,5 @@
 import type { Connection } from './connection.ts';
-import { aggregateCohorts, outcomeOf } from '../insights.ts';
+import { aggregateCohorts } from '../insights.ts';
 import type { ActivePair, CohortActivity, CohortInsight, InsightKind, InsightOutcome, InsightPoint, InsightsFilter, InsightsOptions, ProviderShare, SpendFilter, RunSpend } from '../insights.ts';
 import type { ConfigFingerprint } from '../fingerprint.ts';
 import type { DiagnosisCategory } from '../diagnosis.ts';
@@ -169,16 +169,14 @@ export class Insights {
           ? []
           : [
               {
-                runId: row.id,
-                fingerprintHash: row.fingerprint_hash,
+                worker: row.worker,
+                repository: row.repository,
                 startTime: row.start_time,
                 costUsd: row.cost_usd,
                 listPrice: row.list_price === 1,
-                outcome: outcomeOf(row.kind === 'dispatch', pullRequestOfRow(row)),
               },
             ],
-      )
-      .sort((a, b) => a.startTime.localeCompare(b.startTime) || a.runId.localeCompare(b.runId));
+      );
   }
 
   listProviderShares(filter: InsightsFilter): ProviderShare[] {

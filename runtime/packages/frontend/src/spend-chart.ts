@@ -1,14 +1,12 @@
 import { html } from 'hono/html';
-import { scaleLinear } from 'd3-scale';
 import type { RunSpend } from '@forge/shared';
-import { addDays, dayOf, formatDay } from './days.ts';
+import { COST_BASES, timePlot, type CostBasis } from './time-plot.ts';
+import { addDays, dayOf, daySpan, formatDay, type CoveredDays } from './days.ts';
 import { addPeriods, periodsBetween, periodStart, fittingPeriod, PERIODS, PERIOD_LABELS, type Period } from './periods.ts';
 import { formatTotal } from './format.ts';
 import { CARD, EMPTY, renderSegmented, type Rendered } from './views/shared.ts';
 
-export interface CoveredDays {
-  from?: string;
-  to?: string;
+export interface SpendDays extends CoveredDays {
   pickedTo?: string | undefined;
 }
 
@@ -33,17 +31,12 @@ interface Column {
 }
 
 interface Panel {
-  basis: 'billed' | 'list-price';
+  basis: CostBasis;
   label: string;
   title: string;
   spend: RunSpend[];
   caveats: string[];
 }
-
-export const SPEND_BASES: { basis: Panel['basis']; label: string; title: string; listPrice: boolean }[] = [
-  { basis: 'billed', label: 'Billed', title: 'Billed cost', listPrice: false },
-  { basis: 'list-price', label: 'List-price equivalent', title: 'List-price equivalent', listPrice: true },
-];
 
 const WIDTH = 720;
 const HEIGHT = 170;
@@ -114,7 +107,7 @@ interface Axis {
   count: number;
   current: string;
   timeZone: string;
-  covered: CoveredDays;
+  covered: SpendDays;
   today: string;
   columnHref: SpendHrefs['column'];
 }
@@ -133,58 +126,40 @@ const renderPanel = ({ basis, label, title, spend, caveats }: Panel, { period, f
   };
   const marked = period === 'day' ? -1 : periodsBetween(period, first, current);
   const height = HEIGHT + (period === 'day' ? 0 : SO_FAR_HEIGHT);
-  const y = scaleLinear()
-    .domain([0, Math.max(...columns.map(({ cost }) => cost))])
-    .nice(4)
-    .range([HEIGHT - MARGIN.bottom, MARGIN.top]);
-  const format = y.tickFormat(4);
-  const slot = (WIDTH - MARGIN.left - MARGIN.right) / count;
+  const { y, slot, center, labelY, grid, baseline } = timePlot({ width: WIDTH, height: HEIGHT, margin: MARGIN, top: Math.max(...columns.map(({ cost }) => cost)), count, labelOf: (index) => formatStart[period](addPeriods(period, first, index)), labels: TARGET_LABELS, tickName: 'spend' });
   const width = Math.min(slot * 0.75, WIDEST_COLUMN);
   const target = Math.min(slot, WIDEST_TARGET);
-  const center = (index: number): number => MARGIN.left + slot * (index + 0.5);
-  const bottom = HEIGHT - MARGIN.bottom;
-  const stride = Math.ceil(count / TARGET_LABELS);
-  const labelled = Array.from({ length: Math.ceil(count / stride) }, (_, index) => count - 1 - index * stride);
   return html`<h3 class="m-0 mt-3 text-xs font-semibold uppercase tracking-[0.05em] text-muted">${title}</h3>
     ${caveats.length === 0 ? '' : html`<p class="m-0 mt-0.5 text-[0.8rem] tabular-nums text-muted" data-spend-caveat>${caveats.join('; ')}</p>`}
     <svg viewBox="0 0 ${WIDTH} ${height}" role="group" aria-label="${title} per ${period}" class="mt-1 block h-auto w-full max-w-[45rem]" data-spend-panel="${basis}">
-    ${y.ticks(4).map(
-      (tick) => html`<g data-tick="spend" data-value="${tick}">
-        <line x1="${MARGIN.left}" x2="${WIDTH - MARGIN.right}" y1="${y(tick)}" y2="${y(tick)}" class="stroke-line" stroke-width="1"></line>
-        <text x="${MARGIN.left - 6}" y="${y(tick)}" text-anchor="end" dominant-baseline="middle" font-size="11" class="fill-muted">$${format(tick)}</text>
-      </g>`,
-    )}
-    ${labelled.map(
-      (index) => html`<text x="${center(index)}" y="${bottom + 16}" text-anchor="middle" font-size="11" class="fill-muted" data-day-label>${formatStart[period](addPeriods(period, first, index))}</text>`,
-    )}
-    ${marked < 0 || marked >= count ? '' : html`<text x="${center(marked)}" y="${bottom + 16 + SO_FAR_HEIGHT}" text-anchor="middle" font-size="11" class="fill-muted" data-so-far="${current}">so far</text>`}
+    ${grid}
+    ${marked < 0 || marked >= count ? '' : html`<text x="${center(marked)}" y="${labelY + SO_FAR_HEIGHT}" text-anchor="middle" font-size="11" class="fill-muted" data-so-far="${current}">so far</text>`}
     ${columns.map(
       (column) => {
         const { start, cost, unconfirmed, results } = column;
         const middle = center(periodsBetween(period, first, start));
         return html`<a href="${hrefOfColumn(start)}" aria-label="${nameOf(column)}"><g data-column data-day="${start}" data-value="${rounded(cost)}">
         <title>${formatStart[period](start)}${soFar(start)} - ${formatTotal(cost)}${unconfirmed > 0 ? ` (of which ~${formatTotal(unconfirmed)} unconfirmed estimate)` : ''}: ${RESULTS.map(({ result, label }) => `${label.toLowerCase()} ${formatTotal(results[result])}`).join(', ')}</title>
-        <rect x="${middle - target / 2}" y="${MARGIN.top}" width="${target}" height="${bottom - MARGIN.top}" class="fill-transparent"></rect>
+        <rect x="${middle - target / 2}" y="${MARGIN.top}" width="${target}" height="${y(0) - MARGIN.top}" class="fill-transparent"></rect>
         ${segmentsOf(results).map(
           ({ result, fill, from, to }) => html`<rect data-segment="${result}" data-value="${rounded(results[result])}" x="${middle - width / 2}" y="${y(to)}" width="${width}" height="${y(from) - y(to)}" class="${fill}"></rect>`,
         )}
       </g></a>`;
       },
     )}
-    <line x1="${MARGIN.left}" x2="${WIDTH - MARGIN.right}" y1="${bottom}" y2="${bottom}" class="stroke-muted" stroke-width="1"></line>
+    ${baseline}
   </svg>`;
 };
 
 export const spendPanels = (spend: RunSpend[]): Panel[] =>
-  SPEND_BASES.map(({ basis, label, title, listPrice }) => {
+  COST_BASES.map(({ basis, label, title, listPrice }) => {
     const onBasis = spend.filter((workload) => workload.listPrice === listPrice);
     return { basis, label, title, spend: onBasis.filter((workload) => workload.costUsd > 0), caveats: caveatsOf(onBasis) };
   }).filter((panel) => panel.spend.length > 0);
 
-export const renderSpendChart = (panels: Panel[], covered: CoveredDays, today: string, chosen: Period | undefined, timeZone: string, hrefs: SpendHrefs): Rendered => {
+export const renderSpendChart = (panels: Panel[], covered: SpendDays, today: string, chosen: Period | undefined, timeZone: string, hrefs: SpendHrefs): Rendered => {
   const days = panels.flatMap((panel) => panel.spend.map(({ startTime }) => dayOf(Date.parse(startTime), timeZone))).sort();
-  const from = covered.from ?? days[0] ?? today;
-  const last = covered.to ?? [today, ...days].sort().at(-1)!;
+  const { first: from, last } = daySpan(days, covered, today);
   const period = chosen ?? fittingPeriod(from, last);
   const first = periodStart(period, from);
   const axis: Axis = { period, first, count: periodsBetween(period, first, last) + 1, current: periodStart(period, today), timeZone, covered, today, columnHref: hrefs.column };

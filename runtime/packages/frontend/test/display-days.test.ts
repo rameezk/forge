@@ -64,7 +64,15 @@ const listed = async (timeZone: string | undefined, path: string): Promise<strin
 
 const seed = (id: string, start: string): Seed => ({ id, fingerprint: SONNET, start, seconds: 60, cost: 1, toolCalls: 1, retries: 0 });
 
-const plotted = (page: string): string[] => [...page.matchAll(/data-run="([^"]+)"/g)].map(([, id]) => id!).sort();
+const columnDays = (page: string): string[] => [...page.matchAll(/data-column data-day="([^"]+)"/g)].map(([, day]) => day!);
+
+const counted = (page: string): number => Number(page.match(/data-metric="workloads">(\d+)</)?.[1] ?? 0);
+
+const closed = (id: string, closedAt: string): Seed => ({
+  ...seed(id, closedAt),
+  pullRequest: { state: 'merged', rework: 0 },
+  size: { number: id.charCodeAt(0), reviewable: 10, closedAt },
+});
 
 const ticksOf = (page: string): { value: string; label: string }[] =>
   [...page.matchAll(/<g data-tick="time" data-value="([^"]+)">[\s\S]*?<text[^>]*>([^<]*)<\/text>/g)].map(([, value, label]) => ({
@@ -87,18 +95,21 @@ test('given runs at 21:30Z and 22:30Z and no display time zone, when the workloa
 test('given runs at 21:30Z and 22:30Z and Africa/Johannesburg, when the insights page is filtered to the 15th, then only the 22:30Z run counts', async () => {
   const { costPage: page } = dashboard([seed('before', BEFORE_MIDNIGHT), seed('after', AFTER_MIDNIGHT)], JOHANNESBURG);
 
-  assert.deepEqual(plotted(await page('?from=2026-10-15&to=2026-10-15')), ['after']);
+  const filtered = await page('?from=2026-10-15&to=2026-10-15');
+
+  assert.equal(counted(filtered), 1);
+  assert.deepEqual(columnDays(filtered), ['2026-10-15']);
 });
 
 test('given runs at 21:30Z and 22:30Z and no display time zone, when the insights page is filtered to the 14th, then both runs count', async () => {
   const { costPage: page } = dashboard([seed('before', BEFORE_MIDNIGHT), seed('after', AFTER_MIDNIGHT)]);
 
-  assert.deepEqual(plotted(await page('?from=2026-10-14&to=2026-10-14')), ['after', 'before']);
+  assert.equal(counted(await page('?from=2026-10-14&to=2026-10-14')), 2);
 });
 
-test('given costs either side of local midnight and Africa/Johannesburg, when the insights page is requested, then ticks and labels fall on local midnights', async () => {
-  const { costPage: page } = dashboard(
-    [seed('a', '2026-10-13T22:30:00.000Z'), seed('b', '2026-10-15T22:30:00.000Z'), seed('c', '2026-10-17T10:00:00.000Z')],
+test('given costs either side of local midnight and Africa/Johannesburg, when the Size tab is requested, then ticks and labels fall on local midnights', async () => {
+  const { sizePage: page } = dashboard(
+    [closed('a', '2026-10-13T22:30:00.000Z'), closed('b', '2026-10-15T22:30:00.000Z'), closed('c', '2026-10-17T10:00:00.000Z')],
     JOHANNESBURG,
   );
 
@@ -109,8 +120,8 @@ test('given costs either side of local midnight and Africa/Johannesburg, when th
   assert.deepEqual(ticks.slice(0, 1), [{ value: '2026-10-13T22:00:00.000Z', label: 'Oct 14' }]);
 });
 
-test('given no display time zone, when the insights page is requested, then ticks fall on UTC midnights', async () => {
-  const { costPage: page } = dashboard([seed('a', '2026-10-13T21:30:00.000Z'), seed('b', '2026-10-17T10:00:00.000Z')]);
+test('given no display time zone, when the Size tab is requested, then ticks fall on UTC midnights', async () => {
+  const { sizePage: page } = dashboard([closed('a', '2026-10-13T21:30:00.000Z'), closed('b', '2026-10-17T10:00:00.000Z')]);
 
   const ticks = ticksOf(await page('?range=any'));
 
@@ -118,8 +129,8 @@ test('given no display time zone, when the insights page is requested, then tick
   for (const { value } of ticks) assert.match(value, /T00:00:00\.000Z$/);
 });
 
-test('given Europe/London and a range crossing the clocks going back, when the insights page is requested, then each local day has one tick and one label', async () => {
-  const { costPage: page } = dashboard([seed('a', '2026-10-22T10:00:00.000Z'), seed('b', '2026-11-05T10:00:00.000Z')], LONDON);
+test('given Europe/London and a range crossing the clocks going back, when the Size tab is requested, then each local day has one tick and one label', async () => {
+  const { sizePage: page } = dashboard([closed('a', '2026-10-22T10:00:00.000Z'), closed('b', '2026-11-05T10:00:00.000Z')], LONDON);
 
   const ticks = ticksOf(await page('?range=any'));
   const labels = ticks.map(({ label }) => label);
@@ -129,8 +140,8 @@ test('given Europe/London and a range crossing the clocks going back, when the i
   assert.deepEqual([...new Set(ticks.map(({ value }) => value.slice(11, 19)))].sort(), ['00:00:00', '23:00:00']);
 });
 
-test('given Europe/London and a range crossing the clocks going forward, when the insights page is requested, then no local day is skipped or repeated', async () => {
-  const { costPage: page } = dashboard([seed('a', '2027-03-24T10:00:00.000Z'), seed('b', '2027-04-03T10:00:00.000Z')], LONDON);
+test('given Europe/London and a range crossing the clocks going forward, when the Size tab is requested, then no local day is skipped or repeated', async () => {
+  const { sizePage: page } = dashboard([closed('a', '2027-03-24T10:00:00.000Z'), closed('b', '2027-04-03T10:00:00.000Z')], LONDON);
 
   const ticks = ticksOf(await page('?range=any'));
   const labels = ticks.map(({ label }) => label);
@@ -149,5 +160,5 @@ test('given a well-formed but impossible date, when the insights page is request
   const { app, costPage: page } = dashboard([seed('before', BEFORE_MIDNIGHT), seed('after', AFTER_MIDNIGHT)], JOHANNESBURG);
 
   assert.equal((await app.request('/insights?from=2026-13-45&to=2026-02-30&range=any')).status, 200);
-  assert.deepEqual(plotted(await page('?from=2026-13-45&to=9999-12-31&range=any')), ['after', 'before']);
+  assert.equal(counted(await page('?from=2026-13-45&to=9999-12-31&range=any')), 2);
 });

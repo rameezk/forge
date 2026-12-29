@@ -67,9 +67,12 @@ test('given runs across two cohorts, when insights read cohorts, then each cohor
   assert.equal(byHash.get(fingerprintHash(GLM))?.workloads, 1);
 });
 
-test('given runs across two cohorts, when insights read points, then one point per priced run is listed oldest first', () => {
+test('given runs across two cohorts, when insights read points, then one point per priced run is listed with its worker and repository', () => {
   const points = seeded().insights.listPoints(filter);
-  assert.deepEqual(points.map(({ runId, costUsd }) => [runId, costUsd]), [['sonnet-1', 1], ['sonnet-2', 3], ['glm-1', 0.5]]);
+  assert.deepEqual(
+    points.map(({ worker, repository, costUsd }) => [worker, repository, costUsd]).sort(([, , a], [, , b]) => Number(a) - Number(b)),
+    [['builder', 'forge', 0.5], ['builder', 'forge', 1], ['builder', 'forge', 3]],
+  );
 });
 
 test('given generations billed by a provider, when insights read provider shares, then tokens are summed per cohort', () => {
