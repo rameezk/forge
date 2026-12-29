@@ -11,4 +11,8 @@ export const tile = (body: string, name: string): string =>
 
 export const slice = (markup: string, pattern: RegExp): string => markup.match(pattern)?.[0] ?? '';
 
-export const withoutNarrowCharts = (page: string): string => page.replace(/<svg[^>]*\sdata-chart-width="narrow"[\s\S]*?<\/svg>/g, '');
+const chartPattern = (layout: 'wide' | 'narrow'): RegExp => new RegExp(`<svg[^>]*\\sdata-chart-layout="${layout}"[\\s\\S]*?</svg>`, 'g');
+
+export const chartsIn = (page: string, layout: 'wide' | 'narrow'): string[] => page.match(chartPattern(layout)) ?? [];
+
+export const withoutNarrowCharts = (page: string): string => page.replace(chartPattern('narrow'), '');

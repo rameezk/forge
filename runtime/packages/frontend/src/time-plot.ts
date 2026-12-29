@@ -12,15 +12,15 @@ export type CostBasis = (typeof COST_BASES)[number]['basis'];
 const NARROW_WIDTH = 288;
 
 export interface ChartLayout {
-  version: 'wide' | 'narrow';
+  layout: 'wide' | 'narrow';
   width: number;
   labels: number;
   classes: string;
 }
 
 export const chartLayouts = (wide: { width: number; labels: number }, narrow: { labels: number }): ChartLayout[] => [
-  { ...wide, version: 'wide', classes: 'hidden max-w-[45rem] sm:block' },
-  { ...narrow, version: 'narrow', width: NARROW_WIDTH, classes: 'mx-auto block max-w-72 sm:hidden' },
+  { ...wide, layout: 'wide', classes: 'hidden max-w-[45rem] sm:block' },
+  { ...narrow, layout: 'narrow', width: NARROW_WIDTH, classes: 'mx-auto block max-w-72 sm:hidden' },
 ];
 
 interface TimePlot {

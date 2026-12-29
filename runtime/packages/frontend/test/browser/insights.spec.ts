@@ -347,7 +347,7 @@ test('given the spend chart with a tall column beside a near-zero one, when the 
     { id: 'tall', fingerprint: SONNET, start: '2026-09-22T10:00:00.000Z', ...quick, cost: 50 },
   ]);
   await page.goto('/insights?tab=cost&from=2026-09-21&to=2026-09-22');
-  const column = page.locator('[data-spend-panel="billed"] a').first();
+  const column = page.locator('[data-spend-panel="billed"]:visible a').first();
 
   for (let presses = 0; presses < 60 && !(await column.evaluate((element) => element.matches(':focus'))); presses += 1) await page.keyboard.press('Tab');
 

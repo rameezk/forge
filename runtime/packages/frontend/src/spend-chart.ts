@@ -111,7 +111,7 @@ interface Axis {
   columnHref: SpendHrefs['column'];
 }
 
-const renderPlot = ({ basis, label, title }: Panel, columns: Column[], { version, width: chartWidth, labels, classes }: ChartLayout, { period, first, count, current, timeZone, covered, today, columnHref }: Axis): Rendered => {
+const renderPlot = ({ basis, label, title }: Panel, columns: Column[], { layout, width: chartWidth, labels, classes }: ChartLayout, { period, first, count, current, timeZone, covered, today, columnHref }: Axis): Rendered => {
   const soFar = (start: string): string => (period !== 'day' && start === current ? ' (so far)' : '');
   const nameOf = ({ start, cost }: Column): string =>
     `${period === 'week' ? 'Week of ' : ''}${formatStart[period](start)}${soFar(start)}: ${formatTotal(cost)} ${label.toLowerCase()}`;
@@ -127,7 +127,7 @@ const renderPlot = ({ basis, label, title }: Panel, columns: Column[], { version
   const { y, slot, center, labelY, grid, baseline } = timePlot({ width: chartWidth, height: HEIGHT, margin: MARGIN, top: Math.max(...columns.map(({ cost }) => cost)), count, labelOf: (index) => formatStart[period](addPeriods(period, first, index)), labels, tickName: 'spend' });
   const width = Math.min(slot * 0.75, WIDEST_COLUMN);
   const target = Math.min(slot, WIDEST_TARGET);
-  return html`<svg viewBox="0 0 ${chartWidth} ${height}" role="group" aria-label="${title} per ${period}" class="mt-1 h-auto w-full ${classes}" data-spend-panel="${basis}" data-chart-width="${version}">
+  return html`<svg viewBox="0 0 ${chartWidth} ${height}" role="group" aria-label="${title} per ${period}" class="mt-1 h-auto w-full ${classes}" data-spend-panel="${basis}" data-chart-layout="${layout}">
     ${grid}
     ${marked < 0 || marked >= count ? '' : html`<text x="${center(marked)}" y="${labelY + SO_FAR_HEIGHT}" text-anchor="middle" font-size="11" class="fill-muted" data-so-far="${current}">so far</text>`}
     ${columns.map(
@@ -152,7 +152,7 @@ const renderPanel = (panel: Panel, axis: Axis): Rendered => {
   const columns = columnsBy(axis.period, spend, axis.timeZone);
   return html`<h3 class="m-0 mt-3 text-xs font-semibold uppercase tracking-[0.05em] text-muted">${title}</h3>
     ${caveats.length === 0 ? '' : html`<p class="m-0 mt-0.5 text-[0.8rem] tabular-nums text-muted" data-spend-caveat>${caveats.join('; ')}</p>`}
-    ${LAYOUTS.map((layout) => renderPlot(panel, columns, layout, axis))}`;
+    ${LAYOUTS.map((chartLayout) => renderPlot(panel, columns, chartLayout, axis))}`;
 };
 
 export const spendPanels = (spend: RunSpend[]): Panel[] =>

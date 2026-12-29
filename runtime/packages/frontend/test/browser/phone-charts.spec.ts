@@ -21,8 +21,8 @@ const spread = (): Seed[] =>
     pullRequest: { state: index % 2 === 0 ? 'merged' : 'open', rework: 0 } as const,
   }));
 
-const chartsOf = (page: Page, section: 'spend-chart' | 'typical-cost', width: 'wide' | 'narrow') =>
-  page.locator(`[data-${section}] svg[data-chart-width="${width}"]`);
+const chartsOf = (page: Page, section: 'spend-chart' | 'typical-cost', layout: 'wide' | 'narrow') =>
+  page.locator(`[data-${section}] svg[data-chart-layout="${layout}"]`);
 
 const expectShown = async (page: Page, section: 'spend-chart' | 'typical-cost', shown: 'wide' | 'narrow', count: number) => {
   const hidden = shown === 'wide' ? 'narrow' : 'wide';
@@ -153,4 +153,15 @@ test('given the Cost tab, when its chart labels are measured at desktop width an
 
   expect(wide).toEqual([11]);
   expect(await sizesOf(page, 'narrow')).toEqual(wide);
+});
+
+test('given a newest step whose model name is wider than the chart, when the Cost tab is opened at phone width, then its label still fits and keeps the reasoning effort', async ({ dashboard, page }) => {
+  const long = { ...SONNET, model: 'nvidia/llama-3.1-nemotron-ultra-253b-instruct-preview:free' };
+  seedStore(dashboard.store, stepped().map((seed) => ({ ...seed, fingerprint: long })));
+  await page.setViewportSize(PHONE);
+  await page.goto('/insights?tab=cost');
+
+  await expectShown(page, 'typical-cost', 'narrow', 2);
+  await expectReadable(page, 'typical-cost');
+  await expect(chartsOf(page, 'typical-cost', 'narrow').first().locator('tspan').first()).toHaveText(/^llama-3\.1-nemotron.*… · high$/);
 });

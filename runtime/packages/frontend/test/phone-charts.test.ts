@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { chartsIn } from './html.ts';
 import { dashboard, GLM, SONNET, SPEND_NOW, type Seed } from './insights-seed.ts';
 
 const workload = (id: string, start: string, overrides: Partial<Seed> = {}): Seed => ({ id, fingerprint: SONNET, start, seconds: 60, cost: 1, toolCalls: 1, retries: 0, ...overrides });
@@ -13,9 +14,6 @@ const SEEDS: Seed[] = [
   ...days('bumped', 11, { cost: 3, fingerprint: { ...SONNET, harnessVersion: '2.0.0' } }),
 ];
 
-const chartsOf = (page: string, width: 'wide' | 'narrow'): string[] =>
-  [...page.matchAll(/<svg[^>]*\sdata-chart-width="([^"]+)"[\s\S]*?<\/svg>/g)].filter(([, found]) => found === width).map(([svg]) => svg);
-
 const DATA = /(?:<a href="[^"]*"(?: aria-label="[^"]*"| data-config-change data-day="[^"]*")|data-(?:column|segment|median|step-middle|step(?!-))\b[^>]*?(?=\s(?:x|y|x1|class|transform)=|>)|<title>[^<]*<\/title>)/g;
 
 const dataOf = (chart: string): string[] => chart.match(DATA) ?? [];
@@ -25,10 +23,10 @@ test('given merged spend, steps and a config change, when the Cost tab is opened
 
   for (const period of ['day', 'week', 'month']) {
     const page = await costPage(`?per=${period}`);
-    const wide = chartsOf(page, 'wide').map(dataOf);
+    const wide = chartsIn(page, 'wide').map(dataOf);
 
     assert.equal(wide.length, 2);
-    assert.deepEqual(chartsOf(page, 'narrow').map(dataOf), wide);
+    assert.deepEqual(chartsIn(page, 'narrow').map(dataOf), wide);
     for (const data of wide) assert.notDeepEqual(data, []);
   }
 });

@@ -99,14 +99,21 @@ interface Label {
   width: number;
 }
 
-const labelOf = ({ step: { config, typical }, from }: Placed): Label | null => {
+const shortened = (config: string, chartWidth: number): string => {
+  const most = Math.floor((chartWidth - 2 * EDGE) / LABEL_CHARACTER);
+  if (config.length <= most) return config;
+  const effort = config.slice(config.lastIndexOf(' · '));
+  return `${config.slice(0, most - effort.length - 1)}…${effort}`;
+};
+
+const labelOf = ({ step: { config, typical }, from }: Placed, chartWidth: number): Label | null => {
   if (typical === null) return null;
-  const lines: Label['lines'] = [config, `${formatTotal(typical.median)}${typical.change === null ? '' : ` ${signed(typical.change)}`}`];
+  const lines: Label['lines'] = [shortened(config, chartWidth), `${formatTotal(typical.median)}${typical.change === null ? '' : ` ${signed(typical.change)}`}`];
   return { lines, x: from, width: Math.max(...lines.map((line) => line.length)) * LABEL_CHARACTER };
 };
 
 const fittingLabels = (placed: Placed[], chartWidth: number): (Label | null)[] => {
-  const labels = placed.map(labelOf);
+  const labels = placed.map((step) => labelOf(step, chartWidth));
   const last = labels.at(-1) ?? null;
   const newest = last === null ? null : { ...last, x: Math.min(last.x, chartWidth - EDGE - last.width) };
   const limit = newest === null ? chartWidth - EDGE : newest.x - LABEL_GAP;
@@ -148,13 +155,13 @@ const renderChange = ({ day, hash, changed }: ConfigChange, x: number): Rendered
       </a>`;
 };
 
-const renderPlot = (steps: Step[], changes: ConfigChange[], span: DaySpan, name: string, { version, width, labels, classes }: ChartLayout): Rendered => {
+const renderPlot = (steps: Step[], changes: ConfigChange[], span: DaySpan, name: string, { layout, width, labels, classes }: ChartLayout): Rendered => {
   const top = max(steps.flatMap(({ days, typical }) => [...days.map(({ cost }) => cost), typical?.high ?? 0])) || 1;
   const { y, slot, center, grid, baseline } = timePlot({ width, height: HEIGHT, margin: MARGIN, top, count: span.count, labelOf: (index) => formatDay(addDays(span.first, index)), labels, tickName: 'typical' });
   const placed = placeSteps(steps, span.first, center, slot);
   const stepLabels = fittingLabels(placed, width);
   const changeXs = spread(changes.map(({ day }) => center(daysFrom(span.first, day))), width);
-  return html`<svg viewBox="0 0 ${width} ${HEIGHT}" role="group" aria-label="${name}" class="mt-1 h-auto w-full ${classes}" data-chart-width="${version}">
+  return html`<svg viewBox="0 0 ${width} ${HEIGHT}" role="group" aria-label="${name}" class="mt-1 h-auto w-full ${classes}" data-chart-layout="${layout}">
     ${grid}
     ${placed.map((step, index) => renderStep(step, stepLabels[index]!, y))}
     ${baseline}
@@ -188,7 +195,7 @@ const renderPanel = (panel: Panel, runs: ConfigRun[], span: DaySpan, timeZone: s
       <h3 class="m-0 break-words text-[0.8rem] font-semibold text-fg">${name}</h3>
       <p class="m-0 text-[0.8rem] tabular-nums text-muted">${title}, ${points.length} workload${points.length === 1 ? '' : 's'}</p>
     </figcaption>
-    ${LAYOUTS.map((layout) => renderPlot(steps, changes, span, `${title} per day for ${name}`, layout))}
+    ${LAYOUTS.map((chartLayout) => renderPlot(steps, changes, span, `${title} per day for ${name}`, chartLayout))}
   </figure>`;
 };
 
