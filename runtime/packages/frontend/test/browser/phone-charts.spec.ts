@@ -42,8 +42,8 @@ test('given spend on the Cost tab, when it is opened at phone width and then at 
   await expectShown(page, 'spend-chart', 'wide', 1);
 });
 
-const labelsOf = (page: Page, section: 'spend-chart' | 'typical-cost', width: 'wide' | 'narrow') =>
-  chartsOf(page, section, width).evaluateAll((charts) =>
+const labelsOf = (page: Page, section: 'spend-chart' | 'typical-cost', layout: 'wide' | 'narrow') =>
+  chartsOf(page, section, layout).evaluateAll((charts) =>
     charts.map((chart) => {
       const bounds = chart.getBoundingClientRect();
       return [...chart.querySelectorAll('text, tspan')]
@@ -136,8 +136,8 @@ for (const period of ['day', 'week', 'month']) {
   });
 }
 
-const sizesOf = async (page: Page, width: 'wide' | 'narrow'): Promise<number[]> => {
-  const charts = [...(await labelsOf(page, 'spend-chart', width)), ...(await labelsOf(page, 'typical-cost', width))];
+const sizesOf = async (page: Page, layout: 'wide' | 'narrow'): Promise<number[]> => {
+  const charts = [...(await labelsOf(page, 'spend-chart', layout)), ...(await labelsOf(page, 'typical-cost', layout))];
   return [...new Set(charts.flat().map(({ size }) => size))];
 };
 
