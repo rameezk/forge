@@ -1162,6 +1162,7 @@
           triggers = import ./infra/nix/triggers.nix;
           triggerKeys = lib.attrNames triggers;
           forAllTriggers = predicate: lib.all (key: predicate key triggers.${key}) triggerKeys;
+          triggerUnitNames = map (key: "${triggers.${key}.name}@") triggerKeys;
           triggerHostWith =
             {
               declares ? triggerKeys,
@@ -1264,12 +1265,29 @@
                   "forge-frontier-sync"
                   "forge-pr-size"
                 ]
-                ++ map (key: "${triggers.${key}.name}@") triggerKeys
+                ++ triggerUnitNames
               )
               && !(lib.any (lib.hasInfix dispatchAppKey.path) (
                 lib.concatMap environmentFiles (lib.attrValues (forgeServices triggerHost))
               ))
             ) "only the frontier sync, the pull request size pass, the diagnosis unit and every trigger's unit may be given the App private key, and no unit may load it as an EnvironmentFile: it is read only as data";
+          appKeyHoldersNamed =
+            let
+              unnamedHolders =
+                host:
+                let
+                  keyPath = host.config.sops.secrets.github_app_private_key.path;
+                  loadsAppKey =
+                    _: unit:
+                    lib.any (lib.hasSuffix ":${keyPath}") (lib.toList (unit.serviceConfig.LoadCredential or [ ]));
+                  holders = lib.attrNames (lib.filterAttrs loadsAppKey (forgeServices host));
+                  description = host.options.forge.runtime.secretsFile.description;
+                in
+                lib.filter (name: !(lib.hasInfix "`${name}`" description)) holders;
+              unnamed = lib.unique (lib.concatMap unnamedHolders [ triggerHost gradingHost ]);
+            in
+            lib.asserts.assertMsg (unnamed == [ ])
+              "the secretsFile description must name every unit given the GitHub App private key, and omits ${lib.concatStringsSep ", " unnamed}";
           triggerBackstopCoversSlowestWorker =
             let
               slowestHours = key: 2 + lib.lists.findFirstIndex (other: other == key) null triggerKeys;
@@ -1356,8 +1374,15 @@
           passStartsConflictResolutions = lib.asserts.assertMsg (
             lib.hasInfix "The dispatch pass starts conflict resolutions" repositoryOptions.on.conflict.description
             && lib.hasInfix "`forge-resolve-conflicts` starts one by hand" repositoryOptions.on.conflict.description
-            && lib.hasInfix "conflict resolution units" dispatchHost.config.systemd.services.forge-dispatch-pass.description
-          ) "the on.conflict description must say the dispatch pass starts conflict resolutions as well as forge-resolve-conflicts by hand, and the dispatch pass description must name conflict resolution units";
+          ) "the on.conflict description must say the dispatch pass starts conflict resolutions as well as forge-resolve-conflicts by hand";
+          dispatchPassNamesWhatItStarts =
+            let
+              description = triggerHost.config.systemd.services.forge-dispatch-pass.description;
+              started = triggerUnitNames ++ [ "forge-diagnose@" ];
+              unnamed = lib.filter (name: !(lib.hasInfix name description)) started;
+            in
+            lib.asserts.assertMsg (unnamed == [ ])
+              "the dispatch pass description must name every unit the pass starts, and omits ${lib.concatStringsSep ", " unnamed}";
           noHandPlacedTokens =
             let
               mentionsHandPlacedPath =
@@ -2180,6 +2205,7 @@
             assert dispatchPassFollowsSync;
             assert dispatchPassStartsUnits;
             assert passStartsConflictResolutions;
+            assert dispatchPassNamesWhatItStarts;
             assert workerOptionRefused;
             assert frontierSyncReadsAppOnDispatchHost;
             assert appCredentialsFromSops;
@@ -2196,6 +2222,8 @@
             triggerCheck "runtime-trigger-app-credentials" "every trigger's unit loads the App id as an EnvironmentFile and reads the App private key as data" triggerUnitsGetAppCredentials;
           runtime-app-key-isolation =
             triggerCheck "runtime-app-key-isolation" "only the frontier sync, the pull request size pass, the diagnosis unit and every trigger's unit are given the App private key, and none loads it as an EnvironmentFile" appKeyNeverLoadedByOthers;
+          runtime-app-key-holders =
+            triggerCheck "runtime-app-key-holders" "the secretsFile description names every unit given the GitHub App private key" appKeyHoldersNamed;
           runtime-trigger-backstop =
             triggerCheck "runtime-trigger-backstop" "every trigger's unit stops past its slowest worker's timeout, and never when one is unlimited" triggerBackstopCoversSlowestWorker;
           runtime-trigger-command-path =
