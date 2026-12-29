@@ -34,13 +34,19 @@ jobs:
               continue
             fi
 
-            reason="$(jq -rn --argjson tickets "$tickets" --argjson events "$events" '
-              ([$events[] | select(.event == "reopened") | .created_at] | max) as $reopened
+            if ! reason="$(jq -rn '
+              input as $tickets
+              | input as $events
+              | ([$events[] | select(.event == "reopened") | .created_at] | max) as $reopened
               | if ($tickets | length) == 0 or any($tickets[]; .state != "closed") then empty
                 elif $reopened != null and all($tickets[]; .closed_at <= $reopened) then empty
                 elif any($tickets[]; .state_reason != "not_planned") then "completed"
                 else "not planned"
-                end')"
+                end' <<<"$tickets$events")"; then
+              echo "Failed to evaluate #$number $title"
+              failed=1
+              continue
+            fi
             [ -n "$reason" ] || continue
 
             if gh issue close "$number" --repo "$GITHUB_REPOSITORY" --reason "$reason" >/dev/null; then

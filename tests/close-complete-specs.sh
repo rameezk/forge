@@ -110,7 +110,7 @@ reopened() {
 
 run_script() {
 	status=0
-	output="$(cd "$scratch" && PATH="$scratch/bin:$PATH" FAKE_GH_DIR="$case_dir" GITHUB_REPOSITORY=acme/widgets GH_TOKEN=token bash "$script" 2>&1)" || status=$?
+	output="$(cd "$scratch" && PATH="$scratch/bin:$PATH" FAKE_GH_DIR="$case_dir" GITHUB_REPOSITORY=acme/widgets GH_TOKEN=token bash -e "$script" 2>&1)" || status=$?
 }
 
 check() {
@@ -206,6 +206,26 @@ touch "$case_dir/fail-read"
 run_script
 check "a failed read closes nothing" 'closed_none'
 check "a failed read fails the run" '[ "$status" -ne 0 ]'
+
+new_case large-tickets
+spec 70 "Tickets too large for an argument"
+jq -nc '[{state: "closed", state_reason: "completed", closed_at: "2026-01-01T00:00:00Z", body: ("x" * 1500000)}]' >"$case_dir/tickets-70.json"
+spec 71 "After the large one"
+ticket 71 closed completed 2026-01-01T00:00:00Z
+run_script
+check "a spec with large ticket data closes" 'closed_with 70 completed'
+check "the spec after a large one closes" 'closed_with 71 completed'
+check "large ticket data is not a failure" '[ "$status" -eq 0 ]'
+
+new_case evaluation-failure
+spec 80 "Malformed tickets"
+echo '["malformed"]' >"$case_dir/tickets-80.json"
+spec 81 "After the malformed one"
+ticket 81 closed completed 2026-01-01T00:00:00Z
+run_script
+check "other specs close when one cannot be evaluated" 'closed_with 81 completed'
+check "the failed evaluation is logged" 'grep -q "Failed to evaluate #80 Malformed tickets" <<<"$output"'
+check "a failed evaluation fails the run" '[ "$status" -ne 0 ]'
 
 new_case many
 for i in $(seq 100 130); do
