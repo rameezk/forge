@@ -1,10 +1,10 @@
 import { html } from 'hono/html';
 import { group, max, sum } from 'd3-array';
-import type { InsightPoint } from '@forge/shared';
+import { cohortHref, type InsightPoint } from '@forge/shared';
 import { COST_BASES, timePlot, type CostBasis } from './time-plot.ts';
 import { addDays, dayOf, daySpan, daysFrom, formatDay, type CoveredDays, type DaySpan } from './days.ts';
-import { formatTotal } from './format.ts';
-import { stepsOf, type Day, type Step } from './typical-cost-steps.ts';
+import { formatTotal, joinNames } from './format.ts';
+import { configChangesOf, stepsOf, type ConfigChange, type Day, type Step } from './typical-cost-steps.ts';
 import { CARD, type Rendered } from './views/shared.ts';
 
 const WORKLOADS_FOR_A_PANEL = 5;
@@ -17,6 +17,8 @@ const LABEL_LINE = 12;
 const LABEL_CHARACTER = 6;
 const LABEL_GAP = 4;
 const EDGE = 2;
+const TRIANGLE_HALF_WIDTH = 4;
+const TRIANGLE_HEIGHT = 7;
 
 interface Panel {
   worker: string;
@@ -132,11 +134,27 @@ const renderStep = ({ step, from, to }: Placed, label: Label | null, y: (cost: n
       </g>`;
 };
 
-const renderPlot = (steps: Step[], span: DaySpan, name: string): Rendered => {
+const spread = (centers: number[]): number[] => {
+  const apart = 2 * TRIANGLE_HALF_WIDTH;
+  const rightwards = centers.reduce<number[]>((placed, x) => [...placed, Math.max(x, (placed.at(-1) ?? -apart) + apart)], []);
+  return rightwards.reduceRight<number[]>((placed, x) => [Math.min(x, (placed[0] ?? WIDTH - EDGE - TRIANGLE_HALF_WIDTH + apart) - apart), ...placed], []);
+};
+
+const renderChange = ({ day, hash, changed }: ConfigChange, x: number): Rendered => {
+  const axis = HEIGHT - MARGIN.bottom;
+  return html`<a href="${cohortHref(hash)}" data-config-change data-day="${day}" class="fill-fg">
+        <title>${formatDay(day)} - ${joinNames(changed)} changed</title>
+        <rect x="${x - TRIANGLE_HALF_WIDTH}" y="${axis - TRIANGLE_HEIGHT}" width="${2 * TRIANGLE_HALF_WIDTH}" height="${2 * TRIANGLE_HEIGHT}" fill="transparent"></rect>
+        <path d="M${x} ${axis}l${TRIANGLE_HALF_WIDTH} ${TRIANGLE_HEIGHT}h${-2 * TRIANGLE_HALF_WIDTH}z"></path>
+      </a>`;
+};
+
+const renderPlot = (steps: Step[], changes: ConfigChange[], span: DaySpan, name: string): Rendered => {
   const top = max(steps.flatMap(({ days, typical }) => [...days.map(({ cost }) => cost), typical?.high ?? 0])) || 1;
   const { y, slot, center, grid, baseline } = timePlot({ width: WIDTH, height: HEIGHT, margin: MARGIN, top, count: span.count, labelOf: (index) => formatDay(addDays(span.first, index)), labels: TARGET_LABELS, tickName: 'typical' });
   const placed = placeSteps(steps, span.first, center, slot);
   const labels = fittingLabels(placed);
+  const changeXs = spread(changes.map(({ day }) => center(daysFrom(span.first, day))));
   return html`<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="${name}" class="mt-1 block h-auto w-full">
     ${grid}
     ${placed.map((step, index) => renderStep(step, labels[index]!, y))}
@@ -148,6 +166,7 @@ const renderPlot = (steps: Step[], span: DaySpan, name: string): Rendered => {
         <circle r="3"></circle>
       </g>`,
     )}
+    ${changes.map((change, index) => renderChange(change, changeXs[index]!))}
   </svg>`;
 };
 
@@ -158,13 +177,13 @@ const renderPanel = ({ worker, repository, basis, title, points }: Panel, span: 
       <h3 class="m-0 break-words text-[0.8rem] font-semibold text-fg">${name}</h3>
       <p class="m-0 text-[0.8rem] tabular-nums text-muted">${title}, ${points.length} workload${points.length === 1 ? '' : 's'}</p>
     </figcaption>
-    ${renderPlot(stepsOf(points, timeZone), span, `${title} per day for ${name}`)}
+    ${renderPlot(stepsOf(points, timeZone), configChangesOf(points, timeZone), span, `${title} per day for ${name}`)}
   </figure>`;
 };
 
 const renderPanels = (panels: Panel[], covered: CoveredDays, today: string, timeZone: string): Rendered => {
   const span = daySpan(panels.flatMap((panel) => panel.points.map(({ startTime }) => dayOf(Date.parse(startTime), timeZone))), covered, today);
-  return html`<p class="m-0 mt-1 text-[0.8rem] text-muted">Each dot is the median cost of one day's workloads. A new harness, provider, model or reasoning effort starts a step, with a bar at its median and shading over its middle half. Each panel has its own dollar scale.</p>
+  return html`<p class="m-0 mt-1 text-[0.8rem] text-muted">Each dot is the median cost of one day's workloads. A new harness, provider, model or reasoning effort starts a step, with a bar at its median and shading over its middle half. A triangle on the axis marks any other config change and links to its cohort. Each panel has its own dollar scale.</p>
     <div class="mt-3 grid max-w-[45rem] grid-cols-1 gap-6 md:grid-cols-2">${panels.map((panel) => renderPanel(panel, span, timeZone))}</div>`;
 };
 

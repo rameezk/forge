@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { slice, textOf } from './html.ts';
+import { fingerprintHash } from '@forge/shared';
 import { dashboard, GLM, SONNET, type Seed } from './insights-seed.ts';
 
 const workload = (id: string, overrides: Partial<Seed> = {}): Seed => ({ id, fingerprint: SONNET, seconds: 60, cost: 1, toolCalls: 1, retries: 0, ...overrides });
@@ -225,4 +226,84 @@ test('given two configs that both ran on the only day shown, when the Cost tab i
   const [first, second] = [...body.matchAll(/data-median[^>]*translate\(([\d.]+) /g)].map(([, x]) => Number(x));
 
   assert.ok(startX(morning!) < first! && first! < startX(evening!) && startX(evening!) < second!);
+});
+
+const trianglesOf = (body: string) =>
+  [...body.matchAll(/<a href="([^"]*)" data-config-change data-day="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map(([, href, day, inner]) => ({
+    href: href!,
+    day: day!,
+    title: textOf(slice(inner!, /<title>[\s\S]*?<\/title>/)),
+    x: Number(inner!.match(/<path d="M([\d.]+) /)?.[1]),
+  }));
+
+const NEWER = { ...SONNET, harnessVersion: '2.0.0' };
+
+test('given workloads on one harness version and then a newer one, when the Cost tab is opened, then the step continues and a triangle on that day names harness version', async () => {
+  const page = await open([...onDay('before', 5, '2026-09-01'), ...onDay('after', 5, '2026-09-15', { fingerprint: NEWER })]);
+  const { body } = panelsOf(page)[0]!;
+
+  assert.equal(stepsOf(body).length, 1);
+  assert.deepEqual(trianglesOf(body).map(({ day, title }) => [day, title]), [['2026-09-15', 'Sep 15 - Harness version changed']]);
+});
+
+test('given a triangle on a panel, when its link is followed, then the new cohort\'s page opens', async () => {
+  const { app, costPage } = dashboard([...onDay('before', 5, '2026-09-01'), ...onDay('after', 5, '2026-09-15', { fingerprint: NEWER })]);
+  const [triangle] = trianglesOf(panelsOf(await costPage())[0]!.body);
+
+  const cohort = await app.request(triangle!.href);
+
+  assert.equal(cohort.status, 200);
+  assert.match(await cohort.text(), new RegExp(`data-cohort-hash>${fingerprintHash(NEWER)}<`));
+});
+
+test('given a new cohort that differs in both skill files and repository instructions, when the Cost tab is opened, then one triangle names both', async () => {
+  const page = await open([
+    ...onDay('before', 5, '2026-09-01', { fingerprint: { ...SONNET, instructions: 'old' } }),
+    ...onDay('after', 5, '2026-09-15', { fingerprint: { ...SONNET, skills: 'k2', instructions: 'new' } }),
+  ]);
+
+  assert.deepEqual(trianglesOf(panelsOf(page)[0]!.body).map(({ title }) => title), ['Sep 15 - Skill files and Repository instructions changed']);
+});
+
+test('given a change of model or reasoning effort alone, when the Cost tab is opened, then there is no triangle', async () => {
+  const page = await open([
+    ...onDay('first', 5, '2026-09-01'),
+    ...onDay('effort', 5, '2026-09-08', { fingerprint: { ...SONNET, reasoningEffort: 'low' } }),
+    ...onDay('model', 5, '2026-09-15', { fingerprint: OPUS }),
+  ]);
+
+  assert.deepEqual(trianglesOf(panelsOf(page)[0]!.body), []);
+});
+
+test('given a return to an earlier cohort, when the Cost tab is opened, then only the day each cohort first ran has a triangle', async () => {
+  const page = await open([...onDay('first', 5, '2026-09-01'), ...onDay('newer', 1, '2026-09-08', { fingerprint: NEWER }), ...onDay('back', 1, '2026-09-15')]);
+
+  assert.deepEqual(trianglesOf(panelsOf(page)[0]!.body).map(({ day }) => day), ['2026-09-08']);
+});
+
+test('given dispatches and revisions whose prompts always differ, when the Cost tab is opened with Kind on All, then each is compared only with its own kind', async () => {
+  const revising = { ...SONNET, promptTemplate: 'aaaa0000' };
+  const page = await open(
+    [
+      ...onDay('dispatch', 5, '2026-09-01'),
+      ...onDay('revision', 1, '2026-09-02', { kind: 'revision', fingerprint: revising }),
+      ...onDay('later', 1, '2026-09-03'),
+      ...onDay('revised', 1, '2026-09-15', { kind: 'revision', fingerprint: { ...revising, harnessVersion: '2.0.0' } }),
+    ],
+    '?kind=all',
+  );
+
+  assert.deepEqual(trianglesOf(panelsOf(page)[0]!.body).map(({ day, title }) => [day, title]), [['2026-09-15', 'Sep 15 - Harness version changed']]);
+});
+
+test('given two new cohorts on one day at the end of the range, when the Cost tab is opened, then their triangles sit side by side inside the chart', async () => {
+  const page = await open([
+    ...onDay('before', 5, '2026-09-01'),
+    ...onDay('newer', 1, '2026-09-28', { fingerprint: NEWER }),
+    ...several('newest', 1, { start: '2026-09-28T11:00:00.000Z', fingerprint: { ...NEWER, harnessVersion: '3.0.0' } }),
+  ]);
+  const [first, second] = trianglesOf(panelsOf(page)[0]!.body);
+
+  assert.equal(second!.x - first!.x, 8);
+  assert.ok(second!.x + 4 <= 350);
 });

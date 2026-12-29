@@ -94,6 +94,9 @@ export interface InsightPoint {
   model: string;
   reasoningEffort: string | null;
   provider: string | null;
+  kind: InsightKind | null;
+  hash: string | null;
+  fingerprint: ConfigFingerprint | null;
 }
 
 export type SpendFilter = Pick<InsightsFilter, 'worker' | 'repository' | 'startedFrom' | 'startedBefore'>;

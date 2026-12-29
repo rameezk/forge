@@ -37,8 +37,8 @@ const pullRequestOfRow = (row: InsightRow): { state: PullRequestState; rework: n
     ? null
     : { state: row.pr_state as PullRequestState, rework: row.pr_rework };
 
-const providerOfRow = (row: InsightRow): string | null =>
-  row.fingerprint === null ? null : ((JSON.parse(row.fingerprint) as ConfigFingerprint).provider ?? DEFAULT_FINGERPRINT_PROVIDER);
+const fingerprintOfRow = (row: InsightRow): ConfigFingerprint | null =>
+  row.fingerprint === null ? null : (JSON.parse(row.fingerprint) as ConfigFingerprint);
 
 const INSIGHT_FROM = `
   FROM runs r
@@ -150,7 +150,7 @@ export class Insights {
         worker: row.worker,
         repository: row.repository,
         fingerprintHash: row.fingerprint_hash,
-        fingerprint: row.fingerprint === null ? null : (JSON.parse(row.fingerprint) as ConfigFingerprint),
+        fingerprint: fingerprintOfRow(row),
         kind: row.kind as InsightKind | null,
         outcome: row.outcome as InsightOutcome | null,
         listPrice: row.list_price === 1,
@@ -169,24 +169,26 @@ export class Insights {
   }
 
   listPoints(filter: InsightsFilter): InsightPoint[] {
-    return this.#insightRows(filter)
-      .flatMap((row) =>
-        row.cost_usd === null
-          ? []
-          : [
-              {
-                worker: row.worker,
-                repository: row.repository,
-                startTime: row.start_time,
-                costUsd: row.cost_usd,
-                listPrice: row.list_price === 1,
-                harness: row.harness,
-                model: row.model,
-                reasoningEffort: row.reasoning_effort,
-                provider: providerOfRow(row),
-              },
-            ],
-      );
+    return this.#insightRows(filter).flatMap((row) => {
+      if (row.cost_usd === null) return [];
+      const fingerprint = fingerprintOfRow(row);
+      return [
+        {
+          worker: row.worker,
+          repository: row.repository,
+          startTime: row.start_time,
+          costUsd: row.cost_usd,
+          listPrice: row.list_price === 1,
+          harness: row.harness,
+          model: row.model,
+          reasoningEffort: row.reasoning_effort,
+          provider: fingerprint === null ? null : (fingerprint.provider ?? DEFAULT_FINGERPRINT_PROVIDER),
+          kind: row.kind as InsightKind | null,
+          hash: row.fingerprint_hash,
+          fingerprint,
+        },
+      ];
+    });
   }
 
   listProviderShares(filter: InsightsFilter): ProviderShare[] {
