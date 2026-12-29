@@ -84,7 +84,8 @@ test('given dispatches and revisions, when Kind is changed from Dispatch to Revi
   assert.deepEqual([dispatch, revision].map((page) => panelsOf(page).map(({ body }) => dotsOf(body))), [[[['2026-09-21', 1]]], [[['2026-09-21', 3]]]]);
   assert.deepEqual([counted(dispatch), counted(revision)], ['data-metric="workloads">5', 'data-metric="workloads">6']);
   assert.notEqual(spend(dispatch), '');
-  assert.equal(spend(revision), spend(dispatch));
+  assert.match(spend(revision), /kind=revision&amp;per=week/);
+  assert.equal(spend(revision).replaceAll('&amp;kind=revision', ''), spend(dispatch));
 });
 
 test('given the Cost tab, when it is opened, then Kind and Include manual workloads sit between the two charts, marked as applying to everything below, and belong to the filter form', async () => {
