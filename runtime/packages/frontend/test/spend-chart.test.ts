@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openSpend as open, spendWorkload as workload } from './insights-seed.ts';
+import { dashboard, onCostTab, openSpend as open, SPEND_NOW, spendWorkload as workload, type Seed } from './insights-seed.ts';
 
 const panelOf = (page: string, basis: 'billed' | 'list-price'): string =>
   page.match(new RegExp(`<svg[^>]*data-spend-panel="${basis}"[\\s\\S]*?</svg>`))?.[0] ?? '';
@@ -147,4 +147,67 @@ test('given a column with all three groups, and one with only one, when its hove
 
   assert.equal(hoverOf(page, '2026-10-17'), 'Oct 17 - $7.50 (of which ~$0.50 unconfirmed estimate): merged $1.00, still open $2.00, nothing merged $4.50');
   assert.equal(hoverOf(page, '2026-10-16'), 'Oct 16 - $8.00: merged $0.00, still open $0.00, nothing merged $8.00');
+});
+
+const followColumn = async (seeds: Seed[], query: string, day: string): Promise<string[]> => {
+  const { app, costPage } = dashboard(seeds, undefined, { clock: () => new Date(SPEND_NOW) });
+  const href = panelOf(await costPage(query), 'billed').match(new RegExp(`<a href="([^"]+)"[^>]*>\\s*<g data-column data-day="${day}"`))?.[1];
+  assert.ok(href, `no link on the column of ${day}`);
+  const list = await (await app.request(href.replaceAll('&amp;', '&'))).text();
+  return [...list.matchAll(/<tr [^>]*data-run="([^"]+)"/g)].map(([, run]) => run!).sort();
+};
+
+const at = (id: string, start: string, overrides: Partial<Seed> = {}): Seed => workload(id, { start, ...overrides });
+
+test('given a worker and a repository filter with weekly columns, when a column\'s link is followed, then the Workloads page lists that worker\'s workloads in that repository from Monday to Sunday of that week', async () => {
+  const shown = await followColumn(
+    [
+      at('sunday-before', '2026-10-04T23:59:00.000Z'),
+      at('monday', '2026-10-05T00:00:00.000Z'),
+      at('sunday', '2026-10-11T23:59:00.000Z', { listPrice: 3, cost: 0 }),
+      at('monday-after', '2026-10-12T00:00:00.000Z'),
+      at('other-worker', '2026-10-07T09:00:00.000Z', { worker: 'refiner' }),
+      at('other-repository', '2026-10-07T09:00:00.000Z', { repository: 'site' }),
+    ],
+    '?per=week&worker=builder&repository=forge',
+    '2026-10-05',
+  );
+
+  assert.deepEqual(shown, ['monday', 'sunday']);
+});
+
+const namesOf = (page: string, basis: 'billed' | 'list-price' = 'billed'): string[] =>
+  [...panelOf(page, basis).matchAll(/<a href="[^"]*" aria-label="([^"]*)"/g)].map(([, name]) => name!);
+
+test('given daily, weekly and monthly columns, when a column\'s link is named, then the name gives its date, whether it is still running, its total and which panel it is in', async () => {
+  const seeds = [workload('billed', { cost: 2 }), workload('subscription', { cost: 0, listPrice: 90 })];
+
+  assert.deepEqual(namesOf(await open(seeds)), ['Oct 17: $2.00 billed']);
+  assert.deepEqual(namesOf(await open(seeds), 'list-price'), ['Oct 17: $90.00 list-price equivalent']);
+  assert.deepEqual(namesOf(await open(seeds, '?per=week')), ['Week of Oct 12 (so far): $2.00 billed']);
+  assert.deepEqual(namesOf(await open(seeds, '?per=month')), ['Oct 2026 (so far): $2.00 billed']);
+});
+
+test('given picked dates that cut a week at both ends, when its column\'s link is followed, then the Workloads page lists only the workloads the column counts', async () => {
+  const shown = await followColumn(
+    ['05', '07', '09', '11'].map((day) => at(`on-${day}`, `2026-10-${day}T09:00:00.000Z`)),
+    '?per=week&from=2026-10-07&to=2026-10-09',
+    '2026-10-05',
+  );
+
+  assert.deepEqual(shown, ['on-07', 'on-09']);
+});
+
+test('given daily and monthly columns, when a column\'s link is followed, then the Workloads page lists only that day\'s or that month\'s workloads', async () => {
+  const seeds = [
+    at('september', '2026-09-30T23:59:00.000Z'),
+    at('first', '2026-10-01T00:00:00.000Z'),
+    at('before', '2026-10-14T23:59:00.000Z'),
+    at('day-start', '2026-10-15T00:00:00.000Z'),
+    at('day-end', '2026-10-15T23:59:00.000Z'),
+    at('after', '2026-10-16T00:00:00.000Z'),
+  ];
+
+  assert.deepEqual(await followColumn(seeds, '', '2026-10-15'), ['day-end', 'day-start']);
+  assert.deepEqual(await followColumn(seeds, '?per=month', '2026-10-01'), ['after', 'before', 'day-end', 'day-start', 'first']);
 });

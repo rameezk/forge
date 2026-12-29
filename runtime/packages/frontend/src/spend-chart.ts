@@ -1,7 +1,7 @@
 import { html } from 'hono/html';
 import { scaleLinear } from 'd3-scale';
 import type { RunSpend } from '@forge/shared';
-import { dayOf, formatDay } from './days.ts';
+import { addDays, dayOf, formatDay } from './days.ts';
 import { addPeriods, periodsBetween, periodStart, fittingPeriod, PERIODS, PERIOD_LABELS, type Period } from './periods.ts';
 import { formatTotal } from './format.ts';
 import { CARD, EMPTY, renderSegmented, type Rendered } from './views/shared.ts';
@@ -28,6 +28,7 @@ interface Column {
 
 interface Panel {
   basis: 'billed' | 'list-price';
+  label: string;
   title: string;
   spend: RunSpend[];
   caveats: string[];
@@ -43,6 +44,7 @@ const HEIGHT = 170;
 const MARGIN = { top: 10, right: 20, bottom: 24, left: 58 };
 const TARGET_LABELS = 8;
 const WIDEST_COLUMN = 40;
+const WIDEST_TARGET = 48;
 const SO_FAR_HEIGHT = 13;
 const monthYear = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -106,10 +108,22 @@ interface Axis {
   count: number;
   current: string;
   timeZone: string;
+  covered: CoveredDays;
+  today: string;
+  columnHref: (from: string, to: string) => string;
 }
 
-const renderPanel = ({ basis, title, spend, caveats }: Panel, { period, first, count, current, timeZone }: Axis): Rendered => {
+const renderPanel = ({ basis, label, title, spend, caveats }: Panel, { period, first, count, current, timeZone, covered, today, columnHref }: Axis): Rendered => {
   const columns = columnsBy(period, spend, timeZone);
+  const soFar = (start: string): string => (period !== 'day' && start === current ? ' (so far)' : '');
+  const nameOf = ({ start, cost }: Column): string =>
+    `${period === 'week' ? 'Week of ' : ''}${formatStart[period](start)}${soFar(start)}: ${formatTotal(cost)} ${label.toLowerCase()}`;
+  const hrefOfColumn = (start: string): string => {
+    const end = addDays(addPeriods(period, start, 1), -1);
+    const from = covered.from !== undefined && covered.from > start ? covered.from : start;
+    const to = covered.to !== undefined && covered.to < today && covered.to < end ? covered.to : end;
+    return columnHref(from, to);
+  };
   const marked = period === 'day' ? -1 : periodsBetween(period, first, current);
   const height = HEIGHT + (period === 'day' ? 0 : SO_FAR_HEIGHT);
   const y = scaleLinear()
@@ -119,6 +133,7 @@ const renderPanel = ({ basis, title, spend, caveats }: Panel, { period, first, c
   const format = y.tickFormat(4);
   const slot = (WIDTH - MARGIN.left - MARGIN.right) / count;
   const width = Math.min(slot * 0.75, WIDEST_COLUMN);
+  const target = Math.min(slot, WIDEST_TARGET);
   const center = (index: number): number => MARGIN.left + slot * (index + 0.5);
   const bottom = HEIGHT - MARGIN.bottom;
   const stride = Math.ceil(count / TARGET_LABELS);
@@ -137,30 +152,34 @@ const renderPanel = ({ basis, title, spend, caveats }: Panel, { period, first, c
     )}
     ${marked < 0 || marked >= count ? '' : html`<text x="${center(marked)}" y="${bottom + 16 + SO_FAR_HEIGHT}" text-anchor="middle" font-size="11" class="fill-muted" data-so-far="${current}">so far</text>`}
     ${columns.map(
-      ({ start, cost, unconfirmed, results }) => html`<g data-column data-day="${start}" data-value="${rounded(cost)}">
-        <title>${formatStart[period](start)}${period !== 'day' && start === current ? ' (so far)' : ''} - ${formatTotal(cost)}${unconfirmed > 0 ? ` (of which ~${formatTotal(unconfirmed)} unconfirmed estimate)` : ''}: ${RESULTS.map(({ result, label }) => `${label.toLowerCase()} ${formatTotal(results[result])}`).join(', ')}</title>
+      (column) => {
+        const { start, cost, unconfirmed, results } = column;
+        return html`<a href="${hrefOfColumn(start)}" aria-label="${nameOf(column)}"><g data-column data-day="${start}" data-value="${rounded(cost)}">
+        <title>${formatStart[period](start)}${soFar(start)} - ${formatTotal(cost)}${unconfirmed > 0 ? ` (of which ~${formatTotal(unconfirmed)} unconfirmed estimate)` : ''}: ${RESULTS.map(({ result, label }) => `${label.toLowerCase()} ${formatTotal(results[result])}`).join(', ')}</title>
+        <rect x="${center(periodsBetween(period, first, start)) - target / 2}" y="${MARGIN.top}" width="${target}" height="${bottom - MARGIN.top}" class="fill-transparent"></rect>
         ${segmentsOf(results).map(
           ({ result, fill, from, to }) => html`<rect data-segment="${result}" data-value="${rounded(results[result])}" x="${center(periodsBetween(period, first, start)) - width / 2}" y="${y(to)}" width="${width}" height="${y(from) - y(to)}" class="${fill}"></rect>`,
         )}
-      </g>`,
+      </g></a>`;
+      },
     )}
     <line x1="${MARGIN.left}" x2="${WIDTH - MARGIN.right}" y1="${bottom}" y2="${bottom}" class="stroke-muted" stroke-width="1"></line>
   </svg>`;
 };
 
 export const spendPanels = (spend: RunSpend[]): Panel[] =>
-  SPEND_BASES.map(({ basis, title, listPrice }) => {
+  SPEND_BASES.map(({ basis, label, title, listPrice }) => {
     const onBasis = spend.filter((workload) => workload.listPrice === listPrice);
-    return { basis, title, spend: onBasis.filter((workload) => workload.costUsd > 0), caveats: caveatsOf(onBasis) };
+    return { basis, label, title, spend: onBasis.filter((workload) => workload.costUsd > 0), caveats: caveatsOf(onBasis) };
   }).filter((panel) => panel.spend.length > 0);
 
-export const renderSpendChart = (panels: Panel[], covered: CoveredDays, today: string, chosen: Period | undefined, timeZone: string, hrefOf: (period: Period) => string): Rendered => {
+export const renderSpendChart = (panels: Panel[], covered: CoveredDays, today: string, chosen: Period | undefined, timeZone: string, hrefOf: (period: Period) => string, columnHref: Axis['columnHref']): Rendered => {
   const days = panels.flatMap((panel) => panel.spend.map(({ startTime }) => dayOf(Date.parse(startTime), timeZone))).sort();
   const from = covered.from ?? days[0] ?? today;
   const last = covered.to ?? [today, ...days].sort().at(-1)!;
   const period = chosen ?? fittingPeriod(from, last);
   const first = periodStart(period, from);
-  const axis: Axis = { period, first, count: periodsBetween(period, first, last) + 1, current: periodStart(period, today), timeZone };
+  const axis: Axis = { period, first, count: periodsBetween(period, first, last) + 1, current: periodStart(period, today), timeZone, covered, today, columnHref };
   return html`<section class="${CARD} mb-4 p-4" data-spend-chart aria-label="Spend per ${period}">
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h2 class="m-0 text-sm font-semibold text-fg">Spend per ${period}</h2>

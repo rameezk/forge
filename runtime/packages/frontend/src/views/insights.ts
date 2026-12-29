@@ -340,7 +340,7 @@ export const renderInsights = (
   const table = (): HtmlEscapedString | Promise<HtmlEscapedString> => renderCohortTable(cohorts, filter.tab, display.timeZone);
   const panels = filter.tab === 'cost' ? spendPanels(spend) : [];
   const chart = (): Rendered =>
-    renderSpendChart(panels, covered, dayOf(now, display.timeZone), filter.per ?? (isAutomatic(filter) ? 'day' : undefined), display.timeZone, (per) => periodHref(filter, per));
+    renderSpendChart(panels, covered, dayOf(now, display.timeZone), filter.per ?? (isAutomatic(filter) ? 'day' : undefined), display.timeZone, (per) => periodHref(filter, per), (from, to) => workloadsHref({ ...(filter.worker === undefined ? {} : { worker: filter.worker }), ...(filter.repository === undefined ? {} : { repository: filter.repository }), from, to }));
   const empty = html`<p class="${EMPTY}" data-empty>No workloads match.</p>`;
   const content =
     cohorts.length === 0

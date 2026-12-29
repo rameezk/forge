@@ -339,3 +339,26 @@ test('given expanded previous cohorts in Provider share, when a workload ends an
   await expect(bars.first()).toBeVisible();
   await expect(section.getByRole('button', { name: /Previous cohorts/ })).toHaveAttribute('aria-expanded', 'true');
 });
+
+test('given the spend chart with a tall column beside a near-zero one, when the operator tabs to the near-zero column and presses Enter, then it takes focus visibly, is named by its date and total, and opens its workloads', async ({ dashboard, page }) => {
+  seedStore(dashboard.store, [
+    { id: 'tiny', fingerprint: SONNET, start: '2026-09-21T10:00:00.000Z', ...quick, cost: 0.01 },
+    { id: 'tall', fingerprint: SONNET, start: '2026-09-22T10:00:00.000Z', ...quick, cost: 50 },
+  ]);
+  await page.goto('/insights?tab=cost&from=2026-09-21&to=2026-09-22');
+  const column = page.locator('[data-spend-panel="billed"] a').first();
+
+  for (let presses = 0; presses < 60 && !(await column.evaluate((element) => element.matches(':focus'))); presses += 1) await page.keyboard.press('Tab');
+
+  await expect(column).toBeFocused();
+  await expect(column).toHaveAccessibleName('Sep 21: $0.01 billed');
+  await expect(column).toHaveCSS('outline-style', 'solid');
+  await expect(column).toHaveCSS('outline-width', '2px');
+  expect((await column.boundingBox())!.height).toBeGreaterThan(100);
+  await page.screenshot({ path: 'test-results/spend-column-focus.png' });
+
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(/\/workloads\?from=2026-09-21&to=2026-09-21$/);
+  await expect(page.locator('tr[data-run]')).toHaveCount(1);
+});
