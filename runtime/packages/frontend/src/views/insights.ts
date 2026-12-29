@@ -87,6 +87,9 @@ const rangeHref = ({ from: _from, to: _to, ...filter }: InsightsQuery, range: st
 
 const periodHref = (filter: InsightsQuery, per: Period): string => `/insights?${tabParams({ ...filter, per }, filter.tab).toString()}`;
 
+const columnHref = ({ worker, repository }: InsightsQuery, from: string, to: string): string =>
+  workloadsHref({ ...(worker === undefined ? {} : { worker }), ...(repository === undefined ? {} : { repository }), from, to });
+
 const renderTabs = (filter: InsightsQuery): Rendered =>
   html`<nav class="mb-4 flex gap-1 border-b border-line" aria-label="Insights views" data-tabs>
     ${INSIGHTS_TABS.map(
@@ -344,7 +347,7 @@ export const renderInsights = (
   const table = (): HtmlEscapedString | Promise<HtmlEscapedString> => renderCohortTable(cohorts, filter.tab, display.timeZone);
   const panels = filter.tab === 'cost' ? spendPanels(spend) : [];
   const chart = (): Rendered =>
-    renderSpendChart(panels, covered, dayOf(now, display.timeZone), filter.per ?? (isAutomatic(filter) ? 'day' : undefined), display.timeZone, (per) => periodHref(filter, per));
+    renderSpendChart(panels, { ...covered, pickedTo: filter.to }, dayOf(now, display.timeZone), filter.per ?? (isAutomatic(filter) ? 'day' : undefined), display.timeZone, { period: (per) => periodHref(filter, per), column: (from, to) => columnHref(filter, from, to) });
   const empty = html`<p class="${EMPTY}" data-empty>No workloads match.</p>`;
   const content =
     cohorts.length === 0
