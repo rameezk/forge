@@ -9,6 +9,7 @@ import { CARD, EMPTY, renderSegmented, type Rendered } from './views/shared.ts';
 export interface CoveredDays {
   from?: string;
   to?: string;
+  pickedTo?: string | undefined;
 }
 
 export interface SpendHrefs {
@@ -126,7 +127,8 @@ const renderPanel = ({ basis, label, title, spend, caveats }: Panel, { period, f
   const hrefOfColumn = (start: string): string => {
     const end = addDays(addPeriods(period, start, 1), -1);
     const from = covered.from !== undefined && covered.from > start ? covered.from : start;
-    const to = covered.to !== undefined && covered.to < today && covered.to < end ? covered.to : end;
+    const stop = covered.pickedTo ?? (covered.to !== undefined && covered.to < today ? covered.to : undefined);
+    const to = stop !== undefined && stop < end ? stop : end;
     return columnHref(from, to);
   };
   const marked = period === 'day' ? -1 : periodsBetween(period, first, current);

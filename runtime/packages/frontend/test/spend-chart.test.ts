@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dashboard, onCostTab, openSpend as open, SPEND_NOW, spendWorkload as workload, type Seed } from './insights-seed.ts';
+import { dashboard, openSpend as open, SPEND_NOW, spendWorkload as workload, type Seed } from './insights-seed.ts';
 
 const panelOf = (page: string, basis: 'billed' | 'list-price'): string =>
   page.match(new RegExp(`<svg[^>]*data-spend-panel="${basis}"[\\s\\S]*?</svg>`))?.[0] ?? '';
@@ -212,9 +212,10 @@ test('given daily and monthly columns, when a column\'s link is followed, then t
   assert.deepEqual(await followColumn(seeds, '?per=month', '2026-10-01'), ['after', 'before', 'day-end', 'day-start', 'first']);
 });
 
-test('given the current week, when its column\'s link is followed, then it runs to Sunday under Automatic and stops at a picked end date', async () => {
-  const seeds = [at('on-17', '2026-10-17T09:00:00.000Z'), at('on-18', '2026-10-18T09:00:00.000Z')];
+test('given the current week, when its column\'s link is followed, then it runs to Sunday under Automatic and stops at a picked end date or at yesterday', async () => {
+  const seeds = [at('on-16', '2026-10-16T09:00:00.000Z'), at('on-17', '2026-10-17T09:00:00.000Z'), at('on-18', '2026-10-18T09:00:00.000Z')];
 
-  assert.deepEqual(await followColumn(seeds, '?per=week', '2026-10-12'), ['on-17', 'on-18']);
-  assert.deepEqual(await followColumn(seeds, '?per=week&from=2026-10-12&to=2026-10-17', '2026-10-12'), ['on-17']);
+  assert.deepEqual(await followColumn(seeds, '?per=week', '2026-10-12'), ['on-16', 'on-17', 'on-18']);
+  assert.deepEqual(await followColumn(seeds, '?per=week&from=2026-10-12&to=2026-10-17', '2026-10-12'), ['on-16', 'on-17']);
+  assert.deepEqual(await followColumn(seeds, '?per=week&range=yesterday', '2026-10-12'), ['on-16']);
 });
