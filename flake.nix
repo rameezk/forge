@@ -1162,6 +1162,7 @@
           triggers = import ./infra/nix/triggers.nix;
           triggerKeys = lib.attrNames triggers;
           forAllTriggers = predicate: lib.all (key: predicate key triggers.${key}) triggerKeys;
+          triggerUnitNames = map (key: "${triggers.${key}.name}@") triggerKeys;
           triggerHostWith =
             {
               declares ? triggerKeys,
@@ -1264,7 +1265,7 @@
                   "forge-frontier-sync"
                   "forge-pr-size"
                 ]
-                ++ map (key: "${triggers.${key}.name}@") triggerKeys
+                ++ triggerUnitNames
               )
               && !(lib.any (lib.hasInfix dispatchAppKey.path) (
                 lib.concatMap environmentFiles (lib.attrValues (forgeServices triggerHost))
@@ -1276,10 +1277,10 @@
                 host:
                 let
                   keyPath = host.config.sops.secrets.github_app_private_key.path;
-                  holdsKey =
+                  loadsAppKey =
                     _: unit:
                     lib.any (lib.hasSuffix ":${keyPath}") (lib.toList (unit.serviceConfig.LoadCredential or [ ]));
-                  holders = lib.attrNames (lib.filterAttrs holdsKey (forgeServices host));
+                  holders = lib.attrNames (lib.filterAttrs loadsAppKey (forgeServices host));
                   description = host.options.forge.runtime.secretsFile.description;
                 in
                 lib.filter (name: !(lib.hasInfix "`${name}`" description)) holders;
@@ -1377,7 +1378,7 @@
           dispatchPassNamesWhatItStarts =
             let
               description = triggerHost.config.systemd.services.forge-dispatch-pass.description;
-              started = map (key: "${triggers.${key}.name}@") triggerKeys ++ [ "forge-diagnose@" ];
+              started = triggerUnitNames ++ [ "forge-diagnose@" ];
               unnamed = lib.filter (name: !(lib.hasInfix name description)) started;
             in
             lib.asserts.assertMsg (unnamed == [ ])

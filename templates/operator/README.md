@@ -615,11 +615,11 @@ that workload's repository alone. It renews a workload's token while the run
 lasts, so a long run can still push, and it redacts every token it mints from
 the transcript.
 
-Only `forge-frontier-sync`, `forge-pr-size`, `forge-grading`, `forge-dispatch@`,
-`forge-revise@`, `forge-resolve-conflicts@` and `forge-diagnose@` can read the
-private key, as a systemd credential. The workload, the dashboard, billing and
-the pull deploy cannot: the pull deploy has its own box App, and
-`forge-auto-merge` has its own Reviewer App. A workload holds
+The only units given the private key, as a systemd credential, are
+`forge-frontier-sync`, `forge-pr-size`, `forge-grading`, `forge-dispatch@`,
+`forge-revise@`, `forge-resolve-conflicts@` and `forge-diagnose@`. The workload,
+the dashboard, billing and the pull deploy are not given it: the pull deploy has
+its own box App, and `forge-auto-merge` has its own Reviewer App. A workload holds
 only its own repository's token, so a compromised run reaches that repository
 alone, for at most an hour after it ends. Forge checks that the repository's
 default branch is protected before it dispatches there, as the next section
