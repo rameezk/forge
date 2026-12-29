@@ -11,6 +11,11 @@ export interface CoveredDays {
   to?: string;
 }
 
+export interface SpendHrefs {
+  period: (period: Period) => string;
+  column: (from: string, to: string) => string;
+}
+
 const RESULTS = [
   { result: 'merged', label: 'Merged', fill: 'fill-series-1', swatch: 'bg-series-1' },
   { result: 'open', label: 'Still open', fill: 'fill-[color-mix(in_srgb,var(--color-series-1)_50%,var(--color-surface))]', swatch: 'bg-[color-mix(in_srgb,var(--color-series-1)_50%,var(--color-surface))]' },
@@ -110,7 +115,7 @@ interface Axis {
   timeZone: string;
   covered: CoveredDays;
   today: string;
-  columnHref: (from: string, to: string) => string;
+  columnHref: SpendHrefs['column'];
 }
 
 const renderPanel = ({ basis, label, title, spend, caveats }: Panel, { period, first, count, current, timeZone, covered, today, columnHref }: Axis): Rendered => {
@@ -154,11 +159,12 @@ const renderPanel = ({ basis, label, title, spend, caveats }: Panel, { period, f
     ${columns.map(
       (column) => {
         const { start, cost, unconfirmed, results } = column;
+        const middle = center(periodsBetween(period, first, start));
         return html`<a href="${hrefOfColumn(start)}" aria-label="${nameOf(column)}"><g data-column data-day="${start}" data-value="${rounded(cost)}">
         <title>${formatStart[period](start)}${soFar(start)} - ${formatTotal(cost)}${unconfirmed > 0 ? ` (of which ~${formatTotal(unconfirmed)} unconfirmed estimate)` : ''}: ${RESULTS.map(({ result, label }) => `${label.toLowerCase()} ${formatTotal(results[result])}`).join(', ')}</title>
-        <rect x="${center(periodsBetween(period, first, start)) - target / 2}" y="${MARGIN.top}" width="${target}" height="${bottom - MARGIN.top}" class="fill-transparent"></rect>
+        <rect x="${middle - target / 2}" y="${MARGIN.top}" width="${target}" height="${bottom - MARGIN.top}" class="fill-transparent"></rect>
         ${segmentsOf(results).map(
-          ({ result, fill, from, to }) => html`<rect data-segment="${result}" data-value="${rounded(results[result])}" x="${center(periodsBetween(period, first, start)) - width / 2}" y="${y(to)}" width="${width}" height="${y(from) - y(to)}" class="${fill}"></rect>`,
+          ({ result, fill, from, to }) => html`<rect data-segment="${result}" data-value="${rounded(results[result])}" x="${middle - width / 2}" y="${y(to)}" width="${width}" height="${y(from) - y(to)}" class="${fill}"></rect>`,
         )}
       </g></a>`;
       },
@@ -173,17 +179,17 @@ export const spendPanels = (spend: RunSpend[]): Panel[] =>
     return { basis, label, title, spend: onBasis.filter((workload) => workload.costUsd > 0), caveats: caveatsOf(onBasis) };
   }).filter((panel) => panel.spend.length > 0);
 
-export const renderSpendChart = (panels: Panel[], covered: CoveredDays, today: string, chosen: Period | undefined, timeZone: string, hrefOf: (period: Period) => string, columnHref: Axis['columnHref']): Rendered => {
+export const renderSpendChart = (panels: Panel[], covered: CoveredDays, today: string, chosen: Period | undefined, timeZone: string, hrefs: SpendHrefs): Rendered => {
   const days = panels.flatMap((panel) => panel.spend.map(({ startTime }) => dayOf(Date.parse(startTime), timeZone))).sort();
   const from = covered.from ?? days[0] ?? today;
   const last = covered.to ?? [today, ...days].sort().at(-1)!;
   const period = chosen ?? fittingPeriod(from, last);
   const first = periodStart(period, from);
-  const axis: Axis = { period, first, count: periodsBetween(period, first, last) + 1, current: periodStart(period, today), timeZone, covered, today, columnHref };
+  const axis: Axis = { period, first, count: periodsBetween(period, first, last) + 1, current: periodStart(period, today), timeZone, covered, today, columnHref: hrefs.column };
   return html`<section class="${CARD} mb-4 p-4" data-spend-chart aria-label="Spend per ${period}">
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h2 class="m-0 text-sm font-semibold text-fg">Spend per ${period}</h2>
-      ${renderSegmented('period', 'Group by', PERIODS.map((option) => ({ label: PERIOD_LABELS[option], href: hrefOf(option), current: option === period })))}
+      ${renderSegmented('period', 'Group by', PERIODS.map((option) => ({ label: PERIOD_LABELS[option], href: hrefs.period(option), current: option === period })))}
     </div>
     <p class="m-0 mt-1 text-[0.8rem] text-muted" data-spend-note>Counts every workload ${period === 'day' ? 'on the day' : `in the ${period}`} it started: dispatches, revisions, conflict resolutions, manual workloads, diagnoses and the cost so far of running ones, estimates included. Kind and "Include manual workloads" do not apply.${panels.length > 1 ? ' The two panels have different dollar scales.' : ''}</p>
     ${panels.length === 0
