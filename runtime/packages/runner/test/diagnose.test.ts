@@ -7,6 +7,7 @@ import { Store, type DiagnosisRecord, type RunRecord } from '@forge/shared';
 import { main } from '../src/diagnose-main.ts';
 import { APP_ID, fakeGithubApp, routedThrough, tokenFor } from '../../shared/test/fixtures/fake-github-app.ts';
 import {
+  diskWith,
   billedAt,
   brokerEnv,
   fakeOpenRouter,
@@ -18,7 +19,6 @@ import {
   DEFAULT_RESOURCE_NOTE,
 } from './helpers.ts';
 import type { DiskReading } from '../src/disk.ts';
-import { diskWith } from './helpers.ts';
 
 const PI_OUTPUT = join(import.meta.dirname, 'fixtures', 'pi', 'success.jsonl');
 

@@ -31,6 +31,7 @@ import {
 import { createApp, FileTranscriptSource } from '@forge/frontend';
 import type { WorkerConfig } from '../src/index.ts';
 import {
+  diskWith,
   billedAt,
   fakeOpenRouter,
   journaled,
@@ -51,7 +52,6 @@ import {
 import { main as bill } from '../src/billing-main.ts';
 import { MANUAL_INSTRUCTION, NARRATION_INSTRUCTION, UNATTENDED_INSTRUCTION } from '../src/prompts.ts';
 import { main } from '../src/main.ts';
-import { diskWith } from './helpers.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures', 'pi');
 

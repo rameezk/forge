@@ -5,9 +5,8 @@ import { realpathSync } from 'node:fs';
 import { Store } from '@forge/shared';
 import { UNATTENDED_INSTRUCTION } from '../src/prompts.ts';
 import { BOT_EMAIL, BOT_LOGIN } from '../../shared/test/fixtures/fake-github-app.ts';
-import { git, DEFAULT_RESOURCE_NOTE, assertRepositoryNeutralCheckRule } from './helpers.ts';
+import { diskWith, git, DEFAULT_RESOURCE_NOTE, assertRepositoryNeutralCheckRule } from './helpers.ts';
 import { PULL_REQUEST_URL, SKILL, originWith, OWNER, feedbackWindow, conversationComment, FORGE_APP, reactedWith, thumbsUp, noReactions, feedbackAnswers, repliedBy, instructionOf, userMessageOf, revise } from './revise-driver.ts';
-import { diskWith } from './helpers.ts';
 
 test('given a repository with on.feedback and an open pull request on branch feature, when forge-revise runs, then the feedback worker starts in a fresh clone of feature with the placeholders filled, and a commit it pushes lands on feature', async () => {
   const { code, origin, pi, gitConfig } = await revise();
@@ -437,9 +436,10 @@ test('given a pull request with new feedback whose worker pushes a new head, whe
 });
 
 test('given under 10% of the disk free, when forge-revise is started by hand, then it is refused because the disk is low, and no harness runs, no run directory is created and nothing is recorded', async () => {
-  const { thrown, pi, runs, revisions } = await revise({ disk: diskWith(0.5, 0.099) });
+  const { thrown, pi, workDirectoryCreated, runs, revisions } = await revise({ disk: diskWith(0.5, 0.099) });
 
   assert.match(thrown ?? '', /the disk is low/);
   assert.equal(pi, null);
+  assert.equal(workDirectoryCreated, false);
   assert.deepEqual([runs, revisions], [[], []]);
 });

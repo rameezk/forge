@@ -280,6 +280,7 @@ export interface Outcome {
   gitConfig: Record<string, string>;
   runsList: string;
   thrown: string | null;
+  workDirectoryCreated: boolean;
   nextAfter: string | null;
 }
 
@@ -454,6 +455,7 @@ export const revise = async (scenario: Scenario = {}): Promise<Outcome> => {
       pi: existsSync(record) ? (JSON.parse(readFileSync(record, 'utf8')) as PiCall) : null,
       gitConfig,
       thrown,
+      workDirectoryCreated: existsSync(join(stateDir, 'work')),
       runsList: await (
         await createApp({
           store,

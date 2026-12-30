@@ -6,9 +6,8 @@ import { main } from '../src/resolve-conflicts-main.ts';
 import { CONFLICT_INSTRUCTION } from '../src/prompts.ts';
 import { textOf } from '../../frontend/test/html.ts';
 import { tokenFor } from '../../shared/test/fixtures/fake-github-app.ts';
-import { alive, git, DEFAULT_RESOURCE_NOTE, assertRepositoryNeutralCheckRule } from './helpers.ts';
+import { diskWith, alive, git, DEFAULT_RESOURCE_NOTE, assertRepositoryNeutralCheckRule } from './helpers.ts';
 import { PULL_REQUEST_URL, type Origin, originWhere, checkRun, resolve, mergeAndPush } from './resolve-conflicts-driver.ts';
-import { diskWith } from './helpers.ts';
 
 test('given a pull request GitHub reports as conflicting whose branch merges the default branch cleanly, when forge-resolve-conflicts runs, then it ends ok without starting the harness, and nothing is pushed', async () => {
   const origin = originWhere('merges cleanly');
@@ -306,9 +305,10 @@ test('given a branch that conflicts with the default branch, when forge-resolve-
 });
 
 test('given under 10% of the disk free, when forge-resolve-conflicts is started by hand, then it is refused because the disk is low, and no harness runs, no run directory is created and nothing is recorded', async () => {
-  const { thrown, pi, runs, resolutions } = await resolve({ disk: diskWith(0.5, 0.099) });
+  const { thrown, pi, workDirectoryCreated, runs, resolutions } = await resolve({ disk: diskWith(0.5, 0.099) });
 
   assert.match(thrown ?? '', /the disk is low/);
   assert.equal(pi, null);
+  assert.equal(workDirectoryCreated, false);
   assert.deepEqual([runs, resolutions], [[], []]);
 });

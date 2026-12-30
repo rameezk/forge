@@ -127,6 +127,7 @@ export interface Outcome {
   pauses: number[];
   runsList: string;
   thrown: string | null;
+  workDirectoryCreated: boolean;
   hungChild: number | null;
 }
 
@@ -393,6 +394,7 @@ export const resolve = async (scenario: Scenario = {}): Promise<Outcome> => {
       requests,
       pauses,
       thrown,
+      workDirectoryCreated: existsSync(join(stateDir, 'work')),
       hungChild: existsSync(recorder.hung) ? Number(readFileSync(recorder.hung, 'utf8')) : null,
       runsList: await (
         await createApp({

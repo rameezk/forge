@@ -44,7 +44,8 @@ import {
   SUBAGENTS_PROMPT,
 } from './fixtures/fake-provider.ts';
 import { CLAUDE_TOKEN } from './fixtures/fake-anthropic.ts';
-import { diskWith,
+import {
+  diskWith,
   billedAt,
   claudeReplay,
   fakeOpenRouter,
