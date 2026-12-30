@@ -5,42 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store, type RunRecord } from '@forge/shared';
 import { main as cleanUp, type CleanUpSeams } from '../src/clean-up-main.ts';
+import { sampleRun } from '../../shared/test/store/support.ts';
 import { startedDispatch } from './helpers.ts';
 
 const AT = '2026-12-30T10:00:00.000Z';
 const PULL = { repository: 'forge', number: 7, url: 'https://github.com/rameezk/forge/pull/7' };
-
-const aRun = (id: string, overrides: Partial<RunRecord> = {}): RunRecord => ({
-  id,
-  worker: 'builder',
-  harness: 'pi',
-  model: 'z-ai/glm-5',
-  reasoningEffort: null,
-  startTime: AT,
-  endTime: AT,
-  status: 'success',
-  costStatus: 'billed',
-  costUsd: 0,
-  costEstimated: false,
-  unconfirmedEstimateUsd: 0,
-  listPrice: null,
-  inputTokens: 0,
-  outputTokens: 0,
-  cacheReadTokens: null,
-  cacheWriteTokens: null,
-  transcriptRef: `${id}.jsonl`,
-  sessionId: null,
-  error: null,
-  ticket: null,
-  aliveAt: null,
-  harnessStartTime: AT,
-  timeoutSeconds: null,
-  maxCostUsd: null,
-  exceededLimit: null,
-  unrecognizedModel: null,
-  counters: null,
-  ...overrides,
-});
 
 const box = () => {
   const stateDir = mkdtempSync(join(tmpdir(), 'forge-clean-up-'));
@@ -49,7 +18,7 @@ const box = () => {
   mkdirSync(transcripts);
   const runDirectory = (id: string): string => join(stateDir, 'work', id);
   const record = (id: string, overrides: Partial<RunRecord> = {}): void => {
-    store.runs.insertRun(aRun(id, overrides));
+    store.runs.insertRun(sampleRun({ id, transcriptRef: `${id}.jsonl`, ...overrides }));
     mkdirSync(join(runDirectory(id), 'node_modules'), { recursive: true });
     writeFileSync(join(runDirectory(id), 'node_modules', 'installed'), id);
     writeFileSync(join(transcripts, `${id}.jsonl`), 'turn');
@@ -139,6 +108,26 @@ test('a landed run directory holding read-only folders is deleted, and nothing a
   assert.deepEqual(forge.remaining(), []);
   assert.equal(statSync(outside).mode & 0o777, 0o555);
   assert.ok(existsSync(join(outside, 'kept')));
+});
+
+test('a diagnosis that starts while the clean-up is deleting keeps the run directory it reads', async () => {
+  const forge = box();
+  forge.record('a-first');
+  forge.record('b-diagnosed');
+  forge.landedDispatch('a-first', 1);
+  forge.landedDispatch('b-diagnosed', 2);
+
+  const code = await forge.cleanUp({
+    remove: (directory) => {
+      if (directory.endsWith('a-first')) {
+        forge.store.diagnoses.startDiagnosis('b-diagnosed', 'diagnosis', new Date().toISOString());
+      }
+      rmSync(directory, { recursive: true });
+    },
+  });
+
+  assert.equal(code, 0);
+  assert.deepEqual(forge.remaining(), ['b-diagnosed']);
 });
 
 test('a run directory that cannot be deleted is reported, fails the clean-up and does not keep the others', async () => {

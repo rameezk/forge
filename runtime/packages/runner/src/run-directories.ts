@@ -39,16 +39,12 @@ export const cleanUpRunDirectories = ({ store, stateDir, now, log, remove = remo
       .filter(({ state }) => state === 'done')
       .map(({ runId }) => runId),
   );
-  const diagnosing = new Set(
-    store.diagnoses
-      .listDiagnoses(at)
-      .filter(({ state }) => state === 'running')
-      .map(({ failedRunId }) => failedRunId),
-  );
+  const diagnosing = (runId: string): boolean =>
+    store.diagnoses.diagnosesOf(runId, now()).some(({ state }) => state === 'running');
   const workDirs = join(stateDir, 'work');
   let cleaned = true;
   for (const runId of readdirSync(workDirs)) {
-    if (!landed.has(runId) || diagnosing.has(runId) || (store.runs.getRun(runId)?.endTime ?? null) === null) continue;
+    if (!landed.has(runId) || (store.runs.getRun(runId)?.endTime ?? null) === null || diagnosing(runId)) continue;
     try {
       remove(join(workDirs, runId));
     } catch (error) {
