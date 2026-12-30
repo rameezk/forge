@@ -9,7 +9,7 @@ import { CARD, type Rendered } from './views/shared.ts';
 
 const WORKLOADS_FOR_A_PANEL = 5;
 
-const LAYOUTS = chartLayouts({ width: 348, labels: 4 }, { labels: 3 });
+const LAYOUTS = chartLayouts([{ width: 348, labels: 4 }], { labels: 3 });
 const HEIGHT = 186;
 const MARGIN = { top: 36, right: 20, bottom: 24, left: 50 };
 const LABEL_LINE = 13;

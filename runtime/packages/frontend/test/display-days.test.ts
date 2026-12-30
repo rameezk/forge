@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Store } from '@forge/shared';
 import type { RunRecord } from '@forge/shared';
 import { createApp, FileTranscriptSource } from '../src/index.ts';
-import { withoutNarrowCharts } from './html.ts';
+import { desktopCharts } from './html.ts';
 import { dashboard, SONNET, type Seed } from './insights-seed.ts';
 
 const JOHANNESBURG = 'Africa/Johannesburg';
@@ -99,7 +99,7 @@ test('given runs at 21:30Z and 22:30Z and Africa/Johannesburg, when the insights
   const filtered = await page('?from=2026-10-15&to=2026-10-15');
 
   assert.equal(counted(filtered), 1);
-  assert.deepEqual(columnDays(withoutNarrowCharts(filtered)), ['2026-10-15']);
+  assert.deepEqual(columnDays(desktopCharts(filtered)), ['2026-10-15']);
 });
 
 test('given runs at 21:30Z and 22:30Z and no display time zone, when the insights page is filtered to the 14th, then both runs count', async () => {

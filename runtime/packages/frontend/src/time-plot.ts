@@ -18,8 +18,20 @@ export interface ChartLayout {
   classes: string;
 }
 
-export const chartLayouts = (wide: { width: number; labels: number }, narrow: { labels: number }): ChartLayout[] => [
-  { ...wide, layout: 'wide', classes: 'hidden max-w-[45rem] sm:block' },
+const WINDOWS = [
+  { shown: 'sm:block', hidden: 'sm:hidden' },
+  { shown: 'md:block', hidden: 'md:hidden' },
+  { shown: 'lg:block', hidden: 'lg:hidden' },
+  { shown: 'xl:block', hidden: 'xl:hidden' },
+  { shown: '2xl:block', hidden: '2xl:hidden' },
+];
+
+export const chartLayouts = (wide: { width: number; labels: number }[], narrow: { labels: number }): ChartLayout[] => [
+  ...wide.map((size, index): ChartLayout => ({
+    ...size,
+    layout: 'wide',
+    classes: ['hidden', WINDOWS[index]!.shown, ...(index + 1 < wide.length ? [WINDOWS[index + 1]!.hidden] : [])].join(' '),
+  })),
   { ...narrow, layout: 'narrow', width: NARROW_WIDTH, classes: 'mx-auto block max-w-72 sm:hidden' },
 ];
 
