@@ -303,11 +303,15 @@ The time zone the dashboard shows times and days in, set by `forge.runtime.dashb
 _Avoid_: timezone, box timezone, local time
 
 **Queued**:
-A `ready-for-agent` ticket labelled `forge:ready` that still has open blockers, so it is not yet on the frontier. Forge's frontier snapshot keeps it beside the frontier, the Board shows it as queued in its Blocked column, and the first sync after its last blocker closes dispatches it.
+A `ready-for-agent` ticket labelled `forge:ready` that forge has not started yet, whether or not it still has open blockers. An assigned ticket is never queued. While its blockers are open it is not on the frontier, the Board shows it as queued in its Blocked column, and the first sync after its last blocker closes puts it on the frontier.
 _Avoid_: pending, waiting
 
+**Queue**:
+The work forge has yet to start: the conflict resolutions and revisions that are due and the queued tickets, in the order forge will start them. A queued ticket with open blockers has no position in that order and is shown behind each of its blockers. Diagnoses and assigned tickets are never in it.
+_Avoid_: up next, backlog
+
 **Blocked**:
-A ticket with open blockers, whichever status it carries; a queued ticket is the blocked ticket forge will dispatch once its blockers close.
+A ticket with open blockers, whichever status it carries; a blocked ticket that is also queued is one forge will dispatch once its blockers close.
 _Avoid_: waiting, held
 
 **Unreadable blocker**:
