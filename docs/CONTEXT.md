@@ -29,7 +29,7 @@ The generic command-line tools forge puts on every workload's `PATH`, after its 
 _Avoid_: base image, tool path
 
 **Run directory**:
-The per-workload working directory a harness runs in, kept after the run as an artifact until it ages out.
+The per-workload working directory a harness runs in, deleted once the workload's outcome is `done` and otherwise kept as an artifact until it ages out (ADR-0138).
 _Avoid_: workdir, sandbox
 
 **Workload sandbox**:
