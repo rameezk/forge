@@ -70,6 +70,8 @@ testers.runNixOSTest {
   };
 
   testScript = ''
+    from datetime import timedelta
+
     def write_run(run, name):
         box.succeed(f"install -d -o forge-runtime -g forge-runtime /var/lib/forge/work/{run}")
         box.succeed(f"runuser -u forge-runtime -- sh -c 'echo report > /var/lib/forge/work/{run}/{name}'")
@@ -82,7 +84,7 @@ testers.runNixOSTest {
         box.succeed("runuser -u forge-runtime -- sh -c 'echo turn > /var/lib/forge/transcripts/run-landed.jsonl'")
         box.succeed("runuser -u forge-runtime -- ${nodejs}/bin/node ${recordLandedRun}")
 
-        box.wait_until_fails("test -e /var/lib/forge/work/run-landed", timeout=420)
+        box.wait_until_fails("test -e /var/lib/forge/work/run-landed", timeout=timedelta(minutes=7))
 
         box.succeed("test -f /var/lib/forge/work/run-unrecorded/report.md")
         box.succeed("test -f /var/lib/forge/transcripts/run-landed.jsonl")

@@ -696,14 +696,14 @@ in
       type = lib.types.path;
       default = "/var/lib/forge";
       readOnly = true;
-      description = "State directory owned by the runtime service user, holding the SQLite store, per-run transcripts and the records beside them, run directories, and the agent directories pi reads each run's model from. Run directories age out after 14 days, as do the agent directories; the SQLite store, transcripts and the records beside them are kept.";
+      description = "State directory owned by the runtime service user, holding the SQLite store, per-run transcripts and the records beside them, run directories, and the agent directories pi reads each run's model from. Run directories age out after 14 days, as do the agent directories. `forge-clean-up` runs every 5 minutes and deletes a run directory whole, without waiting for that, once its run has ended and its dispatch, revision or conflict resolution is `done`; the SQLite store, transcripts and the records beside them are kept.";
     };
 
     package = lib.mkOption {
       type = lib.types.package;
       default = pkgs.forge-runner;
       defaultText = lib.literalExpression "pkgs.forge-runner";
-      description = "Runtime package providing the forge-run, forge-dispatch, forge-revise, forge-resolve-conflicts, forge-dispatch-pass, forge-billing, forge-grading, forge-auto-merge, forge-pr-size, forge-migrate, forge-frontier and forge-frontend entry points.";
+      description = "Runtime package providing the forge-run, forge-dispatch, forge-revise, forge-resolve-conflicts, forge-dispatch-pass, forge-billing, forge-grading, forge-auto-merge, forge-pr-size, forge-clean-up, forge-migrate, forge-frontier and forge-frontend entry points.";
     };
 
     dashboard.timeZone = lib.mkOption {
@@ -974,6 +974,35 @@ in
     }
 
     { systemd.services = scheduledBackstops; }
+
+    {
+      systemd.services.forge-clean-up = {
+        description = "Forge clean-up: delete the run directories of landed work";
+        serviceConfig = {
+          Type = "oneshot";
+          User = cfg.user;
+          Group = cfg.user;
+          WorkingDirectory = cfg.stateDir;
+          Environment = [ "FORGE_STATE_DIR=${cfg.stateDir}" ];
+          ExecStart = "${cfg.package}/bin/forge-clean-up";
+          PrivateNetwork = true;
+          IPAddressDeny = "any";
+          RestrictAddressFamilies = [ "AF_UNIX" ];
+          PrivateDevices = true;
+          CapabilityBoundingSet = "";
+        }
+        // hardening;
+      };
+
+      systemd.timers.forge-clean-up = {
+        description = "Delete the run directories of landed work";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnBootSec = "1min";
+          OnUnitActiveSec = "5min";
+        };
+      };
+    }
 
     (lib.mkIf hasWorkers {
       sops.secrets = {

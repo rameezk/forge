@@ -65,6 +65,9 @@ let
       (writeShellScriptBin "forge-billing" ''
         exit 0
       '')
+      (writeShellScriptBin "forge-clean-up" ''
+        exit 0
+      '')
       (writeShellScriptBin "forge-migrate" ''
         exit 0
       '')
