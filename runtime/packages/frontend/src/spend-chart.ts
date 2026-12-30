@@ -38,12 +38,19 @@ interface Panel {
   caveats: string[];
 }
 
-const LAYOUTS = chartLayouts({ width: 720, labels: 8 }, { labels: 3 });
+const LAYOUTS = chartLayouts(
+  [
+    { width: 574, labels: 6 },
+    { width: 720, labels: 8 },
+    { width: 958, labels: 11 },
+    { width: 1214, labels: 14 },
+    { width: 1480, labels: 17 },
+  ],
+  { labels: 3 },
+);
 const HEIGHT = 170;
 const MARGIN = { top: 10, right: 20, bottom: 24, left: 58 };
-const WIDEST_COLUMN = 40;
-const WIDEST_TARGET = 48;
-const SO_FAR_HEIGHT = 13;
+const SIZING = { wide: { column: 96, target: 104, soFarLine: 14 }, narrow: { column: 40, target: 48, soFarLine: 13 } };
 const monthYear = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 const formatStart: Record<Period, (start: string) => string> = {
@@ -123,13 +130,14 @@ const renderPlot = ({ basis, label, title }: Panel, columns: Column[], { layout,
     return columnHref(from, to);
   };
   const marked = period === 'day' ? -1 : periodsBetween(period, first, current);
-  const height = HEIGHT + (period === 'day' ? 0 : SO_FAR_HEIGHT);
+  const { column: widestColumn, target: widestTarget, soFarLine } = SIZING[layout];
+  const height = HEIGHT + (period === 'day' ? 0 : soFarLine);
   const { y, slot, center, labelY, grid, baseline } = timePlot({ width: chartWidth, height: HEIGHT, margin: MARGIN, top: Math.max(...columns.map(({ cost }) => cost)), count, labelOf: (index) => formatStart[period](addPeriods(period, first, index)), labels, tickName: 'spend' });
-  const width = Math.min(slot * 0.75, WIDEST_COLUMN);
-  const target = Math.min(slot, WIDEST_TARGET);
+  const width = Math.min(slot * 0.75, widestColumn);
+  const target = Math.min(slot, widestTarget);
   return html`<svg viewBox="0 0 ${chartWidth} ${height}" role="group" aria-label="${title} per ${period}" class="mt-1 h-auto w-full ${classes}" data-spend-panel="${basis}" data-chart-layout="${layout}">
     ${grid}
-    ${marked < 0 || marked >= count ? '' : html`<text x="${center(marked)}" y="${labelY + SO_FAR_HEIGHT}" text-anchor="middle" font-size="11" class="fill-muted" data-so-far="${current}">so far</text>`}
+    ${marked < 0 || marked >= count ? '' : html`<text x="${center(marked)}" y="${labelY + soFarLine}" text-anchor="middle" font-size="11" class="fill-muted" data-so-far="${current}">so far</text>`}
     ${columns.map(
       (column) => {
         const { start, cost, unconfirmed, results } = column;
