@@ -5,40 +5,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '@forge/shared';
-import type { AttentionView, DiskFree, RunRecord } from '@forge/shared';
+import type { AttentionView, DiskFree } from '@forge/shared';
 import { createApp, FileTranscriptSource } from '../src/index.ts';
+import { sampleRun } from '../../shared/test/store/support.ts';
 import { openingTag, textOf } from './html.ts';
 
-const settledRun: RunRecord = {
-  id: 'run-01',
-  worker: 'refiner',
-  harness: 'pi',
-  model: 'anthropic/claude-opus-4',
-  reasoningEffort: null,
-  startTime: '2026-09-21T10:00:00.000Z',
-  endTime: '2026-09-21T10:05:00.000Z',
-  status: 'success',
-  costStatus: 'billed',
-  costUsd: 0,
-  costEstimated: false,
-  unconfirmedEstimateUsd: 0,
-  listPrice: null,
-  inputTokens: 0,
-  outputTokens: 0,
-  cacheReadTokens: 0,
-  cacheWriteTokens: 0,
-  transcriptRef: null,
-  sessionId: null,
-  error: null,
-  ticket: null,
-  aliveAt: null,
-  harnessStartTime: null,
-  timeoutSeconds: null,
-  maxCostUsd: null,
-  exceededLimit: null,
-  unrecognizedModel: null,
-  counters: null,
-};
+const settledRun = sampleRun({ transcriptRef: null });
 
 const PAGES = ['/', '/workloads', '/insights', '/runs/run-01', '/runs/run-01/transcript'];
 

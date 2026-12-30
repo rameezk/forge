@@ -30,6 +30,9 @@ import {
   type DispatchTicket,
   type Fetch,
   type TicketState,
+  diskReadingOf,
+  requireRoomForWork,
+  type DiskReading,
 } from '@forge/shared';
 import {
   maxConcurrentOf,
@@ -38,7 +41,6 @@ import {
   resolveWorker,
   type RepositoryConfig,
 } from './config.ts';
-import { diskReadingOf, requireRoomForWork, type DiskReading } from '@forge/shared';
 import { gitEnvironment } from './git.ts';
 import { UNATTENDED_INSTRUCTION, dispatchContext, withContext } from './prompts.ts';
 import { SkillNotFound } from './checkout.ts';

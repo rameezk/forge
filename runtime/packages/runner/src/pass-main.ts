@@ -10,9 +10,12 @@ import {
   ticketKey,
   type RevisedPullRequest,
   type Ticket,
+  diskReadingOf,
+  holdsNewWork,
+  LOW_DISK_HOLD,
+  type DiskReading,
 } from '@forge/shared';
 import { diagnosisWorkerOf, dispatchOrderOf, maxConcurrentOf, maxOpenPullRequestsOf, quietPeriodOf, repositoryPrioritiesOf, type RuntimeConfig } from './config.ts';
-import { diskReadingOf, holdsNewWork, LOW_DISK_HOLD, type DiskReading } from '@forge/shared';
 import { absolutePath, readRuntimeConfig, stateDirOf } from './workload.ts';
 
 const run = promisify(execFile);

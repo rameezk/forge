@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { GradingFailure, RiskGrade, RunRecord, Store } from '@forge/shared';
+import { sampleRun } from '../../../shared/test/store/support.ts';
 import { expect, test } from './dashboard.ts';
 
 const LONG_ERROR = `error: builder for '/nix/store/${'a'.repeat(32)}-forge-system.drv' failed with exit code 1\n${'last 20 lines of the log '.repeat(12)}/nix/store/${'b'.repeat(120)}`;
@@ -15,36 +16,7 @@ const fail = (store: Store, category: GradingFailure, message: string, number = 
 const grade = (store: Store, number: number, gradedAt: string): void =>
   store.grades.recordRiskGrade({ repository: 'forge', number, headSha: `head-${number}`, fingerprint: 'm:abc', model: 'm', probabilities: { trivial: 0.1, low: 0.7, moderate: 0.15, high: 0.05 }, score: 0.4, confidence: 0.9, level: 'low', uncertain: false, costUsd: 0.01, gradedAt } satisfies RiskGrade);
 
-const settledRun: RunRecord = {
-  id: 'run-settled',
-  worker: 'refiner',
-  harness: 'pi',
-  model: 'anthropic/claude-opus-4',
-  reasoningEffort: null,
-  startTime: '2026-09-21T10:00:00.000Z',
-  endTime: '2026-09-21T10:05:00.000Z',
-  status: 'success',
-  costStatus: 'billed',
-  costUsd: 0,
-  costEstimated: false,
-  unconfirmedEstimateUsd: 0,
-  listPrice: null,
-  inputTokens: 0,
-  outputTokens: 0,
-  cacheReadTokens: 0,
-  cacheWriteTokens: 0,
-  transcriptRef: null,
-  sessionId: null,
-  error: null,
-  ticket: null,
-  aliveAt: null,
-  harnessStartTime: null,
-  timeoutSeconds: null,
-  maxCostUsd: null,
-  exceededLimit: null,
-  unrecognizedModel: null,
-  counters: null,
-};
+const settledRun = sampleRun({ id: 'run-settled', transcriptRef: null });
 
 for (const path of ['/workloads?range=any', '/runs/run-settled', '/runs/run-settled/transcript']) {
   test(`given ${path} showing that a low disk holds new work, when 10% is free again, then the row goes without a reload`, async ({ dashboard, page }) => {

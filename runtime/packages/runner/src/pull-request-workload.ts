@@ -18,6 +18,9 @@ import {
   type RevisionStart,
   type RevisionState,
   type Workloads,
+  diskReadingOf,
+  requireRoomForWork,
+  type DiskReading,
 } from '@forge/shared';
 import { launchInCheckout } from './checkout-workload.ts';
 import {
@@ -26,7 +29,6 @@ import {
   resolveWorker,
   type RuntimeConfig,
 } from './config.ts';
-import { diskReadingOf, requireRoomForWork, type DiskReading } from '@forge/shared';
 import { gitEnvironment } from './git.ts';
 import { withContext } from './prompts.ts';
 import { SetupTimedOut } from './setup.ts';
