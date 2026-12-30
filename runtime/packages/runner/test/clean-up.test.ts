@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store, type RunRecord } from '@forge/shared';
 import { main as cleanUp, type CleanUpSeams } from '../src/clean-up-main.ts';
+import { diskReadingOf } from '../src/disk.ts';
 import { sampleRun } from '../../shared/test/store/support.ts';
 import { startedDispatch } from './helpers.ts';
 
@@ -35,7 +36,15 @@ const box = () => {
       store.workloads.endDispatch(dispatchId, { state: 'done', pullRequest: PULL }, AT);
     },
     remaining: (): string[] => readdirSync(join(stateDir, 'work')).toSorted(),
-    cleanUp: (seams?: CleanUpSeams) => cleanUp({ FORGE_STATE_DIR: stateDir }, seams),
+    cleanUp: (seams?: CleanUpSeams) =>
+      cleanUp({ FORGE_STATE_DIR: stateDir }, { disk: () => ({ space: 1, inodes: 1 }), ...seams }),
+    diskFreeing: (start: number, perDirectory: number) => {
+      const total = readdirSync(join(stateDir, 'work')).length;
+      return () => {
+        const space = start + perDirectory * (total - readdirSync(join(stateDir, 'work')).length);
+        return { space, inodes: 1 };
+      };
+    },
   };
 };
 
@@ -149,4 +158,52 @@ test('a run directory that cannot be deleted is reported, fails the clean-up and
   assert.equal(code, 1);
   assert.deepEqual(forge.remaining(), ['a-stuck']);
   assert.deepEqual(reported, ['could not delete the run directory of a-stuck: resource busy']);
+});
+
+test('under 15% of space free, the oldest ended run directories are deleted until 20% is free', async () => {
+  const forge = box();
+  forge.record('a-newest', { endTime: '2026-12-29T10:00:00.000Z' });
+  forge.record('b-oldest', { endTime: '2026-12-20T10:00:00.000Z' });
+  forge.record('c-older', { endTime: '2026-12-22T10:00:00.000Z' });
+  forge.record('d-newer', { endTime: '2026-12-25T10:00:00.000Z' });
+
+  assert.equal(await forge.cleanUp({ disk: forge.diskFreeing(0.14, 0.03) }), 0);
+
+  assert.deepEqual(forge.remaining(), ['a-newest', 'd-newer']);
+});
+
+test('under 15% of inodes free, an ended failed run directory is deleted however much space is free', async () => {
+  const forge = box();
+  forge.record('failed');
+  forge.store.workloads.endDispatch(forge.dispatch('failed', 1), { state: 'failed', reason: 'check-failed', detail: null }, AT);
+
+  assert.equal(await forge.cleanUp({ disk: () => ({ space: 0.9, inodes: 0.14 }) }), 0);
+
+  assert.deepEqual(forge.remaining(), []);
+});
+
+test('however low the disk, a running workload, one with no outcome recorded yet, one being diagnosed and a directory with no run record are kept', async () => {
+  const forge = box();
+  forge.record('running', { status: 'running', endTime: null });
+  forge.record('unsettled');
+  forge.record('diagnosed');
+  forge.record('failed');
+  mkdirSync(forge.runDirectory('unrecorded'));
+  startedDispatch(forge.store, 'forge', 1, 'unsettled', new Date().toISOString());
+  for (const [id, number] of [['diagnosed', 2], ['failed', 3]] as const) {
+    forge.store.workloads.endDispatch(forge.dispatch(id, number), { state: 'failed', reason: 'check-failed', detail: null }, AT);
+  }
+  forge.store.diagnoses.startDiagnosis('diagnosed', 'diagnosis', new Date().toISOString());
+
+  assert.equal(await forge.cleanUp({ disk: () => ({ space: 0, inodes: 0 }) }), 0);
+
+  assert.deepEqual(forge.remaining(), ['diagnosed', 'running', 'unrecorded', 'unsettled']);
+});
+
+test('the box disk reads as a share of space and of inodes free, and a filesystem that counts neither reads as all free', () => {
+  const { space, inodes } = diskReadingOf(tmpdir())();
+
+  assert.ok(space >= 0 && space <= 1, `space free was ${space}`);
+  assert.ok(inodes >= 0 && inodes <= 1, `inodes free was ${inodes}`);
+  assert.deepEqual(diskReadingOf('/proc')(), { space: 1, inodes: 1 });
 });

@@ -1248,6 +1248,13 @@ revision and conflict resolution whose outcome is `done`, unless a diagnosis of
 it is running. Every other run directory ages out after the same 14 days.
 Transcripts are kept.
 
+A low disk frees run directories early. When less than 15% of the disk's space
+or inodes is free, the same service deletes the oldest ended run directories
+first, until 20% of both is free. It keeps any whose dispatch, revision or
+conflict resolution has no outcome yet, or whose run is being diagnosed. A
+failed run diagnosed after that has only its transcript. The thresholds are
+fixed.
+
 The box does not advertise the `kvm` nix system feature, so a build that needs
 it, such as a NixOS VM test, is refused at once instead of crawling under
 emulation. A host that really has KVM adds it back by setting
