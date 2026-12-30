@@ -57,7 +57,7 @@ interface Candidate {
   feedback: boolean;
 }
 
-export const frontierTitles = (store: Store): Map<string, string> =>
+const frontierTitles = (store: Store): Map<string, string> =>
   new Map(store.frontier.listFrontier().flatMap(({ repository, tickets }) => tickets.map((ticket) => [ticketKey(repository, ticket.number), ticket.title] as const)));
 
 const latestRunning = (records: readonly { repository: string; number: number; state: string }[]): Set<string> => {

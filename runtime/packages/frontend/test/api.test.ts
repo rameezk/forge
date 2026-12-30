@@ -169,18 +169,25 @@ test('given a live dispatch and a live revision, when the running JSON route is 
   assert.deepEqual(running.conflictResolutions, []);
 });
 
-test('given two live dispatches, one on a ticket in the frontier snapshot and one on a ticket that has left it, when the running JSON route is requested, then the first carries its ticket title and the second a null title', async () => {
+test('given live dispatches on a ticket renamed since it started, on a ticket that has left the frontier snapshot and with no saved title, when the running JSON route is requested, then each carries only the title saved when it started', async () => {
   const store = Store.open(':memory:');
-  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, tickets: [aTicket(7, { title: 'Add search' })], closed: [], requests: [] });
-  const gone = { repository: 'forge', number: 8, url: 'https://github.com/rameezk/forge/issues/8' };
-  store.runs.insertRun(aRun('live-7', 'builder', { endTime: null }));
-  assert.ok('started' in store.workloads.startDispatch(TICKET, 'live-7', '2026-11-01T10:58:30.000Z', 10, null));
-  store.runs.insertRun(aRun('live-8', 'builder', { endTime: null, ticket: gone }));
-  assert.ok('started' in store.workloads.startDispatch(gone, 'live-8', '2026-11-01T10:58:40.000Z', 10, null));
+  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, tickets: [aTicket(7, { title: 'Add fuzzy search' }), aTicket(9, { title: 'Add sorting' })], closed: [], requests: [] });
+  const live = (number: number, title: string | null): void => {
+    const ticket = { repository: 'forge', number, url: `https://github.com/rameezk/forge/issues/${number}` };
+    store.runs.insertRun(aRun(`live-${number}`, 'builder', { endTime: null, ticket }));
+    assert.ok('started' in store.workloads.startDispatch(ticket, `live-${number}`, `2026-11-01T10:58:0${number}.000Z`, 10, null, title === null ? null : { title, spec: null }));
+  };
+  live(7, 'Add search');
+  live(8, 'Add filters');
+  live(9, null);
 
   const running = (await (await appOver(store).request('/api/running')).json()) as RunningView;
 
-  assert.deepEqual(running.dispatches.map(({ ticket }) => [ticket.number, ticket.title]), [[7, 'Add search'], [8, null]]);
+  assert.deepEqual(running.dispatches.map(({ ticket }) => ticket), [
+    { ...TICKET, title: 'Add search' },
+    { repository: 'forge', number: 8, url: 'https://github.com/rameezk/forge/issues/8', title: 'Add filters' },
+    { repository: 'forge', number: 9, url: 'https://github.com/rameezk/forge/issues/9', title: null },
+  ]);
 });
 
 test('given a finished dispatch, when the running JSON route is requested, then it is not listed', async () => {
