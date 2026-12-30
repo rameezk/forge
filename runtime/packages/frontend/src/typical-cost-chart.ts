@@ -140,16 +140,31 @@ const renderStep = ({ step, from, to }: Placed, label: Label | null, y: (cost: n
       </g>`;
 };
 
-const spread = (centers: number[], chartWidth: number): number[] => {
-  const apart = 2 * TRIANGLE_HALF_WIDTH;
-  const rightwards = centers.reduce<number[]>((placed, x) => [...placed, Math.max(x, (placed.at(-1) ?? -apart) + apart)], []);
-  return rightwards.reduceRight<number[]>((placed, x) => [Math.min(x, (placed[0] ?? chartWidth - EDGE - TRIANGLE_HALF_WIDTH + apart) - apart), ...placed], []);
+interface Triangle {
+  x: number;
+  changes: ConfigChange[];
+}
+
+const trianglesFor = (changes: ConfigChange[], centerOf: (day: string) => number): Triangle[] =>
+  changes.reduceRight<Triangle[]>((placed, change) => {
+    const [next, ...rest] = placed;
+    const x = centerOf(change.day);
+    return next !== undefined && next.x - x < 2 * TRIANGLE_HALF_WIDTH
+      ? [{ x: next.x, changes: [change, ...next.changes] }, ...rest]
+      : [{ x, changes: [change] }, ...placed];
+  }, []);
+
+const titleOf = (changes: ConfigChange[]): string => {
+  const dates = [...new Set([changes[0]!.day, changes.at(-1)!.day])].map(formatDay).join(' to ');
+  const counted = changes.length === 1 ? '' : `${changes.length} config changes: `;
+  return `${dates} - ${counted}${joinNames([...new Set(changes.flatMap(({ changed }) => changed))])} changed`;
 };
 
-const renderChange = ({ day, hash, changed }: ConfigChange, x: number): Rendered => {
+const renderTriangle = ({ changes, x }: Triangle): Rendered => {
+  const { day, hash } = changes.at(-1)!;
   const axis = HEIGHT - MARGIN.bottom;
   return html`<a href="${cohortHref(hash)}" data-config-change data-day="${day}" class="fill-fg">
-        <title>${formatDay(day)} - ${joinNames(changed)} changed</title>
+        <title>${titleOf(changes)}</title>
         <rect x="${x - TRIANGLE_HALF_WIDTH}" y="${axis - TRIANGLE_HEIGHT}" width="${2 * TRIANGLE_HALF_WIDTH}" height="${2 * TRIANGLE_HEIGHT}" fill="transparent"></rect>
         <path d="M${x} ${axis}l${TRIANGLE_HALF_WIDTH} ${TRIANGLE_HEIGHT}h${-2 * TRIANGLE_HALF_WIDTH}z"></path>
       </a>`;
@@ -160,7 +175,6 @@ const renderPlot = (steps: Step[], changes: ConfigChange[], span: DaySpan, name:
   const { y, slot, center, grid, baseline } = timePlot({ width, height: HEIGHT, margin: MARGIN, top, count: span.count, labelOf: (index) => formatDay(addDays(span.first, index)), labels, tickName: 'typical' });
   const placed = placeSteps(steps, span.first, center, slot);
   const stepLabels = fittingLabels(placed, width);
-  const changeXs = spread(changes.map(({ day }) => center(daysFrom(span.first, day))), width);
   return html`<svg viewBox="0 0 ${width} ${HEIGHT}" role="group" aria-label="${name}" class="mt-1 h-auto w-full ${classes}" data-chart-layout="${layout}">
     ${grid}
     ${placed.map((step, index) => renderStep(step, stepLabels[index]!, y))}
@@ -172,7 +186,7 @@ const renderPlot = (steps: Step[], changes: ConfigChange[], span: DaySpan, name:
         <circle r="3"></circle>
       </g>`,
     )}
-    ${changes.map((change, index) => renderChange(change, changeXs[index]!))}
+    ${trianglesFor(changes, (day) => center(daysFrom(span.first, day))).map(renderTriangle)}
   </svg>`;
 };
 
@@ -201,7 +215,7 @@ const renderPanel = (panel: Panel, runs: ConfigRun[], span: DaySpan, timeZone: s
 
 const renderPanels = (panels: Panel[], runs: ConfigRun[], covered: CoveredDays, today: string, timeZone: string): Rendered => {
   const span = daySpan(panels.flatMap((panel) => panel.points.map(({ startTime }) => dayOf(Date.parse(startTime), timeZone))), covered, today);
-  return html`<p class="m-0 mt-1 text-[0.8rem] text-muted">Each dot is the median cost of one day's workloads. A new harness, provider, model or reasoning effort starts a step, with a bar at its median and shading over its middle half. A triangle on the axis marks any other config change and links to its cohort. Each panel has its own dollar scale.</p>
+  return html`<p class="m-0 mt-1 text-[0.8rem] text-muted">Each dot is the median cost of one day's workloads. A new harness, provider, model or reasoning effort starts a step, with a bar at its median and shading over its middle half. A triangle on the axis marks other config changes and links to the latest one's cohort. Each panel has its own dollar scale.</p>
     <div class="mt-3 grid max-w-[45rem] grid-cols-1 gap-6 md:grid-cols-2">${panels.map((panel) => renderPanel(panel, runs, span, timeZone))}</div>`;
 };
 
