@@ -13,16 +13,16 @@ export interface CleanUp {
   remove?: ((directory: string) => void) | undefined;
 }
 
-const run = (command: string, args: string[]): void => {
+const runCommand = (command: string, args: string[]): void => {
   execFileSync(command, args, { stdio: 'pipe' });
 };
 
 const removeWhole = (directory: string): void => {
-  const remove = (): void => run('rm', ['-rf', '--', directory]);
+  const remove = (): void => runCommand('rm', ['-rf', '--', directory]);
   try {
     remove();
   } catch {
-    run('chmod', ['-R', 'u+rwX', '--', directory]);
+    runCommand('chmod', ['-R', 'u+rwX', '--', directory]);
     remove();
   }
 };
