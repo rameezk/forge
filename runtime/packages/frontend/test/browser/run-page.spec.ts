@@ -220,3 +220,28 @@ test('given a workload with a transcript, when its run page is opened at laptop 
   expect(phoneTile.y).toBeLessThan(phoneWidget.y);
   expect((await pageScrolls(page)).sideways).toBe(false);
 });
+
+test('given a dispatch saved with a long ticket title, when its run page is viewed at desktop width and at phone width, then the heading shows the whole title wrapped without widening the page', async ({ dashboard, page }) => {
+  const ticket = { repository: 'forge', number: 381, url: 'https://github.com/rameezk/forge/issues/381' };
+  const title = `Head a run page with the title of its ticket, wrapped in full however long it grows, ${'and_an_identifier_with_no_place_to_break_'.repeat(5)}and a little more after it so the end can be seen`;
+  dashboard.store.runs.insertRun({ ...finishedRun, ticket });
+  dashboard.store.workloads.startDispatch(ticket, finishedRun.id, finishedRun.startTime, 1, null, {
+    title,
+    spec: { number: 380, title: `Runs show the title of ${'what_is_being_built_'.repeat(10)}`, url: 'https://github.com/rameezk/forge/issues/380' },
+  });
+
+  for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 800 }]) {
+    await page.setViewportSize(size);
+    await page.goto('/runs/run-01');
+
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText(title);
+    const shape = await heading.evaluate((element) => ({
+      height: element.clientHeight,
+      clipped: element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight,
+    }));
+    expect(shape.height).toBeGreaterThan(50);
+    expect(shape.clipped).toBe(false);
+    expect((await pageScrolls(page)).sideways).toBe(false);
+  }
+});

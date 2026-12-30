@@ -287,7 +287,7 @@ export const createApp = ({
     const record = readRequestRecord((visit) => transcripts.scanRecords(requestRecordRef(run.id), visit));
     const at = clock();
     const now = at.toISOString();
-    return c.html(renderDetail(run, events, record, store.runs.listGenerations(run.id), store.workloads.pullRequestOfRun(run.id), store.workloads.pullRequestWorkloadOfRun(run.id, now), store.workloads.dispatchOfRun(run.id, now), store.runs.listSkillLoads(run.id), downloadsOf(run), store.runs.getFingerprint(run.id), store.diagnoses.diagnosesOf(run.id, now), store.diagnoses.diagnosisOfRun(run.id, now), shown, at.getTime()));
+    return c.html(renderDetail(run, store.workloads.ticketTitleOfRun(run.id), events, record, store.runs.listGenerations(run.id), store.workloads.pullRequestOfRun(run.id), store.workloads.pullRequestWorkloadOfRun(run.id, now), store.workloads.dispatchOfRun(run.id, now), store.runs.listSkillLoads(run.id), downloadsOf(run), store.runs.getFingerprint(run.id), store.diagnoses.diagnosesOf(run.id, now), store.diagnoses.diagnosisOfRun(run.id, now), shown, at.getTime()));
   });
 
   app.get('/runs/:id/transcript', (c) => {

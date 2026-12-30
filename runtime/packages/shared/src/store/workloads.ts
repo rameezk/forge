@@ -1,7 +1,7 @@
 import type { Connection } from './connection.ts';
 import { migrateWorkloads } from './migrations/workloads.ts';
 import { boundedDetail, liveSince } from './fragments.ts';
-import { ticketKey, type DispatchFailure, type DispatchOutcome, type DispatchRecord, type DispatchStart, type DispatchState, type DispatchTicket, type PullRequestRecord, type PullRequestState } from '../dispatch.ts';
+import { ticketKey, type DispatchFailure, type DispatchOutcome, type DispatchRecord, type DispatchStart, type DispatchState, type DispatchTicket, type PullRequestRecord, type PullRequestState, type TicketTitle } from '../dispatch.ts';
 import type { ConflictResolutionFailure, ConflictResolutionFailureRecord, ConflictResolutionRecord, ConflictResolutionStart, ConflictResolutionState, RunPullRequestWorkload, ShaPair } from '../conflict-resolution.ts';
 import type { RevisedPullRequest, RevisionFailure, RevisionFailureRecord, RevisionRecord, RevisionStart, RevisionState } from '../revision.ts';
 import type { WatchedPullRequest } from '../feedback.ts';
@@ -282,6 +282,41 @@ export class Workloads {
     return row.id;
   }
 
+  #saveTicketTitle(dispatchId: number, { title, spec }: TicketTitle): void {
+    this.#db
+      .prepare(
+        `UPDATE dispatches SET
+          ticket_title = $title, spec_number = $spec_number, spec_title = $spec_title, spec_url = $spec_url
+        WHERE id = $id`,
+      )
+      .run({
+        id: dispatchId,
+        title,
+        spec_number: spec?.number ?? null,
+        spec_title: spec?.title ?? null,
+        spec_url: spec?.url ?? null,
+      });
+  }
+
+  ticketTitleOfRun(runId: string): TicketTitle | null {
+    const row = this.#db
+      .prepare(
+        `SELECT ticket_title, spec_number, spec_title, spec_url FROM dispatches
+        WHERE run_id = $run_id AND ticket_title IS NOT NULL`,
+      )
+      .get({ run_id: runId }) as
+      | { ticket_title: string; spec_number: number | null; spec_title: string | null; spec_url: string | null }
+      | undefined;
+    if (row === undefined) return null;
+    return {
+      title: row.ticket_title,
+      spec:
+        row.spec_number === null || row.spec_title === null || row.spec_url === null
+          ? null
+          : { number: row.spec_number, title: row.spec_title, url: row.spec_url },
+    };
+  }
+
   recordFailedStart(ticket: DispatchTicket, detail: string, at: string): void {
     this.#db.transaction(() => {
       const latest = this.#latestDispatch(ticket);
@@ -341,6 +376,7 @@ export class Workloads {
     startedAt: string,
     maxConcurrent: number,
     maxOpenPullRequests: number | null,
+    ticketTitle: TicketTitle | null = null,
   ): DispatchStart {
     let start: DispatchStart = { refused: 'dispatching' };
     this.#db.transaction(() => {
@@ -359,7 +395,9 @@ export class Workloads {
         }
       }
       if (latest?.state === 'running') this.#interruptStale(latest, startedAt);
-      start = { started: this.#insertDispatch(ticket, runId, 'running', null, startedAt) };
+      const id = this.#insertDispatch(ticket, runId, 'running', null, startedAt);
+      if (ticketTitle !== null) this.#saveTicketTitle(id, ticketTitle);
+      start = { started: id };
     });
     return start;
   }

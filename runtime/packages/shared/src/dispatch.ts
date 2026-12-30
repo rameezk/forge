@@ -28,6 +28,11 @@ export interface DispatchTicket {
   url: string;
 }
 
+export interface TicketTitle {
+  title: string;
+  spec: { number: number; title: string; url: string } | null;
+}
+
 export type PullRequestState = 'open' | 'merged' | 'closed';
 
 export interface PullRequestRef {

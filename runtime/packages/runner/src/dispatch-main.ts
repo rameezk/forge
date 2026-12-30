@@ -229,6 +229,7 @@ export const main = async (
         now(),
         maxConcurrentOf(config),
         maxOpenPullRequests,
+        { title: context.ticket.title, spec: context.spec },
       );
       if ('refused' in start) {
         console.error(
