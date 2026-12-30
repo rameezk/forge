@@ -4,7 +4,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { Store, type ConflictResolutionState } from '@forge/shared';
+import { Store, type ConflictResolutionState, type DiskReading } from '@forge/shared';
 import { main as sync } from '../../frontier/src/main.ts';
 import { main as pass } from '../src/pass-main.ts';
 import {
@@ -14,7 +14,6 @@ import {
   routedThrough,
 } from '../../shared/test/fixtures/fake-github-app.ts';
 import { actionsApproving, withProtectedRepositories, type RepositoryRules } from '../../shared/test/fixtures/branch-rules.ts';
-import type { DiskReading } from '../src/disk.ts';
 import { diskWith, journaled, leaveOpenPullRequests, startedDispatch } from './helpers.ts';
 
 const MINUTE = 60_000;

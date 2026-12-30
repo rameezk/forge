@@ -15,6 +15,55 @@ const fail = (store: Store, category: GradingFailure, message: string, number = 
 const grade = (store: Store, number: number, gradedAt: string): void =>
   store.grades.recordRiskGrade({ repository: 'forge', number, headSha: `head-${number}`, fingerprint: 'm:abc', model: 'm', probabilities: { trivial: 0.1, low: 0.7, moderate: 0.15, high: 0.05 }, score: 0.4, confidence: 0.9, level: 'low', uncertain: false, costUsd: 0.01, gradedAt } satisfies RiskGrade);
 
+const settledRun: RunRecord = {
+  id: 'run-settled',
+  worker: 'refiner',
+  harness: 'pi',
+  model: 'anthropic/claude-opus-4',
+  reasoningEffort: null,
+  startTime: '2026-09-21T10:00:00.000Z',
+  endTime: '2026-09-21T10:05:00.000Z',
+  status: 'success',
+  costStatus: 'billed',
+  costUsd: 0,
+  costEstimated: false,
+  unconfirmedEstimateUsd: 0,
+  listPrice: null,
+  inputTokens: 0,
+  outputTokens: 0,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+  transcriptRef: null,
+  sessionId: null,
+  error: null,
+  ticket: null,
+  aliveAt: null,
+  harnessStartTime: null,
+  timeoutSeconds: null,
+  maxCostUsd: null,
+  exceededLimit: null,
+  unrecognizedModel: null,
+  counters: null,
+};
+
+for (const path of ['/workloads?range=any', '/runs/run-settled', '/runs/run-settled/transcript']) {
+  test(`given ${path} showing that a low disk holds new work, when 10% is free again, then the row goes without a reload`, async ({ dashboard, page }) => {
+    dashboard.store.runs.insertRun(settledRun);
+    dashboard.setDiskFree(0.09);
+    await page.goto(path);
+    await expect(page.locator('#low-disk')).toHaveText('New work is held because the disk is low.');
+    await expect(page.getByRole('status')).toHaveText('Live');
+    await page.evaluate(() => {
+      (globalThis as unknown as { unreloaded: boolean }).unreloaded = true;
+    });
+
+    dashboard.setDiskFree(0.1);
+
+    await expect(page.locator('[data-attention-band]')).toHaveCount(0);
+    expect(await page.evaluate(() => (globalThis as unknown as { unreloaded?: boolean }).unreloaded)).toBe(true);
+  });
+}
+
 const sideways = (page: Page): Promise<number> => page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth);
 
 test('given an open Workloads page with no band, when a bump error and a deploy error are recorded and later cleared, then the band shows each row and later goes without a reload', async ({ dashboard, page }) => {

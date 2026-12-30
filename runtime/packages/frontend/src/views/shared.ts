@@ -145,6 +145,7 @@ export interface Display {
   grading?: GradingAttention | null;
   autoMergePause?: AutoMergeStatus | null;
   repositories?: readonly RepositoryProblems[];
+  lowDisk?: boolean;
 }
 
 const FOCUS_RINGS = '[&_:where(:focus-visible)]:outline-2 [&_:where(:focus-visible)]:outline-offset-2 [&_:where(:focus-visible)]:outline-accent';
@@ -230,6 +231,8 @@ const renderAttentionRow = (item: AttentionItemView, { deploy, grading, reposito
   const link = (label: string): Rendered => html`<a href="${item.dashboard}" class="font-semibold text-error underline">${label}</a>`;
   const problems = repositories.find(({ repository }) => repository === item.repository);
   switch (item.kind) {
+    case 'low-disk':
+      return html`<p id="low-disk" data-low-disk class="${BAND_ROW} scroll-mt-4">${item.message}</p>`;
     case 'deploy-failed':
       return html`<p id="deploy-error" data-deploy-error class="${BAND_ROW} scroll-mt-4">${item.message}${began}</p>`;
     case 'forge-bump-failed':
@@ -297,7 +300,7 @@ export const layout = (
   title: string,
   current: Page | null,
   live: boolean,
-  { assets, timeZone, version, deploy, grading, autoMergePause, repositories }: Display,
+  { assets, timeZone, version, deploy, grading, autoMergePause, repositories, lowDisk }: Display,
   body: HtmlEscapedString | Promise<HtmlEscapedString>,
   fit: Fit = 'scroll',
 ): HtmlEscapedString | Promise<HtmlEscapedString> =>
@@ -313,8 +316,8 @@ export const layout = (
         <script src="${assets.client}" defer></script>
       </head>
       <body class="bg-bg text-[15px] text-fg ${FOCUS_RINGS}${FIT_BODY[fit]}">
-        ${renderHeader(current, live, assets, version)}
-        ${renderAttentionBand({ deploy: deploy ?? null, grading: grading ?? null, autoMergePause: autoMergePause ?? null, repositories: repositories ?? [] }, timeZone)}
+        ${renderHeader(current, live || lowDisk === true, assets, version)}
+        ${renderAttentionBand({ lowDisk: lowDisk ?? false, deploy: deploy ?? null, grading: grading ?? null, autoMergePause: autoMergePause ?? null, repositories: repositories ?? [] }, timeZone)}
         <main class="w-full ${FIT_WIDTH[fit]} px-4 ${FIT_MAIN[fit]}">${body}</main>
         <footer class="shrink-0 border-t border-line text-xs text-muted"><div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-4"><span>Times in ${timeZone}</span>${renderForgeStatus(deploy ?? null)}</div></footer>
       </body>

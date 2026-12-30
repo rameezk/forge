@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Store, transcriptLine } from '@forge/shared';
-import type { HarnessEvent, LookupResult, RunRecord } from '@forge/shared';
+import type { DiskReading, HarnessEvent, LookupResult, RunRecord } from '@forge/shared';
 import { createApp, FileTranscriptSource } from '../src/index.ts';
 
 const CHECK_INTERVAL_MS = 5;
@@ -43,7 +43,7 @@ const sampleRun = (overrides: Partial<RunRecord> = {}): RunRecord => ({
   ...overrides,
 });
 
-const dashboard = (t: TestContext) => {
+const dashboard = (t: TestContext, disk?: DiskReading) => {
   const stateDir = mkdtempSync(join(tmpdir(), 'forge-events-'));
   const path = join(stateDir, 'forge.db');
   const writer = Store.open(path);
@@ -58,6 +58,7 @@ const dashboard = (t: TestContext) => {
     idiomorph: '',
     client: '',
     checkIntervalMs: CHECK_INTERVAL_MS,
+    ...(disk === undefined ? {} : { disk }),
   });
   t.after(() => {
     writer.close();
@@ -351,3 +352,23 @@ test('given a client streaming events for a cohort page, when another cohort app
   assert.equal(signal?.event, 'change');
   assert.equal(signal?.data, page);
 });
+
+for (const [page, ends] of [['/workloads', false], ['/runs/run-01', true], ['/runs/run-01/transcript', true]] as const) {
+  test(`given ${page} rendered while a low disk holds new work, when 10% is free again, then the stream emits a change signal${ends ? ' and then done' : ''}`, async (t) => {
+    let free = 0.09;
+    const { app, writer } = dashboard(t, () => ({ space: free, inodes: 1 }));
+    writer.runs.insertRun(sampleRun());
+    const version = await renderedVersion(app, page);
+    assert.notEqual(version, undefined);
+    const stream = await streamEvents(t, app, page, version);
+    const signal = stream.next();
+    assert.equal(await Promise.race([signal, sleep(20 * CHECK_INTERVAL_MS, 'quiet')]), 'quiet');
+
+    free = 0.1;
+
+    assert.equal((await signal)?.event, 'change');
+    if (!ends) return;
+    assert.equal((await stream.next())?.event, 'done');
+    assert.equal(await stream.next(), null);
+  });
+}

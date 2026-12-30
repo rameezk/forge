@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAdaptorServer } from '@hono/node-server';
-import { Store, type ManagedRepositoriesView } from '@forge/shared';
+import { diskReadingOf, Store, type ManagedRepositoriesView } from '@forge/shared';
 import { createApp, type AppOptions } from './app.ts';
 import { resolveServeConfig } from './config.ts';
 import { readDeployStatus } from './deploy-status.ts';
@@ -12,7 +12,7 @@ import { FileTranscriptSource } from './transcript.ts';
 export const createDashboard = (
   stateDir: string,
   store: Store,
-  options: Pick<AppOptions, 'timeZone' | 'checkIntervalMs' | 'maxConcurrent' | 'maxOpenPullRequests' | 'gradingRepositories' | 'autoMergeRepositories' | 'feedbackRepositories' | 'dispatchOrder' | 'repositoryPriorities' | 'deployStatus' | 'repositories'> = {},
+  options: Pick<AppOptions, 'timeZone' | 'checkIntervalMs' | 'maxConcurrent' | 'maxOpenPullRequests' | 'gradingRepositories' | 'autoMergeRepositories' | 'feedbackRepositories' | 'dispatchOrder' | 'repositoryPriorities' | 'deployStatus' | 'disk' | 'repositories'> = {},
 ): ReturnType<typeof createApp> =>
   createApp({
     store,
@@ -21,6 +21,7 @@ export const createDashboard = (
     logo: readFileSync(new URL('../assets/logo.svg', import.meta.url), 'utf8'),
     idiomorph: readFileSync(new URL(import.meta.resolve('idiomorph/dist/idiomorph.min.js')), 'utf8'),
     client: readFileSync(new URL('../assets/live.js', import.meta.url), 'utf8'),
+    disk: diskReadingOf(stateDir),
     ...options,
   });
 

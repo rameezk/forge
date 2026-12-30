@@ -22,7 +22,7 @@ import {
 } from '@forge/shared';
 import { createApp, FileTranscriptSource } from '@forge/frontend';
 import { main } from '../src/dispatch-main.ts';
-import type { DiskReading } from '../src/disk.ts';
+import type { DiskReading } from '@forge/shared';
 import { formatSize } from '../src/resources.ts';
 import {
   APP_ID,

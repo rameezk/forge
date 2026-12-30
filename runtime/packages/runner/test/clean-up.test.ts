@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Store, type RunRecord } from '@forge/shared';
+import { Store, type RunRecord, diskReadingOf } from '@forge/shared';
 import { main as cleanUp, type CleanUpSeams } from '../src/clean-up-main.ts';
-import { diskReadingOf } from '../src/disk.ts';
 import { sampleRun } from '../../shared/test/store/support.ts';
 import { startedDispatch } from './helpers.ts';
 

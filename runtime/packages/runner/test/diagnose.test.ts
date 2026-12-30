@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Store, type DiagnosisRecord, type RunRecord } from '@forge/shared';
+import { Store, type DiagnosisRecord, type RunRecord, type DiskReading } from '@forge/shared';
 import { main } from '../src/diagnose-main.ts';
 import { APP_ID, fakeGithubApp, routedThrough, tokenFor } from '../../shared/test/fixtures/fake-github-app.ts';
 import {
@@ -18,7 +18,6 @@ import {
   writeFakePi,
   DEFAULT_RESOURCE_NOTE,
 } from './helpers.ts';
-import type { DiskReading } from '../src/disk.ts';
 
 const PI_OUTPUT = join(import.meta.dirname, 'fixtures', 'pi', 'success.jsonl');
 

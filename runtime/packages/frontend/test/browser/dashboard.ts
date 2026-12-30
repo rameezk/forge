@@ -16,6 +16,7 @@ type Dashboard = {
   setDeployStatus: (status: Partial<DeployStatus> | null) => void;
   appendEvents: (ref: string, ...events: HarnessEvent[]) => void;
   dropConnections: () => void;
+  setDiskFree: (share: number) => void;
   stop: () => Promise<void>;
 };
 
@@ -32,7 +33,11 @@ export const test = base.extend<{ dashboard: Dashboard }>({
     const setDeployStatus = (status: Partial<DeployStatus> | null) => {
       deploy = status === null ? null : { running: null, head: null, error: null, errorSince: null, bumpError: null, bumpErrorSince: null, forge: null, upstream: null, upstreamHead: null, behind: null, ...status };
     };
-    const app = createDashboard(stateDir, served, { checkIntervalMs: 50, deployStatus: () => deploy, gradingRepositories: ['forge'], autoMergeRepositories: ['forge'] });
+    let diskFree = 1;
+    const setDiskFree = (share: number) => {
+      diskFree = share;
+    };
+    const app = createDashboard(stateDir, served, { checkIntervalMs: 50, deployStatus: () => deploy, disk: () => ({ space: diskFree, inodes: 1 }), gradingRepositories: ['forge'], autoMergeRepositories: ['forge'] });
     const server = await new Promise<Server>((resolve) => {
       const started = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: 0 }, () => resolve(started as Server));
     });
@@ -46,7 +51,7 @@ export const test = base.extend<{ dashboard: Dashboard }>({
       return stopped;
     };
     const dropConnections = () => server.closeAllConnections();
-    await use({ url: `http://127.0.0.1:${port}`, store, setDeployStatus, appendEvents, dropConnections, stop });
+    await use({ url: `http://127.0.0.1:${port}`, store, setDeployStatus, appendEvents, dropConnections, setDiskFree, stop });
     await stop();
     served.close();
     store.close();

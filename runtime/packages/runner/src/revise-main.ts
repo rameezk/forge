@@ -4,7 +4,7 @@ import {
   queryUnansweredFeedback,
   type Fetch,
 } from '@forge/shared';
-import type { DiskReading } from './disk.ts';
+import type { DiskReading } from '@forge/shared';
 import { REVISION_INSTRUCTION, revisionContext } from './prompts.ts';
 import { runPullRequestWorkload, type PullRequestKind } from './pull-request-workload.ts';
 

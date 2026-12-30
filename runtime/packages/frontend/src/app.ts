@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { aggregateRisk, autoMergeStatus, summarizeRisk, type DispatchOrder, type ManagedRepositoriesView, INSIGHT_KIND_FILTERS, noFailures, rawEventsRef, requestRecordRef, UNKNOWN_COHORT, type InsightsFilter, type RunPullRequestWorkload, type AutoMergeStatus, type RunRecord, type Store } from '@forge/shared';
+import { aggregateRisk, autoMergeStatus, holdsNewWork, type DiskReading, summarizeRisk, type DispatchOrder, type ManagedRepositoriesView, INSIGHT_KIND_FILTERS, noFailures, rawEventsRef, requestRecordRef, UNKNOWN_COHORT, type InsightsFilter, type RunPullRequestWorkload, type AutoMergeStatus, type RunRecord, type Store } from '@forge/shared';
 import { mountApi } from './api.ts';
 import { assetPath } from './assets.ts';
 import { readRequestRecord } from './request-record.ts';
@@ -63,6 +63,7 @@ export interface AppOptions {
   dispatchOrder?: DispatchOrder;
   repositoryPriorities?: Readonly<Record<string, number>>;
   deployStatus?: () => DeployStatus | null;
+  disk?: DiskReading;
   repositories?: ManagedRepositoriesView;
 }
 
@@ -84,6 +85,7 @@ export const createApp = ({
   dispatchOrder = 'oldest',
   repositoryPriorities = {},
   deployStatus = () => null,
+  disk = () => ({ space: 1, inodes: 1 }),
   repositories = [],
 }: AppOptions): Hono => {
   const app = new Hono();
@@ -95,17 +97,20 @@ export const createApp = ({
   };
   const display: Display = { assets, timeZone };
 
+  const holding = (): boolean => holdsNewWork(disk);
+
   const watch = (page: string | undefined): (() => Check) | undefined => {
     if (page === undefined) return undefined;
-    if (NAV_PAGES.has(page.split('?')[0]!) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return () => ({ version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading()]), finished: false });
+    if (NAV_PAGES.has(page.split('?')[0]!) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return () => ({ version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding()]), finished: false });
     const runId = runOfDetailPage(page);
     if (runId === undefined || store.runs.getRun(runId) === undefined) return undefined;
     return () => {
       const run = store.runs.getRun(runId);
       const ref = run?.transcriptRef ?? null;
+      const held = holding();
       return {
-        version: JSON.stringify([store.dataVersion(), ref === null ? undefined : transcripts.size(ref)]),
-        finished: run !== undefined && isSettled(run),
+        version: JSON.stringify([store.dataVersion(), ref === null ? undefined : transcripts.size(ref), held]),
+        finished: run !== undefined && isSettled(run) && !held,
       };
     };
   };
@@ -125,6 +130,7 @@ export const createApp = ({
   };
 
   const attentionInput = (): AttentionInput => ({
+    lowDisk: holding(),
     deploy: deployStatus(),
     grading: gradingAttention(),
     autoMergePause: autoMergePause(),

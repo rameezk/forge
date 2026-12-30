@@ -14,7 +14,7 @@ import type {
 } from '@forge/shared';
 import { CONFLICT_INSTRUCTION, conflictBrief, REVISION_INSTRUCTION, revisionContext, withContext } from '../src/prompts.ts';
 import type { Setup } from '../src/setup.ts';
-import type { DiskReading } from '../src/disk.ts';
+import type { DiskReading } from '@forge/shared';
 import { DEFAULT_SHARED_MEMORY_MAX } from '../src/config.ts';
 import { resourceNote, thisBox } from '../src/resources.ts';
 import type {
