@@ -381,3 +381,77 @@ test('given a workload with no saved ticket title, when its run page is opened, 
   assert.doesNotMatch(body, /data-run-spec/);
   assert.doesNotMatch(textOf(element(body, 'p', 'data-summary')), /worker/);
 });
+
+const PULL_REQUEST = { repository: 'forge', number: 489, url: 'https://github.com/rameezk/forge/pull/489' };
+
+const openedByDispatch = (store: Store): void => {
+  const run = sampleRun({ id: 'dispatched' });
+  store.runs.insertRun(run);
+  const start = store.workloads.startDispatch(run.ticket!, run.id, run.startTime, 1, null, { title: 'Carry one name across a ticket', spec: SPEC });
+  assert.ok('started' in start);
+  store.workloads.endDispatch(start.started, { state: 'done', pullRequest: PULL_REQUEST }, run.endTime!);
+};
+
+const revisionOf = (store: Store, runId: string, number: number = PULL_REQUEST.number): void => {
+  store.workloads.startRevision({ ...PULL_REQUEST, number }, [], runId, '2026-09-21T11:00:00.000Z', 1);
+};
+
+const conflictResolutionOf = (store: Store, runId: string): void => {
+  store.workloads.startConflictResolution(PULL_REQUEST, [], runId, '2026-09-21T11:00:00.000Z', 1, { headSha: 'head', defaultSha: 'default' });
+};
+
+const kind = (body: string): string => textOf(element(body, 'span', 'data-workload-kind'));
+
+test('given a revision and a conflict resolution of a pull request a dispatch opened, when each run page is opened, then each is headed by the dispatch\'s title with its spec line and keeps its own kind label', async () => {
+  const pages = await Promise.all(
+    [revisionOf, conflictResolutionOf].map((later) =>
+      page({}, (store) => {
+        openedByDispatch(store);
+        later(store, 'run-01');
+      }),
+    ),
+  );
+
+  for (const body of pages) {
+    assert.equal(heading(body), 'Carry one name across a ticket');
+    assert.equal(tabTitle(body), 'Carry one name across a ticket | Forge');
+    assert.equal(textOf(element(body, 'p', 'data-run-spec')), 'Spec #380 Runs show what is being built');
+  }
+  assert.deepEqual(pages.map(kind), ['revision', 'conflict resolution']);
+});
+
+test('given a diagnosis of a dispatch and one of a revision of its pull request, when each run page is opened, then each is headed by the dispatch\'s title with its spec line and keeps the diagnosis label', async () => {
+  const ofDispatch = await page({}, (store) => {
+    openedByDispatch(store);
+    store.diagnoses.startDiagnosis('dispatched', 'run-01', '2026-09-21T12:00:00.000Z');
+  });
+  const ofRevision = await page({}, (store) => {
+    openedByDispatch(store);
+    revisionOf(store, 'revised');
+    store.diagnoses.startDiagnosis('revised', 'run-01', '2026-09-21T12:00:00.000Z');
+  });
+
+  for (const body of [ofDispatch, ofRevision]) {
+    assert.equal(heading(body), 'Carry one name across a ticket');
+    assert.equal(tabTitle(body), 'Carry one name across a ticket | Forge');
+    assert.equal(textOf(element(body, 'p', 'data-run-spec')), 'Spec #380 Runs show what is being built');
+    assert.equal(kind(body), 'diagnosis');
+  }
+});
+
+test('given a revision of a pull request a dispatch opened and one of a pull request forge did not open, when each run page is opened, then the first is headed by the saved title and the second by the worker\'s name with no spec line', async () => {
+  const [opened, unopened] = await Promise.all(
+    [PULL_REQUEST.number, 120].map((number) =>
+      page({}, (store) => {
+        openedByDispatch(store);
+        revisionOf(store, 'run-01', number);
+      }),
+    ),
+  );
+
+  assert.equal(heading(opened!), 'Carry one name across a ticket');
+  assert.equal(heading(unopened!), 'builder');
+  assert.equal(tabTitle(unopened!), 'builder | Forge');
+  assert.doesNotMatch(unopened!, /data-run-spec/);
+  assert.equal(kind(unopened!), 'revision');
+});

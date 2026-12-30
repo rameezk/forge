@@ -1,6 +1,7 @@
 import type { Connection } from './connection.ts';
 import { migrateWorkloads } from './migrations/workloads.ts';
 import { boundedDetail, liveSince } from './fragments.ts';
+import { diagnosedRunOrSelf } from './diagnoses.ts';
 import { ticketKey, type DispatchFailure, type DispatchOutcome, type DispatchRecord, type DispatchStart, type DispatchState, type DispatchTicket, type PullRequestRecord, type PullRequestState, type TicketTitle } from '../dispatch.ts';
 import type { ConflictResolutionFailure, ConflictResolutionFailureRecord, ConflictResolutionRecord, ConflictResolutionStart, ConflictResolutionState, RunPullRequestWorkload, ShaPair } from '../conflict-resolution.ts';
 import type { RevisedPullRequest, RevisionFailure, RevisionFailureRecord, RevisionRecord, RevisionStart, RevisionState } from '../revision.ts';
@@ -302,7 +303,16 @@ export class Workloads {
     const row = this.#db
       .prepare(
         `SELECT ticket_title, spec_number, spec_title, spec_url FROM dispatches
-        WHERE run_id = $run_id AND ticket_title IS NOT NULL`,
+        WHERE ticket_title IS NOT NULL AND id IN (
+          SELECT dispatch_id FROM (
+            SELECT id AS dispatch_id, run_id FROM dispatches
+            UNION ALL
+            SELECT dispatch_id, run_id FROM revisions
+            UNION ALL
+            SELECT dispatch_id, run_id FROM conflict_resolutions
+          )
+          WHERE run_id = ${diagnosedRunOrSelf('$run_id')}
+        )`,
       )
       .get({ run_id: runId }) as
       | { ticket_title: string; spec_number: number | null; spec_title: string | null; spec_url: string | null }
