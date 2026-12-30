@@ -254,20 +254,6 @@ test('given three typical cost panels, when the Cost tab is opened in each windo
   }
 });
 
-for (const period of ['day', 'week', 'month']) {
-  test(`given several typical cost panels and ${period} columns, when the Cost tab is opened at both ends of each window range from 640px up, then their labels are 10.5px to 15px without overlapping or being cut off`, async ({ dashboard, page }) => {
-    seedStore(dashboard.store, threePanels());
-    await page.goto(`/insights?tab=cost&per=${period}`);
-
-    for (const width of WINDOW_ENDS) {
-      await page.setViewportSize({ width, height: 900 });
-      await expectShown(page, 'typical-cost', 'wide', 3);
-      expectLegible(await labelsOf(page, 'typical-cost', 'wide'), 10.5, 15, `at ${width}px`);
-      expect(await overflowOf(page, 'html, [data-typical-cost]'), `overflow at ${width}px`).toEqual([0, 0]);
-    }
-  });
-}
-
 const LONE = '/insights?tab=cost&worker=reviewer';
 
 test('given one typical cost panel, when the Cost tab is opened in each window range from 640px up, then its one shown chart fills the width inside the card', async ({ dashboard, page }) => {
@@ -285,16 +271,21 @@ test('given one typical cost panel, when the Cost tab is opened in each window r
   }
 });
 
-for (const period of ['day', 'week', 'month']) {
-  test(`given one typical cost panel and ${period} columns, when the Cost tab is opened at both ends of each window range from 640px up, then its labels are 10.5px to 15px without overlapping or being cut off`, async ({ dashboard, page }) => {
-    seedStore(dashboard.store, threePanels());
-    await page.goto(`${LONE}&per=${period}`);
+for (const { panels, url, count } of [
+  { panels: 'several typical cost panels', url: '/insights?tab=cost', count: 3 },
+  { panels: 'one typical cost panel', url: LONE, count: 1 },
+]) {
+  for (const period of ['day', 'week', 'month']) {
+    test(`given ${panels} and ${period} columns, when the Cost tab is opened at both ends of each window range from 640px up, then the labels are 10.5px to 15px without overlapping or being cut off`, async ({ dashboard, page }) => {
+      seedStore(dashboard.store, threePanels());
+      await page.goto(`${url}&per=${period}`);
 
-    for (const width of WINDOW_ENDS) {
-      await page.setViewportSize({ width, height: 900 });
-      await expectShown(page, 'typical-cost', 'wide', 1);
-      expectLegible(await labelsOf(page, 'typical-cost', 'wide'), 10.5, 15, `at ${width}px`);
-      expect(await overflowOf(page, 'html, [data-typical-cost]'), `overflow at ${width}px`).toEqual([0, 0]);
-    }
-  });
+      for (const width of WINDOW_ENDS) {
+        await page.setViewportSize({ width, height: 900 });
+        await expectShown(page, 'typical-cost', 'wide', count);
+        expectLegible(await labelsOf(page, 'typical-cost', 'wide'), 10.5, 15, `at ${width}px`);
+        expect(await overflowOf(page, 'html, [data-typical-cost]'), `overflow at ${width}px`).toEqual([0, 0]);
+      }
+    });
+  }
 }

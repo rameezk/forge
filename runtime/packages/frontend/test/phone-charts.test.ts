@@ -88,11 +88,11 @@ test('given a lone panel with a short step between two others, when the Cost tab
   );
 
   const [versions] = typicalPanelsIn(await costPage('?from=2026-07-20&to=2026-10-17'));
-  const widest = [...versions!].sort((a, b) => widthOf(a) - widthOf(b)).filter((chart) => widthOf(chart) !== 288);
+  const byWidth = [...versions!].sort((a, b) => widthOf(a) - widthOf(b)).filter((chart) => widthOf(chart) !== 288);
 
-  const dates = widest.map((chart) => chart.match(/data-day-label/g)!.length);
+  const dates = byWidth.map((chart) => chart.match(/data-day-label/g)!.length);
   assert.deepEqual(dates, [...new Set(dates)].sort((a, b) => a - b));
-  const steps = widest.map((chart) => chart.match(/<tspan[^>]*>[^<]*·[^<]*<\/tspan>/g)!.length);
+  const steps = byWidth.map((chart) => chart.match(/<tspan[^>]*>[^<]*·[^<]*<\/tspan>/g)!.length);
   assert.deepEqual(steps, [...steps].sort((a, b) => a - b));
   assert.ok(steps.at(-1)! > steps[0]!, `step labels ${steps}`);
 });

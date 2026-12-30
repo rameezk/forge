@@ -1,6 +1,6 @@
 import { html } from 'hono/html';
 import type { RunSpend } from '@forge/shared';
-import { chartLayouts, COST_BASES, timePlot, type ChartLayout, type CostBasis } from './time-plot.ts';
+import { COST_BASES, FULL_CARD_LAYOUTS, timePlot, type ChartLayout, type CostBasis } from './time-plot.ts';
 import { addDays, dayOf, daySpan, formatDay, type CoveredDays } from './days.ts';
 import { addPeriods, periodsBetween, periodStart, fittingPeriod, PERIODS, PERIOD_LABELS, type Period } from './periods.ts';
 import { formatTotal } from './format.ts';
@@ -38,16 +38,6 @@ interface Panel {
   caveats: string[];
 }
 
-const LAYOUTS = chartLayouts(
-  [
-    { width: 574, labels: 6 },
-    { width: 720, labels: 8 },
-    { width: 958, labels: 11 },
-    { width: 1214, labels: 14 },
-    { width: 1480, labels: 17 },
-  ],
-  { labels: 3 },
-);
 const HEIGHT = 170;
 const MARGIN = { top: 10, right: 20, bottom: 24, left: 58 };
 const SIZING = { wide: { column: 96, target: 104, soFarLine: 14 }, narrow: { column: 40, target: 48, soFarLine: 13 } };
@@ -160,7 +150,7 @@ const renderPanel = (panel: Panel, axis: Axis): Rendered => {
   const columns = columnsBy(axis.period, spend, axis.timeZone);
   return html`<h3 class="m-0 mt-3 text-xs font-semibold uppercase tracking-[0.05em] text-muted">${title}</h3>
     ${caveats.length === 0 ? '' : html`<p class="m-0 mt-0.5 text-[0.8rem] tabular-nums text-muted" data-spend-caveat>${caveats.join('; ')}</p>`}
-    ${LAYOUTS.map((chartLayout) => renderPlot(panel, columns, chartLayout, axis))}`;
+    ${FULL_CARD_LAYOUTS.map((chartLayout) => renderPlot(panel, columns, chartLayout, axis))}`;
 };
 
 export const spendPanels = (spend: RunSpend[]): Panel[] =>

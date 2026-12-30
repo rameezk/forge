@@ -1,7 +1,7 @@
 import { html } from 'hono/html';
 import { group, max, sum } from 'd3-array';
 import { cohortHref, type ConfigRun, type InsightPoint } from '@forge/shared';
-import { chartLayouts, COST_BASES, timePlot, type ChartLayout, type CostBasis } from './time-plot.ts';
+import { chartLayouts, COST_BASES, FULL_CARD_LAYOUTS, timePlot, type ChartLayout, type CostBasis } from './time-plot.ts';
 import { addDays, dayOf, daySpan, daysFrom, formatDay, type CoveredDays, type DaySpan } from './days.ts';
 import { formatTotal, joinNames } from './format.ts';
 import { configChangesOf, stepsOf, type ConfigChange, type Day, type Step } from './typical-cost-steps.ts';
@@ -9,16 +9,6 @@ import { CARD, type Rendered } from './views/shared.ts';
 
 const WORKLOADS_FOR_A_PANEL = 5;
 
-const LONE_LAYOUTS = chartLayouts(
-  [
-    { width: 574, labels: 6 },
-    { width: 720, labels: 8 },
-    { width: 958, labels: 11 },
-    { width: 1214, labels: 14 },
-    { width: 1480, labels: 17 },
-  ],
-  { labels: 3 },
-);
 const PAIRED_LAYOUTS = chartLayouts(
   [
     { width: 595, labels: 6 },
@@ -222,7 +212,7 @@ const renderPanels = (panels: Panel[], runs: ConfigRun[], covered: CoveredDays, 
   const span = daySpan(panels.flatMap((panel) => panel.points.map(({ startTime }) => dayOf(Date.parse(startTime), timeZone))), covered, today);
   const lone = panels.length === 1;
   return html`<p class="m-0 mt-1 text-[0.8rem] text-muted">Each dot is the median cost of one day's workloads. A new harness, provider, model or reasoning effort starts a step, with a bar at its median and shading over its middle half. A triangle on the axis marks any other config change and links to its cohort. Each panel has its own dollar scale.</p>
-    <div class="mt-3 grid grid-cols-1 gap-6 ${lone ? '' : 'md:grid-cols-2'}">${panels.map((panel) => renderPanel(panel, runs, span, timeZone, lone ? LONE_LAYOUTS : PAIRED_LAYOUTS))}</div>`;
+    <div class="mt-3 grid grid-cols-1 gap-6 ${lone ? '' : 'md:grid-cols-2'}">${panels.map((panel) => renderPanel(panel, runs, span, timeZone, lone ? FULL_CARD_LAYOUTS : PAIRED_LAYOUTS))}</div>`;
 };
 
 export const renderTypicalCostChart = (points: InsightPoint[], runs: ConfigRun[], covered: CoveredDays, today: string, timeZone: string): Rendered => {
