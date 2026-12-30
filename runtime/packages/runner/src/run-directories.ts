@@ -32,9 +32,11 @@ const removeWhole = (directory: string): void => {
 
 const LOW_DISK = 0.15;
 const ENOUGH_DISK = 0.2;
+const KEPT_MS = 14 * 24 * 60 * 60 * 1000;
 
 export const cleanUpRunDirectories = ({ store, stateDir, disk, now, log, remove = removeWhole }: CleanUp): boolean => {
   const at = now();
+  const keptSince = new Date(Date.parse(at) - KEPT_MS).toISOString();
   const workloads = [
     ...store.workloads.listRunDispatches(at),
     ...store.workloads.listRevisions(at),
@@ -50,29 +52,41 @@ export const cleanUpRunDirectories = ({ store, stateDir, disk, now, log, remove 
   const diagnosing = (runId: string): boolean =>
     store.diagnoses.diagnosesOf(runId, now()).some(({ state }) => state === 'running');
   const workDirs = join(stateDir, 'work');
-  const deletable = readdirSync(workDirs)
-    .flatMap((runId) => {
-      const endTime = store.runs.getRun(runId)?.endTime ?? null;
+  const directories = readdirSync(workDirs).map((runId) => ({ runId, run: store.runs.getRun(runId) }));
+  const deletable = directories
+    .flatMap(({ runId, run }) => {
+      const endTime = run?.endTime ?? null;
       return endTime === null || unsettled.has(runId) ? [] : [{ runId, endTime }];
     })
     .toSorted((a, b) => a.endTime.localeCompare(b.endTime));
   let cleaned = true;
-  const deleteUnlessDiagnosing = (runId: string): void => {
-    if (diagnosing(runId)) return;
+  const reportingFailure = (runId: string, action: () => void): void => {
     try {
-      remove(join(workDirs, runId));
+      action();
     } catch (error) {
       log(`could not delete the run directory of ${runId}: ${errorMessage(error)}`);
       cleaned = false;
     }
   };
-  for (const { runId } of deletable) {
-    if (landed.has(runId)) deleteUnlessDiagnosing(runId);
+  const deleteUnlessDiagnosing = (runId: string): void => {
+    if (!diagnosing(runId)) reportingFailure(runId, () => remove(join(workDirs, runId)));
+  };
+  for (const { runId, run } of directories) {
+    if (run !== undefined) continue;
+    reportingFailure(runId, () => {
+      const directory = join(workDirs, runId);
+      if (lstatSync(directory).mtime.toISOString() < keptSince) remove(directory);
+    });
+  }
+  const due = ({ runId, endTime }: { runId: string; endTime: string }): boolean =>
+    landed.has(runId) || endTime < keptSince;
+  for (const run of deletable) {
+    if (due(run)) deleteUnlessDiagnosing(run.runId);
   }
   if (freeShareOf(disk) >= LOW_DISK) return cleaned;
-  for (const { runId } of deletable) {
+  for (const run of deletable) {
     if (freeShareOf(disk) >= ENOUGH_DISK) break;
-    if (!landed.has(runId)) deleteUnlessDiagnosing(runId);
+    if (!due(run)) deleteUnlessDiagnosing(run.runId);
   }
   return cleaned;
 };

@@ -696,7 +696,7 @@ in
       type = lib.types.path;
       default = "/var/lib/forge";
       readOnly = true;
-      description = "State directory owned by the runtime service user, holding the SQLite store, per-run transcripts and the records beside them, run directories, and the agent directories pi reads each run's model from. Run directories age out after 14 days, as do the agent directories. `forge-clean-up` runs every 5 minutes and deletes a run directory whole, without waiting for that, once its run has ended and its dispatch, revision or conflict resolution is `done`. When less than 15% of the disk's space or inodes is free, it also deletes the oldest ended run directories early, until 20% of both is free, keeping any whose dispatch, revision or conflict resolution has no outcome yet or whose run is being diagnosed. The SQLite store, transcripts and the records beside them are kept.";
+      description = "State directory owned by the runtime service user, holding the SQLite store, per-run transcripts and the records beside them, run directories, and the agent directories pi reads each run's model from. Agent directories age out after 14 days. Only `forge-clean-up` deletes run directories, each one whole: it runs every 5 minutes and deletes a run directory once its run has ended and either its dispatch, revision or conflict resolution is `done` or it ended more than 14 days ago, keeping any whose run is being diagnosed. A directory with no run record is deleted 14 days after it was last changed. When less than 15% of the disk's space or inodes is free, it also deletes the oldest ended run directories early, until 20% of both is free, keeping any whose dispatch, revision or conflict resolution has no outcome yet or whose run is being diagnosed. The SQLite store, transcripts and the records beside them are kept.";
     };
 
     package = lib.mkOption {
@@ -968,7 +968,7 @@ in
       systemd.tmpfiles.rules = [
         "d ${cfg.stateDir} 0750 ${cfg.user} ${cfg.user} - -"
         "d ${cfg.stateDir}/transcripts 0750 ${cfg.user} ${cfg.user} - -"
-        "d ${cfg.stateDir}/work 0750 ${cfg.user} ${cfg.user} 14d -"
+        "d ${cfg.stateDir}/work 0750 ${cfg.user} ${cfg.user} - -"
         "d ${cfg.stateDir}/agent 0750 ${cfg.user} ${cfg.user} 14d -"
       ];
     }
@@ -1046,7 +1046,7 @@ in
 
     (lib.mkIf hasWorkers {
       systemd.services.forge-clean-up = {
-        description = "Forge clean-up: delete the run directories of landed work, and the oldest ended ones when the disk is low";
+        description = "Forge clean-up: delete the run directories of landed work and those 14 days old, and the oldest ended ones when the disk is low";
         serviceConfig = {
           Type = "oneshot";
           User = cfg.user;
@@ -1064,7 +1064,7 @@ in
       };
 
       systemd.timers.forge-clean-up = {
-        description = "Delete the run directories of landed work, and the oldest ended ones when the disk is low";
+        description = "Delete the run directories of landed work and those 14 days old, and the oldest ended ones when the disk is low";
         wantedBy = [ "timers.target" ];
         timerConfig = {
           OnBootSec = "1min";

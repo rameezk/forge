@@ -1242,11 +1242,13 @@ collected: profile generations older than 14 days, the box's own system
 generations included, are deleted, and then every store path nothing roots,
 whatever its age.
 
-A run directory is deleted within minutes of its work landing: every 5 minutes
-`forge-clean-up` removes, whole, the run directory of each ended dispatch,
-revision and conflict resolution whose outcome is `done`, unless a diagnosis of
-it is running. Every other run directory ages out after the same 14 days.
-Transcripts are kept.
+Only `forge-clean-up` deletes run directories, each one whole. Every 5 minutes
+it removes the run directory of each ended dispatch, revision and conflict
+resolution whose outcome is `done`, so a run directory is gone within minutes of
+its work landing. It keeps every other one, such as that of a failed workload, a
+diagnosis or a worker run, until 14 days after its run ended, and a directory
+with no run record until 14 days after it was last changed. It never deletes a
+run directory while its run is being diagnosed. Transcripts are kept.
 
 A low disk frees run directories early. When less than 15% of the disk's space
 or inodes is free, the same service deletes the oldest ended run directories
