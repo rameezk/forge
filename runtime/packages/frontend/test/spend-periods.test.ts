@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { desktopCharts } from './html.ts';
+import { oneWidthPerChart } from './html.ts';
 import { dashboard, SONNET, type Seed } from './insights-seed.ts';
 
 const NOW = '2026-10-17T12:00:00.000Z';
@@ -8,7 +8,7 @@ const NOW = '2026-10-17T12:00:00.000Z';
 const workload = (id: string, start: string, overrides: Partial<Seed> = {}): Seed => ({ id, fingerprint: SONNET, start, seconds: 60, cost: 1, toolCalls: 1, retries: 0, ...overrides });
 
 const open = async (seeds: Seed[], query = '', timeZone?: string): Promise<string> =>
-  desktopCharts(await dashboard(seeds, timeZone, { clock: () => new Date(NOW) }).costPage(query));
+  oneWidthPerChart(await dashboard(seeds, timeZone, { clock: () => new Date(NOW) }).costPage(query));
 
 const columnsOf = (page: string): Record<string, number> =>
   Object.fromEntries([...page.matchAll(/data-column data-day="([^"]+)" data-value="([^"]+)"/g)].map(([, day, value]) => [day!, Number(value)]));

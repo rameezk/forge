@@ -71,14 +71,17 @@ const overlapsIn = (labels: Awaited<ReturnType<typeof labelsOf>>[number]): strin
       .map((b) => `${a.text} / ${b.text}`),
   );
 
-const expectReadable = async (page: Page, section: 'spend-chart' | 'typical-cost') => {
-  for (const labels of await labelsOf(page, section, 'narrow')) {
+const expectLegible = (charts: Awaited<ReturnType<typeof labelsOf>>, smallest: number, largest: number, at: string) => {
+  for (const labels of charts) {
     expect(labels.length).toBeGreaterThan(0);
-    expect(labels.filter(({ size }) => size < 11)).toEqual([]);
-    expect(labels.filter(({ clipped }) => clipped).map(({ text }) => text)).toEqual([]);
-    expect(overlapsIn(labels)).toEqual([]);
+    expect(labels.filter(({ size }) => size < smallest || size > largest), `label sizes ${at}`).toEqual([]);
+    expect(labels.filter(({ clipped }) => clipped).map(({ text }) => text), `clipped ${at}`).toEqual([]);
+    expect(overlapsIn(labels), `overlapping ${at}`).toEqual([]);
   }
 };
+
+const expectReadable = async (page: Page, section: 'spend-chart' | 'typical-cost') =>
+  expectLegible(await labelsOf(page, section, 'narrow'), 11, Infinity, 'on the phone');
 
 const overflowOf = (page: Page, selector: string): Promise<number[]> =>
   page.locator(selector).evaluateAll((elements) => elements.map((element) => element.scrollWidth - element.clientWidth));
@@ -199,12 +202,7 @@ for (const period of ['day', 'week', 'month']) {
     for (const width of WINDOW_ENDS) {
       await page.setViewportSize({ width, height: 900 });
       await expect(chartsOf(page, 'spend-chart', 'wide').filter({ visible: true })).toHaveCount(2);
-      for (const labels of await labelsOf(page, 'spend-chart', 'wide')) {
-        expect(labels.length).toBeGreaterThan(0);
-        expect(labels.filter(({ size }) => size < 10.5 || size > 15), `label sizes at ${width}px`).toEqual([]);
-        expect(labels.filter(({ clipped }) => clipped).map(({ text }) => text), `clipped at ${width}px`).toEqual([]);
-        expect(overlapsIn(labels), `overlapping at ${width}px`).toEqual([]);
-      }
+      expectLegible(await labelsOf(page, 'spend-chart', 'wide'), 10.5, 15, `at ${width}px`);
     }
   });
 }

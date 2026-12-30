@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { desktopCharts } from './html.ts';
+import { oneWidthPerChart } from './html.ts';
 import { dashboard, openSpend as open, SPEND_NOW, spendWorkload as workload, type Seed } from './insights-seed.ts';
 
 const panelOf = (page: string, basis: 'billed' | 'list-price'): string =>
-  desktopCharts(page).match(new RegExp(`<svg[^>]*data-spend-panel="${basis}"[\\s\\S]*?</svg>`))?.[0] ?? '';
+  oneWidthPerChart(page).match(new RegExp(`<svg[^>]*data-spend-panel="${basis}"[\\s\\S]*?</svg>`))?.[0] ?? '';
 
 const columnsOf = (page: string, basis: 'billed' | 'list-price' = 'billed'): Record<string, number> =>
   Object.fromEntries([...panelOf(page, basis).matchAll(/data-column data-day="([^"]+)" data-value="([^"]+)"/g)].map(([, day, value]) => [day!, Number(value)]));
