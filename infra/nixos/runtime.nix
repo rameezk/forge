@@ -975,35 +975,6 @@ in
 
     { systemd.services = scheduledBackstops; }
 
-    {
-      systemd.services.forge-clean-up = {
-        description = "Forge clean-up: delete the run directories of landed work";
-        serviceConfig = {
-          Type = "oneshot";
-          User = cfg.user;
-          Group = cfg.user;
-          WorkingDirectory = cfg.stateDir;
-          Environment = [ "FORGE_STATE_DIR=${cfg.stateDir}" ];
-          ExecStart = "${cfg.package}/bin/forge-clean-up";
-          PrivateNetwork = true;
-          IPAddressDeny = "any";
-          RestrictAddressFamilies = [ "AF_UNIX" ];
-          PrivateDevices = true;
-          CapabilityBoundingSet = "";
-        }
-        // hardening;
-      };
-
-      systemd.timers.forge-clean-up = {
-        description = "Delete the run directories of landed work";
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnBootSec = "1min";
-          OnUnitActiveSec = "5min";
-        };
-      };
-    }
-
     (lib.mkIf hasWorkers {
       sops.secrets = {
         openrouter_api_key.sopsFile = cfg.secretsFile;
@@ -1069,6 +1040,35 @@ in
         timerConfig = {
           OnBootSec = "1min";
           OnUnitActiveSec = "1min";
+        };
+      };
+    })
+
+    (lib.mkIf hasWorkers {
+      systemd.services.forge-clean-up = {
+        description = "Forge clean-up: delete the run directories of landed work";
+        serviceConfig = {
+          Type = "oneshot";
+          User = cfg.user;
+          Group = cfg.user;
+          WorkingDirectory = cfg.stateDir;
+          Environment = [ "FORGE_STATE_DIR=${cfg.stateDir}" ];
+          ExecStart = "${cfg.package}/bin/forge-clean-up";
+          PrivateNetwork = true;
+          IPAddressDeny = "any";
+          RestrictAddressFamilies = [ "AF_UNIX" ];
+          PrivateDevices = true;
+          CapabilityBoundingSet = "";
+        }
+        // hardening;
+      };
+
+      systemd.timers.forge-clean-up = {
+        description = "Delete the run directories of landed work";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnBootSec = "1min";
+          OnUnitActiveSec = "5min";
         };
       };
     })

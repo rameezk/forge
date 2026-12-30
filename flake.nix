@@ -2542,6 +2542,8 @@
           run-directories = pkgs.callPackage ./infra/nix/run-directories.nix {
             forge-runner = self.packages.${system}.forge-runner;
             sopsModule = sops-nix.nixosModules.sops;
+            secretsFile = exampleSecretsFile;
+            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
           };
         }
       );

@@ -4,6 +4,8 @@
   nodejs,
   forge-runner,
   sopsModule,
+  secretsFile,
+  secretsHostKey,
 }:
 let
   recordLandedRun = writeText "record-landed-run.mjs" ''
@@ -66,7 +68,19 @@ testers.runNixOSTest {
       ../nixos/runtime.nix
     ];
     services.timesyncd.enable = false;
+    system.activationScripts.hostKey.text = ''
+      install -D -m 0600 ${secretsHostKey} /etc/ssh/ssh_host_ed25519_key
+    '';
+    system.activationScripts.setupSecrets.deps = [ "hostKey" ];
+    sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    forge.runtime.secretsFile = secretsFile;
     forge.runtime.package = forge-runner;
+    forge.runtime.harnesses.pi.command = "/run/current-system/sw/bin/pi";
+    forge.runtime.workers.builder = {
+      harness = "pi";
+      model = "stub/landed";
+      prompt = "/work-on {url}";
+    };
   };
 
   testScript = ''
