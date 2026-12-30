@@ -340,11 +340,16 @@ test('given a run with no recorded tool calls and no pull request, when its page
 
 const SPEC = { number: 380, title: 'Runs show what is being built', url: 'https://github.com/rameezk/forge/issues/380' };
 
+const startedDispatch = (store: Store, run: RunRecord, title: string, spec: typeof SPEC | null): number => {
+  const start = store.workloads.startDispatch(run.ticket!, run.id, run.startTime, 1, null, { title, spec });
+  assert.ok('started' in start);
+  return start.started;
+};
+
 const dispatchedAs =
   (title: string, spec: typeof SPEC | null) =>
   (store: Store): void => {
-    const run = sampleRun();
-    store.workloads.startDispatch(run.ticket!, run.id, run.startTime, 1, null, { title, spec });
+    startedDispatch(store, sampleRun(), title, spec);
   };
 
 const heading = (body: string): string => textOf(body.match(/<h1[^>]*>[\s\S]*?<\/h1>/)?.[0] ?? '');
@@ -387,9 +392,8 @@ const PULL_REQUEST = { repository: 'forge', number: 489, url: 'https://github.co
 const openedByDispatch = (store: Store): void => {
   const run = sampleRun({ id: 'dispatched' });
   store.runs.insertRun(run);
-  const start = store.workloads.startDispatch(run.ticket!, run.id, run.startTime, 1, null, { title: 'Carry one name across a ticket', spec: SPEC });
-  assert.ok('started' in start);
-  store.workloads.endDispatch(start.started, { state: 'done', pullRequest: PULL_REQUEST }, run.endTime!);
+  const dispatch = startedDispatch(store, run, 'Carry one name across a ticket', SPEC);
+  store.workloads.endDispatch(dispatch, { state: 'done', pullRequest: PULL_REQUEST }, run.endTime!);
 };
 
 const revisionOf = (store: Store, runId: string, number: number = PULL_REQUEST.number): void => {
