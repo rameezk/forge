@@ -11,6 +11,7 @@ import {
 } from '@forge/shared';
 import { setupTimeoutOf } from './config.ts';
 import { inspectCheckout } from './checkout-workload.ts';
+import type { DiskReading } from './disk.ts';
 import { CONFLICT_INSTRUCTION, conflictBrief } from './prompts.ts';
 import { conflictedFiles, containsCommit } from './merge.ts';
 import { runPullRequestWorkload, type PullRequestKind } from './pull-request-workload.ts';
@@ -157,7 +158,8 @@ export const main = (
   env: NodeJS.ProcessEnv,
   fetch: Fetch,
   pause: Pause = (ms) => sleep(ms),
-): Promise<number> => runPullRequestWorkload(conflictResolution(pause), argv, env, fetch);
+  disk?: DiskReading,
+): Promise<number> => runPullRequestWorkload(conflictResolution(pause), argv, env, fetch, disk);
 
 if (import.meta.filename === process.argv[1]) {
   main(process.argv.slice(2), process.env, globalThis.fetch)

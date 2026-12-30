@@ -26,6 +26,7 @@ import {
   resolveWorker,
   type RuntimeConfig,
 } from './config.ts';
+import { diskReadingOf, requireRoomForWork, type DiskReading } from './disk.ts';
 import { gitEnvironment } from './git.ts';
 import { withContext } from './prompts.ts';
 import { SetupTimedOut } from './setup.ts';
@@ -198,6 +199,7 @@ export const runPullRequestWorkload = async <K extends Trigger>(
   argv: string[],
   env: NodeJS.ProcessEnv,
   fetch: Fetch,
+  disk?: DiskReading,
 ): Promise<number> => {
   const [name, number, ...rest] = argv;
   if (
@@ -211,6 +213,7 @@ export const runPullRequestWorkload = async <K extends Trigger>(
   const config = readRuntimeConfig(env);
   const repository = repositoryTriggeredBy(config.repositories, name, kind.trigger);
   const worker = resolveWorker(config, repository.worker);
+  requireRoomForWork(disk ?? diskReadingOf(stateDirOf(env)));
   const app = githubAppFromEnv(env, fetch);
   const table = STORE[kind.trigger];
   const { github } = repository;

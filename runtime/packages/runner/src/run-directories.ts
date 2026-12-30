@@ -1,7 +1,7 @@
 import { chmodSync, lstatSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { errorMessage, type DispatchState, type Store } from '@forge/shared';
-import type { DiskReading } from './disk.ts';
+import { freeShareOf, type DiskReading } from './disk.ts';
 
 export interface CleanUp {
   store: Store;
@@ -49,10 +49,6 @@ export const cleanUpRunDirectories = ({ store, stateDir, disk, now, log, remove 
   }
   const diagnosing = (runId: string): boolean =>
     store.diagnoses.diagnosesOf(runId, now()).some(({ state }) => state === 'running');
-  const freeShare = (): number => {
-    const { space, inodes } = disk();
-    return Math.min(space, inodes);
-  };
   const workDirs = join(stateDir, 'work');
   const deletable = readdirSync(workDirs)
     .flatMap((runId) => {
@@ -73,9 +69,9 @@ export const cleanUpRunDirectories = ({ store, stateDir, disk, now, log, remove 
   for (const { runId } of deletable) {
     if (landed.has(runId)) deleteUnlessDiagnosing(runId);
   }
-  if (freeShare() >= LOW_DISK) return cleaned;
+  if (freeShareOf(disk) >= LOW_DISK) return cleaned;
   for (const { runId } of deletable) {
-    if (freeShare() >= ENOUGH_DISK) break;
+    if (freeShareOf(disk) >= ENOUGH_DISK) break;
     if (!landed.has(runId)) deleteUnlessDiagnosing(runId);
   }
   return cleaned;

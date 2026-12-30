@@ -11,6 +11,7 @@ import { createApp, FileTranscriptSource } from '@forge/frontend';
 import { main } from '../src/revise-main.ts';
 import { APP_ID, fakeGithubApp, routedThrough, sentWith, APP_SLUG } from '../../shared/test/fixtures/fake-github-app.ts';
 import { billedAt, git, gitConfigOf, fakeOpenRouter, lockedPiPackage, PI_EXTENSIONS, writeFakeBwrap, writeFakePi, brokerEnv } from './helpers.ts';
+import type { DiskReading } from '../src/disk.ts';
 
 export const GITHUB_FIXTURES = join(import.meta.dirname, 'fixtures', 'github');
 
@@ -248,6 +249,7 @@ export interface FeedbackAnswersRejection {
 }
 
 export interface Scenario {
+  disk?: DiskReading;
   origin?: Origin;
   feedback?: FeedbackWindowResponse | FeedbackAnswersRejection;
   answers?: FeedbackAnswersResponse | FeedbackAnswersRejection;
@@ -278,6 +280,7 @@ export interface Outcome {
   gitConfig: Record<string, string>;
   runsList: string;
   thrown: string | null;
+  workDirectoryCreated: boolean;
   nextAfter: string | null;
 }
 
@@ -429,6 +432,7 @@ export const revise = async (scenario: Scenario = {}): Promise<Outcome> => {
       ...gitConfig,
     },
     scenario.botLookupFails === true ? botLookupRejected(routedThrough(app, fetch)) : routedThrough(app, fetch),
+    scenario.disk,
   )
     .catch((error: unknown) => {
       thrown = error instanceof Error ? error.message : String(error);
@@ -451,6 +455,7 @@ export const revise = async (scenario: Scenario = {}): Promise<Outcome> => {
       pi: existsSync(record) ? (JSON.parse(readFileSync(record, 'utf8')) as PiCall) : null,
       gitConfig,
       thrown,
+      workDirectoryCreated: existsSync(join(stateDir, 'work')),
       runsList: await (
         await createApp({
           store,

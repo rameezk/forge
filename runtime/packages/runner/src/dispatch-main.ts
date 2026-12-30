@@ -38,6 +38,7 @@ import {
   resolveWorker,
   type RepositoryConfig,
 } from './config.ts';
+import { diskReadingOf, requireRoomForWork, type DiskReading } from './disk.ts';
 import { gitEnvironment } from './git.ts';
 import { UNATTENDED_INSTRUCTION, dispatchContext, withContext } from './prompts.ts';
 import { SkillNotFound } from './checkout.ts';
@@ -147,6 +148,7 @@ export const main = async (
   argv: string[],
   env: NodeJS.ProcessEnv,
   fetch: Fetch,
+  disk?: DiskReading,
 ): Promise<number> => {
   const [name, issue, ...rest] = argv;
   if (
@@ -160,6 +162,7 @@ export const main = async (
   const config = readRuntimeConfig(env);
   const repository = repositoryTriggeredBy(config.repositories, name, 'ticket');
   const worker = resolveWorker(config, repository.worker);
+  requireRoomForWork(disk ?? diskReadingOf(stateDirOf(env)));
   const app = githubAppFromEnv(env, fetch);
   const tokens = cachedTokens(app);
   const unstarted = {

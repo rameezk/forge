@@ -12,6 +12,7 @@ import {
   type Ticket,
 } from '@forge/shared';
 import { diagnosisWorkerOf, dispatchOrderOf, maxConcurrentOf, maxOpenPullRequestsOf, quietPeriodOf, repositoryPrioritiesOf, type RuntimeConfig } from './config.ts';
+import { diskReadingOf, holdsNewWork, LOW_DISK_HOLD, type DiskReading } from './disk.ts';
 import { absolutePath, readRuntimeConfig, stateDirOf } from './workload.ts';
 
 const run = promisify(execFile);
@@ -84,12 +85,12 @@ const UNIT_PREFIXES: Record<Pending['kind'], string> = {
 const unitOf = (pending: Pending): string =>
   `${UNIT_PREFIXES[pending.kind]}@${pending.repository}:${pending.number}.service`;
 
-const startDiagnoses = async (env: NodeJS.ProcessEnv, systemctl: string): Promise<boolean> => {
+const startDiagnoses = async (env: NodeJS.ProcessEnv, systemctl: string, held: boolean): Promise<boolean> => {
   const store = Store.open(join(stateDirOf(env), 'forge.db'));
   let failed = false;
   try {
     store.diagnoses.armDiagnosis(new Date().toISOString());
-    for (const { runId, repository, number } of store.diagnoses.undiagnosedFailures()) {
+    for (const { runId, repository, number } of held ? [] : store.diagnoses.undiagnosedFailures()) {
       const diagnosisRunId = randomUUID();
       const unit = `forge-diagnose@${diagnosisRunId}.service`;
       const id = store.diagnoses.startDiagnosis(runId, diagnosisRunId, new Date().toISOString());
@@ -108,7 +109,11 @@ const startDiagnoses = async (env: NodeJS.ProcessEnv, systemctl: string): Promis
   return failed;
 };
 
-export const main = async (argv: string[], env: NodeJS.ProcessEnv): Promise<number> => {
+export const main = async (
+  argv: string[],
+  env: NodeJS.ProcessEnv,
+  disk?: DiskReading,
+): Promise<number> => {
   if (argv.length > 0) throw new Error(USAGE);
   const config = readRuntimeConfig(env);
   const systemctl = absolutePath(env, 'FORGE_SYSTEMCTL');
@@ -159,9 +164,12 @@ export const main = async (argv: string[], env: NodeJS.ProcessEnv): Promise<numb
     store.close();
   }
 
+  const held = holdsNewWork(disk ?? diskReadingOf(stateDirOf(env)));
+  if (held) console.error(LOW_DISK_HOLD);
+
   const slots = Math.max(0, maxConcurrent - live);
   const starting: Pending[] = [];
-  for (const pending of candidates) {
+  for (const pending of held ? [] : candidates) {
     const { repository, number } = pending;
     if (starting.length >= slots) {
       console.error(
@@ -183,7 +191,7 @@ export const main = async (argv: string[], env: NodeJS.ProcessEnv): Promise<numb
 
   let failed = false;
   if (diagnosisWorkerOf(config) !== null) {
-    failed = (await startDiagnoses(env, systemctl)) || failed;
+    failed = (await startDiagnoses(env, systemctl, held)) || failed;
   }
   for (const pending of starting) {
     const unit = unitOf(pending);

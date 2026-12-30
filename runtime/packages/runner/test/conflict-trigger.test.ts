@@ -14,7 +14,8 @@ import {
   routedThrough,
 } from '../../shared/test/fixtures/fake-github-app.ts';
 import { actionsApproving, withProtectedRepositories, type RepositoryRules } from '../../shared/test/fixtures/branch-rules.ts';
-import { journaled, leaveOpenPullRequests, startedDispatch } from './helpers.ts';
+import type { DiskReading } from '../src/disk.ts';
+import { diskWith, journaled, leaveOpenPullRequests, startedDispatch } from './helpers.ts';
 
 const MINUTE = 60_000;
 
@@ -73,9 +74,10 @@ interface Setup {
   conflictWorker?: boolean;
   feedbackWorker?: boolean;
   rules?: Record<string, RepositoryRules>;
+  everyKind?: boolean;
 }
 
-const forge = ({ maxConcurrent, conflictWorker = true, feedbackWorker = true, rules = {} }: Setup = {}) => {
+const forge = ({ maxConcurrent, conflictWorker = true, feedbackWorker = true, rules = {}, everyKind = false }: Setup = {}) => {
   const stateDir = mkdtempSync(join(tmpdir(), 'forge-conflict-trigger-'));
   const configPath = join(stateDir, 'runtime.json');
   writeFileSync(
@@ -90,12 +92,14 @@ const forge = ({ maxConcurrent, conflictWorker = true, feedbackWorker = true, ru
         forge: {
           github: 'rameezk/forge',
           on: {
+            ...(everyKind ? { ticket: 'reviser' } : {}),
             ...(conflictWorker ? { conflict: 'resolver' } : {}),
             ...(feedbackWorker ? { feedback: 'reviser' } : {}),
           },
         },
       },
       ...(maxConcurrent === undefined ? {} : { dispatch: { maxConcurrent } }),
+      ...(everyKind ? { diagnosis: { worker: 'reviser' } } : {}),
     }),
   );
   const app = fakeGithubApp(['rameezk/forge']);
@@ -113,7 +117,7 @@ const forge = ({ maxConcurrent, conflictWorker = true, feedbackWorker = true, ru
     FORGE_SYSTEMCTL: systemctl,
   };
 
-  const world = { defaultSha: 'default-a' };
+  const world = { defaultSha: 'default-a', passJournal: '' };
 
   const github =
     (pulls: () => FakePullRequest[]): typeof globalThis.fetch =>
@@ -122,6 +126,9 @@ const forge = ({ maxConcurrent, conflictWorker = true, feedbackWorker = true, ru
         return new Response(JSON.stringify({ permission: 'write' }), {
           headers: { 'content-type': 'application/json' },
         });
+      }
+      if (new URL(String(input)).pathname.startsWith('/repos/rameezk/forge/labels')) {
+        return new Response('{}', { status: init?.method === 'POST' ? 201 : 404, headers: { 'content-type': 'application/json' } });
       }
       const body = JSON.parse(String(init?.body)) as { query: string };
       const operation = /query (\w+)/.exec(body.query)?.[1];
@@ -160,12 +167,17 @@ const forge = ({ maxConcurrent, conflictWorker = true, feedbackWorker = true, ru
     }
   };
 
-  const syncAndPass = async (pulls: FakePullRequest[]): Promise<string[]> => {
+  const syncAndPass = async (
+    pulls: FakePullRequest[],
+    { disk, seed }: { disk?: DiskReading; seed?: (store: Store) => void } = {},
+  ): Promise<string[]> => {
     const before = started().length;
     const synced = await journaled(() => sync(['sync'], env, routedThrough(app, withProtectedRepositories(github(() => pulls), rules))));
     assert.equal(synced.result, 0, synced.journal);
-    const passed = await journaled(() => pass([], env));
+    if (seed !== undefined) withStore(seed);
+    const passed = await journaled(() => pass([], env, disk));
     assert.equal(passed.result, 0, passed.journal);
+    world.passJournal = passed.journal;
     return started().slice(before);
   };
 
@@ -370,4 +382,50 @@ test('given a failed start followed by a conflict resolution that ran and failed
 test('given a repository declaring on.conflict but not on.feedback, when a forge pull request conflicts, then the sync still watches it and a conflict resolution starts', async () => {
   const setup = forge({ feedbackWorker: false });
   assert.deepEqual(await setup.syncAndPass([pullRequest(143)]), [unit(143)]);
+});
+
+const workOfEveryKindDue = (store: Store): void => {
+  store.frontier.replaceFrontier({
+    repository: 'forge',
+    github: 'rameezk/forge',
+    polledAt: new Date().toISOString(),
+    tickets: [
+      {
+        number: 113,
+        title: 'Ticket 113',
+        url: 'https://github.com/rameezk/forge/issues/113',
+        parent: null,
+        createdAt: ago(60),
+        forgeReady: true,
+        blocked: false,
+        forHuman: false,
+        unreadableBlockers: 0,
+        blockedBy: [],
+        assignees: [],
+        version: 'v113',
+      },
+    ],
+    closed: [],
+    requests: [],
+  });
+  store.diagnoses.armDiagnosis(ago(60));
+  if (store.workloads.dispatchOfRun('failed-run', ago(0)) !== null) return;
+  const id = startedDispatch(store, 'forge', 31, 'failed-run', ago(30));
+  store.workloads.endDispatch(id, { state: 'failed', reason: 'check-failed', detail: null }, ago(20));
+};
+
+test('given under 10% of space or inodes free and a dispatch, a revision, a conflict resolution and a diagnosis due, when the pass runs, then it starts nothing and logs that the disk is low, and once 10% is free a later pass starts them all', async () => {
+  const setup = forge({ everyKind: true, maxConcurrent: 4 });
+  const pulls = [pullRequest(143), pullRequest(144, { mergeable: 'MERGEABLE', feedbackAt: ago(60) })];
+
+  for (const disk of [diskWith(0.099, 0.5), diskWith(0.5, 0.099)]) {
+    assert.deepEqual(await setup.syncAndPass(pulls, { disk, seed: workOfEveryKindDue }), []);
+    assert.match(setup.world.passJournal, /the disk is low/);
+  }
+
+  const units = await setup.syncAndPass(pulls, { disk: diskWith(0.1, 0.1), seed: workOfEveryKindDue });
+  assert.deepEqual(
+    units.map((line) => /forge-[a-z-]+(?=@)/.exec(line)?.[0]).toSorted(),
+    ['forge-diagnose', 'forge-dispatch', 'forge-resolve-conflicts', 'forge-revise'],
+  );
 });
