@@ -44,6 +44,9 @@ export const cleanUpRunDirectories = ({ store, stateDir, disk, now, log, remove 
     new Set(workloads.filter(({ state }) => state === wanted).map(({ runId }) => runId));
   const landed = runsInState('done');
   const unsettled = runsInState('running');
+  for (const { runId, state } of store.diagnoses.listDiagnoses(at)) {
+    if (state === 'running') unsettled.add(runId);
+  }
   const diagnosing = (runId: string): boolean =>
     store.diagnoses.diagnosesOf(runId, now()).some(({ state }) => state === 'running');
   const freeShare = (): number => {

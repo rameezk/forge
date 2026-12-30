@@ -35,6 +35,10 @@ const box = () => {
       const dispatchId = startedDispatch(store, 'forge', number, id, AT);
       store.workloads.endDispatch(dispatchId, { state: 'done', pullRequest: PULL }, AT);
     },
+    failedDispatch: (id: string, number: number): void => {
+      const dispatchId = startedDispatch(store, 'forge', number, id, AT);
+      store.workloads.endDispatch(dispatchId, { state: 'failed', reason: 'check-failed', detail: null }, AT);
+    },
     remaining: (): string[] => readdirSync(join(stateDir, 'work')).toSorted(),
     cleanUp: (seams?: CleanUpSeams) =>
       cleanUp({ FORGE_STATE_DIR: stateDir }, { disk: () => ({ space: 1, inodes: 1 }), ...seams }),
@@ -79,7 +83,7 @@ test('a running workload, one with no outcome recorded yet, a failed one and a r
   forge.landedDispatch('landed', 1);
   forge.landedDispatch('running', 2);
   forge.dispatch('unsettled', 3);
-  forge.store.workloads.endDispatch(forge.dispatch('failed', 4), { state: 'failed', reason: 'check-failed', detail: null }, AT);
+  forge.failedDispatch('failed', 4);
 
   assert.equal(await forge.cleanUp(), 0);
 
@@ -166,6 +170,7 @@ test('under 15% of space free, the oldest ended run directories are deleted unti
   forge.record('b-oldest', { endTime: '2026-12-20T10:00:00.000Z' });
   forge.record('c-older', { endTime: '2026-12-22T10:00:00.000Z' });
   forge.record('d-newer', { endTime: '2026-12-25T10:00:00.000Z' });
+  for (const [index, id] of forge.remaining().entries()) forge.failedDispatch(id, index + 1);
 
   assert.equal(await forge.cleanUp({ disk: forge.diskFreeing(0.14, 0.03) }), 0);
 
@@ -175,7 +180,7 @@ test('under 15% of space free, the oldest ended run directories are deleted unti
 test('under 15% of inodes free, an ended failed run directory is deleted however much space is free', async () => {
   const forge = box();
   forge.record('failed');
-  forge.store.workloads.endDispatch(forge.dispatch('failed', 1), { state: 'failed', reason: 'check-failed', detail: null }, AT);
+  forge.failedDispatch('failed', 1);
 
   assert.equal(await forge.cleanUp({ disk: () => ({ space: 0.9, inodes: 0.14 }) }), 0);
 
@@ -190,14 +195,14 @@ test('however low the disk, a running workload, one with no outcome recorded yet
   forge.record('failed');
   mkdirSync(forge.runDirectory('unrecorded'));
   startedDispatch(forge.store, 'forge', 1, 'unsettled', new Date().toISOString());
-  for (const [id, number] of [['diagnosed', 2], ['failed', 3]] as const) {
-    forge.store.workloads.endDispatch(forge.dispatch(id, number), { state: 'failed', reason: 'check-failed', detail: null }, AT);
-  }
+  forge.record('diagnosis');
+  forge.failedDispatch('diagnosed', 2);
+  forge.failedDispatch('failed', 3);
   forge.store.diagnoses.startDiagnosis('diagnosed', 'diagnosis', new Date().toISOString());
 
   assert.equal(await forge.cleanUp({ disk: () => ({ space: 0, inodes: 0 }) }), 0);
 
-  assert.deepEqual(forge.remaining(), ['diagnosed', 'running', 'unrecorded', 'unsettled']);
+  assert.deepEqual(forge.remaining(), ['diagnosed', 'diagnosis', 'running', 'unrecorded', 'unsettled']);
 });
 
 test('the box disk reads as a share of space and of inodes free, and a filesystem that counts neither reads as all free', () => {
