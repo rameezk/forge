@@ -1248,7 +1248,8 @@ resolution whose outcome is `done`, so a run directory is gone within minutes of
 its work landing. It keeps every other one, such as that of a failed workload, a
 diagnosis or a worker run, until 14 days after its run ended, and a directory
 with no run record until 14 days after it was last changed. It never deletes a
-run directory while its run is being diagnosed. Transcripts are kept.
+run directory while its dispatch, revision or conflict resolution has no
+outcome yet, or while its run is being diagnosed. Transcripts are kept.
 
 A low disk frees run directories early. When less than 15% of the disk's space
 or inodes is free, the same service deletes the oldest ended run directories

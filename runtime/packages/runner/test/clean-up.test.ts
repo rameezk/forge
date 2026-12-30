@@ -164,6 +164,10 @@ test('a landed run directory holding read-only folders is deleted, and nothing a
   mkdirSync(module, { recursive: true });
   writeFileSync(join(module, 'source'), 'vendored');
   symlinkSync(outside, join(module, 'link'));
+  const unreadableName = Buffer.concat([Buffer.from(`${module}/`), Buffer.from([0xff])]);
+  mkdirSync(unreadableName);
+  writeFileSync(Buffer.concat([unreadableName, Buffer.from('/source')]), 'vendored');
+  chmodSync(unreadableName, 0o555);
   chmodSync(module, 0o555);
   chmodSync(cache, 0o000);
 

@@ -1,5 +1,5 @@
 import { chmodSync, lstatSync, readdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { errorMessage, type DispatchState, type Store } from '@forge/shared';
 import { freeShareOf, type DiskReading } from './disk.ts';
 
@@ -12,10 +12,10 @@ export interface CleanUp {
   remove?: ((directory: string) => void) | undefined;
 }
 
-const makeWritable = (directory: string): void => {
+const makeWritable = (directory: Buffer): void => {
   chmodSync(directory, lstatSync(directory).mode | 0o700);
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if (entry.isDirectory()) makeWritable(join(directory, entry.name));
+  for (const entry of readdirSync(directory, { encoding: 'buffer', withFileTypes: true })) {
+    if (entry.isDirectory()) makeWritable(Buffer.concat([directory, Buffer.from(sep), entry.name]));
   }
 };
 
@@ -25,7 +25,7 @@ const removeWhole = (directory: string): void => {
     remove();
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EACCES') throw error;
-    makeWritable(directory);
+    makeWritable(Buffer.from(directory));
     remove();
   }
 };
