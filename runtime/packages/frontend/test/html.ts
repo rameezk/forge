@@ -15,4 +15,7 @@ const chartPattern = (layout: 'wide' | 'narrow'): RegExp => new RegExp(`<svg[^>]
 
 export const chartsIn = (page: string, layout: 'wide' | 'narrow'): string[] => page.match(chartPattern(layout)) ?? [];
 
-export const withoutNarrowCharts = (page: string): string => page.replace(chartPattern('narrow'), '');
+const REFERENCE_VIEWBOX = /viewBox="0 0 (?:720|348) /;
+
+export const oneWidthPerChart = (page: string): string =>
+  page.replace(chartPattern('narrow'), '').replace(chartPattern('wide'), (chart) => (REFERENCE_VIEWBOX.test(chart) ? chart : ''));
