@@ -1240,7 +1240,13 @@ box-wide, so the agent can `nix run` or `nix build` through the box's nix
 daemon, using the box's disk and network. Once a week the store is garbage
 collected: profile generations older than 14 days, the box's own system
 generations included, are deleted, and then every store path nothing roots,
-whatever its age. Run directories age out after the same 14 days.
+whatever its age.
+
+A run directory is deleted within minutes of its work landing: every 5 minutes
+`forge-clean-up` removes, whole, the run directory of each ended dispatch,
+revision and conflict resolution whose outcome is `done`, unless a diagnosis of
+it is running. Every other run directory ages out after the same 14 days.
+Transcripts are kept.
 
 The box does not advertise the `kvm` nix system feature, so a build that needs
 it, such as a NixOS VM test, is refused at once instead of crawling under

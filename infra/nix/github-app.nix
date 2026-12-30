@@ -58,6 +58,7 @@ let
       "forge-billing"
       "forge-grading"
       "forge-auto-merge"
+      "forge-clean-up"
       "forge-migrate"
       "forge-frontier"
       "forge-frontend"
