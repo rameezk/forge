@@ -9,10 +9,29 @@ import { CARD, type Rendered } from './views/shared.ts';
 
 const WORKLOADS_FOR_A_PANEL = 5;
 
-const LAYOUTS = chartLayouts([{ width: 348, labels: 4 }], { labels: 3 });
+const LONE_LAYOUTS = chartLayouts(
+  [
+    { width: 574, labels: 6 },
+    { width: 720, labels: 8 },
+    { width: 958, labels: 11 },
+    { width: 1214, labels: 14 },
+    { width: 1480, labels: 17 },
+  ],
+  { labels: 3 },
+);
+const PAIRED_LAYOUTS = chartLayouts(
+  [
+    { width: 595, labels: 6 },
+    { width: 348, labels: 4 },
+    { width: 470, labels: 5 },
+    { width: 595, labels: 6 },
+    { width: 723, labels: 8 },
+  ],
+  { labels: 3 },
+);
 const HEIGHT = 186;
 const MARGIN = { top: 36, right: 20, bottom: 24, left: 50 };
-const LABEL_LINE = 13;
+const LABEL_LINE = { wide: 14, narrow: 13 };
 const LABEL_CHARACTER = 6.5;
 const LABEL_GAP = 4;
 const EDGE = 2;
@@ -120,10 +139,10 @@ const fittingLabels = (placed: Placed[], chartWidth: number): (Label | null)[] =
   return [...labels.slice(0, -1).map((label, index) => (label !== null && label.x + label.width <= Math.min(placed[index]!.to, limit) ? label : null)), newest];
 };
 
-const renderLabel = ({ lines: [config, cost], x }: Label): Rendered =>
-  html`<text x="${x}" y="${LABEL_LINE}" font-size="11" class="fill-fg"><tspan x="${x}">${config}</tspan> <tspan x="${x}" dy="${LABEL_LINE}">${cost}</tspan></text>`;
+const renderLabel = ({ lines: [config, cost], x }: Label, line: number): Rendered =>
+  html`<text x="${x}" y="${line}" font-size="11" class="fill-fg"><tspan x="${x}">${config}</tspan> <tspan x="${x}" dy="${line}">${cost}</tspan></text>`;
 
-const renderStep = ({ step, from, to }: Placed, label: Label | null, y: (cost: number) => number): Rendered => {
+const renderStep = ({ step, from, to }: Placed, label: Label | null, y: (cost: number) => number, line: number): Rendered => {
   const { config, typical } = step;
   const width = to - from;
   const change = typical?.change ?? null;
@@ -136,7 +155,7 @@ const renderStep = ({ step, from, to }: Placed, label: Label | null, y: (cost: n
           : html`<rect data-step-middle data-low="${rounded(typical.low)}" data-high="${rounded(typical.high)}" x="${from}" y="${y(typical.high)}" width="${width}" height="${y(typical.low) - y(typical.high)}" class="fill-series-1" opacity="0.2"></rect>
         <line data-step-bar x1="${from}" x2="${to}" y1="${y(typical.median)}" y2="${y(typical.median)}" class="stroke-series-1" stroke-width="2"></line>
         `}
-        ${label === null ? '' : renderLabel(label)}
+        ${label === null ? '' : renderLabel(label, line)}
       </g>`;
 };
 
@@ -163,7 +182,7 @@ const renderPlot = (steps: Step[], changes: ConfigChange[], span: DaySpan, name:
   const changeXs = spread(changes.map(({ day }) => center(daysFrom(span.first, day))), width);
   return html`<svg viewBox="0 0 ${width} ${HEIGHT}" role="group" aria-label="${name}" class="mt-1 h-auto w-full ${classes}" data-chart-layout="${layout}">
     ${grid}
-    ${placed.map((step, index) => renderStep(step, stepLabels[index]!, y))}
+    ${placed.map((step, index) => renderStep(step, stepLabels[index]!, y, LABEL_LINE[layout]))}
     ${baseline}
     ${placed.flatMap(({ dots }) => dots).map(
       ({ day, cost, workloads, x }) => html`<g data-median data-day="${day}" data-value="${rounded(cost)}" class="fill-series-1" transform="translate(${x} ${y(cost)})">
@@ -185,7 +204,7 @@ const changesShown = (runs: ConfigRun[], { worker, repository, basis }: Panel, s
   });
 };
 
-const renderPanel = (panel: Panel, runs: ConfigRun[], span: DaySpan, timeZone: string): Rendered => {
+const renderPanel = (panel: Panel, runs: ConfigRun[], span: DaySpan, timeZone: string, layouts: ChartLayout[]): Rendered => {
   const { worker, repository, basis, title, points } = panel;
   const name = `${worker} · ${repository ?? 'no repository'}`;
   const steps = stepsOf(points, timeZone);
@@ -195,14 +214,15 @@ const renderPanel = (panel: Panel, runs: ConfigRun[], span: DaySpan, timeZone: s
       <h3 class="m-0 break-words text-[0.8rem] font-semibold text-fg">${name}</h3>
       <p class="m-0 text-[0.8rem] tabular-nums text-muted">${title}, ${points.length} workload${points.length === 1 ? '' : 's'}</p>
     </figcaption>
-    ${LAYOUTS.map((chartLayout) => renderPlot(steps, changes, span, `${title} per day for ${name}`, chartLayout))}
+    ${layouts.map((chartLayout) => renderPlot(steps, changes, span, `${title} per day for ${name}`, chartLayout))}
   </figure>`;
 };
 
 const renderPanels = (panels: Panel[], runs: ConfigRun[], covered: CoveredDays, today: string, timeZone: string): Rendered => {
   const span = daySpan(panels.flatMap((panel) => panel.points.map(({ startTime }) => dayOf(Date.parse(startTime), timeZone))), covered, today);
+  const lone = panels.length === 1;
   return html`<p class="m-0 mt-1 text-[0.8rem] text-muted">Each dot is the median cost of one day's workloads. A new harness, provider, model or reasoning effort starts a step, with a bar at its median and shading over its middle half. A triangle on the axis marks any other config change and links to its cohort. Each panel has its own dollar scale.</p>
-    <div class="mt-3 grid max-w-[45rem] grid-cols-1 gap-6 md:grid-cols-2">${panels.map((panel) => renderPanel(panel, runs, span, timeZone))}</div>`;
+    <div class="mt-3 grid grid-cols-1 gap-6 ${lone ? '' : 'md:grid-cols-2'}">${panels.map((panel) => renderPanel(panel, runs, span, timeZone, lone ? LONE_LAYOUTS : PAIRED_LAYOUTS))}</div>`;
 };
 
 export const renderTypicalCostChart = (points: InsightPoint[], runs: ConfigRun[], covered: CoveredDays, today: string, timeZone: string): Rendered => {

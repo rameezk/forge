@@ -166,6 +166,7 @@ test('given a long step and a new one covering the last few days of 26 weeks, wh
     ...onDay('long', 5, '2026-04-10'),
     ...onDay('middle', 5, second, { cost: 2, fingerprint: OPUS }),
     ...onDay('newest', 5, '2026-09-26', { cost: 3, fingerprint: GLM }),
+    ...onDay('beside', 5, '2026-04-10', { repository: 'site', cost: 0.1 }),
   ];
   for (const second of ['2026-09-15', '2026-07-20']) {
     const [long, middle, newest] = stepsOf(panelsOf(await open(seeds(second), '?per=week'))[0]!.body);
@@ -305,7 +306,7 @@ test('given two new cohorts on one day at the end of the range, when the Cost ta
   const [first, second] = trianglesOf(panelsOf(page)[0]!.body);
 
   assert.equal(second!.x - first!.x, 8);
-  assert.ok(second!.x + 4 <= 350);
+  assert.ok(second!.x + 4 <= 720);
 });
 
 const marked = (page: string) => trianglesOf(panelsOf(page)[0]!.body).map(({ day, title }) => [day, title]);

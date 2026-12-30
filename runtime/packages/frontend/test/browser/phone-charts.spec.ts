@@ -206,3 +206,95 @@ for (const period of ['day', 'week', 'month']) {
     }
   });
 }
+
+const threePanels = (): Seed[] => [...stepped(), ...stepped().map((seed) => ({ ...seed, id: `${seed.id}-reviewer`, worker: 'reviewer', repository: 'forge', number: seed.number! + 100, cost: seed.cost / 2 }))];
+
+const plotsOf = (page: Page) =>
+  page.locator('[data-typical-cost]').evaluate((card) => {
+    const { paddingLeft, paddingRight } = card.ownerDocument.defaultView!.getComputedStyle(card);
+    const left = card.getBoundingClientRect().left + card.clientLeft + parseFloat(paddingLeft);
+    const width = card.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+    const plots = [...card.querySelectorAll('[data-typical-panel]')].map((panel) =>
+      [...panel.querySelectorAll('svg')]
+        .map((svg) => svg.getBoundingClientRect())
+        .filter((bounds) => bounds.width > 0)
+        .map((bounds) => ({ left: bounds.left - left, right: bounds.right - left, top: bounds.top })),
+    );
+    return { width, plots };
+  });
+
+const near = (actual: number, expected: number, what: string) => expect(Math.abs(actual - expected), `${what}: ${actual} against ${expected}`).toBeLessThanOrEqual(1);
+
+test('given three typical cost panels, when the Cost tab is opened in each window range from 640px up, then one version of each shows, they are two across from 768px and one below it, each fills its share of the card', async ({ dashboard, page }) => {
+  seedStore(dashboard.store, threePanels());
+  await page.goto('/insights?tab=cost');
+
+  for (const window of WINDOW_ENDS) {
+    await page.setViewportSize({ width: window, height: 900 });
+    const { width, plots } = await plotsOf(page);
+
+    expect(plots.map((versions) => versions.length), `versions shown at ${window}px`).toEqual([1, 1, 1]);
+    const [first, second, third] = plots.map(([plot]) => plot!) as [{ left: number; right: number; top: number }, { left: number; right: number; top: number }, { left: number; right: number; top: number }];
+    near(first.left, 0, `first left at ${window}px`);
+    near(second.right, width, `second right at ${window}px`);
+    near(third.left, 0, `third left at ${window}px`);
+    expect(third.top).toBeGreaterThan(second.top);
+    if (window >= 768) {
+      near(second.top, first.top, `row at ${window}px`);
+      expect(second.left).toBeGreaterThan(first.right);
+      near(first.right - first.left, second.right - second.left, `halves at ${window}px`);
+      near(third.right, first.right, `third right at ${window}px`);
+    } else {
+      expect(second.top).toBeGreaterThan(first.top);
+      near(first.right, width, `first right at ${window}px`);
+      near(second.left, 0, `second left at ${window}px`);
+      near(third.right, width, `third right at ${window}px`);
+    }
+    expect(await overflowOf(page, 'html, [data-typical-cost]'), `overflow at ${window}px`).toEqual([0, 0]);
+  }
+});
+
+for (const period of ['day', 'week', 'month']) {
+  test(`given several typical cost panels and ${period} columns, when the Cost tab is opened at both ends of each window range from 640px up, then their labels are 10.5px to 15px without overlapping or being cut off`, async ({ dashboard, page }) => {
+    seedStore(dashboard.store, threePanels());
+    await page.goto(`/insights?tab=cost&per=${period}`);
+
+    for (const width of WINDOW_ENDS) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectShown(page, 'typical-cost', 'wide', 3);
+      expectLegible(await labelsOf(page, 'typical-cost', 'wide'), 10.5, 15, `at ${width}px`);
+      expect(await overflowOf(page, 'html, [data-typical-cost]'), `overflow at ${width}px`).toEqual([0, 0]);
+    }
+  });
+}
+
+const LONE = '/insights?tab=cost&worker=reviewer';
+
+test('given one typical cost panel, when the Cost tab is opened in each window range from 640px up, then its one shown chart fills the width inside the card', async ({ dashboard, page }) => {
+  seedStore(dashboard.store, threePanels());
+  await page.goto(LONE);
+
+  for (const window of WINDOW_ENDS) {
+    await page.setViewportSize({ width: window, height: 900 });
+    const { width, plots } = await plotsOf(page);
+
+    expect(plots.map((versions) => versions.length), `versions shown at ${window}px`).toEqual([1]);
+    near(plots[0]![0]!.left, 0, `left at ${window}px`);
+    near(plots[0]![0]!.right, width, `right at ${window}px`);
+    expect(await overflowOf(page, 'html, [data-typical-cost]'), `overflow at ${window}px`).toEqual([0, 0]);
+  }
+});
+
+for (const period of ['day', 'week', 'month']) {
+  test(`given one typical cost panel and ${period} columns, when the Cost tab is opened at both ends of each window range from 640px up, then its labels are 10.5px to 15px without overlapping or being cut off`, async ({ dashboard, page }) => {
+    seedStore(dashboard.store, threePanels());
+    await page.goto(`${LONE}&per=${period}`);
+
+    for (const width of WINDOW_ENDS) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectShown(page, 'typical-cost', 'wide', 1);
+      expectLegible(await labelsOf(page, 'typical-cost', 'wide'), 10.5, 15, `at ${width}px`);
+      expect(await overflowOf(page, 'html, [data-typical-cost]'), `overflow at ${width}px`).toEqual([0, 0]);
+    }
+  });
+}
