@@ -459,3 +459,13 @@ test('given a revision of a pull request a dispatch opened and one of a pull req
   assert.doesNotMatch(unopened!, /data-run-spec/);
   assert.equal(kind(unopened!), 'revision');
 });
+
+test('given a revision with a ticket, when its run page is opened, then the ticket and the pull request read as separate words', async () => {
+  const body = await page({}, (store) => {
+    openedByDispatch(store);
+    revisionOf(store, 'run-01');
+  });
+
+  const rendered = element(body, 'p', 'data-summary').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
+  assert.match(rendered, /forge #381 forge PR #489/);
+});
