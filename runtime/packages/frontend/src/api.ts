@@ -10,7 +10,6 @@ import {
   REPOSITORIES_ROUTE,
   REVIEW_LIMIT_ROUTE,
   runPath,
-  ticketKey,
   ticketPath,
   type AttemptView,
   type AttentionView,
@@ -28,7 +27,7 @@ import {
   type Store,
   type TicketView,
 } from '@forge/shared';
-import { frontierTitles, openPullRequests } from './open-pull-requests.ts';
+import { openPullRequests } from './open-pull-requests.ts';
 import { reviewLimitView, type BoardSettings } from './views/board.ts';
 
 const TICKET_NUMBER = /^[1-9]\d*$/;
@@ -75,7 +74,6 @@ const runningSince = (startedAt: string, now: string, runId: string | null): Run
 });
 
 export const runningView = (store: Store, now: string): RunningView => {
-  const titles = frontierTitles(store);
   const pullRequestWorkloads = (records: PullRequestWorkloadRecord[]): RunningPullRequestWorkload[] =>
     records
       .filter(({ state }) => state === 'running')
@@ -84,7 +82,7 @@ export const runningView = (store: Store, now: string): RunningView => {
     dispatches: store.workloads
       .listDispatches(now)
       .filter(({ state }) => state === 'running')
-      .map(({ repository, number, url, startedAt, runId }) => ({ ticket: { repository, number, url, title: titles.get(ticketKey(repository, number)) ?? null }, ...runningSince(startedAt, now, runId) })),
+      .map(({ repository, number, url, startedAt, runId }) => ({ ticket: { repository, number, url, title: runId === null ? null : (store.workloads.ticketTitleOfRun(runId)?.title ?? null) }, ...runningSince(startedAt, now, runId) })),
     revisions: pullRequestWorkloads(store.workloads.listRevisions(now)),
     conflictResolutions: pullRequestWorkloads(store.workloads.listConflictResolutions(now)),
   };
