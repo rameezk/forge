@@ -14,7 +14,7 @@ const SEEDS: Seed[] = [
   ...days('bumped', 11, { cost: 3, fingerprint: { ...SONNET, harnessVersion: '2.0.0' } }),
 ];
 
-const DATA = /(?:<a href="[^"]*"(?: aria-label="[^"]*")|data-(?:column|segment|median|step-middle|step(?!-))\b[^>]*?(?=\s(?:x|y|x1|class|transform)=|>)|<title>[^<]*<\/title>)/g;
+const DATA = /(?:<a href="[^"]*" aria-label="[^"]*"|data-(?:column|segment|median|step-middle|step(?!-))\b[^>]*?(?=\s(?:x|y|x1|class|transform)=|>)|<title>[^<]*<\/title>)/g;
 
 const TRIANGLES = /<a href="[^"]*" data-config-change[\s\S]*?<\/a>/g;
 
