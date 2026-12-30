@@ -300,14 +300,14 @@
                 && featuresWith (lib.mkForce [ "kvm" ]) == [ "kvm" ]
               )
               "a host that sets nix.settings.system-features, as a plain list, with mkAfter or with mkForce, must get exactly its own list, so an operator whose host has KVM can add kvm back";
-          storeCollectedWeekly =
+          storeCollectedDaily =
             lib.asserts.assertMsg
               (
                 nixos.config.nix.gc.automatic
-                && nixos.config.nix.gc.dates == [ "weekly" ]
+                && nixos.config.nix.gc.dates == [ "daily" ]
                 && nixos.config.nix.gc.options == "--delete-older-than 14d"
               )
-              "the nix store must be garbage collected weekly, deleting anything older than 14 days, to match the age-out of run directories";
+              "the nix store must be garbage collected daily, deleting only generations older than 14 days";
           hostPi = nixos.pkgs.pi-coding-agent;
           hostPiIsForgePi =
             lib.asserts.assertMsg
@@ -2116,11 +2116,11 @@
             assert flakesEnabled;
             assert boxDoesNotClaimKvm;
             assert operatorCanAddKvmBack;
-            assert storeCollectedWeekly;
+            assert storeCollectedDaily;
             assert nixInToolset;
             assert runtimeNeverTrusted;
             pkgs.runCommand "runtime-nix" { } ''
-              echo "flakes enabled box-wide; the store collected weekly, deleting anything older than 14 days; nix in the base workload toolset; forge-runtime never a trusted nix user" > $out
+              echo "flakes enabled box-wide; the store collected daily, deleting only generations older than 14 days; nix in the base workload toolset; forge-runtime never a trusted nix user" > $out
             '';
 
           runtime-runner =
