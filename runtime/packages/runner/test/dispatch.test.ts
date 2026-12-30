@@ -1258,7 +1258,21 @@ test('given a dispatchable ticket with a spec, when forge dispatches it and the 
       repository: 'forge',
       github: 'rameezk/forge',
       polledAt: '2026-10-21T05:00:00.000Z',
-      tickets: [],
+      tickets: [
+        {
+          number: 113,
+          title: 'A later title for the ticket',
+          url: TICKET_URL,
+          parent: { number: 112, title: 'A later title for the spec', url: 'https://github.com/rameezk/forge/issues/112' },
+          createdAt: '2026-10-21T03:00:00.000Z',
+          forgeReady: false,
+          forHuman: false,
+          blocked: false,
+          blockedBy: [],
+          unreadableBlockers: 0,
+          assignees: [],
+        },
+      ],
       closed: [],
       requests: [],
     });
