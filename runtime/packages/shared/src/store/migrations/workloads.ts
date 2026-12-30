@@ -21,6 +21,17 @@ const ADD_DISPATCH_FAILED_STARTS = `
   ALTER TABLE dispatches ADD COLUMN failed_starts INTEGER;
 `;
 
+const HAS_DISPATCH_TICKET_TITLE = `
+  SELECT 1 FROM pragma_table_info('dispatches') WHERE name = 'ticket_title'
+`;
+
+const ADD_DISPATCH_TICKET_TITLE = `
+  ALTER TABLE dispatches ADD COLUMN ticket_title TEXT;
+  ALTER TABLE dispatches ADD COLUMN spec_number INTEGER;
+  ALTER TABLE dispatches ADD COLUMN spec_title TEXT;
+  ALTER TABLE dispatches ADD COLUMN spec_url TEXT;
+`;
+
 const CREATE_DISPATCHES = `
   CREATE TABLE IF NOT EXISTS dispatches (
     id         INTEGER PRIMARY KEY,
@@ -280,5 +291,6 @@ export const migrateWorkloads = (connection: Connection): void => {
   addColumnsOnce(connection, HAS_REVISION_PUSHED_SHA, ADD_REVISION_PUSHED_SHA);
   addColumnsOnce(connection, HAS_REVISION_HEAD_SHA, ADD_REVISION_HEAD_SHA);
   addColumnsOnce(connection, HAS_CONFLICT_RESOLUTION_PUSHED_SHA, ADD_CONFLICT_RESOLUTION_PUSHED_SHA);
+  addColumnsOnce(connection, HAS_DISPATCH_TICKET_TITLE, ADD_DISPATCH_TICKET_TITLE);
   migrateWhenNeeded(connection, HAS_OLD_WORKLOAD_STATES, MIGRATE_WORKLOAD_STATES);
 };

@@ -25,6 +25,7 @@ export type {
   DispatchStart,
   DispatchState,
   DispatchTicket,
+  TicketTitle,
   PullRequestRecord,
   PullRequestRef,
   PullRequestState,

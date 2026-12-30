@@ -1,5 +1,5 @@
 import { html, raw } from 'hono/html';
-import { hasUnbillableId, isGithubUrl, type RunFingerprint, type GenerationKind, type GenerationRecord, type HarnessEvent, type DispatchRecord, type DiagnosisRecord, DIAGNOSIS_CATEGORY_LABELS, type PullRequestRecord, type RunPullRequestWorkload, type RunCounters, type RunRecord, type RunSkillLoad, type SkillCoverage, type Ticket } from '@forge/shared';
+import { hasUnbillableId, isGithubUrl, type RunFingerprint, type GenerationKind, type GenerationRecord, type HarnessEvent, type DispatchRecord, type DiagnosisRecord, DIAGNOSIS_CATEGORY_LABELS, type PullRequestRecord, type RunPullRequestWorkload, type RunCounters, type RunRecord, type RunSkillLoad, type SkillCoverage, type Ticket, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { cacheHitRate, formatBudget, formatCost, formatSpan, formatSpend, formatTime, formatTokens } from '../format.ts';
 import { isCall, traceOf } from '../trace.ts';
@@ -232,13 +232,22 @@ const renderTiles = (
     ${renderTile('pull-request', 'Pull request', pullRequest === null ? html`<span class="${PENDING}">none</span>` : renderPullRequestValue(pullRequest))}
   </div>`;
 
-const renderSummary = (run: RunRecord, effort: string, outcome: RunOutcome | null, workload: RunPullRequestWorkload | null, dispatch: DispatchRecord | null, diagnosis: boolean, timeZone: string): Rendered => html`<p class="m-0 mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[0.9rem]" data-summary>
+const renderSummary = (run: RunRecord, effort: string, outcome: RunOutcome | null, workload: RunPullRequestWorkload | null, dispatch: DispatchRecord | null, diagnosis: boolean, worker: string | null, timeZone: string): Rendered => html`<p class="m-0 mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[0.9rem]" data-summary>
     ${renderRunLead(run.status, outcome)}
     <span data-run-ticket>${renderWorkloadCell(run.ticket, workload ?? undefined, dispatch ?? undefined, diagnosis, run.ticket === null ? '' : html` ${renderAttemptsLink(run.ticket, 'All attempts')}`)}</span>
+    ${worker === null ? '' : html`<span class="break-words"><span class="text-muted">worker</span> ${worker}</span>`}
     <span class="break-words">${run.model}</span>
     <span><span class="text-muted">effort</span> <span data-summary-effort>${effort}</span></span>
     ${renderTimestamp(run.startTime, timeZone)}
   </p>`;
+
+const renderSpecLine = ({ title, spec }: TicketTitle): Rendered => {
+  if (spec === null) return '';
+  const label = spec.title === title ? `Spec #${spec.number}` : `Spec #${spec.number} ${spec.title}`;
+  return html`<p class="m-0 -mt-2 mb-3 text-[0.85rem] text-muted break-words" data-run-spec>${isGithubUrl(spec.url)
+    ? html`<a href="${spec.url}" target="_blank" rel="noopener noreferrer" class="rounded-sm text-muted no-underline hover:underline">${label}</a>`
+    : label}</p>`;
+};
 
 const renderRunDetails = (
   run: RunRecord,
@@ -315,6 +324,7 @@ const renderDiagnosisOf = (diagnosisOf: DiagnosisRecord | null): Rendered =>
 
 export const renderDetail = (
   run: RunRecord,
+  ticketTitle: TicketTitle | null,
   events: HarnessEvent[],
   { context, efforts: recordedEfforts }: RequestRecordView,
   generations: GenerationRecord[],
@@ -337,11 +347,13 @@ export const renderDetail = (
   const subscription = run.costStatus === 'subscription';
   const trace = traceOf(events, generations, subscription, running ? now : null);
   const efforts = sentEfforts(generations.filter(isCall), recordedEfforts);
+  const heading = ticketTitle?.title ?? run.worker;
   const body = html`<div class="flex flex-col gap-2 lg:grid lg:gap-x-6 lg:h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_minmax(0,1fr)]">
       <header class="min-w-0 lg:col-span-2" data-run-head>
         <p class="m-0 mb-4 text-[0.9rem]"><a href="/workloads" class="${LINK}">&larr; Workloads</a></p>
-        <h1 class="${PAGE_TITLE} break-words">${run.worker}</h1>
-        ${renderSummary(run, summaryEffort(run, efforts), outcome, workload, dispatch, diagnosisOf !== null, display.timeZone)}
+        <h1 class="${PAGE_TITLE} break-words">${heading}</h1>
+        ${ticketTitle === null ? '' : renderSpecLine(ticketTitle)}
+        ${renderSummary(run, summaryEffort(run, efforts), outcome, workload, dispatch, diagnosisOf !== null, ticketTitle === null ? null : run.worker, display.timeZone)}
         ${reason === null ? '' : renderReasonBlock(reason)}
         ${renderDiagnosisOf(diagnosisOf)}
         ${renderDiagnosis(run, diagnoses, display.timeZone)}
@@ -357,5 +369,5 @@ export const renderDetail = (
       </div>
       <div class="min-w-0 lg:min-h-0">${renderWidget(run, events, display.timeZone)}</div>
     </div>`;
-  return layout(run.worker, null, live, display, body, 'desktop');
+  return layout(heading, null, live, display, body, 'desktop');
 };

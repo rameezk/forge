@@ -1250,6 +1250,28 @@ const withSpec = (): RawContextResponse =>
     };
   });
 
+test('given a dispatchable ticket with a spec, when forge dispatches it and the ticket is later renamed on GitHub, then the dispatch holds the ticket\'s original title and the spec\'s number, title and URL', async () => {
+  const { stateDir, runs } = await dispatch({ contexts: { 113: withSpec() } });
+  const store = Store.open(join(stateDir, 'forge.db'));
+  try {
+    store.frontier.replaceFrontier({
+      repository: 'forge',
+      github: 'rameezk/forge',
+      polledAt: '2026-10-21T05:00:00.000Z',
+      tickets: [],
+      closed: [],
+      requests: [],
+    });
+
+    assert.deepEqual(store.workloads.ticketTitleOfRun(runs[0]!.id), {
+      title: context().data.repository.issue.title,
+      spec: { number: 112, title: 'The spec title', url: 'https://github.com/rameezk/forge/issues/112' },
+    });
+  } finally {
+    store.close();
+  }
+});
+
 const APPROVED_AT = '2026-10-21T04:01:00Z';
 const approvedByMaintainer = () =>
   approval([['ready-for-agent', 'author'], ['forge:ready', 'teammate']]);

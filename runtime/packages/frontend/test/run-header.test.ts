@@ -337,3 +337,47 @@ test('given a run with no recorded tool calls and no pull request, when its page
     assert.match(value, /<span class="font-normal italic text-muted">/);
   }
 });
+
+const SPEC = { number: 380, title: 'Runs show what is being built', url: 'https://github.com/rameezk/forge/issues/380' };
+
+const dispatchedAs =
+  (title: string, spec: typeof SPEC | null) =>
+  (store: Store): void => {
+    const run = sampleRun();
+    store.workloads.startDispatch(run.ticket!, run.id, run.startTime, 1, null, { title, spec });
+  };
+
+const heading = (body: string): string => textOf(body.match(/<h1[^>]*>[\s\S]*?<\/h1>/)?.[0] ?? '');
+
+const tabTitle = (body: string): string => textOf(body.match(/<title>[\s\S]*?<\/title>/)?.[0] ?? '');
+
+test('given a dispatch saved with a ticket title and a spec, when its run page is opened, then the heading and the tab show the ticket title, the line below links to the spec and the summary names the worker', async () => {
+  const body = await page({}, dispatchedAs('Head a run page with its ticket title', SPEC));
+
+  assert.equal(heading(body), 'Head a run page with its ticket title');
+  assert.equal(tabTitle(body), 'Head a run page with its ticket title | Forge');
+  const line = element(body, 'p', 'data-run-spec');
+  assert.equal(textOf(line), 'Spec #380 Runs show what is being built');
+  assert.match(line, /href="https:\/\/github.com\/rameezk\/forge\/issues\/380"/);
+  assert.match(body, /<\/h1>\s*<p[^>]*data-run-spec/);
+  assert.match(textOf(element(body, 'p', 'data-summary')), /worker builder/);
+});
+
+test('given a dispatch whose spec and ticket titles are identical and one whose ticket has no spec, when each run page is opened, then the first shows only the spec number, the second has no spec line and both are headed by the ticket title', async () => {
+  const identical = await page({}, dispatchedAs(SPEC.title, SPEC));
+  const specless = await page({}, dispatchedAs('A ticket without a spec', null));
+
+  assert.equal(heading(identical), SPEC.title);
+  assert.equal(textOf(element(identical, 'p', 'data-run-spec')), 'Spec #380');
+  assert.equal(heading(specless), 'A ticket without a spec');
+  assert.doesNotMatch(specless, /data-run-spec/);
+});
+
+test('given a workload with no saved ticket title, when its run page is opened, then the heading is the worker\'s name, there is no spec line and the summary does not repeat the worker', async () => {
+  const body = await page({});
+
+  assert.equal(heading(body), 'builder');
+  assert.equal(tabTitle(body), 'builder | Forge');
+  assert.doesNotMatch(body, /data-run-spec/);
+  assert.doesNotMatch(textOf(element(body, 'p', 'data-summary')), /worker/);
+});
