@@ -1,5 +1,6 @@
-import { chmodSync, lstatSync, readdirSync, rmSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { lstatSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { errorMessage, type DispatchState, type Store } from '@forge/shared';
 import { freeShareOf, type DiskReading } from './disk.ts';
 
@@ -12,20 +13,16 @@ export interface CleanUp {
   remove?: ((directory: string) => void) | undefined;
 }
 
-const makeWritable = (directory: Buffer): void => {
-  chmodSync(directory, lstatSync(directory).mode | 0o700);
-  for (const entry of readdirSync(directory, { encoding: 'buffer', withFileTypes: true })) {
-    if (entry.isDirectory()) makeWritable(Buffer.concat([directory, Buffer.from(sep), entry.name]));
-  }
+const run = (command: string, args: string[]): void => {
+  execFileSync(command, args, { stdio: 'pipe' });
 };
 
 const removeWhole = (directory: string): void => {
-  const remove = (): void => rmSync(directory, { recursive: true, force: true });
+  const remove = (): void => run('rm', ['-rf', '--', directory]);
   try {
     remove();
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EACCES') throw error;
-    makeWritable(Buffer.from(directory));
+  } catch {
+    run('chmod', ['-R', 'u+rwX', '--', directory]);
     remove();
   }
 };

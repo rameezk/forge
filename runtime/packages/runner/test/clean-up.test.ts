@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -164,10 +165,15 @@ test('a landed run directory holding read-only folders is deleted, and nothing a
   mkdirSync(module, { recursive: true });
   writeFileSync(join(module, 'source'), 'vendored');
   symlinkSync(outside, join(module, 'link'));
-  const unreadableName = Buffer.concat([Buffer.from(`${module}/`), Buffer.from([0xff])]);
-  mkdirSync(unreadableName);
-  writeFileSync(Buffer.concat([unreadableName, Buffer.from('/source')]), 'vendored');
-  chmodSync(unreadableName, 0o555);
+  const nonUtf8Folder = Buffer.concat([Buffer.from(`${module}/`), Buffer.from([0xff])]);
+  mkdirSync(nonUtf8Folder);
+  writeFileSync(Buffer.concat([nonUtf8Folder, Buffer.from('/source')]), 'vendored');
+  chmodSync(nonUtf8Folder, 0o555);
+  execFileSync(
+    'bash',
+    ['-c', 'name=$(printf %0255d 0); for _ in {1..20}; do mkdir $name && cd $name || exit; done; touch source; chmod 555 .'],
+    { cwd: module, stdio: 'ignore' },
+  );
   chmodSync(module, 0o555);
   chmodSync(cache, 0o000);
 
