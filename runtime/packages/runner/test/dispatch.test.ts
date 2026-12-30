@@ -22,6 +22,7 @@ import {
 } from '@forge/shared';
 import { createApp, FileTranscriptSource } from '@forge/frontend';
 import { main } from '../src/dispatch-main.ts';
+import type { DiskReading } from '../src/disk.ts';
 import { formatSize } from '../src/resources.ts';
 import {
   APP_ID,
@@ -43,7 +44,7 @@ import {
   SUBAGENTS_PROMPT,
 } from './fixtures/fake-provider.ts';
 import { CLAUDE_TOKEN } from './fixtures/fake-anthropic.ts';
-import {
+import { diskWith,
   billedAt,
   claudeReplay,
   fakeOpenRouter,
@@ -546,6 +547,7 @@ interface ActionsRuns {
 }
 
 interface Scenario {
+  disk?: DiskReading;
   rerun?: Partial<ActionsRuns> & { asks: number[] };
   origin?: Origin;
   repository?: string;
@@ -843,6 +845,7 @@ const dispatch = async (scenario: Scenario = {}): Promise<Outcome> => {
       ...scenario.env,
     },
     scenario.rejectBotLookup === true ? rejectingBotLookup(routed) : routed,
+    scenario.disk,
   )
     .catch((error: unknown) => {
       if (scenario.failing !== true) throw error;
@@ -3459,4 +3462,31 @@ test('given two boxes, one with a 6G and one with a 50% shared memory limit, whe
     new RegExp(`shared memory limit of ${formatSize(Math.floor(totalmem() / 2))}`),
   );
   assert.doesNotMatch(userMessageOf(percentage.pi), /50%/);
+});
+
+test('given under 10% of the disk free, when forge-dispatch is started by hand, then it is refused because the disk is low, and no harness runs, no run directory is created and the ticket is left as it was', async () => {
+  const { code, failure, stateDir, pi, runs, dispatches, requests, labelWrites } = await dispatch({
+    disk: diskWith(0.099, 0.5),
+    failing: true,
+  });
+
+  assert.equal(code, 1);
+  assert.match(String(failure), /the disk is low/);
+  assert.equal(pi, null);
+  assert.deepEqual([runs, dispatches, requests, labelWrites], [[], [], [], []]);
+  assert.equal(existsSync(join(stateDir, 'work')), false);
+});
+
+test('given a running dispatch, when free disk drops below 10%, then its workload finishes and its outcome is recorded', async () => {
+  const stateDir = mkdtempSync(join(tmpdir(), 'forge-dispatch-'));
+  const harnessStarted = join(stateDir, 'pi-call.json');
+
+  const { code, runs, dispatches } = await dispatch({
+    stateDir,
+    disk: () => (existsSync(harnessStarted) ? diskWith(0, 0)() : diskWith(1, 1)()),
+  });
+
+  assert.equal(code, 0);
+  assert.equal(runs[0]?.status, 'success');
+  assert.equal(dispatches[0]?.state, 'done');
 });

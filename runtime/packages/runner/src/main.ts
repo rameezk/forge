@@ -1,11 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import { resolveWorker } from './config.ts';
+import { diskReadingOf, requireRoomForWork, type DiskReading } from './disk.ts';
 import { MANUAL_INSTRUCTION } from './prompts.ts';
-import { launchWorkload, readRuntimeConfig } from './workload.ts';
+import { launchWorkload, readRuntimeConfig, stateDirOf } from './workload.ts';
 
 export const main = async (
   argv: string[],
   env: NodeJS.ProcessEnv,
+  disk?: DiskReading,
 ): Promise<number> => {
   const name = argv[0];
   if (name === undefined) {
@@ -13,6 +15,7 @@ export const main = async (
   }
 
   const config = readRuntimeConfig(env);
+  requireRoomForWork(disk ?? diskReadingOf(stateDirOf(env)));
   const { run } = await launchWorkload({
     config,
     worker: resolveWorker(config, name),

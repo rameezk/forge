@@ -17,6 +17,7 @@ import {
   type RunRecord,
 } from '@forge/shared';
 import { diagnosisWorkerOf, resolveWorker, type RuntimeConfig } from './config.ts';
+import { diskReadingOf, holdsNewWork, LOW_DISK_HOLD, requireRoomForWork, type DiskReading } from './disk.ts';
 import { DIAGNOSIS_INSTRUCTION, diagnosisContext, withContext, type DiagnosisBrief } from './prompts.ts';
 import { GithubTokenFile, keepFresh, revokingQuietly } from './github-token-file.ts';
 import { launchWorkload, readRuntimeConfig, stateDirOf, type LaunchResult } from './workload.ts';
@@ -146,9 +147,15 @@ const startRerun = (
   return { diagnosis: store.diagnoses.diagnosisOfRun(runId, at) as DiagnosisRecord, workerName };
 };
 
-export const main = async (argv: string[], env: NodeJS.ProcessEnv, fetch: Fetch): Promise<number> => {
+export const main = async (
+  argv: string[],
+  env: NodeJS.ProcessEnv,
+  fetch: Fetch,
+  disk?: DiskReading,
+): Promise<number> => {
   const invocation = invocationOf(argv);
   const stateDir = stateDirOf(env);
+  const diskReading = disk ?? diskReadingOf(stateDir);
   const store = Store.open(join(stateDir, 'forge.db'));
   let diagnosis: DiagnosisRecord | null = null;
   const fail = (detail: string): void => {
@@ -158,12 +165,17 @@ export const main = async (argv: string[], env: NodeJS.ProcessEnv, fetch: Fetch)
     let config: RuntimeConfig;
     let workerName: string;
     if (invocation.kind === 'rerun') {
+      requireRoomForWork(diskReading);
       config = readRuntimeConfig(env);
       ({ diagnosis, workerName } = startRerun(store, config, stateDir, invocation.failedRunId, invocation.workerName));
     } else {
       diagnosis = store.diagnoses.diagnosisOfRun(invocation.runId, now());
       if (diagnosis === null || diagnosis.state !== 'running') {
         throw new Error(`${invocation.runId} is not a running diagnosis`);
+      }
+      if (holdsNewWork(diskReading)) {
+        store.diagnoses.discardDiagnosis(diagnosis.id);
+        throw new Error(LOW_DISK_HOLD);
       }
       try {
         config = readRuntimeConfig(env);

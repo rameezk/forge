@@ -11,6 +11,7 @@ import { createApp, FileTranscriptSource } from '@forge/frontend';
 import { main } from '../src/resolve-conflicts-main.ts';
 import { APP_ID, fakeGithubApp, type FakeGithubApp, routedThrough } from '../../shared/test/fixtures/fake-github-app.ts';
 import { billedAt, fakeOpenRouter, git, gitConfigOf, lockedPiPackage, PI_EXTENSIONS, writeFakeBwrap, writeFakePi, brokerEnv } from './helpers.ts';
+import type { DiskReading } from '../src/disk.ts';
 
 export const PI_OUTPUT = join(import.meta.dirname, 'fixtures', 'pi', 'success.jsonl');
 
@@ -90,6 +91,7 @@ export const pushedHeadsOf = (database: string): (string | null)[] => {
 };
 
 export interface Scenario {
+  disk?: DiskReading;
   origin?: Origin;
   checks?: CheckContext[] | null;
   worker?: (origin: Origin) => string;
@@ -355,6 +357,7 @@ export const resolve = async (scenario: Scenario = {}): Promise<Outcome> => {
     async (ms) => {
       pauses.push(ms);
     },
+    scenario.disk,
   )
     .catch((error: unknown) => {
       thrown = error instanceof Error ? error.message : String(error);

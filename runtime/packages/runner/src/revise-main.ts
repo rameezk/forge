@@ -4,6 +4,7 @@ import {
   queryUnansweredFeedback,
   type Fetch,
 } from '@forge/shared';
+import type { DiskReading } from './disk.ts';
 import { REVISION_INSTRUCTION, revisionContext } from './prompts.ts';
 import { runPullRequestWorkload, type PullRequestKind } from './pull-request-workload.ts';
 
@@ -40,8 +41,8 @@ const revision: PullRequestKind<'feedback'> = {
   },
 };
 
-export const main = (argv: string[], env: NodeJS.ProcessEnv, fetch: Fetch): Promise<number> =>
-  runPullRequestWorkload(revision, argv, env, fetch);
+export const main = (argv: string[], env: NodeJS.ProcessEnv, fetch: Fetch, disk?: DiskReading): Promise<number> =>
+  runPullRequestWorkload(revision, argv, env, fetch, disk);
 
 if (import.meta.filename === process.argv[1]) {
   main(process.argv.slice(2), process.env, globalThis.fetch)

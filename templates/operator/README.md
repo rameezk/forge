@@ -1255,6 +1255,12 @@ conflict resolution has no outcome yet, or whose run is being diagnosed. A
 failed run diagnosed after that has only its transcript. The thresholds are
 fixed.
 
+If that is not enough, and less than 10% of space or inodes is free, forge
+starts no dispatch, revision, conflict resolution, diagnosis or worker run.
+Work that is due waits and starts on a later dispatch pass once 10% is free. A
+start by hand fails, and the unit's journal says the disk is low. Running
+workloads and deploys carry on.
+
 The box does not advertise the `kvm` nix system feature, so a build that needs
 it, such as a NixOS VM test, is refused at once instead of crawling under
 emulation. A host that really has KVM adds it back by setting

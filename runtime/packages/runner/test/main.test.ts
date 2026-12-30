@@ -51,6 +51,7 @@ import {
 import { main as bill } from '../src/billing-main.ts';
 import { MANUAL_INSTRUCTION, NARRATION_INSTRUCTION, UNATTENDED_INSTRUCTION } from '../src/prompts.ts';
 import { main } from '../src/main.ts';
+import { diskWith } from './helpers.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures', 'pi');
 
@@ -3223,4 +3224,22 @@ test('given an empty FORGE_GIT_SHA, when the workload runs, then no git sha is r
   });
 
   assert.equal(withStore(stateDir, (store) => store.runs.getFingerprint(run.id))?.forgeGitSha, null);
+});
+
+test('given under 10% of the disk free, when a worker is run by hand, then it is refused because the disk is low, and no harness runs and no run directory is created', async () => {
+  const stateDir = mkdtempSync(join(tmpdir(), 'forge-main-'));
+  const configPath = join(stateDir, 'runtime.json');
+  writeFileSync(
+    configPath,
+    JSON.stringify({
+      harnesses: { pi: { command: '/bin/false' } },
+      workers: { refiner: { harness: 'pi', model: 'z-ai/glm-5', prompt: 'do the thing' } },
+    }),
+  );
+
+  await assert.rejects(
+    main(['refiner'], { FORGE_RUNTIME_CONFIG: configPath, FORGE_STATE_DIR: stateDir }, diskWith(0.099, 0.5)),
+    /the disk is low/,
+  );
+  assert.equal(existsSync(join(stateDir, 'work')), false);
 });
