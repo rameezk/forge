@@ -105,16 +105,27 @@ testers.runNixOSTest {
         timers = box.succeed("systemctl show -P TimersMonotonic forge-clean-up.timer")
         assert "OnUnitActiveUSec=5min" in timers, f"the clean-up timer must run every 5 minutes, but is set to {timers}"
 
-    with subtest("old run directories age out and recent ones remain whole"):
+    with subtest("systemd-tmpfiles ages out agent directories and leaves run directories whole"):
+        box.succeed("systemctl stop forge-clean-up.timer")
         write_run("run-old", "report.md")
+        box.succeed("install -d -o forge-runtime -g forge-runtime /var/lib/forge/agent/run-old")
+        box.succeed("runuser -u forge-runtime -- sh -c 'echo {} > /var/lib/forge/agent/run-old/models.json'")
         box.succeed("date -s '+15 days'")
+
+        box.succeed("systemctl start systemd-tmpfiles-clean.service")
+
+        box.fail("test -e /var/lib/forge/agent/run-old")
+        box.succeed("test -f /var/lib/forge/work/run-old/report.md")
+
+    with subtest("the clean-up deletes old run directories whole and keeps recent ones whole"):
         write_run("run-today", "report.md")
         write_run("run-today", "vendored.txt")
         box.succeed("touch -d '15 days ago' /var/lib/forge/work/run-today/vendored.txt")
 
-        box.succeed("systemctl start systemd-tmpfiles-clean.service")
+        box.succeed("systemctl start forge-clean-up.service")
 
         box.fail("test -e /var/lib/forge/work/run-old")
+        box.fail("test -e /var/lib/forge/work/run-unrecorded")
         box.succeed("test -f /var/lib/forge/work/run-today/report.md")
         box.succeed("test -f /var/lib/forge/work/run-today/vendored.txt")
   '';
