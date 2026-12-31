@@ -156,7 +156,7 @@ const renderFigure = ({ chart, title, legend = '', summary, ceiling, axis, marks
 
 const renderLine = (series: string, runs: Step<number>[][], axis: Axis, ceiling: number, colour: string): Rendered =>
   html`<path data-series="${series}" d="${linePath(runs, axis, ceiling)}" fill="none" class="${colour}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-    <path data-lone="${series}" d="${dotsPath(runs, axis, ceiling)}" class="${colour}" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    <path data-short="${series}" d="${dotsPath(runs, axis, ceiling)}" class="${colour}" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
 
 const renderCpuChart = (samples: BoxSample[], latest: BoxSample, axis: Axis): Rendered => {
   const cpus = latest.cpus ?? Math.max(0, ...samples.map((sample) => sample.cpus ?? 0));
