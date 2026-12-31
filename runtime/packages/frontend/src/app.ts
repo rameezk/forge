@@ -113,9 +113,10 @@ export const createApp = ({
       const run = store.runs.getRun(runId);
       const ref = run?.transcriptRef ?? null;
       const held = holding();
+      const outcome = outcomeOfRun(runId);
       return {
-        version: JSON.stringify([store.dataVersion(), ref === null ? undefined : transcripts.size(ref), held]),
-        finished: run !== undefined && isRunPageSettled(run, outcomeOfRun(runId)) && !held,
+        version: JSON.stringify([store.dataVersion(), ref === null ? undefined : transcripts.size(ref), held, outcome?.state]),
+        finished: run !== undefined && isRunPageSettled(run, outcome) && !held,
       };
     };
   };

@@ -77,7 +77,7 @@ const unsettled = (status: RunStatus) => {
   store.workloads.startRevision({ repository: 'forge', number: 9, url: `${GITHUB}forge/pull/9` }, [], 'revising', now, 10);
   store.runs.insertRun(sampleRun('resolving', status, null));
   store.workloads.startConflictResolution({ repository: 'forge', number: 8, url: `${GITHUB}forge/pull/8` }, [], 'resolving', now, 10, { headSha: 'head', defaultSha: 'default' });
-  return { store, app: createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '' }) };
+  return createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '' });
 };
 const UNSETTLED = ['dispatched', 'revising', 'resolving'];
 const summaryOf = (page: string): string => page.match(/<p[^>]*\sdata-summary[\s>][\s\S]*?<\/p>/)?.[0] ?? 'missing';
@@ -166,7 +166,7 @@ test('given a ticket whose dispatch run ended success and whose revision run was
 });
 
 test('given runs ending success whose dispatch, revision and conflict resolution are still running, when the list and run pages are requested, then every row, card and summary shows the single pill running', async () => {
-  const { app } = unsettled('success');
+  const app = unsettled('success');
   const list = await (await app.request('/workloads?range=any')).text();
 
   for (const id of UNSETTLED) {
@@ -177,7 +177,7 @@ test('given runs ending success whose dispatch, revision and conflict resolution
 });
 
 test('given runs ending in a harness error while their work is unsettled, when the list and run pages are requested, then each leads with running beside harness error', async () => {
-  const { app } = unsettled('error');
+  const app = unsettled('error');
   const list = await (await app.request('/workloads?range=any')).text();
 
   for (const id of UNSETTLED) {
@@ -188,7 +188,7 @@ test('given runs ending in a harness error while their work is unsettled, when t
 });
 
 test('given runs ending success while their work is unsettled, when each status filter is picked, then they are counted and listed under running only', async () => {
-  const { app } = unsettled('success');
+  const app = unsettled('success');
 
   for (const [status, listed] of [['running', [...UNSETTLED].sort()], ['done', []], ['failed', []]] as const) {
     const page = await (await app.request(`/workloads?range=any&status=${status}`)).text();
@@ -199,7 +199,7 @@ test('given runs ending success while their work is unsettled, when each status 
 });
 
 test('given a revision and a conflict resolution still running, when their run pages are requested, then the Revises and Conflict resolution of links show running', async () => {
-  const { app } = unsettled('success');
+  const app = unsettled('success');
 
   for (const [id, attribute] of [['revising', 'data-revised-pull-request'], ['resolving', 'data-resolved-pull-request']] as const) {
     const page = await (await app.request(`/runs/${id}`)).text();
