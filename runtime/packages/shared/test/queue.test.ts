@@ -125,7 +125,7 @@ const leaveOpenPullRequest = (store: Store, number: number): void => {
   );
 };
 
-test('given one review slot, two free running slots and a due revision, when the queue is read, then the revision and the first ticket can start and the rest wait on the review limit or on the running slots', () => {
+test('given one review slot, three free running slots and a due revision, when the queue is read, then the revision and the first ticket can start and the rest wait on the review limit or on the running slots', () => {
   const store = Store.open(':memory:');
   poll(store, 'forge', [ticket(1), ticket(2), ticket(3)]);
   watch(store, 'forge', 50, { feedbackAt: '2026-09-29T11:00:00.000Z' });

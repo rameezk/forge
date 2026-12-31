@@ -40,7 +40,7 @@ const declares = (
   trigger: 'ticket' | 'feedback' | 'conflict',
 ): boolean => Object.hasOwn(repositories, name) && repositories[name]?.on?.[trigger] !== undefined;
 
-const queuedTickets = (
+const readyTickets = (
   store: Store,
   settings: QueueSettings,
   frontier: readonly RepositoryFrontier[],
@@ -59,7 +59,7 @@ const queuedTickets = (
       .filter(({ state }) => state === 'running')
       .map(({ repository, number }) => ticketKey(repository, number)),
   );
-  const queued = frontier
+  const ready = frontier
     .filter(({ repository, lastError }) => lastError === null && declares(settings, repository, 'ticket'))
     .flatMap(({ repository, tickets }) =>
       tickets
@@ -73,8 +73,8 @@ const queuedTickets = (
         .map((ticket) => ({ ...ticket, repository })),
     );
   return {
-    tickets: queued.filter(({ assignees }) => assignees.length === 0).toSorted(byOrder),
-    assigned: queued.filter(({ assignees }) => assignees.length > 0),
+    tickets: ready.filter(({ assignees }) => assignees.length === 0).toSorted(byOrder),
+    assigned: ready.filter(({ assignees }) => assignees.length > 0),
   };
 };
 
@@ -113,7 +113,7 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
         declares(settings, repository, 'feedback') && !resolving.has(ticketKey(repository, number)),
     );
   const frontier = store.frontier.listFrontier();
-  const { tickets, assigned } = queuedTickets(store, settings, frontier, now);
+  const { tickets, assigned } = readyTickets(store, settings, frontier, now);
   const entries: QueueEntry[] = [
     ...conflicts.map((pull): QueueEntry => ({ kind: 'conflict-resolution', ...pull })),
     ...revisions.map((pull): QueueEntry => ({ kind: 'revision', ...pull })),
