@@ -610,7 +610,7 @@ test('given blockers for a person, not handed off, awaiting approval again and u
       [1, 'person', 'Clears when a person finishes it and closes it'],
       [2, 'person', 'Assigned to octocat; clears when it is closed or unassigned and handed off'],
       [3, 'not-handed-off', 'Apply forge:ready to hand it off'],
-      [4, 'not-handed-off', 'Needs approving again: apply ready-for-agent to it'],
+      [4, 'not-handed-off', 'Needs approving again: a maintainer removes and reapplies ready-for-agent'],
       [5, 'not-handed-off', 'Label it ready-for-agent, then apply forge:ready'],
     ],
   );

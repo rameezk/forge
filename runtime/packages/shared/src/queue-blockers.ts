@@ -24,7 +24,7 @@ const standingOf = (ticket: Ticket | undefined, dispatch: DispatchRecord | undef
     return { state: 'person', clears: `Assigned to ${logins}; clears when it is closed or unassigned and handed off` };
   }
   if (ticket?.awaitingRedispatch === true) {
-    return { state: 'not-handed-off', clears: 'Needs approving again: apply ready-for-agent to it' };
+    return { state: 'not-handed-off', clears: 'Needs approving again: a maintainer removes and reapplies ready-for-agent' };
   }
   if (standing === 'failed') {
     return { state: standing, clears: ticket === undefined ? 'Label it ready-for-agent, then apply forge:ready to retry' : 'Apply forge:ready to it to retry' };
