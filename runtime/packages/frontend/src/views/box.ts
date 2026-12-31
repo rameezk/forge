@@ -1,13 +1,12 @@
 import { html } from 'hono/html';
 import { diskLevelOf, FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample, type DiskLevel } from '@forge/shared';
 import { formatMinute } from '../format.ts';
-import { renderBoxCharts } from './box-charts.ts';
+import { BROKEN_AFTER_MS, renderBoxCharts } from './box-charts.ts';
 import { CALLOUT, CARD, EMPTY, type Rendered } from './shared.ts';
 
 const BOX_HISTORY_MS = 60 * 60 * 1000;
 
 const OLD_AFTER_MS = 5 * 60 * 1000;
-const BROKEN_AFTER_MS = 150 * 1000;
 const WIDTH = 100;
 const HEIGHT = 32;
 const INSET = 2;

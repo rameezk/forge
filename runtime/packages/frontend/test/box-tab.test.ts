@@ -208,3 +208,12 @@ test('given an hour with no samples, when the Box tab is opened, then both chart
     assert.deepEqual(runs.map(spanOf), [[87.5, 91.67], [95.83, 100]], series);
   }
 });
+
+test('given a few minutes with no samples, when the Box tab is opened, then both charts break across just those minutes', async (t) => {
+  const page = await boxTab(t, ...steadily(30, 9), ...steadily(5, 0));
+
+  for (const [chart, series] of [['cpu', 'cpu'], ['memory', 'box'], ['memory', 'workloads'], ['memory', 'nix']] as const) {
+    const runs = pathIn(page, chart, series).match(/M[^M]*/g) ?? [];
+    assert.deepEqual(runs.map(spanOf), [[97.92, 99.44], [99.65, 100]], series);
+  }
+});

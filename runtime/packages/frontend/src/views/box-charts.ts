@@ -5,6 +5,9 @@ import { formatMinute, partsIn } from '../format.ts';
 import { CARD, type Rendered } from './shared.ts';
 
 export const BOX_CHARTS_MS = 24 * 60 * 60 * 1000;
+export const BROKEN_AFTER_MS = 150 * 1000;
+
+const SAMPLE_MS = 60 * 1000;
 
 const BUCKET_MS = 5 * 60 * 1000;
 const TICK_STEP_MS = 15 * 60 * 1000;
@@ -17,77 +20,82 @@ interface Axis {
   timeZone: string;
 }
 
-interface Point {
-  bucket: number;
-  value: number;
-}
-
 const across = (at: number, { from }: Axis): string => Math.min(100, Math.max(0, ((at - from) / BOX_CHARTS_MS) * 100)).toFixed(2);
 
 const down = (value: number, ceiling: number): string => (100 - Math.min(1, value / ceiling) * 100).toFixed(2);
 
-const worstPerBucket = (samples: BoxSample[], valueOf: (sample: BoxSample) => number | null): Point[] => {
-  const worst = new Map<number, number>();
-  for (const sample of samples) {
-    const value = valueOf(sample);
-    if (value === null) continue;
-    const bucket = Math.floor(Date.parse(sample.sampledAt) / BUCKET_MS);
-    worst.set(bucket, Math.max(value, worst.get(bucket) ?? 0));
-  }
-  return [...worst].map(([bucket, value]) => ({ bucket, value }));
-};
+interface Step<Value> {
+  start: number;
+  end: number;
+  value: Value;
+}
 
-const runsOf = <Marked extends { bucket: number }>(points: Marked[]): Marked[][] => {
-  const runs: Marked[][] = [];
-  for (const point of points) {
+interface Reading<Value> {
+  at: number;
+  value: Value;
+}
+
+const unbrokenRuns = <Value>(readings: Reading<Value>[]): Reading<Value>[][] => {
+  const runs: Reading<Value>[][] = [];
+  for (const reading of readings) {
     const run = runs.at(-1);
-    if (run !== undefined && point.bucket === run.at(-1)!.bucket + 1) run.push(point);
-    else runs.push([point]);
+    if (run !== undefined && reading.at - run.at(-1)!.at <= BROKEN_AFTER_MS) run.push(reading);
+    else runs.push([reading]);
   }
   return runs;
 };
 
-const stepsOf = (points: Point[], axis: Axis, ceiling: number): string =>
-  points
-    .map(({ bucket, value }, index) => {
+const stepsIn = <Value>(run: Reading<Value>[], worse: (a: Value, b: Value) => Value): Step<Value>[] => {
+  const first = run[0]!.at;
+  const after = run.at(-1)!.at + SAMPLE_MS;
+  const steps = new Map<number, Step<Value>>();
+  for (const { at, value } of run) {
+    const bucket = Math.floor(at / BUCKET_MS) * BUCKET_MS;
+    const step = steps.get(bucket);
+    steps.set(bucket, { start: Math.max(bucket, first), end: Math.min(bucket + BUCKET_MS, after), value: step === undefined ? value : worse(step.value, value) });
+  }
+  return [...steps.values()];
+};
+
+const worstSteps = <Value>(samples: BoxSample[], valueOf: (sample: BoxSample) => Value | null, worse: (a: Value, b: Value) => Value): Step<Value>[][] => {
+  const readings = samples.flatMap((sample) => {
+    const value = valueOf(sample);
+    return value === null ? [] : [{ at: Date.parse(sample.sampledAt), value }];
+  });
+  return unbrokenRuns(readings).map((run) => stepsIn(run, worse));
+};
+
+const stepsPath = (steps: Step<number>[], axis: Axis, ceiling: number): string =>
+  steps
+    .map(({ start, end, value }, index) => {
       const y = down(value, ceiling);
-      const start = index === 0 ? `M${across(bucket * BUCKET_MS, axis)} ${y}` : `V${y}`;
-      return `${start}H${across((bucket + 1) * BUCKET_MS, axis)}`;
+      return `${index === 0 ? `M${across(start, axis)} ${y}` : `V${y}`}H${across(end, axis)}`;
     })
     .join('');
 
-const stepPath = (points: Point[], axis: Axis, ceiling: number): string =>
-  runsOf(points).map((run) => stepsOf(run, axis, ceiling)).join('');
+const linePath = (runs: Step<number>[][], axis: Axis, ceiling: number): string => runs.map((steps) => stepsPath(steps, axis, ceiling)).join('');
 
 interface Stack {
-  bucket: number;
   total: number;
   workloads: number;
 }
 
-const highestStackPerBucket = (samples: BoxSample[]): Stack[] => {
-  const highest = new Map<number, Stack>();
-  for (const { sampledAt, workloadMemory, nixMemoryBytes } of samples) {
-    if (nixMemoryBytes === null) continue;
-    const bucket = Math.floor(Date.parse(sampledAt) / BUCKET_MS);
-    const total = workloadMemory.usedBytes;
-    if (total >= (highest.get(bucket)?.total ?? 0)) highest.set(bucket, { bucket, total, workloads: Math.max(0, total - nixMemoryBytes) });
-  }
-  return [...highest.values()];
-};
+const stackOf = ({ workloadMemory: { usedBytes }, nixMemoryBytes }: BoxSample): Stack | null =>
+  nixMemoryBytes === null ? null : { total: usedBytes, workloads: Math.max(0, usedBytes - nixMemoryBytes) };
 
-const closedArea = (top: Point[], base: Point[], axis: Axis, ceiling: number): string => {
-  const back = base
-    .toReversed()
-    .map(({ bucket, value }) => `V${down(value, ceiling)}H${across(bucket * BUCKET_MS, axis)}`)
+const higherStack = (a: Stack, b: Stack): Stack => (b.total >= a.total ? b : a);
+
+const areaPath = (runs: Step<Stack>[][], top: (stack: Stack) => number, base: (stack: Stack) => number, axis: Axis, ceiling: number): string =>
+  runs
+    .map((steps) => {
+      const along = stepsPath(steps.map((step) => ({ ...step, value: top(step.value) })), axis, ceiling);
+      const back = steps
+        .toReversed()
+        .map(({ start, value }) => `V${down(base(value), ceiling)}H${across(start, axis)}`)
+        .join('');
+      return `${along}${back}Z`;
+    })
     .join('');
-  return `${stepsOf(top, axis, ceiling)}${back}Z`;
-};
-
-const areaPath = (top: Point[], base: Point[], axis: Axis, ceiling: number): string => {
-  const bases = runsOf(base);
-  return runsOf(top).map((run, index) => closedArea(run, bases[index]!, axis, ceiling)).join('');
-};
 
 const hourTicks = ({ from, now, timeZone }: Axis): { at: number; hour: number }[] => {
   const ticks = [];
@@ -141,14 +149,15 @@ const renderLine = (series: string, path: string, colour: string): Rendered =>
 const renderCpuChart = (samples: BoxSample[], latest: BoxSample, axis: Axis): Rendered => {
   const cpus = latest.cpus ?? Math.max(0, ...samples.map((sample) => sample.cpus ?? 0));
   if (cpus === 0) return '';
-  const points = worstPerBucket(samples, ({ cpu, cpus: own }) => (cpu === null ? null : cpu * (own ?? cpus)));
+  const runs = worstSteps(samples, ({ cpu, cpus: own }) => (cpu === null ? null : cpu * (own ?? cpus)), Math.max);
+  const values = runs.flat().map(({ value }) => value);
   return renderFigure({
     chart: 'cpu',
     title: 'CPUs busy',
-    summary: points.length === 0 ? 'no samples' : `peak ${Math.max(...points.map(({ value }) => value)).toFixed(1)} of ${cpus} CPUs`,
+    summary: values.length === 0 ? 'no samples' : `peak ${Math.max(...values).toFixed(1)} of ${cpus} CPUs`,
     ceiling: cpus,
     axis,
-    marks: renderLine('cpu', stepPath(points, axis, cpus), 'text-series-1'),
+    marks: renderLine('cpu', linePath(runs, axis, cpus), 'text-series-1'),
   });
 };
 
@@ -164,7 +173,7 @@ const PARTS = [
 interface Reference {
   reference: 'limit' | 'total';
   label: string;
-  bytes: number | null | undefined;
+  bytes: number;
   key: string;
   dashes?: string;
 }
@@ -173,7 +182,7 @@ const renderMemoryLegend = (references: Reference[]): Rendered => {
   const keys = [
     ...PARTS.map(({ label, key }) => ({ label, key })),
     { label: 'Whole box', key: 'border-t-2 border-fg' },
-    ...references.map(({ label, bytes, key }) => ({ label: `${label} ${gib(bytes!)} GiB`, key })),
+    ...references.map(({ label, bytes, key }) => ({ label: `${label} ${gib(bytes)} GiB`, key })),
   ];
   return html`<ul class="m-0 mt-1 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[0.8rem] text-muted">
     ${keys.map(({ label, key }) => html`<li class="flex items-center gap-1.5"><span aria-hidden="true" class="inline-block w-3 ${key}"></span>${label}</li>`)}
@@ -181,30 +190,30 @@ const renderMemoryLegend = (references: Reference[]): Rendered => {
 };
 
 const renderMemoryChart = (samples: BoxSample[], latest: BoxSample, axis: Axis): Rendered => {
-  const stacks = highestStackPerBucket(samples);
-  const box = worstPerBucket(samples, ({ memory }) => memory?.usedBytes ?? null);
-  const references: Reference[] = [
+  const stacks = worstSteps(samples, stackOf, higherStack);
+  const box = worstSteps(samples, ({ memory }) => memory?.usedBytes ?? null, Math.max);
+  const references = [
     { reference: 'limit' as const, label: 'Shared limit', bytes: latest.workloadMemory.limitBytes, key: 'border-t border-dashed border-muted', dashes: '4 3' },
     { reference: 'total' as const, label: 'Box total', bytes: latest.memory?.totalBytes, key: 'border-t border-muted' },
-  ].filter(({ bytes }) => bytes !== null && bytes !== undefined);
-  const peaks = [...stacks.map(({ total }) => total), ...box.map(({ value }) => value)];
-  const ceiling = (latest.memory?.totalBytes ?? Math.max(GIB, latest.workloadMemory.limitBytes ?? 0, ...peaks)) / GIB;
-  const inGib = (points: Point[]): Point[] => points.map(({ bucket, value }) => ({ bucket, value: value / GIB }));
-  const floor = inGib(stacks.map(({ bucket }) => ({ bucket, value: 0 })));
-  const workloads = inGib(stacks.map(({ bucket, workloads: value }) => ({ bucket, value })));
-  const totals = inGib(stacks.map(({ bucket, total: value }) => ({ bucket, value })));
-  const areas = { workloads: areaPath(workloads, floor, axis, ceiling), nix: areaPath(totals, workloads, axis, ceiling) };
+  ].flatMap(({ bytes, ...rest }): Reference[] => (bytes === null || bytes === undefined ? [] : [{ ...rest, bytes }]));
+  const totals = stacks.flat().map(({ value }) => value.total);
+  const used = box.flat().map(({ value }) => value);
+  const ceiling = latest.memory?.totalBytes ?? Math.max(GIB, latest.workloadMemory.limitBytes ?? 0, ...totals, ...used);
+  const areas = {
+    workloads: areaPath(stacks, ({ workloads }) => workloads, () => 0, axis, ceiling),
+    nix: areaPath(stacks, ({ total }) => total, ({ workloads }) => workloads, axis, ceiling),
+  };
   const peakOf = (values: number[]): string => (values.length === 0 ? 'no samples' : `${gib(Math.max(...values))} GiB`);
   return renderFigure({
     chart: 'memory',
     title: 'Memory, GiB',
     legend: renderMemoryLegend(references),
-    summary: `workloads and Nix builds peak at ${peakOf(stacks.map(({ total }) => total))}, the whole box at ${peakOf(box.map(({ value }) => value))}`,
-    ceiling,
+    summary: `workloads and Nix builds peak at ${peakOf(totals)}, the whole box at ${peakOf(used)}`,
+    ceiling: ceiling / GIB,
     axis,
     marks: html`${PARTS.map(({ series, fill }) => html`<path data-series="${series}" d="${areas[series]}" class="${fill}"/>`)}
-      ${references.map(({ reference, bytes, dashes }) => html`<line data-reference="${reference}" x1="0" x2="100" y1="${down(bytes! / GIB, ceiling)}" y2="${down(bytes! / GIB, ceiling)}" class="stroke-muted"${dashes === undefined ? '' : html` stroke-dasharray="${dashes}"`} vector-effect="non-scaling-stroke"/>`)}
-      ${renderLine('box', stepPath(inGib(box), axis, ceiling), 'text-fg')}`,
+      ${references.map(({ reference, bytes, dashes }) => html`<line data-reference="${reference}" x1="0" x2="100" y1="${down(bytes, ceiling)}" y2="${down(bytes, ceiling)}" class="stroke-muted"${dashes === undefined ? '' : html` stroke-dasharray="${dashes}"`} vector-effect="non-scaling-stroke"/>`)}
+      ${renderLine('box', linePath(box, axis, ceiling), 'text-fg')}`,
   });
 };
 
