@@ -289,6 +289,18 @@ testers.runNixOSTest {
         assert "oom_memcg=/forge.slice/forge-workloads.slice" in kill and "CONSTRAINT_NONE" not in kill, kill
         box.succeed("systemctl is-active forge-frontend.service sshd.service")
 
+    with subtest("the box is sampled every minute, and a sample holds at least the memory a workload holds, below the shared limit"):
+        box.succeed("systemctl start --no-block forge-runner@pair1")
+        box.wait_until_succeeds("pgrep -u forge-runtime -x sleep", timeout=120)
+        holding_since = box.succeed("date -u +%Y-%m-%dT%H:%M:%S.000Z").strip()
+        sampled = f"select count(*) from box_samples where sampled_at > '{holding_since}' and workload_memory_bytes >= 160000000 and workload_memory_bytes < workload_memory_limit_bytes"
+        try:
+            box.wait_until_succeeds(f"sqlite3 /var/lib/forge/forge.db \"{sampled}\" | grep -qvx 0", timeout=180)
+        except Exception:
+            print(box.execute("sqlite3 -header /var/lib/forge/forge.db 'select * from box_samples' 2>&1; systemctl list-timers forge-box-sample.timer 2>&1; journalctl -u forge-box-sample --no-pager 2>&1 | tail -30; grep . /sys/fs/cgroup/forge.slice/forge-workloads.slice/memory.* 2>&1")[1])
+            raise
+        box.succeed("systemctl stop forge-runner@pair1")
+
     box.succeed("install -d -o forge-runtime -g forge-runtime /var/lib/forge/work/other-run")
     box.succeed("runuser -u forge-runtime -- sh -c 'echo report > /var/lib/forge/work/other-run/report.md'")
     box.succeed("systemctl start --no-block forge-runner@linger")
