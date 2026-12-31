@@ -1,6 +1,6 @@
 import { html } from 'hono/html';
 import { diskLevelOf, FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample, type DiskLevel } from '@forge/shared';
-import { formatMinute } from '../format.ts';
+import { formatMinute, gib } from '../format.ts';
 import { CALLOUT, CARD, EMPTY, type Rendered } from './shared.ts';
 
 export const BOX_HISTORY_MS = 60 * 60 * 1000;
@@ -29,8 +29,6 @@ interface Point {
   at: number;
   value: number;
 }
-
-const gib = (bytes: number): string => (bytes / 1024 ** 3).toFixed(1);
 
 const percent = (share: number): number => Math.round(share * 100);
 
