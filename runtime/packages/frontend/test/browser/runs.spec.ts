@@ -705,4 +705,10 @@ test('given a dispatch saved with a long ticket title, when the runs list is vie
   expect(await card.evaluate(height)).toBeGreaterThan(50);
   expect(await card.evaluate(overflow)).toBe(0);
   expect(await page.locator('html').evaluate(overflow)).toBe(0);
+  const worker = await page.locator('[data-run-card]').getByText(recordedRun.worker, { exact: true }).boundingBox();
+  const subject = await page.locator('[data-run-card] [data-run-ticket]').boundingBox();
+  expect(worker!.y - subject!.y).toBeLessThan(10);
+
+  await card.click({ force: true });
+  await expect(page).toHaveURL(/\/runs\/long$/);
 });

@@ -19,8 +19,7 @@ export const renderWorkloadCell = (
   runWorkload: RunPullRequestWorkload | undefined,
   dispatch: DispatchRecord | undefined,
   diagnosis: boolean,
-  beside: Rendered = '',
-  title: Rendered = '',
+  { beside = '', title = '' }: { beside?: Rendered; title?: Rendered } = {},
 ): Rendered => {
   const pullRequestWorkload = runWorkload?.workload;
   if (ticket === null && pullRequestWorkload === undefined) return html`<span class="text-muted">manual</span>`;

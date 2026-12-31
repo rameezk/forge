@@ -164,6 +164,13 @@ const renderPager = (paged: Page<RunRecord>, filter: WorkloadFilter): Rendered =
     ${renderPageLink('older', 'Older', paged.hasOlder ? workloadsHref(filter, paged.page + 1) : undefined)}
   </nav>`;
 
+const renderCardSubject = (run: RunRecord, runWorkload: RunPullRequestWorkload | undefined, dispatch: DispatchRecord | undefined, diagnosis: boolean, title: string | undefined): Rendered => {
+  const cell = renderWorkloadCell(run.ticket, runWorkload, dispatch, diagnosis, { title: renderTicketTitle(title, 'wrap-anywhere') });
+  return title === undefined
+    ? html`<div class="flex flex-wrap items-baseline justify-between gap-x-3"><div class="relative" data-run-ticket>${cell}</div><span class="font-semibold">${run.worker}</span></div>`
+    : html`<div class="flow-root"><span class="float-right ml-3 font-semibold">${run.worker}</span><div class="[&_a]:relative" data-run-ticket>${cell}</div></div>`;
+};
+
 const renderRunCard = (run: RunRecord, runWorkload: RunPullRequestWorkload | undefined, dispatch: DispatchRecord | undefined, diagnosis: boolean, title: string | undefined, equivalents: Map<string, ListPriceEquivalent>, timeZone: string): Rendered => {
   const pullRequestWorkload = runWorkload?.workload;
   const outcome = runOutcomeOf(pullRequestWorkload, dispatch);
@@ -171,7 +178,7 @@ const renderRunCard = (run: RunRecord, runWorkload: RunPullRequestWorkload | und
     <a href="/runs/${run.id}" class="absolute -inset-px rounded-lg" aria-label="Open ${run.worker} workload" data-card-link></a>
     <div class="flex items-center justify-between gap-3">${renderTimestamp(run.startTime, timeZone)}<div class="flex flex-wrap items-center justify-end gap-1.5">${renderRunLead(run.status, outcome)}</div></div>
     ${renderReasonLine(run, outcome)}
-    <div class="flow-root"><span class="float-right ml-3 font-semibold">${run.worker}</span><div class="[&_a]:relative" data-run-ticket>${renderWorkloadCell(run.ticket, runWorkload, dispatch, diagnosis, '', renderTicketTitle(title, 'wrap-anywhere'))}</div></div>
+    ${renderCardSubject(run, runWorkload, dispatch, diagnosis, title)}
     <div class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="wrap-anywhere text-muted">${run.model}</span><span data-effort>${configuredEffort(run)}</span></div>
     <dl class="m-0 grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-5 gap-y-1 border-t border-line pt-2">
       <div class="flex flex-col gap-0.5"><dt class="${LABEL}">Duration</dt><dd class="m-0 tabular-nums" data-duration>${renderDuration(run)}</dd></div>
@@ -230,7 +237,7 @@ export const renderList = (
                 ${paged.items.map(
                   (run) => html`<tr class="${CLICKABLE_ROW}" data-run="${run.id}">
                     <td class="${TD}">${renderTimestamp(run.startTime, display.timeZone)}</td>
-                    <td class="${TD} whitespace-nowrap tabular-nums" data-run-ticket>${renderWorkloadCell(run.ticket, pullRequestWorkloads.get(run.id), dispatches.get(run.id), diagnoses.has(run.id), '', renderTicketTitle(titles.get(run.id)?.title, 'max-w-72 truncate'))}</td>
+                    <td class="${TD} whitespace-nowrap tabular-nums" data-run-ticket>${renderWorkloadCell(run.ticket, pullRequestWorkloads.get(run.id), dispatches.get(run.id), diagnoses.has(run.id), { title: renderTicketTitle(titles.get(run.id)?.title, 'max-w-72 truncate') })}</td>
                     <td class="${TD}">${renderStatusCell(run, pullRequestWorkloads.get(run.id)?.workload, dispatches.get(run.id))}</td>
                     <td class="${TD} whitespace-nowrap"><a href="/runs/${run.id}" class="${LINK} ${STRETCHED_LINK}" data-row-link>${run.worker}</a></td>
                     <td class="${TD} wrap-anywhere text-muted">${run.model}</td>

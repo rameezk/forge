@@ -18,7 +18,7 @@ const DISPATCH_RUNS = `
   SELECT dispatch_id, run_id FROM conflict_resolutions
 `;
 
-type TicketTitleRow = { ticket_title: string; spec_number: number | null; spec_title: string | null; spec_url: string | null };
+type TicketTitleRow = { run_id: string; ticket_title: string; spec_number: number | null; spec_title: string | null; spec_url: string | null };
 
 const toTicketTitle = (row: TicketTitleRow): TicketTitle => ({
   title: row.ticket_title,
@@ -317,27 +317,22 @@ export class Workloads {
   }
 
   ticketTitleOfRun(runId: string): TicketTitle | null {
-    const row = this.#db
-      .prepare(
-        `SELECT ticket_title, spec_number, spec_title, spec_url FROM dispatches
-        WHERE ticket_title IS NOT NULL AND id IN (
-          SELECT dispatch_id FROM (${DISPATCH_RUNS})
-          WHERE run_id = ${diagnosedRunOrSelf('$run_id')}
-        )`,
-      )
-      .get({ run_id: runId }) as TicketTitleRow | undefined;
-    return row === undefined ? null : toTicketTitle(row);
+    return this.#selectTicketTitles('(SELECT $run_id AS id)', { run_id: runId }).get(runId) ?? null;
   }
 
   mapRunTicketTitles(): Map<string, TicketTitle> {
+    return this.#selectTicketTitles('runs', {});
+  }
+
+  #selectTicketTitles(runs: string, params: Record<string, string>): Map<string, TicketTitle> {
     const rows = this.#db
       .prepare(
-        `SELECT runs.id AS run_id, ticket_title, spec_number, spec_title, spec_url FROM runs
-        JOIN (${DISPATCH_RUNS}) AS linked ON linked.run_id = ${diagnosedRunOrSelf('runs.id')}
+        `SELECT target.id AS run_id, ticket_title, spec_number, spec_title, spec_url FROM ${runs} AS target
+        JOIN (${DISPATCH_RUNS}) AS linked ON linked.run_id = ${diagnosedRunOrSelf('target.id')}
         JOIN dispatches ON dispatches.id = linked.dispatch_id
         WHERE ticket_title IS NOT NULL`,
       )
-      .all() as (TicketTitleRow & { run_id: string })[];
+      .all(params) as TicketTitleRow[];
     return new Map(rows.map((row) => [row.run_id, toTicketTitle(row)]));
   }
 
