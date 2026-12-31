@@ -1,0 +1,1427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cost | Forge</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body class="page-insights has-views">
+<header class="masthead"><a class="brand" href="overview.html"><svg class="logo" viewBox="0 0 128 128" width="26" height="26" aria-hidden="true"><g class="logo-line"><path d="M74 34 V14"/><path d="M78 34.5 L86 21"/><path d="M70 34.5 L62 21"/><path d="M81 37.5 L92 31"/><path d="M67 37.5 L56 31"/><path d="M52 90 V102 H30"/><path d="M71 90 V114"/><path d="M90 90 V102 H104"/></g><g class="logo-ember"><circle cx="95" cy="19" r="2.5"/><circle cx="52" cy="18" r="2"/><circle cx="84" cy="9" r="2"/><circle cx="26" cy="102" r="5"/><circle cx="71" cy="118" r="5"/><circle cx="108" cy="102" r="5"/></g><g class="logo-body"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></g></svg>Forge</a>
+<div class="counts"><a class="count count-person" href="overview.html#needs-you" title="Requests, tickets and pull requests where a person is the next to act" aria-label="14 need you"><span class="badge badge-person badge-md" aria-hidden="true"><svg class="icon icon-person" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z"/></svg></span><span class="count-value">14</span><span class="count-label">need you</span></a><a class="count count-forge" href="overview.html#with-forge" title="Running, queued, and pull requests forge is merging or working on" aria-label="39 with forge"><span class="badge badge-forge badge-md" aria-hidden="true"><svg class="icon icon-anvil" viewBox="4 12 108 108" width="16" height="16" aria-hidden="true"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></svg></span><span class="count-value">39</span><span class="count-label">with forge</span></a><a class="count count-problem" href="overview.html#failed" title="Tickets whose last run failed" aria-label="1 failed"><span class="badge badge-problem badge-md" aria-hidden="true"><svg class="icon icon-cross" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4 L12 12"/><path d="M12 4 L4 12"/></svg></span><span class="count-value">1</span><span class="count-label">failed</span></a></div></header>
+<section class="strip" aria-label="What forge is doing now">
+<div class="strip-limit strip-running is-full" title="Every running slot is in use"><span class="label">Running</span><span class="strip-value">2 of 2<span class="strip-unit"> running</span></span></div><a class="strip-workload" href="run.html" title="Queue page lists running work and the start order"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Queue page lists running work and the start order</span></span><span class="strip-workload-meta"><span class="tone-forge">forge #1161</span><span>dispatch</span><span>running 29m</span></span></a><a class="strip-workload" href="run.html" title="Recurring transfers skip public holidays"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Recurring transfers skip public holidays</span></span><span class="strip-workload-meta"><span class="tone-forge">ledger PR #217</span><span>revision</span><span>running 4m</span></span></a><a class="strip-limit strip-review" href="queue.html" title="Forge keeps at most 7 pull requests open or on the way. Now: 5 open, 1 dispatch that will open one."><span class="strip-review-text"><span class="label">Review</span><span class="strip-value">6 of 7<span class="strip-unit"> places</span></span></span><span class="places" role="img" aria-label="5 open, 1 on the way, 1 free"><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-coming"></i><i class="place place-free"></i></span></a><span class="live" role="status"><i class="dot dot-landed"></i><span class="live-text">Live</span></span></section>
+<nav class="pages" aria-label="Main"><a href="overview.html"><span>Overview</span></a><a href="board.html"><span>Board</span></a><a href="queue.html"><span>Queue</span><span class="pages-count" title="Entries in the start order">14</span></a><a href="workloads.html"><span>Workloads</span></a><a href="insights-delivery.html" aria-current="true"><span>Insights</span></a></nav>
+<nav class="views" aria-label="Insights views"><a href="insights-delivery.html">Delivery</a><a href="insights-cost.html" aria-current="page">Cost</a><a href="insights-failures.html">Failures</a><a href="insights-risk.html">Risk</a><a href="insights-size.html">Size</a><a href="insights-box.html">Box</a></nav>
+<main class="scroll">
+<section class="attention" aria-label="Needs attention">
+<p><svg class="icon icon-alert" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5 L14 13 H2 Z"/><path d="M8 6.5 V9.5"/><circle cx="8" cy="11.3" r="0.6"/></svg><span>sample/almanac: no new work starts until a sync finds its default branch rules passing: its default branch does not require an approving review</span></p></section>
+<div class="page insights insights-cost">
+<div class="insights-head">
+<h1>Cost</h1>
+<nav class="range" aria-label="Range"><span class="label">Range</span>
+<div class="range-options"><a href="insights-cost.html?range=auto" aria-current="true">Automatic</a><a href="insights-cost.html?range=any">Any time</a><a href="insights-cost.html?range=today">Today</a><a href="insights-cost.html?range=yesterday">Yesterday</a><a href="insights-cost.html?range=7d">Last 7 days</a><a href="insights-cost.html?range=30d">Last 30 days</a><a href="insights-cost.html?range=month">This month</a></div><span class="muted range-covered">2 Dec - 31 Dec 2026</span></nav>
+<form class="filters" method="get" action="insights-cost.html"><label class="field"><span class="label">Worker</span><select name="worker"><option selected>All</option><option>builder</option><option>reviser</option><option>resolver</option></select></label><label class="field"><span class="label">Repository</span><select name="repository"><option selected>All</option><option>forge</option><option>ledger</option><option>trailhead</option><option>almanac</option></select></label><label class="field"><span class="label">From</span><input type="date" name="from"></label><label class="field"><span class="label">To</span><input type="date" name="to"></label><button type="submit" class="button button-secondary">Apply</button></form></div>
+<div class="cost-layout">
+<section class="spend-tiles" aria-label="Spend totals">
+<div class="tiles">
+<div class="tile"><span class="tile-label">Billed</span><span class="tile-value">$17.58</span><span class="tile-note">87.7% merged · $1.95 all spend per merged PR</span></div>
+<div class="tile"><span class="tile-label">List-price equivalent</span><span class="tile-value">$365.65<span title="Includes running workloads, at their cost so far, and estimates for generations not yet billed" class="chip chip-neutral">pending</span></span><span class="tile-note">Not billed · 80.4% merged · $3.89 all spend per merged PR</span></div></div>
+<p class="insights-note">All spend per merged PR divides a tile's total, from workloads of every Kind, by the merged pull requests those workloads worked on. The cohort table's cost per merged PR covers only the chosen Kind.</p></section>
+<section class="card spend-card" aria-label="Spend per day">
+<header class="card-head">
+<h2>Spend per day</h2>
+<div class="control"><span class="label">Group by</span>
+<div class="segmented" role="group" aria-label="Group by"><a href="insights-cost.html" aria-current="true">Day</a><a href="insights-cost.html?per=week">Week</a><a href="insights-cost.html?per=month">Month</a></div></div></header>
+<div class="chart-body">
+<p class="insights-note">Counts every workload on the day it started: dispatches, revisions, conflict resolutions, manual workloads, diagnoses and the cost so far of running ones, estimates included. Kind and &quot;Include manual workloads&quot; do not apply. The two panels have different dollar scales.</p>
+<div class="legend"><span><i class="key-merged"></i>Merged</span><span><i class="key-open"></i>Still open</span><span><i class="key-nothing"></i>Nothing merged</span></div>
+<div class="spend-panels">
+<div class="spend-panel">
+<h3 class="chart-title">Billed cost</h3>
+<div class="charts charts-full"><svg class="chart chart-340" viewBox="0 0 340 170" role="group" aria-label="Billed cost per day">
+<line class="chart-grid" x1="50" y1="146" x2="320" y2="146"></line>
+<text x="44" y="146" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="100.7" x2="320" y2="100.7"></line>
+<text x="44" y="100.7" text-anchor="end" dominant-baseline="middle">$0.5</text>
+<line class="chart-grid" x1="50" y1="55.3" x2="320" y2="55.3"></line>
+<text x="44" y="55.3" text-anchor="end" dominant-baseline="middle">$1</text>
+<line class="chart-grid" x1="50" y1="10" x2="320" y2="10"></line>
+<text x="44" y="10" text-anchor="end" dominant-baseline="middle">$1.5</text>
+<text x="315.5" y="162" text-anchor="middle">31 Dec</text>
+<text x="225.5" y="162" text-anchor="middle">21 Dec</text>
+<text x="135.5" y="162" text-anchor="middle">11 Dec</text><a href="workloads.html?from=2026-12-04&amp;to=2026-12-04"><title>4 Dec - $1.01: merged $0.81, still open $0.00, nothing merged $0.20</title>
+<rect class="chart-hit" x="68" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="69.1" y="72.1" width="6.8" height="73.9"></rect>
+<rect class="seg-nothing" x="69.1" y="54.2" width="6.8" height="17.9"></rect></a><a href="workloads.html?from=2026-12-07&amp;to=2026-12-07"><title>7 Dec - $1.12: merged $1.00, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="95" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="96.1" y="55.1" width="6.8" height="90.9"></rect>
+<rect class="seg-nothing" x="96.1" y="44.7" width="6.8" height="10.5"></rect></a><a href="workloads.html?from=2026-12-09&amp;to=2026-12-09"><title>9 Dec - $0.91: merged $0.76, still open $0.00, nothing merged $0.15</title>
+<rect class="chart-hit" x="113" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="114.1" y="77.1" width="6.8" height="68.9"></rect>
+<rect class="seg-nothing" x="114.1" y="63.7" width="6.8" height="13.4"></rect></a><a href="workloads.html?from=2026-12-10&amp;to=2026-12-10"><title>10 Dec - $0.81: merged $0.70, still open $0.00, nothing merged $0.11</title>
+<rect class="chart-hit" x="122" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="123.1" y="82.9" width="6.8" height="63.1"></rect>
+<rect class="seg-nothing" x="123.1" y="73" width="6.8" height="10"></rect></a><a href="workloads.html?from=2026-12-11&amp;to=2026-12-11"><title>11 Dec - $1.07: merged $0.94, still open $0.00, nothing merged $0.13</title>
+<rect class="chart-hit" x="131" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="132.1" y="61.2" width="6.8" height="84.8"></rect>
+<rect class="seg-nothing" x="132.1" y="49.2" width="6.8" height="12"></rect></a><a href="workloads.html?from=2026-12-15&amp;to=2026-12-15"><title>15 Dec - $1.03: merged $0.96, still open $0.00, nothing merged $0.07</title>
+<rect class="chart-hit" x="167" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="168.1" y="58.7" width="6.8" height="87.3"></rect>
+<rect class="seg-nothing" x="168.1" y="52.3" width="6.8" height="6.4"></rect></a><a href="workloads.html?from=2026-12-17&amp;to=2026-12-17"><title>17 Dec - $1.29: merged $1.06, still open $0.00, nothing merged $0.23</title>
+<rect class="chart-hit" x="185" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="186.1" y="50" width="6.8" height="96"></rect>
+<rect class="seg-nothing" x="186.1" y="29.5" width="6.8" height="20.6"></rect></a><a href="workloads.html?from=2026-12-18&amp;to=2026-12-18"><title>18 Dec - $1.46: merged $1.36, still open $0.00, nothing merged $0.10</title>
+<rect class="chart-hit" x="194" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="195.1" y="22.6" width="6.8" height="123.4"></rect>
+<rect class="seg-nothing" x="195.1" y="13.6" width="6.8" height="8.9"></rect></a><a href="workloads.html?from=2026-12-21&amp;to=2026-12-21"><title>21 Dec - $1.40: merged $1.28, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="221" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="222.1" y="30.3" width="6.8" height="115.7"></rect>
+<rect class="seg-nothing" x="222.1" y="19.1" width="6.8" height="11.2"></rect></a><a href="workloads.html?from=2026-12-23&amp;to=2026-12-23"><title>23 Dec - $1.32: merged $1.04, still open $0.00, nothing merged $0.28</title>
+<rect class="chart-hit" x="239" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="240.1" y="51.7" width="6.8" height="94.3"></rect>
+<rect class="seg-nothing" x="240.1" y="26.6" width="6.8" height="25.1"></rect></a><a href="workloads.html?from=2026-12-24&amp;to=2026-12-24"><title>24 Dec - $1.30: merged $1.19, still open $0.00, nothing merged $0.11</title>
+<rect class="chart-hit" x="248" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="249.1" y="37.7" width="6.8" height="108.3"></rect>
+<rect class="seg-nothing" x="249.1" y="27.7" width="6.8" height="10"></rect></a><a href="workloads.html?from=2026-12-25&amp;to=2026-12-25"><title>25 Dec - $1.04: merged $0.87, still open $0.00, nothing merged $0.16</title>
+<rect class="chart-hit" x="257" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="258.1" y="66.7" width="6.8" height="79.3"></rect>
+<rect class="seg-nothing" x="258.1" y="52.1" width="6.8" height="14.5"></rect></a><a href="workloads.html?from=2026-12-26&amp;to=2026-12-26"><title>26 Dec - $0.33: merged $0.29, still open $0.00, nothing merged $0.04</title>
+<rect class="chart-hit" x="266" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="267.1" y="120.2" width="6.8" height="25.8"></rect>
+<rect class="seg-nothing" x="267.1" y="116.4" width="6.8" height="3.7"></rect></a><a href="workloads.html?from=2026-12-28&amp;to=2026-12-28"><title>28 Dec - $1.06: merged $0.99, still open $0.00, nothing merged $0.07</title>
+<rect class="chart-hit" x="284" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="285.1" y="56.3" width="6.8" height="89.7"></rect>
+<rect class="seg-nothing" x="285.1" y="49.8" width="6.8" height="6.5"></rect></a><a href="workloads.html?from=2026-12-29&amp;to=2026-12-29"><title>29 Dec - $1.41: merged $1.30, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="293" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="294.1" y="28.4" width="6.8" height="117.6"></rect>
+<rect class="seg-nothing" x="294.1" y="17.9" width="6.8" height="10.5"></rect></a><a href="workloads.html?from=2026-12-31&amp;to=2026-12-31"><title>31 Dec - $1.03: merged $0.87, still open $0.00, nothing merged $0.16</title>
+<rect class="chart-hit" x="311" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="312.1" y="66.8" width="6.8" height="79.2"></rect>
+<rect class="seg-nothing" x="312.1" y="52.5" width="6.8" height="14.3"></rect></a>
+<line class="chart-axis" x1="50" y1="146" x2="320" y2="146"></line></svg><svg class="chart chart-760" viewBox="0 0 760 170" role="group" aria-label="Billed cost per day">
+<line class="chart-grid" x1="50" y1="146" x2="740" y2="146"></line>
+<text x="44" y="146" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="100.7" x2="740" y2="100.7"></line>
+<text x="44" y="100.7" text-anchor="end" dominant-baseline="middle">$0.5</text>
+<line class="chart-grid" x1="50" y1="55.3" x2="740" y2="55.3"></line>
+<text x="44" y="55.3" text-anchor="end" dominant-baseline="middle">$1</text>
+<line class="chart-grid" x1="50" y1="10" x2="740" y2="10"></line>
+<text x="44" y="10" text-anchor="end" dominant-baseline="middle">$1.5</text>
+<text x="728.5" y="162" text-anchor="middle">31 Dec</text>
+<text x="636.5" y="162" text-anchor="middle">27 Dec</text>
+<text x="544.5" y="162" text-anchor="middle">23 Dec</text>
+<text x="452.5" y="162" text-anchor="middle">19 Dec</text>
+<text x="360.5" y="162" text-anchor="middle">15 Dec</text>
+<text x="268.5" y="162" text-anchor="middle">11 Dec</text>
+<text x="176.5" y="162" text-anchor="middle">7 Dec</text>
+<text x="84.5" y="162" text-anchor="middle">3 Dec</text><a href="workloads.html?from=2026-12-04&amp;to=2026-12-04"><title>4 Dec - $1.01: merged $0.81, still open $0.00, nothing merged $0.20</title>
+<rect class="chart-hit" x="96" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="98.9" y="72.1" width="17.3" height="73.9"></rect>
+<rect class="seg-nothing" x="98.9" y="54.2" width="17.3" height="17.9"></rect></a><a href="workloads.html?from=2026-12-07&amp;to=2026-12-07"><title>7 Dec - $1.12: merged $1.00, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="165" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="167.9" y="55.1" width="17.3" height="90.9"></rect>
+<rect class="seg-nothing" x="167.9" y="44.7" width="17.3" height="10.5"></rect></a><a href="workloads.html?from=2026-12-09&amp;to=2026-12-09"><title>9 Dec - $0.91: merged $0.76, still open $0.00, nothing merged $0.15</title>
+<rect class="chart-hit" x="211" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="213.9" y="77.1" width="17.3" height="68.9"></rect>
+<rect class="seg-nothing" x="213.9" y="63.7" width="17.3" height="13.4"></rect></a><a href="workloads.html?from=2026-12-10&amp;to=2026-12-10"><title>10 Dec - $0.81: merged $0.70, still open $0.00, nothing merged $0.11</title>
+<rect class="chart-hit" x="234" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="236.9" y="82.9" width="17.3" height="63.1"></rect>
+<rect class="seg-nothing" x="236.9" y="73" width="17.3" height="10"></rect></a><a href="workloads.html?from=2026-12-11&amp;to=2026-12-11"><title>11 Dec - $1.07: merged $0.94, still open $0.00, nothing merged $0.13</title>
+<rect class="chart-hit" x="257" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="259.9" y="61.2" width="17.3" height="84.8"></rect>
+<rect class="seg-nothing" x="259.9" y="49.2" width="17.3" height="12"></rect></a><a href="workloads.html?from=2026-12-15&amp;to=2026-12-15"><title>15 Dec - $1.03: merged $0.96, still open $0.00, nothing merged $0.07</title>
+<rect class="chart-hit" x="349" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="351.9" y="58.7" width="17.3" height="87.3"></rect>
+<rect class="seg-nothing" x="351.9" y="52.3" width="17.3" height="6.4"></rect></a><a href="workloads.html?from=2026-12-17&amp;to=2026-12-17"><title>17 Dec - $1.29: merged $1.06, still open $0.00, nothing merged $0.23</title>
+<rect class="chart-hit" x="395" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="397.9" y="50" width="17.3" height="96"></rect>
+<rect class="seg-nothing" x="397.9" y="29.5" width="17.3" height="20.6"></rect></a><a href="workloads.html?from=2026-12-18&amp;to=2026-12-18"><title>18 Dec - $1.46: merged $1.36, still open $0.00, nothing merged $0.10</title>
+<rect class="chart-hit" x="418" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="420.9" y="22.6" width="17.3" height="123.4"></rect>
+<rect class="seg-nothing" x="420.9" y="13.6" width="17.3" height="8.9"></rect></a><a href="workloads.html?from=2026-12-21&amp;to=2026-12-21"><title>21 Dec - $1.40: merged $1.28, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="487" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="489.9" y="30.3" width="17.3" height="115.7"></rect>
+<rect class="seg-nothing" x="489.9" y="19.1" width="17.3" height="11.2"></rect></a><a href="workloads.html?from=2026-12-23&amp;to=2026-12-23"><title>23 Dec - $1.32: merged $1.04, still open $0.00, nothing merged $0.28</title>
+<rect class="chart-hit" x="533" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="535.9" y="51.7" width="17.3" height="94.3"></rect>
+<rect class="seg-nothing" x="535.9" y="26.6" width="17.3" height="25.1"></rect></a><a href="workloads.html?from=2026-12-24&amp;to=2026-12-24"><title>24 Dec - $1.30: merged $1.19, still open $0.00, nothing merged $0.11</title>
+<rect class="chart-hit" x="556" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="558.9" y="37.7" width="17.3" height="108.3"></rect>
+<rect class="seg-nothing" x="558.9" y="27.7" width="17.3" height="10"></rect></a><a href="workloads.html?from=2026-12-25&amp;to=2026-12-25"><title>25 Dec - $1.04: merged $0.87, still open $0.00, nothing merged $0.16</title>
+<rect class="chart-hit" x="579" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="581.9" y="66.7" width="17.3" height="79.3"></rect>
+<rect class="seg-nothing" x="581.9" y="52.1" width="17.3" height="14.5"></rect></a><a href="workloads.html?from=2026-12-26&amp;to=2026-12-26"><title>26 Dec - $0.33: merged $0.29, still open $0.00, nothing merged $0.04</title>
+<rect class="chart-hit" x="602" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="604.9" y="120.2" width="17.3" height="25.8"></rect>
+<rect class="seg-nothing" x="604.9" y="116.4" width="17.3" height="3.7"></rect></a><a href="workloads.html?from=2026-12-28&amp;to=2026-12-28"><title>28 Dec - $1.06: merged $0.99, still open $0.00, nothing merged $0.07</title>
+<rect class="chart-hit" x="648" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="650.9" y="56.3" width="17.3" height="89.7"></rect>
+<rect class="seg-nothing" x="650.9" y="49.8" width="17.3" height="6.5"></rect></a><a href="workloads.html?from=2026-12-29&amp;to=2026-12-29"><title>29 Dec - $1.41: merged $1.30, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="671" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="673.9" y="28.4" width="17.3" height="117.6"></rect>
+<rect class="seg-nothing" x="673.9" y="17.9" width="17.3" height="10.5"></rect></a><a href="workloads.html?from=2026-12-31&amp;to=2026-12-31"><title>31 Dec - $1.03: merged $0.87, still open $0.00, nothing merged $0.16</title>
+<rect class="chart-hit" x="717" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="719.9" y="66.8" width="17.3" height="79.2"></rect>
+<rect class="seg-nothing" x="719.9" y="52.5" width="17.3" height="14.3"></rect></a>
+<line class="chart-axis" x1="50" y1="146" x2="740" y2="146"></line></svg><svg class="chart chart-1100" viewBox="0 0 1100 170" role="group" aria-label="Billed cost per day">
+<line class="chart-grid" x1="50" y1="146" x2="1080" y2="146"></line>
+<text x="44" y="146" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="100.7" x2="1080" y2="100.7"></line>
+<text x="44" y="100.7" text-anchor="end" dominant-baseline="middle">$0.5</text>
+<line class="chart-grid" x1="50" y1="55.3" x2="1080" y2="55.3"></line>
+<text x="44" y="55.3" text-anchor="end" dominant-baseline="middle">$1</text>
+<line class="chart-grid" x1="50" y1="10" x2="1080" y2="10"></line>
+<text x="44" y="10" text-anchor="end" dominant-baseline="middle">$1.5</text>
+<text x="1062.8" y="162" text-anchor="middle">31 Dec</text>
+<text x="959.8" y="162" text-anchor="middle">28 Dec</text>
+<text x="856.8" y="162" text-anchor="middle">25 Dec</text>
+<text x="753.8" y="162" text-anchor="middle">22 Dec</text>
+<text x="650.8" y="162" text-anchor="middle">19 Dec</text>
+<text x="547.8" y="162" text-anchor="middle">16 Dec</text>
+<text x="444.8" y="162" text-anchor="middle">13 Dec</text>
+<text x="341.8" y="162" text-anchor="middle">10 Dec</text>
+<text x="238.8" y="162" text-anchor="middle">7 Dec</text>
+<text x="135.8" y="162" text-anchor="middle">4 Dec</text><a href="workloads.html?from=2026-12-04&amp;to=2026-12-04"><title>4 Dec - $1.01: merged $0.81, still open $0.00, nothing merged $0.20</title>
+<rect class="chart-hit" x="118.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="123" y="72.1" width="25.8" height="73.9"></rect>
+<rect class="seg-nothing" x="123" y="54.2" width="25.8" height="17.9"></rect></a><a href="workloads.html?from=2026-12-07&amp;to=2026-12-07"><title>7 Dec - $1.12: merged $1.00, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="221.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="226" y="55.1" width="25.8" height="90.9"></rect>
+<rect class="seg-nothing" x="226" y="44.7" width="25.8" height="10.5"></rect></a><a href="workloads.html?from=2026-12-09&amp;to=2026-12-09"><title>9 Dec - $0.91: merged $0.76, still open $0.00, nothing merged $0.15</title>
+<rect class="chart-hit" x="290.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="294.6" y="77.1" width="25.8" height="68.9"></rect>
+<rect class="seg-nothing" x="294.6" y="63.7" width="25.8" height="13.4"></rect></a><a href="workloads.html?from=2026-12-10&amp;to=2026-12-10"><title>10 Dec - $0.81: merged $0.70, still open $0.00, nothing merged $0.11</title>
+<rect class="chart-hit" x="324.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="329" y="82.9" width="25.8" height="63.1"></rect>
+<rect class="seg-nothing" x="329" y="73" width="25.8" height="10"></rect></a><a href="workloads.html?from=2026-12-11&amp;to=2026-12-11"><title>11 Dec - $1.07: merged $0.94, still open $0.00, nothing merged $0.13</title>
+<rect class="chart-hit" x="359" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="363.3" y="61.2" width="25.8" height="84.8"></rect>
+<rect class="seg-nothing" x="363.3" y="49.2" width="25.8" height="12"></rect></a><a href="workloads.html?from=2026-12-15&amp;to=2026-12-15"><title>15 Dec - $1.03: merged $0.96, still open $0.00, nothing merged $0.07</title>
+<rect class="chart-hit" x="496.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="500.6" y="58.7" width="25.8" height="87.3"></rect>
+<rect class="seg-nothing" x="500.6" y="52.3" width="25.8" height="6.4"></rect></a><a href="workloads.html?from=2026-12-17&amp;to=2026-12-17"><title>17 Dec - $1.29: merged $1.06, still open $0.00, nothing merged $0.23</title>
+<rect class="chart-hit" x="565" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="569.3" y="50" width="25.8" height="96"></rect>
+<rect class="seg-nothing" x="569.3" y="29.5" width="25.8" height="20.6"></rect></a><a href="workloads.html?from=2026-12-18&amp;to=2026-12-18"><title>18 Dec - $1.46: merged $1.36, still open $0.00, nothing merged $0.10</title>
+<rect class="chart-hit" x="599.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="603.6" y="22.6" width="25.8" height="123.4"></rect>
+<rect class="seg-nothing" x="603.6" y="13.6" width="25.8" height="8.9"></rect></a><a href="workloads.html?from=2026-12-21&amp;to=2026-12-21"><title>21 Dec - $1.40: merged $1.28, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="702.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="706.6" y="30.3" width="25.8" height="115.7"></rect>
+<rect class="seg-nothing" x="706.6" y="19.1" width="25.8" height="11.2"></rect></a><a href="workloads.html?from=2026-12-23&amp;to=2026-12-23"><title>23 Dec - $1.32: merged $1.04, still open $0.00, nothing merged $0.28</title>
+<rect class="chart-hit" x="771" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="775.3" y="51.7" width="25.8" height="94.3"></rect>
+<rect class="seg-nothing" x="775.3" y="26.6" width="25.8" height="25.1"></rect></a><a href="workloads.html?from=2026-12-24&amp;to=2026-12-24"><title>24 Dec - $1.30: merged $1.19, still open $0.00, nothing merged $0.11</title>
+<rect class="chart-hit" x="805.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="809.6" y="37.7" width="25.8" height="108.3"></rect>
+<rect class="seg-nothing" x="809.6" y="27.7" width="25.8" height="10"></rect></a><a href="workloads.html?from=2026-12-25&amp;to=2026-12-25"><title>25 Dec - $1.04: merged $0.87, still open $0.00, nothing merged $0.16</title>
+<rect class="chart-hit" x="839.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="844" y="66.7" width="25.8" height="79.3"></rect>
+<rect class="seg-nothing" x="844" y="52.1" width="25.8" height="14.5"></rect></a><a href="workloads.html?from=2026-12-26&amp;to=2026-12-26"><title>26 Dec - $0.33: merged $0.29, still open $0.00, nothing merged $0.04</title>
+<rect class="chart-hit" x="874" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="878.3" y="120.2" width="25.8" height="25.8"></rect>
+<rect class="seg-nothing" x="878.3" y="116.4" width="25.8" height="3.7"></rect></a><a href="workloads.html?from=2026-12-28&amp;to=2026-12-28"><title>28 Dec - $1.06: merged $0.99, still open $0.00, nothing merged $0.07</title>
+<rect class="chart-hit" x="942.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="947" y="56.3" width="25.8" height="89.7"></rect>
+<rect class="seg-nothing" x="947" y="49.8" width="25.8" height="6.5"></rect></a><a href="workloads.html?from=2026-12-29&amp;to=2026-12-29"><title>29 Dec - $1.41: merged $1.30, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="977" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="981.3" y="28.4" width="25.8" height="117.6"></rect>
+<rect class="seg-nothing" x="981.3" y="17.9" width="25.8" height="10.5"></rect></a><a href="workloads.html?from=2026-12-31&amp;to=2026-12-31"><title>31 Dec - $1.03: merged $0.87, still open $0.00, nothing merged $0.16</title>
+<rect class="chart-hit" x="1045.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="1050" y="66.8" width="25.8" height="79.2"></rect>
+<rect class="seg-nothing" x="1050" y="52.5" width="25.8" height="14.3"></rect></a>
+<line class="chart-axis" x1="50" y1="146" x2="1080" y2="146"></line></svg><svg class="chart chart-1430" viewBox="0 0 1430 170" role="group" aria-label="Billed cost per day">
+<line class="chart-grid" x1="50" y1="146" x2="1410" y2="146"></line>
+<text x="44" y="146" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="100.7" x2="1410" y2="100.7"></line>
+<text x="44" y="100.7" text-anchor="end" dominant-baseline="middle">$0.5</text>
+<line class="chart-grid" x1="50" y1="55.3" x2="1410" y2="55.3"></line>
+<text x="44" y="55.3" text-anchor="end" dominant-baseline="middle">$1</text>
+<line class="chart-grid" x1="50" y1="10" x2="1410" y2="10"></line>
+<text x="44" y="10" text-anchor="end" dominant-baseline="middle">$1.5</text>
+<text x="1387.3" y="162" text-anchor="middle">31 Dec</text>
+<text x="1296.7" y="162" text-anchor="middle">29 Dec</text>
+<text x="1206" y="162" text-anchor="middle">27 Dec</text>
+<text x="1115.3" y="162" text-anchor="middle">25 Dec</text>
+<text x="1024.7" y="162" text-anchor="middle">23 Dec</text>
+<text x="934" y="162" text-anchor="middle">21 Dec</text>
+<text x="843.3" y="162" text-anchor="middle">19 Dec</text>
+<text x="752.7" y="162" text-anchor="middle">17 Dec</text>
+<text x="662" y="162" text-anchor="middle">15 Dec</text>
+<text x="571.3" y="162" text-anchor="middle">13 Dec</text>
+<text x="480.7" y="162" text-anchor="middle">11 Dec</text>
+<text x="390" y="162" text-anchor="middle">9 Dec</text>
+<text x="299.3" y="162" text-anchor="middle">7 Dec</text>
+<text x="208.7" y="162" text-anchor="middle">5 Dec</text>
+<text x="118" y="162" text-anchor="middle">3 Dec</text><a href="workloads.html?from=2026-12-04&amp;to=2026-12-04"><title>4 Dec - $1.01: merged $0.81, still open $0.00, nothing merged $0.20</title>
+<rect class="chart-hit" x="140.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="146.3" y="72.1" width="34" height="73.9"></rect>
+<rect class="seg-nothing" x="146.3" y="54.2" width="34" height="17.9"></rect></a><a href="workloads.html?from=2026-12-07&amp;to=2026-12-07"><title>7 Dec - $1.12: merged $1.00, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="276.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="282.3" y="55.1" width="34" height="90.9"></rect>
+<rect class="seg-nothing" x="282.3" y="44.7" width="34" height="10.5"></rect></a><a href="workloads.html?from=2026-12-09&amp;to=2026-12-09"><title>9 Dec - $0.91: merged $0.76, still open $0.00, nothing merged $0.15</title>
+<rect class="chart-hit" x="367.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="373" y="77.1" width="34" height="68.9"></rect>
+<rect class="seg-nothing" x="373" y="63.7" width="34" height="13.4"></rect></a><a href="workloads.html?from=2026-12-10&amp;to=2026-12-10"><title>10 Dec - $0.81: merged $0.70, still open $0.00, nothing merged $0.11</title>
+<rect class="chart-hit" x="412.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="418.3" y="82.9" width="34" height="63.1"></rect>
+<rect class="seg-nothing" x="418.3" y="73" width="34" height="10"></rect></a><a href="workloads.html?from=2026-12-11&amp;to=2026-12-11"><title>11 Dec - $1.07: merged $0.94, still open $0.00, nothing merged $0.13</title>
+<rect class="chart-hit" x="458" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="463.7" y="61.2" width="34" height="84.8"></rect>
+<rect class="seg-nothing" x="463.7" y="49.2" width="34" height="12"></rect></a><a href="workloads.html?from=2026-12-15&amp;to=2026-12-15"><title>15 Dec - $1.03: merged $0.96, still open $0.00, nothing merged $0.07</title>
+<rect class="chart-hit" x="639.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="645" y="58.7" width="34" height="87.3"></rect>
+<rect class="seg-nothing" x="645" y="52.3" width="34" height="6.4"></rect></a><a href="workloads.html?from=2026-12-17&amp;to=2026-12-17"><title>17 Dec - $1.29: merged $1.06, still open $0.00, nothing merged $0.23</title>
+<rect class="chart-hit" x="730" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="735.7" y="50" width="34" height="96"></rect>
+<rect class="seg-nothing" x="735.7" y="29.5" width="34" height="20.6"></rect></a><a href="workloads.html?from=2026-12-18&amp;to=2026-12-18"><title>18 Dec - $1.46: merged $1.36, still open $0.00, nothing merged $0.10</title>
+<rect class="chart-hit" x="775.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="781" y="22.6" width="34" height="123.4"></rect>
+<rect class="seg-nothing" x="781" y="13.6" width="34" height="8.9"></rect></a><a href="workloads.html?from=2026-12-21&amp;to=2026-12-21"><title>21 Dec - $1.40: merged $1.28, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="911.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="917" y="30.3" width="34" height="115.7"></rect>
+<rect class="seg-nothing" x="917" y="19.1" width="34" height="11.2"></rect></a><a href="workloads.html?from=2026-12-23&amp;to=2026-12-23"><title>23 Dec - $1.32: merged $1.04, still open $0.00, nothing merged $0.28</title>
+<rect class="chart-hit" x="1002" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1007.7" y="51.7" width="34" height="94.3"></rect>
+<rect class="seg-nothing" x="1007.7" y="26.6" width="34" height="25.1"></rect></a><a href="workloads.html?from=2026-12-24&amp;to=2026-12-24"><title>24 Dec - $1.30: merged $1.19, still open $0.00, nothing merged $0.11</title>
+<rect class="chart-hit" x="1047.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1053" y="37.7" width="34" height="108.3"></rect>
+<rect class="seg-nothing" x="1053" y="27.7" width="34" height="10"></rect></a><a href="workloads.html?from=2026-12-25&amp;to=2026-12-25"><title>25 Dec - $1.04: merged $0.87, still open $0.00, nothing merged $0.16</title>
+<rect class="chart-hit" x="1092.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1098.3" y="66.7" width="34" height="79.3"></rect>
+<rect class="seg-nothing" x="1098.3" y="52.1" width="34" height="14.5"></rect></a><a href="workloads.html?from=2026-12-26&amp;to=2026-12-26"><title>26 Dec - $0.33: merged $0.29, still open $0.00, nothing merged $0.04</title>
+<rect class="chart-hit" x="1138" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1143.7" y="120.2" width="34" height="25.8"></rect>
+<rect class="seg-nothing" x="1143.7" y="116.4" width="34" height="3.7"></rect></a><a href="workloads.html?from=2026-12-28&amp;to=2026-12-28"><title>28 Dec - $1.06: merged $0.99, still open $0.00, nothing merged $0.07</title>
+<rect class="chart-hit" x="1228.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1234.3" y="56.3" width="34" height="89.7"></rect>
+<rect class="seg-nothing" x="1234.3" y="49.8" width="34" height="6.5"></rect></a><a href="workloads.html?from=2026-12-29&amp;to=2026-12-29"><title>29 Dec - $1.41: merged $1.30, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="1274" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1279.7" y="28.4" width="34" height="117.6"></rect>
+<rect class="seg-nothing" x="1279.7" y="17.9" width="34" height="10.5"></rect></a><a href="workloads.html?from=2026-12-31&amp;to=2026-12-31"><title>31 Dec - $1.03: merged $0.87, still open $0.00, nothing merged $0.16</title>
+<rect class="chart-hit" x="1364.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1370.3" y="66.8" width="34" height="79.2"></rect>
+<rect class="seg-nothing" x="1370.3" y="52.5" width="34" height="14.3"></rect></a>
+<line class="chart-axis" x1="50" y1="146" x2="1410" y2="146"></line></svg><svg class="chart chart-1900" viewBox="0 0 1900 170" role="group" aria-label="Billed cost per day">
+<line class="chart-grid" x1="50" y1="146" x2="1880" y2="146"></line>
+<text x="44" y="146" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="100.7" x2="1880" y2="100.7"></line>
+<text x="44" y="100.7" text-anchor="end" dominant-baseline="middle">$0.5</text>
+<line class="chart-grid" x1="50" y1="55.3" x2="1880" y2="55.3"></line>
+<text x="44" y="55.3" text-anchor="end" dominant-baseline="middle">$1</text>
+<line class="chart-grid" x1="50" y1="10" x2="1880" y2="10"></line>
+<text x="44" y="10" text-anchor="end" dominant-baseline="middle">$1.5</text>
+<text x="1849.5" y="162" text-anchor="middle">31 Dec</text>
+<text x="1727.5" y="162" text-anchor="middle">29 Dec</text>
+<text x="1605.5" y="162" text-anchor="middle">27 Dec</text>
+<text x="1483.5" y="162" text-anchor="middle">25 Dec</text>
+<text x="1361.5" y="162" text-anchor="middle">23 Dec</text>
+<text x="1239.5" y="162" text-anchor="middle">21 Dec</text>
+<text x="1117.5" y="162" text-anchor="middle">19 Dec</text>
+<text x="995.5" y="162" text-anchor="middle">17 Dec</text>
+<text x="873.5" y="162" text-anchor="middle">15 Dec</text>
+<text x="751.5" y="162" text-anchor="middle">13 Dec</text>
+<text x="629.5" y="162" text-anchor="middle">11 Dec</text>
+<text x="507.5" y="162" text-anchor="middle">9 Dec</text>
+<text x="385.5" y="162" text-anchor="middle">7 Dec</text>
+<text x="263.5" y="162" text-anchor="middle">5 Dec</text>
+<text x="141.5" y="162" text-anchor="middle">3 Dec</text><a href="workloads.html?from=2026-12-04&amp;to=2026-12-04"><title>4 Dec - $1.01: merged $0.81, still open $0.00, nothing merged $0.20</title>
+<rect class="chart-hit" x="172" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="179.6" y="72.1" width="45.8" height="73.9"></rect>
+<rect class="seg-nothing" x="179.6" y="54.2" width="45.8" height="17.9"></rect></a><a href="workloads.html?from=2026-12-07&amp;to=2026-12-07"><title>7 Dec - $1.12: merged $1.00, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="355" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="362.6" y="55.1" width="45.8" height="90.9"></rect>
+<rect class="seg-nothing" x="362.6" y="44.7" width="45.8" height="10.5"></rect></a><a href="workloads.html?from=2026-12-09&amp;to=2026-12-09"><title>9 Dec - $0.91: merged $0.76, still open $0.00, nothing merged $0.15</title>
+<rect class="chart-hit" x="477" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="484.6" y="77.1" width="45.8" height="68.9"></rect>
+<rect class="seg-nothing" x="484.6" y="63.7" width="45.8" height="13.4"></rect></a><a href="workloads.html?from=2026-12-10&amp;to=2026-12-10"><title>10 Dec - $0.81: merged $0.70, still open $0.00, nothing merged $0.11</title>
+<rect class="chart-hit" x="538" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="545.6" y="82.9" width="45.8" height="63.1"></rect>
+<rect class="seg-nothing" x="545.6" y="73" width="45.8" height="10"></rect></a><a href="workloads.html?from=2026-12-11&amp;to=2026-12-11"><title>11 Dec - $1.07: merged $0.94, still open $0.00, nothing merged $0.13</title>
+<rect class="chart-hit" x="599" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="606.6" y="61.2" width="45.8" height="84.8"></rect>
+<rect class="seg-nothing" x="606.6" y="49.2" width="45.8" height="12"></rect></a><a href="workloads.html?from=2026-12-15&amp;to=2026-12-15"><title>15 Dec - $1.03: merged $0.96, still open $0.00, nothing merged $0.07</title>
+<rect class="chart-hit" x="843" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="850.6" y="58.7" width="45.8" height="87.3"></rect>
+<rect class="seg-nothing" x="850.6" y="52.3" width="45.8" height="6.4"></rect></a><a href="workloads.html?from=2026-12-17&amp;to=2026-12-17"><title>17 Dec - $1.29: merged $1.06, still open $0.00, nothing merged $0.23</title>
+<rect class="chart-hit" x="965" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="972.6" y="50" width="45.8" height="96"></rect>
+<rect class="seg-nothing" x="972.6" y="29.5" width="45.8" height="20.6"></rect></a><a href="workloads.html?from=2026-12-18&amp;to=2026-12-18"><title>18 Dec - $1.46: merged $1.36, still open $0.00, nothing merged $0.10</title>
+<rect class="chart-hit" x="1026" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1033.6" y="22.6" width="45.8" height="123.4"></rect>
+<rect class="seg-nothing" x="1033.6" y="13.6" width="45.8" height="8.9"></rect></a><a href="workloads.html?from=2026-12-21&amp;to=2026-12-21"><title>21 Dec - $1.40: merged $1.28, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="1209" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1216.6" y="30.3" width="45.8" height="115.7"></rect>
+<rect class="seg-nothing" x="1216.6" y="19.1" width="45.8" height="11.2"></rect></a><a href="workloads.html?from=2026-12-23&amp;to=2026-12-23"><title>23 Dec - $1.32: merged $1.04, still open $0.00, nothing merged $0.28</title>
+<rect class="chart-hit" x="1331" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1338.6" y="51.7" width="45.8" height="94.3"></rect>
+<rect class="seg-nothing" x="1338.6" y="26.6" width="45.8" height="25.1"></rect></a><a href="workloads.html?from=2026-12-24&amp;to=2026-12-24"><title>24 Dec - $1.30: merged $1.19, still open $0.00, nothing merged $0.11</title>
+<rect class="chart-hit" x="1392" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1399.6" y="37.7" width="45.8" height="108.3"></rect>
+<rect class="seg-nothing" x="1399.6" y="27.7" width="45.8" height="10"></rect></a><a href="workloads.html?from=2026-12-25&amp;to=2026-12-25"><title>25 Dec - $1.04: merged $0.87, still open $0.00, nothing merged $0.16</title>
+<rect class="chart-hit" x="1453" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1460.6" y="66.7" width="45.8" height="79.3"></rect>
+<rect class="seg-nothing" x="1460.6" y="52.1" width="45.8" height="14.5"></rect></a><a href="workloads.html?from=2026-12-26&amp;to=2026-12-26"><title>26 Dec - $0.33: merged $0.29, still open $0.00, nothing merged $0.04</title>
+<rect class="chart-hit" x="1514" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1521.6" y="120.2" width="45.8" height="25.8"></rect>
+<rect class="seg-nothing" x="1521.6" y="116.4" width="45.8" height="3.7"></rect></a><a href="workloads.html?from=2026-12-28&amp;to=2026-12-28"><title>28 Dec - $1.06: merged $0.99, still open $0.00, nothing merged $0.07</title>
+<rect class="chart-hit" x="1636" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1643.6" y="56.3" width="45.8" height="89.7"></rect>
+<rect class="seg-nothing" x="1643.6" y="49.8" width="45.8" height="6.5"></rect></a><a href="workloads.html?from=2026-12-29&amp;to=2026-12-29"><title>29 Dec - $1.41: merged $1.30, still open $0.00, nothing merged $0.12</title>
+<rect class="chart-hit" x="1697" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1704.6" y="28.4" width="45.8" height="117.6"></rect>
+<rect class="seg-nothing" x="1704.6" y="17.9" width="45.8" height="10.5"></rect></a><a href="workloads.html?from=2026-12-31&amp;to=2026-12-31"><title>31 Dec - $1.03: merged $0.87, still open $0.00, nothing merged $0.16</title>
+<rect class="chart-hit" x="1819" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1826.6" y="66.8" width="45.8" height="79.2"></rect>
+<rect class="seg-nothing" x="1826.6" y="52.5" width="45.8" height="14.3"></rect></a>
+<line class="chart-axis" x1="50" y1="146" x2="1880" y2="146"></line></svg></div></div>
+<div class="spend-panel">
+<h3 class="chart-title">List-price equivalent</h3>
+<p class="insights-note">2 workloads still being billed, estimates included</p>
+<div class="charts charts-full"><svg class="chart chart-340" viewBox="0 0 340 170" role="group" aria-label="List-price equivalent per day">
+<line class="chart-grid" x1="50" y1="146" x2="320" y2="146"></line>
+<text x="44" y="146" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="100.7" x2="320" y2="100.7"></line>
+<text x="44" y="100.7" text-anchor="end" dominant-baseline="middle">$10</text>
+<line class="chart-grid" x1="50" y1="55.3" x2="320" y2="55.3"></line>
+<text x="44" y="55.3" text-anchor="end" dominant-baseline="middle">$20</text>
+<line class="chart-grid" x1="50" y1="10" x2="320" y2="10"></line>
+<text x="44" y="10" text-anchor="end" dominant-baseline="middle">$30</text>
+<text x="315.5" y="162" text-anchor="middle">31 Dec</text>
+<text x="225.5" y="162" text-anchor="middle">21 Dec</text>
+<text x="135.5" y="162" text-anchor="middle">11 Dec</text><a href="workloads.html?from=2026-12-02&amp;to=2026-12-02"><title>2 Dec - $9.42: merged $7.48, still open $0.00, nothing merged $1.93</title>
+<rect class="chart-hit" x="50" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="51.1" y="112.1" width="6.8" height="33.9"></rect>
+<rect class="seg-nothing" x="51.1" y="103.3" width="6.8" height="8.8"></rect></a><a href="workloads.html?from=2026-12-03&amp;to=2026-12-03"><title>3 Dec - $15.03: merged $12.35, still open $0.00, nothing merged $2.68</title>
+<rect class="chart-hit" x="59" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="60.1" y="90" width="6.8" height="56"></rect>
+<rect class="seg-nothing" x="60.1" y="77.9" width="6.8" height="12.2"></rect></a><a href="workloads.html?from=2026-12-04&amp;to=2026-12-04"><title>4 Dec - $15.70: merged $13.99, still open $0.00, nothing merged $1.71</title>
+<rect class="chart-hit" x="68" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="69.1" y="82.6" width="6.8" height="63.4"></rect>
+<rect class="seg-nothing" x="69.1" y="74.8" width="6.8" height="7.7"></rect></a><a href="workloads.html?from=2026-12-05&amp;to=2026-12-05"><title>5 Dec - $4.94: merged $4.48, still open $0.00, nothing merged $0.46</title>
+<rect class="chart-hit" x="77" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="78.1" y="125.7" width="6.8" height="20.3"></rect>
+<rect class="seg-nothing" x="78.1" y="123.6" width="6.8" height="2.1"></rect></a><a href="workloads.html?from=2026-12-07&amp;to=2026-12-07"><title>7 Dec - $19.64: merged $16.58, still open $0.00, nothing merged $3.05</title>
+<rect class="chart-hit" x="95" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="96.1" y="70.8" width="6.8" height="75.2"></rect>
+<rect class="seg-nothing" x="96.1" y="57" width="6.8" height="13.8"></rect></a><a href="workloads.html?from=2026-12-08&amp;to=2026-12-08"><title>8 Dec - $19.74: merged $17.01, still open $0.00, nothing merged $2.72</title>
+<rect class="chart-hit" x="104" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="105.1" y="68.9" width="6.8" height="77.1"></rect>
+<rect class="seg-nothing" x="105.1" y="56.5" width="6.8" height="12.4"></rect></a><a href="workloads.html?from=2026-12-09&amp;to=2026-12-09"><title>9 Dec - $15.64: merged $14.62, still open $0.00, nothing merged $1.02</title>
+<rect class="chart-hit" x="113" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="114.1" y="79.7" width="6.8" height="66.3"></rect>
+<rect class="seg-nothing" x="114.1" y="75.1" width="6.8" height="4.6"></rect></a><a href="workloads.html?from=2026-12-10&amp;to=2026-12-10"><title>10 Dec - $9.11: merged $7.47, still open $0.00, nothing merged $1.64</title>
+<rect class="chart-hit" x="122" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="123.1" y="112.1" width="6.8" height="33.9"></rect>
+<rect class="seg-nothing" x="123.1" y="104.7" width="6.8" height="7.5"></rect></a><a href="workloads.html?from=2026-12-11&amp;to=2026-12-11"><title>11 Dec - $7.72: merged $6.81, still open $0.00, nothing merged $0.91</title>
+<rect class="chart-hit" x="131" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="132.1" y="115.1" width="6.8" height="30.9"></rect>
+<rect class="seg-nothing" x="132.1" y="111" width="6.8" height="4.1"></rect></a><a href="workloads.html?from=2026-12-12&amp;to=2026-12-12"><title>12 Dec - $4.30: merged $3.45, still open $0.00, nothing merged $0.85</title>
+<rect class="chart-hit" x="140" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="141.1" y="130.4" width="6.8" height="15.6"></rect>
+<rect class="seg-nothing" x="141.1" y="126.5" width="6.8" height="3.9"></rect></a><a href="workloads.html?from=2026-12-13&amp;to=2026-12-13"><title>13 Dec - $5.46: merged $4.85, still open $0.00, nothing merged $0.61</title>
+<rect class="chart-hit" x="149" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="150.1" y="124" width="6.8" height="22"></rect>
+<rect class="seg-nothing" x="150.1" y="121.3" width="6.8" height="2.8"></rect></a><a href="workloads.html?from=2026-12-14&amp;to=2026-12-14"><title>14 Dec - $13.53: merged $12.55, still open $0.00, nothing merged $0.98</title>
+<rect class="chart-hit" x="158" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="159.1" y="89.1" width="6.8" height="56.9"></rect>
+<rect class="seg-nothing" x="159.1" y="84.6" width="6.8" height="4.4"></rect></a><a href="workloads.html?from=2026-12-15&amp;to=2026-12-15"><title>15 Dec - $12.91: merged $10.36, still open $0.00, nothing merged $2.55</title>
+<rect class="chart-hit" x="167" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="168.1" y="99" width="6.8" height="47"></rect>
+<rect class="seg-nothing" x="168.1" y="87.5" width="6.8" height="11.5"></rect></a><a href="workloads.html?from=2026-12-16&amp;to=2026-12-16"><title>16 Dec - $21.76: merged $20.33, still open $0.00, nothing merged $1.43</title>
+<rect class="chart-hit" x="176" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="177.1" y="53.9" width="6.8" height="92.1"></rect>
+<rect class="seg-nothing" x="177.1" y="47.4" width="6.8" height="6.5"></rect></a><a href="workloads.html?from=2026-12-17&amp;to=2026-12-17"><title>17 Dec - $13.52: merged $11.58, still open $0.00, nothing merged $1.94</title>
+<rect class="chart-hit" x="185" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="186.1" y="93.5" width="6.8" height="52.5"></rect>
+<rect class="seg-nothing" x="186.1" y="84.7" width="6.8" height="8.8"></rect></a><a href="workloads.html?from=2026-12-18&amp;to=2026-12-18"><title>18 Dec - $12.49: merged $9.82, still open $0.00, nothing merged $2.67</title>
+<rect class="chart-hit" x="194" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="195.1" y="101.5" width="6.8" height="44.5"></rect>
+<rect class="seg-nothing" x="195.1" y="89.4" width="6.8" height="12.1"></rect></a><a href="workloads.html?from=2026-12-19&amp;to=2026-12-19"><title>19 Dec - $4.45: merged $3.91, still open $0.00, nothing merged $0.54</title>
+<rect class="chart-hit" x="203" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="204.1" y="128.3" width="6.8" height="17.7"></rect>
+<rect class="seg-nothing" x="204.1" y="125.8" width="6.8" height="2.5"></rect></a><a href="workloads.html?from=2026-12-21&amp;to=2026-12-21"><title>21 Dec - $8.52: merged $6.90, still open $0.00, nothing merged $1.62</title>
+<rect class="chart-hit" x="221" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="222.1" y="114.7" width="6.8" height="31.3"></rect>
+<rect class="seg-nothing" x="222.1" y="107.4" width="6.8" height="7.3"></rect></a><a href="workloads.html?from=2026-12-22&amp;to=2026-12-22"><title>22 Dec - $15.68: merged $12.52, still open $0.00, nothing merged $3.16</title>
+<rect class="chart-hit" x="230" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="231.1" y="89.3" width="6.8" height="56.7"></rect>
+<rect class="seg-nothing" x="231.1" y="74.9" width="6.8" height="14.3"></rect></a><a href="workloads.html?from=2026-12-23&amp;to=2026-12-23"><title>23 Dec - $21.68: merged $17.06, still open $0.00, nothing merged $4.62</title>
+<rect class="chart-hit" x="239" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="240.1" y="68.7" width="6.8" height="77.3"></rect>
+<rect class="seg-nothing" x="240.1" y="47.7" width="6.8" height="20.9"></rect></a><a href="workloads.html?from=2026-12-24&amp;to=2026-12-24"><title>24 Dec - $18.15: merged $16.66, still open $0.00, nothing merged $1.49</title>
+<rect class="chart-hit" x="248" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="249.1" y="70.5" width="6.8" height="75.5"></rect>
+<rect class="seg-nothing" x="249.1" y="63.7" width="6.8" height="6.8"></rect></a><a href="workloads.html?from=2026-12-25&amp;to=2026-12-25"><title>25 Dec - $18.55: merged $14.62, still open $0.00, nothing merged $3.93</title>
+<rect class="chart-hit" x="257" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="258.1" y="79.7" width="6.8" height="66.3"></rect>
+<rect class="seg-nothing" x="258.1" y="61.9" width="6.8" height="17.8"></rect></a><a href="workloads.html?from=2026-12-26&amp;to=2026-12-26"><title>26 Dec - $6.79: merged $5.53, still open $0.00, nothing merged $1.26</title>
+<rect class="chart-hit" x="266" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="267.1" y="121" width="6.8" height="25"></rect>
+<rect class="seg-nothing" x="267.1" y="115.2" width="6.8" height="5.7"></rect></a><a href="workloads.html?from=2026-12-27&amp;to=2026-12-27"><title>27 Dec - $5.82: merged $5.38, still open $0.00, nothing merged $0.44</title>
+<rect class="chart-hit" x="275" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="276.1" y="121.6" width="6.8" height="24.4"></rect>
+<rect class="seg-nothing" x="276.1" y="119.6" width="6.8" height="2"></rect></a><a href="workloads.html?from=2026-12-28&amp;to=2026-12-28"><title>28 Dec - $14.92: merged $13.75, still open $0.00, nothing merged $1.17</title>
+<rect class="chart-hit" x="284" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="285.1" y="83.7" width="6.8" height="62.3"></rect>
+<rect class="seg-nothing" x="285.1" y="78.4" width="6.8" height="5.3"></rect></a><a href="workloads.html?from=2026-12-29&amp;to=2026-12-29"><title>29 Dec - $9.22: merged $6.93, still open $0.95, nothing merged $1.35</title>
+<rect class="chart-hit" x="293" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="294.1" y="114.6" width="6.8" height="31.4"></rect>
+<rect class="seg-open" x="294.1" y="110.3" width="6.8" height="4.3"></rect>
+<rect class="seg-nothing" x="294.1" y="104.2" width="6.8" height="6.1"></rect></a><a href="workloads.html?from=2026-12-30&amp;to=2026-12-30"><title>30 Dec - $16.03: merged $8.50, still open $4.38, nothing merged $3.15</title>
+<rect class="chart-hit" x="302" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="303.1" y="107.5" width="6.8" height="38.5"></rect>
+<rect class="seg-open" x="303.1" y="87.6" width="6.8" height="19.8"></rect>
+<rect class="seg-nothing" x="303.1" y="73.3" width="6.8" height="14.3"></rect></a><a href="workloads.html?from=2026-12-31&amp;to=2026-12-31"><title>31 Dec - $24.94: merged $8.61, still open $14.05, nothing merged $2.28</title>
+<rect class="chart-hit" x="311" y="10" width="9" height="136"></rect>
+<rect class="seg-merged" x="312.1" y="107" width="6.8" height="39"></rect>
+<rect class="seg-open" x="312.1" y="43.2" width="6.8" height="63.7"></rect>
+<rect class="seg-nothing" x="312.1" y="32.9" width="6.8" height="10.3"></rect></a>
+<line class="chart-axis" x1="50" y1="146" x2="320" y2="146"></line></svg><svg class="chart chart-760" viewBox="0 0 760 170" role="group" aria-label="List-price equivalent per day">
+<line class="chart-grid" x1="50" y1="146" x2="740" y2="146"></line>
+<text x="44" y="146" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="100.7" x2="740" y2="100.7"></line>
+<text x="44" y="100.7" text-anchor="end" dominant-baseline="middle">$10</text>
+<line class="chart-grid" x1="50" y1="55.3" x2="740" y2="55.3"></line>
+<text x="44" y="55.3" text-anchor="end" dominant-baseline="middle">$20</text>
+<line class="chart-grid" x1="50" y1="10" x2="740" y2="10"></line>
+<text x="44" y="10" text-anchor="end" dominant-baseline="middle">$30</text>
+<text x="728.5" y="162" text-anchor="middle">31 Dec</text>
+<text x="636.5" y="162" text-anchor="middle">27 Dec</text>
+<text x="544.5" y="162" text-anchor="middle">23 Dec</text>
+<text x="452.5" y="162" text-anchor="middle">19 Dec</text>
+<text x="360.5" y="162" text-anchor="middle">15 Dec</text>
+<text x="268.5" y="162" text-anchor="middle">11 Dec</text>
+<text x="176.5" y="162" text-anchor="middle">7 Dec</text>
+<text x="84.5" y="162" text-anchor="middle">3 Dec</text><a href="workloads.html?from=2026-12-02&amp;to=2026-12-02"><title>2 Dec - $9.42: merged $7.48, still open $0.00, nothing merged $1.93</title>
+<rect class="chart-hit" x="50" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="52.9" y="112.1" width="17.3" height="33.9"></rect>
+<rect class="seg-nothing" x="52.9" y="103.3" width="17.3" height="8.8"></rect></a><a href="workloads.html?from=2026-12-03&amp;to=2026-12-03"><title>3 Dec - $15.03: merged $12.35, still open $0.00, nothing merged $2.68</title>
+<rect class="chart-hit" x="73" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="75.9" y="90" width="17.3" height="56"></rect>
+<rect class="seg-nothing" x="75.9" y="77.9" width="17.3" height="12.2"></rect></a><a href="workloads.html?from=2026-12-04&amp;to=2026-12-04"><title>4 Dec - $15.70: merged $13.99, still open $0.00, nothing merged $1.71</title>
+<rect class="chart-hit" x="96" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="98.9" y="82.6" width="17.3" height="63.4"></rect>
+<rect class="seg-nothing" x="98.9" y="74.8" width="17.3" height="7.7"></rect></a><a href="workloads.html?from=2026-12-05&amp;to=2026-12-05"><title>5 Dec - $4.94: merged $4.48, still open $0.00, nothing merged $0.46</title>
+<rect class="chart-hit" x="119" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="121.9" y="125.7" width="17.3" height="20.3"></rect>
+<rect class="seg-nothing" x="121.9" y="123.6" width="17.3" height="2.1"></rect></a><a href="workloads.html?from=2026-12-07&amp;to=2026-12-07"><title>7 Dec - $19.64: merged $16.58, still open $0.00, nothing merged $3.05</title>
+<rect class="chart-hit" x="165" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="167.9" y="70.8" width="17.3" height="75.2"></rect>
+<rect class="seg-nothing" x="167.9" y="57" width="17.3" height="13.8"></rect></a><a href="workloads.html?from=2026-12-08&amp;to=2026-12-08"><title>8 Dec - $19.74: merged $17.01, still open $0.00, nothing merged $2.72</title>
+<rect class="chart-hit" x="188" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="190.9" y="68.9" width="17.3" height="77.1"></rect>
+<rect class="seg-nothing" x="190.9" y="56.5" width="17.3" height="12.4"></rect></a><a href="workloads.html?from=2026-12-09&amp;to=2026-12-09"><title>9 Dec - $15.64: merged $14.62, still open $0.00, nothing merged $1.02</title>
+<rect class="chart-hit" x="211" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="213.9" y="79.7" width="17.3" height="66.3"></rect>
+<rect class="seg-nothing" x="213.9" y="75.1" width="17.3" height="4.6"></rect></a><a href="workloads.html?from=2026-12-10&amp;to=2026-12-10"><title>10 Dec - $9.11: merged $7.47, still open $0.00, nothing merged $1.64</title>
+<rect class="chart-hit" x="234" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="236.9" y="112.1" width="17.3" height="33.9"></rect>
+<rect class="seg-nothing" x="236.9" y="104.7" width="17.3" height="7.5"></rect></a><a href="workloads.html?from=2026-12-11&amp;to=2026-12-11"><title>11 Dec - $7.72: merged $6.81, still open $0.00, nothing merged $0.91</title>
+<rect class="chart-hit" x="257" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="259.9" y="115.1" width="17.3" height="30.9"></rect>
+<rect class="seg-nothing" x="259.9" y="111" width="17.3" height="4.1"></rect></a><a href="workloads.html?from=2026-12-12&amp;to=2026-12-12"><title>12 Dec - $4.30: merged $3.45, still open $0.00, nothing merged $0.85</title>
+<rect class="chart-hit" x="280" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="282.9" y="130.4" width="17.3" height="15.6"></rect>
+<rect class="seg-nothing" x="282.9" y="126.5" width="17.3" height="3.9"></rect></a><a href="workloads.html?from=2026-12-13&amp;to=2026-12-13"><title>13 Dec - $5.46: merged $4.85, still open $0.00, nothing merged $0.61</title>
+<rect class="chart-hit" x="303" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="305.9" y="124" width="17.3" height="22"></rect>
+<rect class="seg-nothing" x="305.9" y="121.3" width="17.3" height="2.8"></rect></a><a href="workloads.html?from=2026-12-14&amp;to=2026-12-14"><title>14 Dec - $13.53: merged $12.55, still open $0.00, nothing merged $0.98</title>
+<rect class="chart-hit" x="326" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="328.9" y="89.1" width="17.3" height="56.9"></rect>
+<rect class="seg-nothing" x="328.9" y="84.6" width="17.3" height="4.4"></rect></a><a href="workloads.html?from=2026-12-15&amp;to=2026-12-15"><title>15 Dec - $12.91: merged $10.36, still open $0.00, nothing merged $2.55</title>
+<rect class="chart-hit" x="349" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="351.9" y="99" width="17.3" height="47"></rect>
+<rect class="seg-nothing" x="351.9" y="87.5" width="17.3" height="11.5"></rect></a><a href="workloads.html?from=2026-12-16&amp;to=2026-12-16"><title>16 Dec - $21.76: merged $20.33, still open $0.00, nothing merged $1.43</title>
+<rect class="chart-hit" x="372" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="374.9" y="53.9" width="17.3" height="92.1"></rect>
+<rect class="seg-nothing" x="374.9" y="47.4" width="17.3" height="6.5"></rect></a><a href="workloads.html?from=2026-12-17&amp;to=2026-12-17"><title>17 Dec - $13.52: merged $11.58, still open $0.00, nothing merged $1.94</title>
+<rect class="chart-hit" x="395" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="397.9" y="93.5" width="17.3" height="52.5"></rect>
+<rect class="seg-nothing" x="397.9" y="84.7" width="17.3" height="8.8"></rect></a><a href="workloads.html?from=2026-12-18&amp;to=2026-12-18"><title>18 Dec - $12.49: merged $9.82, still open $0.00, nothing merged $2.67</title>
+<rect class="chart-hit" x="418" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="420.9" y="101.5" width="17.3" height="44.5"></rect>
+<rect class="seg-nothing" x="420.9" y="89.4" width="17.3" height="12.1"></rect></a><a href="workloads.html?from=2026-12-19&amp;to=2026-12-19"><title>19 Dec - $4.45: merged $3.91, still open $0.00, nothing merged $0.54</title>
+<rect class="chart-hit" x="441" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="443.9" y="128.3" width="17.3" height="17.7"></rect>
+<rect class="seg-nothing" x="443.9" y="125.8" width="17.3" height="2.5"></rect></a><a href="workloads.html?from=2026-12-21&amp;to=2026-12-21"><title>21 Dec - $8.52: merged $6.90, still open $0.00, nothing merged $1.62</title>
+<rect class="chart-hit" x="487" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="489.9" y="114.7" width="17.3" height="31.3"></rect>
+<rect class="seg-nothing" x="489.9" y="107.4" width="17.3" height="7.3"></rect></a><a href="workloads.html?from=2026-12-22&amp;to=2026-12-22"><title>22 Dec - $15.68: merged $12.52, still open $0.00, nothing merged $3.16</title>
+<rect class="chart-hit" x="510" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="512.9" y="89.3" width="17.3" height="56.7"></rect>
+<rect class="seg-nothing" x="512.9" y="74.9" width="17.3" height="14.3"></rect></a><a href="workloads.html?from=2026-12-23&amp;to=2026-12-23"><title>23 Dec - $21.68: merged $17.06, still open $0.00, nothing merged $4.62</title>
+<rect class="chart-hit" x="533" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="535.9" y="68.7" width="17.3" height="77.3"></rect>
+<rect class="seg-nothing" x="535.9" y="47.7" width="17.3" height="20.9"></rect></a><a href="workloads.html?from=2026-12-24&amp;to=2026-12-24"><title>24 Dec - $18.15: merged $16.66, still open $0.00, nothing merged $1.49</title>
+<rect class="chart-hit" x="556" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="558.9" y="70.5" width="17.3" height="75.5"></rect>
+<rect class="seg-nothing" x="558.9" y="63.7" width="17.3" height="6.8"></rect></a><a href="workloads.html?from=2026-12-25&amp;to=2026-12-25"><title>25 Dec - $18.55: merged $14.62, still open $0.00, nothing merged $3.93</title>
+<rect class="chart-hit" x="579" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="581.9" y="79.7" width="17.3" height="66.3"></rect>
+<rect class="seg-nothing" x="581.9" y="61.9" width="17.3" height="17.8"></rect></a><a href="workloads.html?from=2026-12-26&amp;to=2026-12-26"><title>26 Dec - $6.79: merged $5.53, still open $0.00, nothing merged $1.26</title>
+<rect class="chart-hit" x="602" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="604.9" y="121" width="17.3" height="25"></rect>
+<rect class="seg-nothing" x="604.9" y="115.2" width="17.3" height="5.7"></rect></a><a href="workloads.html?from=2026-12-27&amp;to=2026-12-27"><title>27 Dec - $5.82: merged $5.38, still open $0.00, nothing merged $0.44</title>
+<rect class="chart-hit" x="625" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="627.9" y="121.6" width="17.3" height="24.4"></rect>
+<rect class="seg-nothing" x="627.9" y="119.6" width="17.3" height="2"></rect></a><a href="workloads.html?from=2026-12-28&amp;to=2026-12-28"><title>28 Dec - $14.92: merged $13.75, still open $0.00, nothing merged $1.17</title>
+<rect class="chart-hit" x="648" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="650.9" y="83.7" width="17.3" height="62.3"></rect>
+<rect class="seg-nothing" x="650.9" y="78.4" width="17.3" height="5.3"></rect></a><a href="workloads.html?from=2026-12-29&amp;to=2026-12-29"><title>29 Dec - $9.22: merged $6.93, still open $0.95, nothing merged $1.35</title>
+<rect class="chart-hit" x="671" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="673.9" y="114.6" width="17.3" height="31.4"></rect>
+<rect class="seg-open" x="673.9" y="110.3" width="17.3" height="4.3"></rect>
+<rect class="seg-nothing" x="673.9" y="104.2" width="17.3" height="6.1"></rect></a><a href="workloads.html?from=2026-12-30&amp;to=2026-12-30"><title>30 Dec - $16.03: merged $8.50, still open $4.38, nothing merged $3.15</title>
+<rect class="chart-hit" x="694" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="696.9" y="107.5" width="17.3" height="38.5"></rect>
+<rect class="seg-open" x="696.9" y="87.6" width="17.3" height="19.8"></rect>
+<rect class="seg-nothing" x="696.9" y="73.3" width="17.3" height="14.3"></rect></a><a href="workloads.html?from=2026-12-31&amp;to=2026-12-31"><title>31 Dec - $24.94: merged $8.61, still open $14.05, nothing merged $2.28</title>
+<rect class="chart-hit" x="717" y="10" width="23" height="136"></rect>
+<rect class="seg-merged" x="719.9" y="107" width="17.3" height="39"></rect>
+<rect class="seg-open" x="719.9" y="43.2" width="17.3" height="63.7"></rect>
+<rect class="seg-nothing" x="719.9" y="32.9" width="17.3" height="10.3"></rect></a>
+<line class="chart-axis" x1="50" y1="146" x2="740" y2="146"></line></svg><svg class="chart chart-1100" viewBox="0 0 1100 170" role="group" aria-label="List-price equivalent per day">
+<line class="chart-grid" x1="50" y1="146" x2="1080" y2="146"></line>
+<text x="44" y="146" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="100.7" x2="1080" y2="100.7"></line>
+<text x="44" y="100.7" text-anchor="end" dominant-baseline="middle">$10</text>
+<line class="chart-grid" x1="50" y1="55.3" x2="1080" y2="55.3"></line>
+<text x="44" y="55.3" text-anchor="end" dominant-baseline="middle">$20</text>
+<line class="chart-grid" x1="50" y1="10" x2="1080" y2="10"></line>
+<text x="44" y="10" text-anchor="end" dominant-baseline="middle">$30</text>
+<text x="1062.8" y="162" text-anchor="middle">31 Dec</text>
+<text x="959.8" y="162" text-anchor="middle">28 Dec</text>
+<text x="856.8" y="162" text-anchor="middle">25 Dec</text>
+<text x="753.8" y="162" text-anchor="middle">22 Dec</text>
+<text x="650.8" y="162" text-anchor="middle">19 Dec</text>
+<text x="547.8" y="162" text-anchor="middle">16 Dec</text>
+<text x="444.8" y="162" text-anchor="middle">13 Dec</text>
+<text x="341.8" y="162" text-anchor="middle">10 Dec</text>
+<text x="238.8" y="162" text-anchor="middle">7 Dec</text>
+<text x="135.8" y="162" text-anchor="middle">4 Dec</text><a href="workloads.html?from=2026-12-02&amp;to=2026-12-02"><title>2 Dec - $9.42: merged $7.48, still open $0.00, nothing merged $1.93</title>
+<rect class="chart-hit" x="50" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="54.3" y="112.1" width="25.8" height="33.9"></rect>
+<rect class="seg-nothing" x="54.3" y="103.3" width="25.8" height="8.8"></rect></a><a href="workloads.html?from=2026-12-03&amp;to=2026-12-03"><title>3 Dec - $15.03: merged $12.35, still open $0.00, nothing merged $2.68</title>
+<rect class="chart-hit" x="84.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="88.6" y="90" width="25.8" height="56"></rect>
+<rect class="seg-nothing" x="88.6" y="77.9" width="25.8" height="12.2"></rect></a><a href="workloads.html?from=2026-12-04&amp;to=2026-12-04"><title>4 Dec - $15.70: merged $13.99, still open $0.00, nothing merged $1.71</title>
+<rect class="chart-hit" x="118.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="123" y="82.6" width="25.8" height="63.4"></rect>
+<rect class="seg-nothing" x="123" y="74.8" width="25.8" height="7.7"></rect></a><a href="workloads.html?from=2026-12-05&amp;to=2026-12-05"><title>5 Dec - $4.94: merged $4.48, still open $0.00, nothing merged $0.46</title>
+<rect class="chart-hit" x="153" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="157.3" y="125.7" width="25.8" height="20.3"></rect>
+<rect class="seg-nothing" x="157.3" y="123.6" width="25.8" height="2.1"></rect></a><a href="workloads.html?from=2026-12-07&amp;to=2026-12-07"><title>7 Dec - $19.64: merged $16.58, still open $0.00, nothing merged $3.05</title>
+<rect class="chart-hit" x="221.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="226" y="70.8" width="25.8" height="75.2"></rect>
+<rect class="seg-nothing" x="226" y="57" width="25.8" height="13.8"></rect></a><a href="workloads.html?from=2026-12-08&amp;to=2026-12-08"><title>8 Dec - $19.74: merged $17.01, still open $0.00, nothing merged $2.72</title>
+<rect class="chart-hit" x="256" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="260.3" y="68.9" width="25.8" height="77.1"></rect>
+<rect class="seg-nothing" x="260.3" y="56.5" width="25.8" height="12.4"></rect></a><a href="workloads.html?from=2026-12-09&amp;to=2026-12-09"><title>9 Dec - $15.64: merged $14.62, still open $0.00, nothing merged $1.02</title>
+<rect class="chart-hit" x="290.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="294.6" y="79.7" width="25.8" height="66.3"></rect>
+<rect class="seg-nothing" x="294.6" y="75.1" width="25.8" height="4.6"></rect></a><a href="workloads.html?from=2026-12-10&amp;to=2026-12-10"><title>10 Dec - $9.11: merged $7.47, still open $0.00, nothing merged $1.64</title>
+<rect class="chart-hit" x="324.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="329" y="112.1" width="25.8" height="33.9"></rect>
+<rect class="seg-nothing" x="329" y="104.7" width="25.8" height="7.5"></rect></a><a href="workloads.html?from=2026-12-11&amp;to=2026-12-11"><title>11 Dec - $7.72: merged $6.81, still open $0.00, nothing merged $0.91</title>
+<rect class="chart-hit" x="359" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="363.3" y="115.1" width="25.8" height="30.9"></rect>
+<rect class="seg-nothing" x="363.3" y="111" width="25.8" height="4.1"></rect></a><a href="workloads.html?from=2026-12-12&amp;to=2026-12-12"><title>12 Dec - $4.30: merged $3.45, still open $0.00, nothing merged $0.85</title>
+<rect class="chart-hit" x="393.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="397.6" y="130.4" width="25.8" height="15.6"></rect>
+<rect class="seg-nothing" x="397.6" y="126.5" width="25.8" height="3.9"></rect></a><a href="workloads.html?from=2026-12-13&amp;to=2026-12-13"><title>13 Dec - $5.46: merged $4.85, still open $0.00, nothing merged $0.61</title>
+<rect class="chart-hit" x="427.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="432" y="124" width="25.8" height="22"></rect>
+<rect class="seg-nothing" x="432" y="121.3" width="25.8" height="2.8"></rect></a><a href="workloads.html?from=2026-12-14&amp;to=2026-12-14"><title>14 Dec - $13.53: merged $12.55, still open $0.00, nothing merged $0.98</title>
+<rect class="chart-hit" x="462" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="466.3" y="89.1" width="25.8" height="56.9"></rect>
+<rect class="seg-nothing" x="466.3" y="84.6" width="25.8" height="4.4"></rect></a><a href="workloads.html?from=2026-12-15&amp;to=2026-12-15"><title>15 Dec - $12.91: merged $10.36, still open $0.00, nothing merged $2.55</title>
+<rect class="chart-hit" x="496.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="500.6" y="99" width="25.8" height="47"></rect>
+<rect class="seg-nothing" x="500.6" y="87.5" width="25.8" height="11.5"></rect></a><a href="workloads.html?from=2026-12-16&amp;to=2026-12-16"><title>16 Dec - $21.76: merged $20.33, still open $0.00, nothing merged $1.43</title>
+<rect class="chart-hit" x="530.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="535" y="53.9" width="25.8" height="92.1"></rect>
+<rect class="seg-nothing" x="535" y="47.4" width="25.8" height="6.5"></rect></a><a href="workloads.html?from=2026-12-17&amp;to=2026-12-17"><title>17 Dec - $13.52: merged $11.58, still open $0.00, nothing merged $1.94</title>
+<rect class="chart-hit" x="565" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="569.3" y="93.5" width="25.8" height="52.5"></rect>
+<rect class="seg-nothing" x="569.3" y="84.7" width="25.8" height="8.8"></rect></a><a href="workloads.html?from=2026-12-18&amp;to=2026-12-18"><title>18 Dec - $12.49: merged $9.82, still open $0.00, nothing merged $2.67</title>
+<rect class="chart-hit" x="599.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="603.6" y="101.5" width="25.8" height="44.5"></rect>
+<rect class="seg-nothing" x="603.6" y="89.4" width="25.8" height="12.1"></rect></a><a href="workloads.html?from=2026-12-19&amp;to=2026-12-19"><title>19 Dec - $4.45: merged $3.91, still open $0.00, nothing merged $0.54</title>
+<rect class="chart-hit" x="633.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="638" y="128.3" width="25.8" height="17.7"></rect>
+<rect class="seg-nothing" x="638" y="125.8" width="25.8" height="2.5"></rect></a><a href="workloads.html?from=2026-12-21&amp;to=2026-12-21"><title>21 Dec - $8.52: merged $6.90, still open $0.00, nothing merged $1.62</title>
+<rect class="chart-hit" x="702.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="706.6" y="114.7" width="25.8" height="31.3"></rect>
+<rect class="seg-nothing" x="706.6" y="107.4" width="25.8" height="7.3"></rect></a><a href="workloads.html?from=2026-12-22&amp;to=2026-12-22"><title>22 Dec - $15.68: merged $12.52, still open $0.00, nothing merged $3.16</title>
+<rect class="chart-hit" x="736.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="741" y="89.3" width="25.8" height="56.7"></rect>
+<rect class="seg-nothing" x="741" y="74.9" width="25.8" height="14.3"></rect></a><a href="workloads.html?from=2026-12-23&amp;to=2026-12-23"><title>23 Dec - $21.68: merged $17.06, still open $0.00, nothing merged $4.62</title>
+<rect class="chart-hit" x="771" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="775.3" y="68.7" width="25.8" height="77.3"></rect>
+<rect class="seg-nothing" x="775.3" y="47.7" width="25.8" height="20.9"></rect></a><a href="workloads.html?from=2026-12-24&amp;to=2026-12-24"><title>24 Dec - $18.15: merged $16.66, still open $0.00, nothing merged $1.49</title>
+<rect class="chart-hit" x="805.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="809.6" y="70.5" width="25.8" height="75.5"></rect>
+<rect class="seg-nothing" x="809.6" y="63.7" width="25.8" height="6.8"></rect></a><a href="workloads.html?from=2026-12-25&amp;to=2026-12-25"><title>25 Dec - $18.55: merged $14.62, still open $0.00, nothing merged $3.93</title>
+<rect class="chart-hit" x="839.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="844" y="79.7" width="25.8" height="66.3"></rect>
+<rect class="seg-nothing" x="844" y="61.9" width="25.8" height="17.8"></rect></a><a href="workloads.html?from=2026-12-26&amp;to=2026-12-26"><title>26 Dec - $6.79: merged $5.53, still open $0.00, nothing merged $1.26</title>
+<rect class="chart-hit" x="874" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="878.3" y="121" width="25.8" height="25"></rect>
+<rect class="seg-nothing" x="878.3" y="115.2" width="25.8" height="5.7"></rect></a><a href="workloads.html?from=2026-12-27&amp;to=2026-12-27"><title>27 Dec - $5.82: merged $5.38, still open $0.00, nothing merged $0.44</title>
+<rect class="chart-hit" x="908.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="912.6" y="121.6" width="25.8" height="24.4"></rect>
+<rect class="seg-nothing" x="912.6" y="119.6" width="25.8" height="2"></rect></a><a href="workloads.html?from=2026-12-28&amp;to=2026-12-28"><title>28 Dec - $14.92: merged $13.75, still open $0.00, nothing merged $1.17</title>
+<rect class="chart-hit" x="942.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="947" y="83.7" width="25.8" height="62.3"></rect>
+<rect class="seg-nothing" x="947" y="78.4" width="25.8" height="5.3"></rect></a><a href="workloads.html?from=2026-12-29&amp;to=2026-12-29"><title>29 Dec - $9.22: merged $6.93, still open $0.95, nothing merged $1.35</title>
+<rect class="chart-hit" x="977" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="981.3" y="114.6" width="25.8" height="31.4"></rect>
+<rect class="seg-open" x="981.3" y="110.3" width="25.8" height="4.3"></rect>
+<rect class="seg-nothing" x="981.3" y="104.2" width="25.8" height="6.1"></rect></a><a href="workloads.html?from=2026-12-30&amp;to=2026-12-30"><title>30 Dec - $16.03: merged $8.50, still open $4.38, nothing merged $3.15</title>
+<rect class="chart-hit" x="1011.3" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="1015.6" y="107.5" width="25.8" height="38.5"></rect>
+<rect class="seg-open" x="1015.6" y="87.6" width="25.8" height="19.8"></rect>
+<rect class="seg-nothing" x="1015.6" y="73.3" width="25.8" height="14.3"></rect></a><a href="workloads.html?from=2026-12-31&amp;to=2026-12-31"><title>31 Dec - $24.94: merged $8.61, still open $14.05, nothing merged $2.28</title>
+<rect class="chart-hit" x="1045.7" y="10" width="34.3" height="136"></rect>
+<rect class="seg-merged" x="1050" y="107" width="25.8" height="39"></rect>
+<rect class="seg-open" x="1050" y="43.2" width="25.8" height="63.7"></rect>
+<rect class="seg-nothing" x="1050" y="32.9" width="25.8" height="10.3"></rect></a>
+<line class="chart-axis" x1="50" y1="146" x2="1080" y2="146"></line></svg><svg class="chart chart-1430" viewBox="0 0 1430 170" role="group" aria-label="List-price equivalent per day">
+<line class="chart-grid" x1="50" y1="146" x2="1410" y2="146"></line>
+<text x="44" y="146" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="100.7" x2="1410" y2="100.7"></line>
+<text x="44" y="100.7" text-anchor="end" dominant-baseline="middle">$10</text>
+<line class="chart-grid" x1="50" y1="55.3" x2="1410" y2="55.3"></line>
+<text x="44" y="55.3" text-anchor="end" dominant-baseline="middle">$20</text>
+<line class="chart-grid" x1="50" y1="10" x2="1410" y2="10"></line>
+<text x="44" y="10" text-anchor="end" dominant-baseline="middle">$30</text>
+<text x="1387.3" y="162" text-anchor="middle">31 Dec</text>
+<text x="1296.7" y="162" text-anchor="middle">29 Dec</text>
+<text x="1206" y="162" text-anchor="middle">27 Dec</text>
+<text x="1115.3" y="162" text-anchor="middle">25 Dec</text>
+<text x="1024.7" y="162" text-anchor="middle">23 Dec</text>
+<text x="934" y="162" text-anchor="middle">21 Dec</text>
+<text x="843.3" y="162" text-anchor="middle">19 Dec</text>
+<text x="752.7" y="162" text-anchor="middle">17 Dec</text>
+<text x="662" y="162" text-anchor="middle">15 Dec</text>
+<text x="571.3" y="162" text-anchor="middle">13 Dec</text>
+<text x="480.7" y="162" text-anchor="middle">11 Dec</text>
+<text x="390" y="162" text-anchor="middle">9 Dec</text>
+<text x="299.3" y="162" text-anchor="middle">7 Dec</text>
+<text x="208.7" y="162" text-anchor="middle">5 Dec</text>
+<text x="118" y="162" text-anchor="middle">3 Dec</text><a href="workloads.html?from=2026-12-02&amp;to=2026-12-02"><title>2 Dec - $9.42: merged $7.48, still open $0.00, nothing merged $1.93</title>
+<rect class="chart-hit" x="50" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="55.7" y="112.1" width="34" height="33.9"></rect>
+<rect class="seg-nothing" x="55.7" y="103.3" width="34" height="8.8"></rect></a><a href="workloads.html?from=2026-12-03&amp;to=2026-12-03"><title>3 Dec - $15.03: merged $12.35, still open $0.00, nothing merged $2.68</title>
+<rect class="chart-hit" x="95.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="101" y="90" width="34" height="56"></rect>
+<rect class="seg-nothing" x="101" y="77.9" width="34" height="12.2"></rect></a><a href="workloads.html?from=2026-12-04&amp;to=2026-12-04"><title>4 Dec - $15.70: merged $13.99, still open $0.00, nothing merged $1.71</title>
+<rect class="chart-hit" x="140.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="146.3" y="82.6" width="34" height="63.4"></rect>
+<rect class="seg-nothing" x="146.3" y="74.8" width="34" height="7.7"></rect></a><a href="workloads.html?from=2026-12-05&amp;to=2026-12-05"><title>5 Dec - $4.94: merged $4.48, still open $0.00, nothing merged $0.46</title>
+<rect class="chart-hit" x="186" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="191.7" y="125.7" width="34" height="20.3"></rect>
+<rect class="seg-nothing" x="191.7" y="123.6" width="34" height="2.1"></rect></a><a href="workloads.html?from=2026-12-07&amp;to=2026-12-07"><title>7 Dec - $19.64: merged $16.58, still open $0.00, nothing merged $3.05</title>
+<rect class="chart-hit" x="276.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="282.3" y="70.8" width="34" height="75.2"></rect>
+<rect class="seg-nothing" x="282.3" y="57" width="34" height="13.8"></rect></a><a href="workloads.html?from=2026-12-08&amp;to=2026-12-08"><title>8 Dec - $19.74: merged $17.01, still open $0.00, nothing merged $2.72</title>
+<rect class="chart-hit" x="322" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="327.7" y="68.9" width="34" height="77.1"></rect>
+<rect class="seg-nothing" x="327.7" y="56.5" width="34" height="12.4"></rect></a><a href="workloads.html?from=2026-12-09&amp;to=2026-12-09"><title>9 Dec - $15.64: merged $14.62, still open $0.00, nothing merged $1.02</title>
+<rect class="chart-hit" x="367.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="373" y="79.7" width="34" height="66.3"></rect>
+<rect class="seg-nothing" x="373" y="75.1" width="34" height="4.6"></rect></a><a href="workloads.html?from=2026-12-10&amp;to=2026-12-10"><title>10 Dec - $9.11: merged $7.47, still open $0.00, nothing merged $1.64</title>
+<rect class="chart-hit" x="412.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="418.3" y="112.1" width="34" height="33.9"></rect>
+<rect class="seg-nothing" x="418.3" y="104.7" width="34" height="7.5"></rect></a><a href="workloads.html?from=2026-12-11&amp;to=2026-12-11"><title>11 Dec - $7.72: merged $6.81, still open $0.00, nothing merged $0.91</title>
+<rect class="chart-hit" x="458" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="463.7" y="115.1" width="34" height="30.9"></rect>
+<rect class="seg-nothing" x="463.7" y="111" width="34" height="4.1"></rect></a><a href="workloads.html?from=2026-12-12&amp;to=2026-12-12"><title>12 Dec - $4.30: merged $3.45, still open $0.00, nothing merged $0.85</title>
+<rect class="chart-hit" x="503.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="509" y="130.4" width="34" height="15.6"></rect>
+<rect class="seg-nothing" x="509" y="126.5" width="34" height="3.9"></rect></a><a href="workloads.html?from=2026-12-13&amp;to=2026-12-13"><title>13 Dec - $5.46: merged $4.85, still open $0.00, nothing merged $0.61</title>
+<rect class="chart-hit" x="548.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="554.3" y="124" width="34" height="22"></rect>
+<rect class="seg-nothing" x="554.3" y="121.3" width="34" height="2.8"></rect></a><a href="workloads.html?from=2026-12-14&amp;to=2026-12-14"><title>14 Dec - $13.53: merged $12.55, still open $0.00, nothing merged $0.98</title>
+<rect class="chart-hit" x="594" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="599.7" y="89.1" width="34" height="56.9"></rect>
+<rect class="seg-nothing" x="599.7" y="84.6" width="34" height="4.4"></rect></a><a href="workloads.html?from=2026-12-15&amp;to=2026-12-15"><title>15 Dec - $12.91: merged $10.36, still open $0.00, nothing merged $2.55</title>
+<rect class="chart-hit" x="639.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="645" y="99" width="34" height="47"></rect>
+<rect class="seg-nothing" x="645" y="87.5" width="34" height="11.5"></rect></a><a href="workloads.html?from=2026-12-16&amp;to=2026-12-16"><title>16 Dec - $21.76: merged $20.33, still open $0.00, nothing merged $1.43</title>
+<rect class="chart-hit" x="684.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="690.3" y="53.9" width="34" height="92.1"></rect>
+<rect class="seg-nothing" x="690.3" y="47.4" width="34" height="6.5"></rect></a><a href="workloads.html?from=2026-12-17&amp;to=2026-12-17"><title>17 Dec - $13.52: merged $11.58, still open $0.00, nothing merged $1.94</title>
+<rect class="chart-hit" x="730" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="735.7" y="93.5" width="34" height="52.5"></rect>
+<rect class="seg-nothing" x="735.7" y="84.7" width="34" height="8.8"></rect></a><a href="workloads.html?from=2026-12-18&amp;to=2026-12-18"><title>18 Dec - $12.49: merged $9.82, still open $0.00, nothing merged $2.67</title>
+<rect class="chart-hit" x="775.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="781" y="101.5" width="34" height="44.5"></rect>
+<rect class="seg-nothing" x="781" y="89.4" width="34" height="12.1"></rect></a><a href="workloads.html?from=2026-12-19&amp;to=2026-12-19"><title>19 Dec - $4.45: merged $3.91, still open $0.00, nothing merged $0.54</title>
+<rect class="chart-hit" x="820.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="826.3" y="128.3" width="34" height="17.7"></rect>
+<rect class="seg-nothing" x="826.3" y="125.8" width="34" height="2.5"></rect></a><a href="workloads.html?from=2026-12-21&amp;to=2026-12-21"><title>21 Dec - $8.52: merged $6.90, still open $0.00, nothing merged $1.62</title>
+<rect class="chart-hit" x="911.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="917" y="114.7" width="34" height="31.3"></rect>
+<rect class="seg-nothing" x="917" y="107.4" width="34" height="7.3"></rect></a><a href="workloads.html?from=2026-12-22&amp;to=2026-12-22"><title>22 Dec - $15.68: merged $12.52, still open $0.00, nothing merged $3.16</title>
+<rect class="chart-hit" x="956.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="962.3" y="89.3" width="34" height="56.7"></rect>
+<rect class="seg-nothing" x="962.3" y="74.9" width="34" height="14.3"></rect></a><a href="workloads.html?from=2026-12-23&amp;to=2026-12-23"><title>23 Dec - $21.68: merged $17.06, still open $0.00, nothing merged $4.62</title>
+<rect class="chart-hit" x="1002" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1007.7" y="68.7" width="34" height="77.3"></rect>
+<rect class="seg-nothing" x="1007.7" y="47.7" width="34" height="20.9"></rect></a><a href="workloads.html?from=2026-12-24&amp;to=2026-12-24"><title>24 Dec - $18.15: merged $16.66, still open $0.00, nothing merged $1.49</title>
+<rect class="chart-hit" x="1047.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1053" y="70.5" width="34" height="75.5"></rect>
+<rect class="seg-nothing" x="1053" y="63.7" width="34" height="6.8"></rect></a><a href="workloads.html?from=2026-12-25&amp;to=2026-12-25"><title>25 Dec - $18.55: merged $14.62, still open $0.00, nothing merged $3.93</title>
+<rect class="chart-hit" x="1092.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1098.3" y="79.7" width="34" height="66.3"></rect>
+<rect class="seg-nothing" x="1098.3" y="61.9" width="34" height="17.8"></rect></a><a href="workloads.html?from=2026-12-26&amp;to=2026-12-26"><title>26 Dec - $6.79: merged $5.53, still open $0.00, nothing merged $1.26</title>
+<rect class="chart-hit" x="1138" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1143.7" y="121" width="34" height="25"></rect>
+<rect class="seg-nothing" x="1143.7" y="115.2" width="34" height="5.7"></rect></a><a href="workloads.html?from=2026-12-27&amp;to=2026-12-27"><title>27 Dec - $5.82: merged $5.38, still open $0.00, nothing merged $0.44</title>
+<rect class="chart-hit" x="1183.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1189" y="121.6" width="34" height="24.4"></rect>
+<rect class="seg-nothing" x="1189" y="119.6" width="34" height="2"></rect></a><a href="workloads.html?from=2026-12-28&amp;to=2026-12-28"><title>28 Dec - $14.92: merged $13.75, still open $0.00, nothing merged $1.17</title>
+<rect class="chart-hit" x="1228.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1234.3" y="83.7" width="34" height="62.3"></rect>
+<rect class="seg-nothing" x="1234.3" y="78.4" width="34" height="5.3"></rect></a><a href="workloads.html?from=2026-12-29&amp;to=2026-12-29"><title>29 Dec - $9.22: merged $6.93, still open $0.95, nothing merged $1.35</title>
+<rect class="chart-hit" x="1274" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1279.7" y="114.6" width="34" height="31.4"></rect>
+<rect class="seg-open" x="1279.7" y="110.3" width="34" height="4.3"></rect>
+<rect class="seg-nothing" x="1279.7" y="104.2" width="34" height="6.1"></rect></a><a href="workloads.html?from=2026-12-30&amp;to=2026-12-30"><title>30 Dec - $16.03: merged $8.50, still open $4.38, nothing merged $3.15</title>
+<rect class="chart-hit" x="1319.3" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1325" y="107.5" width="34" height="38.5"></rect>
+<rect class="seg-open" x="1325" y="87.6" width="34" height="19.8"></rect>
+<rect class="seg-nothing" x="1325" y="73.3" width="34" height="14.3"></rect></a><a href="workloads.html?from=2026-12-31&amp;to=2026-12-31"><title>31 Dec - $24.94: merged $8.61, still open $14.05, nothing merged $2.28</title>
+<rect class="chart-hit" x="1364.7" y="10" width="45.3" height="136"></rect>
+<rect class="seg-merged" x="1370.3" y="107" width="34" height="39"></rect>
+<rect class="seg-open" x="1370.3" y="43.2" width="34" height="63.7"></rect>
+<rect class="seg-nothing" x="1370.3" y="32.9" width="34" height="10.3"></rect></a>
+<line class="chart-axis" x1="50" y1="146" x2="1410" y2="146"></line></svg><svg class="chart chart-1900" viewBox="0 0 1900 170" role="group" aria-label="List-price equivalent per day">
+<line class="chart-grid" x1="50" y1="146" x2="1880" y2="146"></line>
+<text x="44" y="146" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="100.7" x2="1880" y2="100.7"></line>
+<text x="44" y="100.7" text-anchor="end" dominant-baseline="middle">$10</text>
+<line class="chart-grid" x1="50" y1="55.3" x2="1880" y2="55.3"></line>
+<text x="44" y="55.3" text-anchor="end" dominant-baseline="middle">$20</text>
+<line class="chart-grid" x1="50" y1="10" x2="1880" y2="10"></line>
+<text x="44" y="10" text-anchor="end" dominant-baseline="middle">$30</text>
+<text x="1849.5" y="162" text-anchor="middle">31 Dec</text>
+<text x="1727.5" y="162" text-anchor="middle">29 Dec</text>
+<text x="1605.5" y="162" text-anchor="middle">27 Dec</text>
+<text x="1483.5" y="162" text-anchor="middle">25 Dec</text>
+<text x="1361.5" y="162" text-anchor="middle">23 Dec</text>
+<text x="1239.5" y="162" text-anchor="middle">21 Dec</text>
+<text x="1117.5" y="162" text-anchor="middle">19 Dec</text>
+<text x="995.5" y="162" text-anchor="middle">17 Dec</text>
+<text x="873.5" y="162" text-anchor="middle">15 Dec</text>
+<text x="751.5" y="162" text-anchor="middle">13 Dec</text>
+<text x="629.5" y="162" text-anchor="middle">11 Dec</text>
+<text x="507.5" y="162" text-anchor="middle">9 Dec</text>
+<text x="385.5" y="162" text-anchor="middle">7 Dec</text>
+<text x="263.5" y="162" text-anchor="middle">5 Dec</text>
+<text x="141.5" y="162" text-anchor="middle">3 Dec</text><a href="workloads.html?from=2026-12-02&amp;to=2026-12-02"><title>2 Dec - $9.42: merged $7.48, still open $0.00, nothing merged $1.93</title>
+<rect class="chart-hit" x="50" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="57.6" y="112.1" width="45.8" height="33.9"></rect>
+<rect class="seg-nothing" x="57.6" y="103.3" width="45.8" height="8.8"></rect></a><a href="workloads.html?from=2026-12-03&amp;to=2026-12-03"><title>3 Dec - $15.03: merged $12.35, still open $0.00, nothing merged $2.68</title>
+<rect class="chart-hit" x="111" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="118.6" y="90" width="45.8" height="56"></rect>
+<rect class="seg-nothing" x="118.6" y="77.9" width="45.8" height="12.2"></rect></a><a href="workloads.html?from=2026-12-04&amp;to=2026-12-04"><title>4 Dec - $15.70: merged $13.99, still open $0.00, nothing merged $1.71</title>
+<rect class="chart-hit" x="172" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="179.6" y="82.6" width="45.8" height="63.4"></rect>
+<rect class="seg-nothing" x="179.6" y="74.8" width="45.8" height="7.7"></rect></a><a href="workloads.html?from=2026-12-05&amp;to=2026-12-05"><title>5 Dec - $4.94: merged $4.48, still open $0.00, nothing merged $0.46</title>
+<rect class="chart-hit" x="233" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="240.6" y="125.7" width="45.8" height="20.3"></rect>
+<rect class="seg-nothing" x="240.6" y="123.6" width="45.8" height="2.1"></rect></a><a href="workloads.html?from=2026-12-07&amp;to=2026-12-07"><title>7 Dec - $19.64: merged $16.58, still open $0.00, nothing merged $3.05</title>
+<rect class="chart-hit" x="355" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="362.6" y="70.8" width="45.8" height="75.2"></rect>
+<rect class="seg-nothing" x="362.6" y="57" width="45.8" height="13.8"></rect></a><a href="workloads.html?from=2026-12-08&amp;to=2026-12-08"><title>8 Dec - $19.74: merged $17.01, still open $0.00, nothing merged $2.72</title>
+<rect class="chart-hit" x="416" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="423.6" y="68.9" width="45.8" height="77.1"></rect>
+<rect class="seg-nothing" x="423.6" y="56.5" width="45.8" height="12.4"></rect></a><a href="workloads.html?from=2026-12-09&amp;to=2026-12-09"><title>9 Dec - $15.64: merged $14.62, still open $0.00, nothing merged $1.02</title>
+<rect class="chart-hit" x="477" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="484.6" y="79.7" width="45.8" height="66.3"></rect>
+<rect class="seg-nothing" x="484.6" y="75.1" width="45.8" height="4.6"></rect></a><a href="workloads.html?from=2026-12-10&amp;to=2026-12-10"><title>10 Dec - $9.11: merged $7.47, still open $0.00, nothing merged $1.64</title>
+<rect class="chart-hit" x="538" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="545.6" y="112.1" width="45.8" height="33.9"></rect>
+<rect class="seg-nothing" x="545.6" y="104.7" width="45.8" height="7.5"></rect></a><a href="workloads.html?from=2026-12-11&amp;to=2026-12-11"><title>11 Dec - $7.72: merged $6.81, still open $0.00, nothing merged $0.91</title>
+<rect class="chart-hit" x="599" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="606.6" y="115.1" width="45.8" height="30.9"></rect>
+<rect class="seg-nothing" x="606.6" y="111" width="45.8" height="4.1"></rect></a><a href="workloads.html?from=2026-12-12&amp;to=2026-12-12"><title>12 Dec - $4.30: merged $3.45, still open $0.00, nothing merged $0.85</title>
+<rect class="chart-hit" x="660" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="667.6" y="130.4" width="45.8" height="15.6"></rect>
+<rect class="seg-nothing" x="667.6" y="126.5" width="45.8" height="3.9"></rect></a><a href="workloads.html?from=2026-12-13&amp;to=2026-12-13"><title>13 Dec - $5.46: merged $4.85, still open $0.00, nothing merged $0.61</title>
+<rect class="chart-hit" x="721" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="728.6" y="124" width="45.8" height="22"></rect>
+<rect class="seg-nothing" x="728.6" y="121.3" width="45.8" height="2.8"></rect></a><a href="workloads.html?from=2026-12-14&amp;to=2026-12-14"><title>14 Dec - $13.53: merged $12.55, still open $0.00, nothing merged $0.98</title>
+<rect class="chart-hit" x="782" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="789.6" y="89.1" width="45.8" height="56.9"></rect>
+<rect class="seg-nothing" x="789.6" y="84.6" width="45.8" height="4.4"></rect></a><a href="workloads.html?from=2026-12-15&amp;to=2026-12-15"><title>15 Dec - $12.91: merged $10.36, still open $0.00, nothing merged $2.55</title>
+<rect class="chart-hit" x="843" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="850.6" y="99" width="45.8" height="47"></rect>
+<rect class="seg-nothing" x="850.6" y="87.5" width="45.8" height="11.5"></rect></a><a href="workloads.html?from=2026-12-16&amp;to=2026-12-16"><title>16 Dec - $21.76: merged $20.33, still open $0.00, nothing merged $1.43</title>
+<rect class="chart-hit" x="904" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="911.6" y="53.9" width="45.8" height="92.1"></rect>
+<rect class="seg-nothing" x="911.6" y="47.4" width="45.8" height="6.5"></rect></a><a href="workloads.html?from=2026-12-17&amp;to=2026-12-17"><title>17 Dec - $13.52: merged $11.58, still open $0.00, nothing merged $1.94</title>
+<rect class="chart-hit" x="965" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="972.6" y="93.5" width="45.8" height="52.5"></rect>
+<rect class="seg-nothing" x="972.6" y="84.7" width="45.8" height="8.8"></rect></a><a href="workloads.html?from=2026-12-18&amp;to=2026-12-18"><title>18 Dec - $12.49: merged $9.82, still open $0.00, nothing merged $2.67</title>
+<rect class="chart-hit" x="1026" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1033.6" y="101.5" width="45.8" height="44.5"></rect>
+<rect class="seg-nothing" x="1033.6" y="89.4" width="45.8" height="12.1"></rect></a><a href="workloads.html?from=2026-12-19&amp;to=2026-12-19"><title>19 Dec - $4.45: merged $3.91, still open $0.00, nothing merged $0.54</title>
+<rect class="chart-hit" x="1087" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1094.6" y="128.3" width="45.8" height="17.7"></rect>
+<rect class="seg-nothing" x="1094.6" y="125.8" width="45.8" height="2.5"></rect></a><a href="workloads.html?from=2026-12-21&amp;to=2026-12-21"><title>21 Dec - $8.52: merged $6.90, still open $0.00, nothing merged $1.62</title>
+<rect class="chart-hit" x="1209" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1216.6" y="114.7" width="45.8" height="31.3"></rect>
+<rect class="seg-nothing" x="1216.6" y="107.4" width="45.8" height="7.3"></rect></a><a href="workloads.html?from=2026-12-22&amp;to=2026-12-22"><title>22 Dec - $15.68: merged $12.52, still open $0.00, nothing merged $3.16</title>
+<rect class="chart-hit" x="1270" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1277.6" y="89.3" width="45.8" height="56.7"></rect>
+<rect class="seg-nothing" x="1277.6" y="74.9" width="45.8" height="14.3"></rect></a><a href="workloads.html?from=2026-12-23&amp;to=2026-12-23"><title>23 Dec - $21.68: merged $17.06, still open $0.00, nothing merged $4.62</title>
+<rect class="chart-hit" x="1331" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1338.6" y="68.7" width="45.8" height="77.3"></rect>
+<rect class="seg-nothing" x="1338.6" y="47.7" width="45.8" height="20.9"></rect></a><a href="workloads.html?from=2026-12-24&amp;to=2026-12-24"><title>24 Dec - $18.15: merged $16.66, still open $0.00, nothing merged $1.49</title>
+<rect class="chart-hit" x="1392" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1399.6" y="70.5" width="45.8" height="75.5"></rect>
+<rect class="seg-nothing" x="1399.6" y="63.7" width="45.8" height="6.8"></rect></a><a href="workloads.html?from=2026-12-25&amp;to=2026-12-25"><title>25 Dec - $18.55: merged $14.62, still open $0.00, nothing merged $3.93</title>
+<rect class="chart-hit" x="1453" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1460.6" y="79.7" width="45.8" height="66.3"></rect>
+<rect class="seg-nothing" x="1460.6" y="61.9" width="45.8" height="17.8"></rect></a><a href="workloads.html?from=2026-12-26&amp;to=2026-12-26"><title>26 Dec - $6.79: merged $5.53, still open $0.00, nothing merged $1.26</title>
+<rect class="chart-hit" x="1514" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1521.6" y="121" width="45.8" height="25"></rect>
+<rect class="seg-nothing" x="1521.6" y="115.2" width="45.8" height="5.7"></rect></a><a href="workloads.html?from=2026-12-27&amp;to=2026-12-27"><title>27 Dec - $5.82: merged $5.38, still open $0.00, nothing merged $0.44</title>
+<rect class="chart-hit" x="1575" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1582.6" y="121.6" width="45.8" height="24.4"></rect>
+<rect class="seg-nothing" x="1582.6" y="119.6" width="45.8" height="2"></rect></a><a href="workloads.html?from=2026-12-28&amp;to=2026-12-28"><title>28 Dec - $14.92: merged $13.75, still open $0.00, nothing merged $1.17</title>
+<rect class="chart-hit" x="1636" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1643.6" y="83.7" width="45.8" height="62.3"></rect>
+<rect class="seg-nothing" x="1643.6" y="78.4" width="45.8" height="5.3"></rect></a><a href="workloads.html?from=2026-12-29&amp;to=2026-12-29"><title>29 Dec - $9.22: merged $6.93, still open $0.95, nothing merged $1.35</title>
+<rect class="chart-hit" x="1697" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1704.6" y="114.6" width="45.8" height="31.4"></rect>
+<rect class="seg-open" x="1704.6" y="110.3" width="45.8" height="4.3"></rect>
+<rect class="seg-nothing" x="1704.6" y="104.2" width="45.8" height="6.1"></rect></a><a href="workloads.html?from=2026-12-30&amp;to=2026-12-30"><title>30 Dec - $16.03: merged $8.50, still open $4.38, nothing merged $3.15</title>
+<rect class="chart-hit" x="1758" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1765.6" y="107.5" width="45.8" height="38.5"></rect>
+<rect class="seg-open" x="1765.6" y="87.6" width="45.8" height="19.8"></rect>
+<rect class="seg-nothing" x="1765.6" y="73.3" width="45.8" height="14.3"></rect></a><a href="workloads.html?from=2026-12-31&amp;to=2026-12-31"><title>31 Dec - $24.94: merged $8.61, still open $14.05, nothing merged $2.28</title>
+<rect class="chart-hit" x="1819" y="10" width="61" height="136"></rect>
+<rect class="seg-merged" x="1826.6" y="107" width="45.8" height="39"></rect>
+<rect class="seg-open" x="1826.6" y="43.2" width="45.8" height="63.7"></rect>
+<rect class="seg-nothing" x="1826.6" y="32.9" width="45.8" height="10.3"></rect></a>
+<line class="chart-axis" x1="50" y1="146" x2="1880" y2="146"></line></svg></div></div></div></div></section>
+<form class="filters filters-below" method="get" action="insights-cost.html" aria-label="Applies to everything below"><span class="label filters-legend">Applies to everything below</span><label class="field"><span class="label">Kind</span><select name="kind"><option selected>Dispatch</option><option>Revision</option><option>Conflict resolution</option><option>All</option></select></label><label class="check"><input type="checkbox" name="manual" value="1"><span>Include manual workloads</span></label><button type="submit" class="button button-secondary">Apply</button></form>
+<section class="card typical-card" aria-label="Typical cost per workload">
+<header class="card-head">
+<h2>Typical cost per workload</h2></header>
+<div class="chart-body">
+<p class="insights-note">Each dot is the median cost of one day's workloads. A new harness, provider, model or reasoning effort starts a step, with a bar at its median and shading over its middle half. A triangle on the axis marks other config changes and links to the latest one's cohort. Each panel has its own dollar scale.</p>
+<div class="typical-panels">
+<figure class="typical-panel">
+<figcaption>
+<h3 class="chart-title">builder · forge</h3>
+<p class="muted">List-price equivalent, 87 workloads</p></figcaption>
+<div class="charts charts-paired"><svg class="chart chart-340" viewBox="0 0 340 186" role="group" aria-label="List-price equivalent per day for builder · forge">
+<line class="chart-grid" x1="50" y1="162" x2="320" y2="162"></line>
+<text x="44" y="162" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="120" x2="320" y2="120"></line>
+<text x="44" y="120" text-anchor="end" dominant-baseline="middle">$1</text>
+<line class="chart-grid" x1="50" y1="78" x2="320" y2="78"></line>
+<text x="44" y="78" text-anchor="end" dominant-baseline="middle">$2</text>
+<line class="chart-grid" x1="50" y1="36" x2="320" y2="36"></line>
+<text x="44" y="36" text-anchor="end" dominant-baseline="middle">$3</text>
+<text x="315.5" y="178" text-anchor="middle">31 Dec</text>
+<text x="225.5" y="178" text-anchor="middle">21 Dec</text>
+<text x="135.5" y="178" text-anchor="middle">11 Dec</text>
+<g><title>sonnet-5-5 · medium - median $1.73, middle half $1.18 to $2.53, 63 workloads (claude-code, Anthropic)</title>
+<rect class="chart-hit" x="50" y="0" width="180" height="162"></rect>
+<line class="step-start" x1="50" y1="36" x2="50" y2="162"></line>
+<rect class="step-middle" x="50" y="55.9" width="180" height="56.7"></rect>
+<line class="step-bar" x1="50" y1="89.3" x2="230" y2="89.3"></line>
+<text class="step-label" x="50" y="13"><tspan x="50">sonnet-5-5 · medium</tspan><tspan x="50" dy="13">$1.73</tspan></text></g>
+<g><title>sonnet-5-6 · medium - median $1.41, -18% from $1.73, middle half $0.96 to $2.06, 24 workloads (claude-code, Anthropic)</title>
+<rect class="chart-hit" x="230" y="0" width="90" height="162"></rect>
+<line class="step-start" x1="230" y1="36" x2="230" y2="162"></line>
+<rect class="step-middle" x="230" y="75.5" width="90" height="46.2"></rect>
+<line class="step-bar" x1="230" y1="102.8" x2="320" y2="102.8"></line>
+<text class="step-label" x="210.7" y="13"><tspan x="210.7">sonnet-5-6 · medium</tspan><tspan x="210.7" dy="13">$1.41 -18%</tspan></text></g>
+<line class="chart-axis" x1="50" y1="162" x2="320" y2="162"></line>
+<circle class="chart-dot" cx="54.5" cy="102.4" r="3"><title>2 Dec - median $1.42 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="63.5" cy="79.6" r="3"><title>3 Dec - median $1.96 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="72.5" cy="113.9" r="3"><title>4 Dec - median $1.14 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="99.5" cy="113.7" r="3"><title>7 Dec - median $1.15 of 1 workload</title></circle>
+<circle class="chart-dot" cx="108.5" cy="56.9" r="3"><title>8 Dec - median $2.50 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="117.5" cy="84.5" r="3"><title>9 Dec - median $1.84 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="126.5" cy="83.5" r="3"><title>10 Dec - median $1.87 of 4 workloads</title></circle>
+<circle class="chart-dot" cx="135.5" cy="69.5" r="3"><title>11 Dec - median $2.20 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="162.5" cy="88" r="3"><title>14 Dec - median $1.76 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="171.5" cy="94.8" r="3"><title>15 Dec - median $1.60 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="180.5" cy="111.3" r="3"><title>16 Dec - median $1.21 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="189.5" cy="66" r="3"><title>17 Dec - median $2.28 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="198.5" cy="106" r="3"><title>18 Dec - median $1.33 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="225.5" cy="89.2" r="3"><title>21 Dec - median $1.73 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="234.5" cy="119.9" r="3"><title>22 Dec - median $1.00 of 1 workload</title></circle>
+<circle class="chart-dot" cx="243.5" cy="94.4" r="3"><title>23 Dec - median $1.61 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="252.5" cy="121.1" r="3"><title>24 Dec - median $0.97 of 4 workloads</title></circle>
+<circle class="chart-dot" cx="261.5" cy="79.2" r="3"><title>25 Dec - median $1.97 of 2 workloads</title></circle>
+<circle class="chart-dot" cx="288.5" cy="107.7" r="3"><title>28 Dec - median $1.29 of 2 workloads</title></circle>
+<circle class="chart-dot" cx="297.5" cy="99.8" r="3"><title>29 Dec - median $1.48 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="306.5" cy="109.9" r="3"><title>30 Dec - median $1.24 of 1 workload</title></circle>
+<circle class="chart-dot" cx="315.5" cy="81.8" r="3"><title>31 Dec - median $1.91 of 4 workloads</title></circle><a href="#"><title>10 Dec - prompt template changed</title>
+<rect class="chart-hit" x="120.5" y="155" width="12" height="16"></rect>
+<path class="chart-triangle" d="M126.5 162l4 7h-8z"></path></a><a href="#"><title>27 Dec - skills and tool settings changed</title>
+<rect class="chart-hit" x="273.5" y="155" width="12" height="16"></rect>
+<path class="chart-triangle" d="M279.5 162l4 7h-8z"></path></a></svg><svg class="chart chart-540" viewBox="0 0 540 186" role="group" aria-label="List-price equivalent per day for builder · forge">
+<line class="chart-grid" x1="50" y1="162" x2="520" y2="162"></line>
+<text x="44" y="162" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="120" x2="520" y2="120"></line>
+<text x="44" y="120" text-anchor="end" dominant-baseline="middle">$1</text>
+<line class="chart-grid" x1="50" y1="78" x2="520" y2="78"></line>
+<text x="44" y="78" text-anchor="end" dominant-baseline="middle">$2</text>
+<line class="chart-grid" x1="50" y1="36" x2="520" y2="36"></line>
+<text x="44" y="36" text-anchor="end" dominant-baseline="middle">$3</text>
+<text x="512.2" y="178" text-anchor="middle">31 Dec</text>
+<text x="433.8" y="178" text-anchor="middle">26 Dec</text>
+<text x="355.5" y="178" text-anchor="middle">21 Dec</text>
+<text x="277.2" y="178" text-anchor="middle">16 Dec</text>
+<text x="198.8" y="178" text-anchor="middle">11 Dec</text>
+<text x="120.5" y="178" text-anchor="middle">6 Dec</text>
+<g><title>sonnet-5-5 · medium - median $1.73, middle half $1.18 to $2.53, 63 workloads (claude-code, Anthropic)</title>
+<rect class="chart-hit" x="50" y="0" width="313.3" height="162"></rect>
+<line class="step-start" x1="50" y1="36" x2="50" y2="162"></line>
+<rect class="step-middle" x="50" y="55.9" width="313.3" height="56.7"></rect>
+<line class="step-bar" x1="50" y1="89.3" x2="363.3" y2="89.3"></line>
+<text class="step-label" x="50" y="14"><tspan x="50">sonnet-5-5 · medium</tspan><tspan x="50" dy="14">$1.73</tspan></text></g>
+<g><title>sonnet-5-6 · medium - median $1.41, -18% from $1.73, middle half $0.96 to $2.06, 24 workloads (claude-code, Anthropic)</title>
+<rect class="chart-hit" x="363.3" y="0" width="156.7" height="162"></rect>
+<line class="step-start" x1="363.3" y1="36" x2="363.3" y2="162"></line>
+<rect class="step-middle" x="363.3" y="75.5" width="156.7" height="46.2"></rect>
+<line class="step-bar" x1="363.3" y1="102.8" x2="520" y2="102.8"></line>
+<text class="step-label" x="363.3" y="14"><tspan x="363.3">sonnet-5-6 · medium</tspan><tspan x="363.3" dy="14">$1.41 -18%</tspan></text></g>
+<line class="chart-axis" x1="50" y1="162" x2="520" y2="162"></line>
+<circle class="chart-dot" cx="57.8" cy="102.4" r="3"><title>2 Dec - median $1.42 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="73.5" cy="79.6" r="3"><title>3 Dec - median $1.96 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="89.2" cy="113.9" r="3"><title>4 Dec - median $1.14 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="136.2" cy="113.7" r="3"><title>7 Dec - median $1.15 of 1 workload</title></circle>
+<circle class="chart-dot" cx="151.8" cy="56.9" r="3"><title>8 Dec - median $2.50 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="167.5" cy="84.5" r="3"><title>9 Dec - median $1.84 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="183.2" cy="83.5" r="3"><title>10 Dec - median $1.87 of 4 workloads</title></circle>
+<circle class="chart-dot" cx="198.8" cy="69.5" r="3"><title>11 Dec - median $2.20 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="245.8" cy="88" r="3"><title>14 Dec - median $1.76 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="261.5" cy="94.8" r="3"><title>15 Dec - median $1.60 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="277.2" cy="111.3" r="3"><title>16 Dec - median $1.21 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="292.8" cy="66" r="3"><title>17 Dec - median $2.28 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="308.5" cy="106" r="3"><title>18 Dec - median $1.33 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="355.5" cy="89.2" r="3"><title>21 Dec - median $1.73 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="371.2" cy="119.9" r="3"><title>22 Dec - median $1.00 of 1 workload</title></circle>
+<circle class="chart-dot" cx="386.8" cy="94.4" r="3"><title>23 Dec - median $1.61 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="402.5" cy="121.1" r="3"><title>24 Dec - median $0.97 of 4 workloads</title></circle>
+<circle class="chart-dot" cx="418.2" cy="79.2" r="3"><title>25 Dec - median $1.97 of 2 workloads</title></circle>
+<circle class="chart-dot" cx="465.2" cy="107.7" r="3"><title>28 Dec - median $1.29 of 2 workloads</title></circle>
+<circle class="chart-dot" cx="480.8" cy="99.8" r="3"><title>29 Dec - median $1.48 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="496.5" cy="109.9" r="3"><title>30 Dec - median $1.24 of 1 workload</title></circle>
+<circle class="chart-dot" cx="512.2" cy="81.8" r="3"><title>31 Dec - median $1.91 of 4 workloads</title></circle><a href="#"><title>10 Dec - prompt template changed</title>
+<rect class="chart-hit" x="177.2" y="155" width="12" height="16"></rect>
+<path class="chart-triangle" d="M183.2 162l4 7h-8z"></path></a><a href="#"><title>27 Dec - skills and tool settings changed</title>
+<rect class="chart-hit" x="443.5" y="155" width="12" height="16"></rect>
+<path class="chart-triangle" d="M449.5 162l4 7h-8z"></path></a></svg><svg class="chart chart-700" viewBox="0 0 700 186" role="group" aria-label="List-price equivalent per day for builder · forge">
+<line class="chart-grid" x1="50" y1="162" x2="680" y2="162"></line>
+<text x="44" y="162" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="120" x2="680" y2="120"></line>
+<text x="44" y="120" text-anchor="end" dominant-baseline="middle">$1</text>
+<line class="chart-grid" x1="50" y1="78" x2="680" y2="78"></line>
+<text x="44" y="78" text-anchor="end" dominant-baseline="middle">$2</text>
+<line class="chart-grid" x1="50" y1="36" x2="680" y2="36"></line>
+<text x="44" y="36" text-anchor="end" dominant-baseline="middle">$3</text>
+<text x="669.5" y="178" text-anchor="middle">31 Dec</text>
+<text x="585.5" y="178" text-anchor="middle">27 Dec</text>
+<text x="501.5" y="178" text-anchor="middle">23 Dec</text>
+<text x="417.5" y="178" text-anchor="middle">19 Dec</text>
+<text x="333.5" y="178" text-anchor="middle">15 Dec</text>
+<text x="249.5" y="178" text-anchor="middle">11 Dec</text>
+<text x="165.5" y="178" text-anchor="middle">7 Dec</text>
+<text x="81.5" y="178" text-anchor="middle">3 Dec</text>
+<g><title>sonnet-5-5 · medium - median $1.73, middle half $1.18 to $2.53, 63 workloads (claude-code, Anthropic)</title>
+<rect class="chart-hit" x="50" y="0" width="420" height="162"></rect>
+<line class="step-start" x1="50" y1="36" x2="50" y2="162"></line>
+<rect class="step-middle" x="50" y="55.9" width="420" height="56.7"></rect>
+<line class="step-bar" x1="50" y1="89.3" x2="470" y2="89.3"></line>
+<text class="step-label" x="50" y="14"><tspan x="50">sonnet-5-5 · medium</tspan><tspan x="50" dy="14">$1.73</tspan></text></g>
+<g><title>sonnet-5-6 · medium - median $1.41, -18% from $1.73, middle half $0.96 to $2.06, 24 workloads (claude-code, Anthropic)</title>
+<rect class="chart-hit" x="470" y="0" width="210" height="162"></rect>
+<line class="step-start" x1="470" y1="36" x2="470" y2="162"></line>
+<rect class="step-middle" x="470" y="75.5" width="210" height="46.2"></rect>
+<line class="step-bar" x1="470" y1="102.8" x2="680" y2="102.8"></line>
+<text class="step-label" x="470" y="14"><tspan x="470">sonnet-5-6 · medium</tspan><tspan x="470" dy="14">$1.41 -18%</tspan></text></g>
+<line class="chart-axis" x1="50" y1="162" x2="680" y2="162"></line>
+<circle class="chart-dot" cx="60.5" cy="102.4" r="3"><title>2 Dec - median $1.42 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="81.5" cy="79.6" r="3"><title>3 Dec - median $1.96 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="102.5" cy="113.9" r="3"><title>4 Dec - median $1.14 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="165.5" cy="113.7" r="3"><title>7 Dec - median $1.15 of 1 workload</title></circle>
+<circle class="chart-dot" cx="186.5" cy="56.9" r="3"><title>8 Dec - median $2.50 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="207.5" cy="84.5" r="3"><title>9 Dec - median $1.84 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="228.5" cy="83.5" r="3"><title>10 Dec - median $1.87 of 4 workloads</title></circle>
+<circle class="chart-dot" cx="249.5" cy="69.5" r="3"><title>11 Dec - median $2.20 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="312.5" cy="88" r="3"><title>14 Dec - median $1.76 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="333.5" cy="94.8" r="3"><title>15 Dec - median $1.60 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="354.5" cy="111.3" r="3"><title>16 Dec - median $1.21 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="375.5" cy="66" r="3"><title>17 Dec - median $2.28 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="396.5" cy="106" r="3"><title>18 Dec - median $1.33 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="459.5" cy="89.2" r="3"><title>21 Dec - median $1.73 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="480.5" cy="119.9" r="3"><title>22 Dec - median $1.00 of 1 workload</title></circle>
+<circle class="chart-dot" cx="501.5" cy="94.4" r="3"><title>23 Dec - median $1.61 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="522.5" cy="121.1" r="3"><title>24 Dec - median $0.97 of 4 workloads</title></circle>
+<circle class="chart-dot" cx="543.5" cy="79.2" r="3"><title>25 Dec - median $1.97 of 2 workloads</title></circle>
+<circle class="chart-dot" cx="606.5" cy="107.7" r="3"><title>28 Dec - median $1.29 of 2 workloads</title></circle>
+<circle class="chart-dot" cx="627.5" cy="99.8" r="3"><title>29 Dec - median $1.48 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="648.5" cy="109.9" r="3"><title>30 Dec - median $1.24 of 1 workload</title></circle>
+<circle class="chart-dot" cx="669.5" cy="81.8" r="3"><title>31 Dec - median $1.91 of 4 workloads</title></circle><a href="#"><title>10 Dec - prompt template changed</title>
+<rect class="chart-hit" x="222.5" y="155" width="12" height="16"></rect>
+<path class="chart-triangle" d="M228.5 162l4 7h-8z"></path></a><a href="#"><title>27 Dec - skills and tool settings changed</title>
+<rect class="chart-hit" x="579.5" y="155" width="12" height="16"></rect>
+<path class="chart-triangle" d="M585.5 162l4 7h-8z"></path></a></svg><svg class="chart chart-900" viewBox="0 0 900 186" role="group" aria-label="List-price equivalent per day for builder · forge">
+<line class="chart-grid" x1="50" y1="162" x2="880" y2="162"></line>
+<text x="44" y="162" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="120" x2="880" y2="120"></line>
+<text x="44" y="120" text-anchor="end" dominant-baseline="middle">$1</text>
+<line class="chart-grid" x1="50" y1="78" x2="880" y2="78"></line>
+<text x="44" y="78" text-anchor="end" dominant-baseline="middle">$2</text>
+<line class="chart-grid" x1="50" y1="36" x2="880" y2="36"></line>
+<text x="44" y="36" text-anchor="end" dominant-baseline="middle">$3</text>
+<text x="866.2" y="178" text-anchor="middle">31 Dec</text>
+<text x="783.2" y="178" text-anchor="middle">28 Dec</text>
+<text x="700.2" y="178" text-anchor="middle">25 Dec</text>
+<text x="617.2" y="178" text-anchor="middle">22 Dec</text>
+<text x="534.2" y="178" text-anchor="middle">19 Dec</text>
+<text x="451.2" y="178" text-anchor="middle">16 Dec</text>
+<text x="368.2" y="178" text-anchor="middle">13 Dec</text>
+<text x="285.2" y="178" text-anchor="middle">10 Dec</text>
+<text x="202.2" y="178" text-anchor="middle">7 Dec</text>
+<text x="119.2" y="178" text-anchor="middle">4 Dec</text>
+<g><title>sonnet-5-5 · medium - median $1.73, middle half $1.18 to $2.53, 63 workloads (claude-code, Anthropic)</title>
+<rect class="chart-hit" x="50" y="0" width="553.3" height="162"></rect>
+<line class="step-start" x1="50" y1="36" x2="50" y2="162"></line>
+<rect class="step-middle" x="50" y="55.9" width="553.3" height="56.7"></rect>
+<line class="step-bar" x1="50" y1="89.3" x2="603.3" y2="89.3"></line>
+<text class="step-label" x="50" y="14"><tspan x="50">sonnet-5-5 · medium</tspan><tspan x="50" dy="14">$1.73</tspan></text></g>
+<g><title>sonnet-5-6 · medium - median $1.41, -18% from $1.73, middle half $0.96 to $2.06, 24 workloads (claude-code, Anthropic)</title>
+<rect class="chart-hit" x="603.3" y="0" width="276.7" height="162"></rect>
+<line class="step-start" x1="603.3" y1="36" x2="603.3" y2="162"></line>
+<rect class="step-middle" x="603.3" y="75.5" width="276.7" height="46.2"></rect>
+<line class="step-bar" x1="603.3" y1="102.8" x2="880" y2="102.8"></line>
+<text class="step-label" x="603.3" y="14"><tspan x="603.3">sonnet-5-6 · medium</tspan><tspan x="603.3" dy="14">$1.41 -18%</tspan></text></g>
+<line class="chart-axis" x1="50" y1="162" x2="880" y2="162"></line>
+<circle class="chart-dot" cx="63.8" cy="102.4" r="3"><title>2 Dec - median $1.42 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="91.5" cy="79.6" r="3"><title>3 Dec - median $1.96 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="119.2" cy="113.9" r="3"><title>4 Dec - median $1.14 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="202.2" cy="113.7" r="3"><title>7 Dec - median $1.15 of 1 workload</title></circle>
+<circle class="chart-dot" cx="229.8" cy="56.9" r="3"><title>8 Dec - median $2.50 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="257.5" cy="84.5" r="3"><title>9 Dec - median $1.84 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="285.2" cy="83.5" r="3"><title>10 Dec - median $1.87 of 4 workloads</title></circle>
+<circle class="chart-dot" cx="312.8" cy="69.5" r="3"><title>11 Dec - median $2.20 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="395.8" cy="88" r="3"><title>14 Dec - median $1.76 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="423.5" cy="94.8" r="3"><title>15 Dec - median $1.60 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="451.2" cy="111.3" r="3"><title>16 Dec - median $1.21 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="478.8" cy="66" r="3"><title>17 Dec - median $2.28 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="506.5" cy="106" r="3"><title>18 Dec - median $1.33 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="589.5" cy="89.2" r="3"><title>21 Dec - median $1.73 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="617.2" cy="119.9" r="3"><title>22 Dec - median $1.00 of 1 workload</title></circle>
+<circle class="chart-dot" cx="644.8" cy="94.4" r="3"><title>23 Dec - median $1.61 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="672.5" cy="121.1" r="3"><title>24 Dec - median $0.97 of 4 workloads</title></circle>
+<circle class="chart-dot" cx="700.2" cy="79.2" r="3"><title>25 Dec - median $1.97 of 2 workloads</title></circle>
+<circle class="chart-dot" cx="783.2" cy="107.7" r="3"><title>28 Dec - median $1.29 of 2 workloads</title></circle>
+<circle class="chart-dot" cx="810.8" cy="99.8" r="3"><title>29 Dec - median $1.48 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="838.5" cy="109.9" r="3"><title>30 Dec - median $1.24 of 1 workload</title></circle>
+<circle class="chart-dot" cx="866.2" cy="81.8" r="3"><title>31 Dec - median $1.91 of 4 workloads</title></circle><a href="#"><title>10 Dec - prompt template changed</title>
+<rect class="chart-hit" x="279.2" y="155" width="12" height="16"></rect>
+<path class="chart-triangle" d="M285.2 162l4 7h-8z"></path></a><a href="#"><title>27 Dec - skills and tool settings changed</title>
+<rect class="chart-hit" x="749.5" y="155" width="12" height="16"></rect>
+<path class="chart-triangle" d="M755.5 162l4 7h-8z"></path></a></svg></div></figure>
+<figure class="typical-panel">
+<figcaption>
+<h3 class="chart-title">builder · almanac</h3>
+<p class="muted">Billed cost, 44 workloads</p></figcaption>
+<div class="charts charts-paired"><svg class="chart chart-340" viewBox="0 0 340 186" role="group" aria-label="Billed cost per day for builder · almanac">
+<line class="chart-grid" x1="50" y1="162" x2="320" y2="162"></line>
+<text x="44" y="162" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="130.5" x2="320" y2="130.5"></line>
+<text x="44" y="130.5" text-anchor="end" dominant-baseline="middle">$0.1</text>
+<line class="chart-grid" x1="50" y1="99" x2="320" y2="99"></line>
+<text x="44" y="99" text-anchor="end" dominant-baseline="middle">$0.2</text>
+<line class="chart-grid" x1="50" y1="67.5" x2="320" y2="67.5"></line>
+<text x="44" y="67.5" text-anchor="end" dominant-baseline="middle">$0.3</text>
+<line class="chart-grid" x1="50" y1="36" x2="320" y2="36"></line>
+<text x="44" y="36" text-anchor="end" dominant-baseline="middle">$0.4</text>
+<text x="315.5" y="178" text-anchor="middle">31 Dec</text>
+<text x="225.5" y="178" text-anchor="middle">21 Dec</text>
+<text x="135.5" y="178" text-anchor="middle">11 Dec</text>
+<g><title>glm-5 · default - median $0.23, middle half $0.16 to $0.34, 19 workloads (pi, Z.AI)</title>
+<rect class="chart-hit" x="68" y="0" width="153" height="162"></rect>
+<line class="step-start" x1="68" y1="36" x2="68" y2="162"></line>
+<rect class="step-middle" x="68" y="56.2" width="153" height="56.5"></rect>
+<line class="step-bar" x1="68" y1="89.6" x2="221" y2="89.6"></line>
+<text class="step-label" x="68" y="13"><tspan x="68">glm-5 · default</tspan><tspan x="68" dy="13">$0.23</tspan></text></g>
+<g><title>glm-5 · default - median $0.21, -9% from $0.23, middle half $0.14 to $0.31, 25 workloads (pi, Novita)</title>
+<rect class="chart-hit" x="221" y="0" width="90" height="162"></rect>
+<line class="step-start" x1="221" y1="36" x2="221" y2="162"></line>
+<rect class="step-middle" x="221" y="65.4" width="90" height="51.6"></rect>
+<line class="step-bar" x1="221" y1="95.9" x2="311" y2="95.9"></line>
+<text class="step-label" x="221" y="13"><tspan x="221">glm-5 · default</tspan><tspan x="221" dy="13">$0.21 -9%</tspan></text></g>
+<line class="chart-axis" x1="50" y1="162" x2="320" y2="162"></line>
+<circle class="chart-dot" cx="72.5" cy="102" r="3"><title>4 Dec - median $0.19 of 1 workload</title></circle>
+<circle class="chart-dot" cx="108.5" cy="67.5" r="3"><title>8 Dec - median $0.30 of 1 workload</title></circle>
+<circle class="chart-dot" cx="126.5" cy="68.3" r="3"><title>10 Dec - median $0.30 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="162.5" cy="100.2" r="3"><title>14 Dec - median $0.20 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="180.5" cy="64.6" r="3"><title>16 Dec - median $0.31 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="198.5" cy="62.5" r="3"><title>18 Dec - median $0.32 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="225.5" cy="67.4" r="3"><title>21 Dec - median $0.30 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="243.5" cy="77.5" r="3"><title>23 Dec - median $0.27 of 4 workloads</title></circle>
+<circle class="chart-dot" cx="252.5" cy="113.5" r="3"><title>24 Dec - median $0.15 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="270.5" cy="111.1" r="3"><title>26 Dec - median $0.16 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="297.5" cy="84.8" r="3"><title>29 Dec - median $0.25 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="306.5" cy="89.7" r="3"><title>30 Dec - median $0.23 of 3 workloads</title></circle></svg><svg class="chart chart-540" viewBox="0 0 540 186" role="group" aria-label="Billed cost per day for builder · almanac">
+<line class="chart-grid" x1="50" y1="162" x2="520" y2="162"></line>
+<text x="44" y="162" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="130.5" x2="520" y2="130.5"></line>
+<text x="44" y="130.5" text-anchor="end" dominant-baseline="middle">$0.1</text>
+<line class="chart-grid" x1="50" y1="99" x2="520" y2="99"></line>
+<text x="44" y="99" text-anchor="end" dominant-baseline="middle">$0.2</text>
+<line class="chart-grid" x1="50" y1="67.5" x2="520" y2="67.5"></line>
+<text x="44" y="67.5" text-anchor="end" dominant-baseline="middle">$0.3</text>
+<line class="chart-grid" x1="50" y1="36" x2="520" y2="36"></line>
+<text x="44" y="36" text-anchor="end" dominant-baseline="middle">$0.4</text>
+<text x="512.2" y="178" text-anchor="middle">31 Dec</text>
+<text x="433.8" y="178" text-anchor="middle">26 Dec</text>
+<text x="355.5" y="178" text-anchor="middle">21 Dec</text>
+<text x="277.2" y="178" text-anchor="middle">16 Dec</text>
+<text x="198.8" y="178" text-anchor="middle">11 Dec</text>
+<text x="120.5" y="178" text-anchor="middle">6 Dec</text>
+<g><title>glm-5 · default - median $0.23, middle half $0.16 to $0.34, 19 workloads (pi, Z.AI)</title>
+<rect class="chart-hit" x="81.3" y="0" width="266.3" height="162"></rect>
+<line class="step-start" x1="81.3" y1="36" x2="81.3" y2="162"></line>
+<rect class="step-middle" x="81.3" y="56.2" width="266.3" height="56.5"></rect>
+<line class="step-bar" x1="81.3" y1="89.6" x2="347.7" y2="89.6"></line>
+<text class="step-label" x="81.3" y="14"><tspan x="81.3">glm-5 · default</tspan><tspan x="81.3" dy="14">$0.23</tspan></text></g>
+<g><title>glm-5 · default - median $0.21, -9% from $0.23, middle half $0.14 to $0.31, 25 workloads (pi, Novita)</title>
+<rect class="chart-hit" x="347.7" y="0" width="156.7" height="162"></rect>
+<line class="step-start" x1="347.7" y1="36" x2="347.7" y2="162"></line>
+<rect class="step-middle" x="347.7" y="65.4" width="156.7" height="51.6"></rect>
+<line class="step-bar" x1="347.7" y1="95.9" x2="504.3" y2="95.9"></line>
+<text class="step-label" x="347.7" y="14"><tspan x="347.7">glm-5 · default</tspan><tspan x="347.7" dy="14">$0.21 -9%</tspan></text></g>
+<line class="chart-axis" x1="50" y1="162" x2="520" y2="162"></line>
+<circle class="chart-dot" cx="89.2" cy="102" r="3"><title>4 Dec - median $0.19 of 1 workload</title></circle>
+<circle class="chart-dot" cx="151.8" cy="67.5" r="3"><title>8 Dec - median $0.30 of 1 workload</title></circle>
+<circle class="chart-dot" cx="183.2" cy="68.3" r="3"><title>10 Dec - median $0.30 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="245.8" cy="100.2" r="3"><title>14 Dec - median $0.20 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="277.2" cy="64.6" r="3"><title>16 Dec - median $0.31 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="308.5" cy="62.5" r="3"><title>18 Dec - median $0.32 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="355.5" cy="67.4" r="3"><title>21 Dec - median $0.30 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="386.8" cy="77.5" r="3"><title>23 Dec - median $0.27 of 4 workloads</title></circle>
+<circle class="chart-dot" cx="402.5" cy="113.5" r="3"><title>24 Dec - median $0.15 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="433.8" cy="111.1" r="3"><title>26 Dec - median $0.16 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="480.8" cy="84.8" r="3"><title>29 Dec - median $0.25 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="496.5" cy="89.7" r="3"><title>30 Dec - median $0.23 of 3 workloads</title></circle></svg><svg class="chart chart-700" viewBox="0 0 700 186" role="group" aria-label="Billed cost per day for builder · almanac">
+<line class="chart-grid" x1="50" y1="162" x2="680" y2="162"></line>
+<text x="44" y="162" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="130.5" x2="680" y2="130.5"></line>
+<text x="44" y="130.5" text-anchor="end" dominant-baseline="middle">$0.1</text>
+<line class="chart-grid" x1="50" y1="99" x2="680" y2="99"></line>
+<text x="44" y="99" text-anchor="end" dominant-baseline="middle">$0.2</text>
+<line class="chart-grid" x1="50" y1="67.5" x2="680" y2="67.5"></line>
+<text x="44" y="67.5" text-anchor="end" dominant-baseline="middle">$0.3</text>
+<line class="chart-grid" x1="50" y1="36" x2="680" y2="36"></line>
+<text x="44" y="36" text-anchor="end" dominant-baseline="middle">$0.4</text>
+<text x="669.5" y="178" text-anchor="middle">31 Dec</text>
+<text x="585.5" y="178" text-anchor="middle">27 Dec</text>
+<text x="501.5" y="178" text-anchor="middle">23 Dec</text>
+<text x="417.5" y="178" text-anchor="middle">19 Dec</text>
+<text x="333.5" y="178" text-anchor="middle">15 Dec</text>
+<text x="249.5" y="178" text-anchor="middle">11 Dec</text>
+<text x="165.5" y="178" text-anchor="middle">7 Dec</text>
+<text x="81.5" y="178" text-anchor="middle">3 Dec</text>
+<g><title>glm-5 · default - median $0.23, middle half $0.16 to $0.34, 19 workloads (pi, Z.AI)</title>
+<rect class="chart-hit" x="92" y="0" width="357" height="162"></rect>
+<line class="step-start" x1="92" y1="36" x2="92" y2="162"></line>
+<rect class="step-middle" x="92" y="56.2" width="357" height="56.5"></rect>
+<line class="step-bar" x1="92" y1="89.6" x2="449" y2="89.6"></line>
+<text class="step-label" x="92" y="14"><tspan x="92">glm-5 · default</tspan><tspan x="92" dy="14">$0.23</tspan></text></g>
+<g><title>glm-5 · default - median $0.21, -9% from $0.23, middle half $0.14 to $0.31, 25 workloads (pi, Novita)</title>
+<rect class="chart-hit" x="449" y="0" width="210" height="162"></rect>
+<line class="step-start" x1="449" y1="36" x2="449" y2="162"></line>
+<rect class="step-middle" x="449" y="65.4" width="210" height="51.6"></rect>
+<line class="step-bar" x1="449" y1="95.9" x2="659" y2="95.9"></line>
+<text class="step-label" x="449" y="14"><tspan x="449">glm-5 · default</tspan><tspan x="449" dy="14">$0.21 -9%</tspan></text></g>
+<line class="chart-axis" x1="50" y1="162" x2="680" y2="162"></line>
+<circle class="chart-dot" cx="102.5" cy="102" r="3"><title>4 Dec - median $0.19 of 1 workload</title></circle>
+<circle class="chart-dot" cx="186.5" cy="67.5" r="3"><title>8 Dec - median $0.30 of 1 workload</title></circle>
+<circle class="chart-dot" cx="228.5" cy="68.3" r="3"><title>10 Dec - median $0.30 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="312.5" cy="100.2" r="3"><title>14 Dec - median $0.20 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="354.5" cy="64.6" r="3"><title>16 Dec - median $0.31 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="396.5" cy="62.5" r="3"><title>18 Dec - median $0.32 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="459.5" cy="67.4" r="3"><title>21 Dec - median $0.30 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="501.5" cy="77.5" r="3"><title>23 Dec - median $0.27 of 4 workloads</title></circle>
+<circle class="chart-dot" cx="522.5" cy="113.5" r="3"><title>24 Dec - median $0.15 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="564.5" cy="111.1" r="3"><title>26 Dec - median $0.16 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="627.5" cy="84.8" r="3"><title>29 Dec - median $0.25 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="648.5" cy="89.7" r="3"><title>30 Dec - median $0.23 of 3 workloads</title></circle></svg><svg class="chart chart-900" viewBox="0 0 900 186" role="group" aria-label="Billed cost per day for builder · almanac">
+<line class="chart-grid" x1="50" y1="162" x2="880" y2="162"></line>
+<text x="44" y="162" text-anchor="end" dominant-baseline="middle">$0</text>
+<line class="chart-grid" x1="50" y1="130.5" x2="880" y2="130.5"></line>
+<text x="44" y="130.5" text-anchor="end" dominant-baseline="middle">$0.1</text>
+<line class="chart-grid" x1="50" y1="99" x2="880" y2="99"></line>
+<text x="44" y="99" text-anchor="end" dominant-baseline="middle">$0.2</text>
+<line class="chart-grid" x1="50" y1="67.5" x2="880" y2="67.5"></line>
+<text x="44" y="67.5" text-anchor="end" dominant-baseline="middle">$0.3</text>
+<line class="chart-grid" x1="50" y1="36" x2="880" y2="36"></line>
+<text x="44" y="36" text-anchor="end" dominant-baseline="middle">$0.4</text>
+<text x="866.2" y="178" text-anchor="middle">31 Dec</text>
+<text x="783.2" y="178" text-anchor="middle">28 Dec</text>
+<text x="700.2" y="178" text-anchor="middle">25 Dec</text>
+<text x="617.2" y="178" text-anchor="middle">22 Dec</text>
+<text x="534.2" y="178" text-anchor="middle">19 Dec</text>
+<text x="451.2" y="178" text-anchor="middle">16 Dec</text>
+<text x="368.2" y="178" text-anchor="middle">13 Dec</text>
+<text x="285.2" y="178" text-anchor="middle">10 Dec</text>
+<text x="202.2" y="178" text-anchor="middle">7 Dec</text>
+<text x="119.2" y="178" text-anchor="middle">4 Dec</text>
+<g><title>glm-5 · default - median $0.23, middle half $0.16 to $0.34, 19 workloads (pi, Z.AI)</title>
+<rect class="chart-hit" x="105.3" y="0" width="470.3" height="162"></rect>
+<line class="step-start" x1="105.3" y1="36" x2="105.3" y2="162"></line>
+<rect class="step-middle" x="105.3" y="56.2" width="470.3" height="56.5"></rect>
+<line class="step-bar" x1="105.3" y1="89.6" x2="575.7" y2="89.6"></line>
+<text class="step-label" x="105.3" y="14"><tspan x="105.3">glm-5 · default</tspan><tspan x="105.3" dy="14">$0.23</tspan></text></g>
+<g><title>glm-5 · default - median $0.21, -9% from $0.23, middle half $0.14 to $0.31, 25 workloads (pi, Novita)</title>
+<rect class="chart-hit" x="575.7" y="0" width="276.7" height="162"></rect>
+<line class="step-start" x1="575.7" y1="36" x2="575.7" y2="162"></line>
+<rect class="step-middle" x="575.7" y="65.4" width="276.7" height="51.6"></rect>
+<line class="step-bar" x1="575.7" y1="95.9" x2="852.3" y2="95.9"></line>
+<text class="step-label" x="575.7" y="14"><tspan x="575.7">glm-5 · default</tspan><tspan x="575.7" dy="14">$0.21 -9%</tspan></text></g>
+<line class="chart-axis" x1="50" y1="162" x2="880" y2="162"></line>
+<circle class="chart-dot" cx="119.2" cy="102" r="3"><title>4 Dec - median $0.19 of 1 workload</title></circle>
+<circle class="chart-dot" cx="229.8" cy="67.5" r="3"><title>8 Dec - median $0.30 of 1 workload</title></circle>
+<circle class="chart-dot" cx="285.2" cy="68.3" r="3"><title>10 Dec - median $0.30 of 5 workloads</title></circle>
+<circle class="chart-dot" cx="395.8" cy="100.2" r="3"><title>14 Dec - median $0.20 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="451.2" cy="64.6" r="3"><title>16 Dec - median $0.31 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="506.5" cy="62.5" r="3"><title>18 Dec - median $0.32 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="589.5" cy="67.4" r="3"><title>21 Dec - median $0.30 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="644.8" cy="77.5" r="3"><title>23 Dec - median $0.27 of 4 workloads</title></circle>
+<circle class="chart-dot" cx="672.5" cy="113.5" r="3"><title>24 Dec - median $0.15 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="727.8" cy="111.1" r="3"><title>26 Dec - median $0.16 of 3 workloads</title></circle>
+<circle class="chart-dot" cx="810.8" cy="84.8" r="3"><title>29 Dec - median $0.25 of 6 workloads</title></circle>
+<circle class="chart-dot" cx="838.5" cy="89.7" r="3"><title>30 Dec - median $0.23 of 3 workloads</title></circle></svg></div></figure></div></div></section>
+<div class="cost-tables">
+<section class="card cohort-card" aria-label="Active cohorts">
+<header class="card-head">
+<h2>Active cohorts</h2></header>
+<table class="cohorts cohorts-cost">
+<thead>
+<tr>
+<th scope="col" class="cohort-name">Cohort</th>
+<th scope="col">Workloads</th>
+<th scope="col">Median cost</th>
+<th scope="col">p90 cost</th>
+<th scope="col">Cost per merged PR</th>
+<th scope="col">Cache hit</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row" class="cohort-name" title="4be09a12"><span class="cohort-label"><a href="#">claude-code · sonnet-5-6 · medium · prompt#7c1e · 4be09a12</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Active for builder on forge and ledger</span></th>
+<td data-label="Workloads">64</td>
+<td data-label="Median cost" title="List-price equivalent, not billed">$1.412630</td>
+<td data-label="p90 cost" title="List-price equivalent, not billed">$3.204811</td>
+<td data-label="Cost per merged PR" class="is-strong" title="List-price equivalent, not billed">$1.871204</td>
+<td data-label="Cache hit">95.8%</td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="91d3f7a0"><span class="cohort-label"><a href="#">claude-code · opus-5-6 · high · prompt#7c1e · 91d3f7a0</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Active for builder on trailhead</span></th>
+<td data-label="Workloads">11</td>
+<td data-label="Median cost" title="List-price equivalent, not billed">$4.906112</td>
+<td data-label="p90 cost" title="List-price equivalent, not billed">$8.730045</td>
+<td data-label="Cost per merged PR" class="is-strong" title="List-price equivalent, not billed">$6.412380</td>
+<td data-label="Cache hit">93.1%</td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="c07a55e3"><span class="cohort-label"><a href="#">pi · glm-5 · default · prompt#2f90 · c07a55e3</a></span><span class="cohort-owners">Active for builder on almanac</span></th>
+<td data-label="Workloads">7</td>
+<td data-label="Median cost">$0.214500</td>
+<td data-label="p90 cost">$0.401220</td>
+<td data-label="Cost per merged PR" class="is-strong">$0.388915</td>
+<td data-label="Cache hit">61.4%</td></tr></tbody></table></section>
+<details class="card cohort-card cohort-fold">
+<summary class="card-head"><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg>
+<h2>Previous cohorts</h2><span class="group-count">4</span><span class="muted">last run 27 Dec 16:44</span></summary>
+<table class="cohorts cohorts-cost">
+<thead>
+<tr>
+<th scope="col" class="cohort-name">Cohort</th>
+<th scope="col">Workloads</th>
+<th scope="col">Median cost</th>
+<th scope="col">p90 cost</th>
+<th scope="col">Cost per merged PR</th>
+<th scope="col">Cache hit</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row" class="cohort-name" title="2ad41c9b"><span class="cohort-label"><a href="#">claude-code · sonnet-5-5 · medium · prompt#7c1e · 2ad41c9b</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Ran for builder on forge and ledger</span></th>
+<td data-label="Workloads">118</td>
+<td data-label="Median cost" title="List-price equivalent, not billed">$1.731420</td>
+<td data-label="p90 cost" title="List-price equivalent, not billed">$3.911507</td>
+<td data-label="Cost per merged PR" class="is-strong" title="List-price equivalent, not billed">$2.304118</td>
+<td data-label="Cache hit">94.9%</td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="e6f0218d"><span class="cohort-label"><a href="#">claude-code · sonnet-5-5 · medium · prompt#51ab · e6f0218d</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Ran for builder on forge</span></th>
+<td data-label="Workloads">52</td>
+<td data-label="Median cost" title="List-price equivalent, not billed">$1.804550</td>
+<td data-label="p90 cost" title="List-price equivalent, not billed">$4.120336</td>
+<td data-label="Cost per merged PR" class="is-strong" title="List-price equivalent, not billed">$2.612090</td>
+<td data-label="Cache hit">94.2%</td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="7709bc34"><span class="cohort-label"><a href="#">claude-code · sonnet-5-5 · low · prompt#51ab · 7709bc34</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Ran for builder on trailhead</span></th>
+<td data-label="Workloads">19</td>
+<td data-label="Median cost" title="List-price equivalent, not billed">$0.962310</td>
+<td data-label="p90 cost" title="List-price equivalent, not billed">$2.050114</td>
+<td data-label="Cost per merged PR" class="is-strong" title="List-price equivalent, not billed">$1.744830</td>
+<td data-label="Cache hit">92.7%</td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="5d2e9f61"><span class="cohort-label"><a href="#">pi · glm-5 · default · prompt#18c4 · 5d2e9f61</a></span><span class="cohort-owners">Ran for builder on almanac</span></th>
+<td data-label="Workloads">9</td>
+<td data-label="Median cost">$0.233180</td>
+<td data-label="p90 cost">$0.512004</td>
+<td data-label="Cost per merged PR" class="is-strong">$0.614720</td>
+<td data-label="Cache hit">58.8%</td></tr></tbody></table></details>
+<p class="insights-note">Cohorts marked subscription show their list-price equivalent, what they would have cost at list price, not billed spend.</p>
+<section class="card providers" aria-label="Provider share">
+<header class="card-head">
+<h2>Provider share</h2></header>
+<div class="providers-body">
+<div class="share">
+<p class="share-name">claude-code · sonnet-5-6 · medium · prompt#7c1e · 4be09a12</p>
+<div class="share-bar" aria-hidden="true"><i style="--share: 82.4%; --swatch: var(--series-1)" title="Anthropic"></i><i style="--share: 13.1%; --swatch: var(--series-5)" title="Amazon Bedrock"></i><i style="--share: 4.5%; --swatch: var(--series-3)" title="Google Vertex"></i></div>
+<div class="legend"><span><i style="--swatch: var(--series-1)"></i>Anthropic 82.4%</span><span><i style="--swatch: var(--series-5)"></i>Amazon Bedrock 13.1%</span><span><i style="--swatch: var(--series-3)"></i>Google Vertex 4.5%</span></div></div>
+<div class="share">
+<p class="share-name">claude-code · opus-5-6 · high · prompt#7c1e · 91d3f7a0</p>
+<div class="share-bar" aria-hidden="true"><i style="--share: 100.0%; --swatch: var(--series-1)" title="Anthropic"></i></div>
+<div class="legend"><span><i style="--swatch: var(--series-1)"></i>Anthropic 100.0%</span></div></div>
+<div class="share">
+<p class="share-name">pi · glm-5 · default · prompt#2f90 · c07a55e3</p>
+<div class="share-bar" aria-hidden="true"><i style="--share: 70.2%; --swatch: var(--series-2)" title="Z.AI"></i><i style="--share: 29.8%; --swatch: var(--series-4)" title="Novita"></i></div>
+<div class="legend"><span><i style="--swatch: var(--series-2)"></i>Z.AI 70.2%</span><span><i style="--swatch: var(--series-4)"></i>Novita 29.8%</span></div></div>
+<details class="providers-previous">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg><span>Previous cohorts</span><span class="group-count">4</span></summary>
+<div class="share">
+<p class="share-name">claude-code · sonnet-5-5 · medium · prompt#7c1e · 2ad41c9b</p>
+<div class="share-bar" aria-hidden="true"><i style="--share: 91.1%; --swatch: var(--series-1)" title="Anthropic"></i><i style="--share: 8.9%; --swatch: var(--series-5)" title="Amazon Bedrock"></i></div>
+<div class="legend"><span><i style="--swatch: var(--series-1)"></i>Anthropic 91.1%</span><span><i style="--swatch: var(--series-5)"></i>Amazon Bedrock 8.9%</span></div></div>
+<div class="share">
+<p class="share-name">claude-code · sonnet-5-5 · medium · prompt#51ab · e6f0218d</p>
+<div class="share-bar" aria-hidden="true"><i style="--share: 100.0%; --swatch: var(--series-1)" title="Anthropic"></i></div>
+<div class="legend"><span><i style="--swatch: var(--series-1)"></i>Anthropic 100.0%</span></div></div>
+<div class="share">
+<p class="share-name">claude-code · sonnet-5-5 · low · prompt#51ab · 7709bc34</p>
+<div class="share-bar" aria-hidden="true"><i style="--share: 64.0%; --swatch: var(--series-1)" title="Anthropic"></i><i style="--share: 36.0%; --swatch: var(--series-3)" title="Google Vertex"></i></div>
+<div class="legend"><span><i style="--swatch: var(--series-1)"></i>Anthropic 64.0%</span><span><i style="--swatch: var(--series-3)"></i>Google Vertex 36.0%</span></div></div>
+<div class="share">
+<p class="share-name">pi · glm-5 · default · prompt#18c4 · 5d2e9f61</p>
+<p class="muted">No provider data</p></div></details></div></section></div></div></div>
+</main>
+<footer class="foot"><a class="readings" href="insights-box.html" aria-label="Box readings. Open the Box view."><span class="readings-title">Box</span><span class="reading"><span class="reading-name">CPU</span><span class="meter meter-forge" style="--share: 66.0%" aria-hidden="true"><span></span></span><span class="reading-value">66%</span></span><span class="reading"><span class="reading-name">Memory</span><span class="meter meter-forge" style="--share: 52.0%" aria-hidden="true"><span></span></span><span class="reading-value">3.2 of 6.1 GB</span></span><span class="reading"><span class="reading-name">Disk</span><span class="meter meter-forge" style="--share: 69.0%" aria-hidden="true"><span></span></span><span class="reading-value">31% free</span></span><span class="reading reading-held"><span class="reading-name">Inodes</span><span class="meter meter-held" style="--share: 87.0%" aria-hidden="true"><span></span></span><span class="reading-value">13% free</span></span></a>
+<div class="foot-meta"><span class="foot-zone">Times in <span>UTC</span></span><span class="foot-forge">Forge <a class="num" href="https://github.com/rameezk/forge/commit/3d4267322a14d737d033f80f132a4a49b85f1b2d" target="_blank" rel="noopener noreferrer">3d42673</a><span class="chip chip-landed">latest</span></span><a class="switch" href="#" title="Opens this page in the current dashboard (insights-cost.html)">Back to the current UI</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery | Forge</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body class="page-insights has-views">
+<header class="masthead"><a class="brand" href="overview.html"><svg class="logo" viewBox="0 0 128 128" width="26" height="26" aria-hidden="true"><g class="logo-line"><path d="M74 34 V14"/><path d="M78 34.5 L86 21"/><path d="M70 34.5 L62 21"/><path d="M81 37.5 L92 31"/><path d="M67 37.5 L56 31"/><path d="M52 90 V102 H30"/><path d="M71 90 V114"/><path d="M90 90 V102 H104"/></g><g class="logo-ember"><circle cx="95" cy="19" r="2.5"/><circle cx="52" cy="18" r="2"/><circle cx="84" cy="9" r="2"/><circle cx="26" cy="102" r="5"/><circle cx="71" cy="118" r="5"/><circle cx="108" cy="102" r="5"/></g><g class="logo-body"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></g></svg>Forge</a>
+<div class="counts"><a class="count count-person" href="overview.html#needs-you" title="Requests, tickets and pull requests where a person is the next to act" aria-label="14 need you"><span class="badge badge-person badge-md" aria-hidden="true"><svg class="icon icon-person" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z"/></svg></span><span class="count-value">14</span><span class="count-label">need you</span></a><a class="count count-forge" href="overview.html#with-forge" title="Running, queued, and pull requests forge is merging or working on" aria-label="39 with forge"><span class="badge badge-forge badge-md" aria-hidden="true"><svg class="icon icon-anvil" viewBox="4 12 108 108" width="16" height="16" aria-hidden="true"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></svg></span><span class="count-value">39</span><span class="count-label">with forge</span></a><a class="count count-problem" href="overview.html#failed" title="Tickets whose last run failed" aria-label="1 failed"><span class="badge badge-problem badge-md" aria-hidden="true"><svg class="icon icon-cross" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4 L12 12"/><path d="M12 4 L4 12"/></svg></span><span class="count-value">1</span><span class="count-label">failed</span></a></div></header>
+<section class="strip" aria-label="What forge is doing now">
+<div class="strip-limit strip-running is-full" title="Every running slot is in use"><span class="label">Running</span><span class="strip-value">2 of 2<span class="strip-unit"> running</span></span></div><a class="strip-workload" href="run.html" title="Queue page lists running work and the start order"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Queue page lists running work and the start order</span></span><span class="strip-workload-meta"><span class="tone-forge">forge #1161</span><span>dispatch</span><span>running 29m</span></span></a><a class="strip-workload" href="run.html" title="Recurring transfers skip public holidays"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Recurring transfers skip public holidays</span></span><span class="strip-workload-meta"><span class="tone-forge">ledger PR #217</span><span>revision</span><span>running 4m</span></span></a><a class="strip-limit strip-review" href="queue.html" title="Forge keeps at most 7 pull requests open or on the way. Now: 5 open, 1 dispatch that will open one."><span class="strip-review-text"><span class="label">Review</span><span class="strip-value">6 of 7<span class="strip-unit"> places</span></span></span><span class="places" role="img" aria-label="5 open, 1 on the way, 1 free"><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-coming"></i><i class="place place-free"></i></span></a><span class="live" role="status"><i class="dot dot-landed"></i><span class="live-text">Live</span></span></section>
+<nav class="pages" aria-label="Main"><a href="overview.html"><span>Overview</span></a><a href="board.html"><span>Board</span></a><a href="queue.html"><span>Queue</span><span class="pages-count" title="Entries in the start order">14</span></a><a href="workloads.html"><span>Workloads</span></a><a href="insights-delivery.html" aria-current="true"><span>Insights</span></a></nav>
+<nav class="views" aria-label="Insights views"><a href="insights-delivery.html" aria-current="page">Delivery</a><a href="insights-cost.html">Cost</a><a href="insights-failures.html">Failures</a><a href="insights-risk.html">Risk</a><a href="insights-size.html">Size</a><a href="insights-box.html">Box</a></nav>
+<main class="scroll">
+<section class="attention" aria-label="Needs attention">
+<p><svg class="icon icon-alert" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5 L14 13 H2 Z"/><path d="M8 6.5 V9.5"/><circle cx="8" cy="11.3" r="0.6"/></svg><span>sample/almanac: no new work starts until a sync finds its default branch rules passing: its default branch does not require an approving review</span></p></section>
+<div class="page insights insights-delivery">
+<div class="insights-head">
+<h1>Delivery</h1>
+<nav class="range" aria-label="Range"><span class="label">Range</span>
+<div class="range-options"><a href="insights-delivery.html?range=any" aria-current="true">Any time</a><a href="insights-delivery.html?range=today">Today</a><a href="insights-delivery.html?range=yesterday">Yesterday</a><a href="insights-delivery.html?range=7d">Last 7 days</a><a href="insights-delivery.html?range=30d">Last 30 days</a><a href="insights-delivery.html?range=month">This month</a></div></nav>
+<form class="filters" method="get" action="insights-delivery.html"><label class="field"><span class="label">Worker</span><select name="worker"><option selected>All</option><option>builder</option><option>reviser</option><option>resolver</option></select></label><label class="field"><span class="label">Repository</span><select name="repository"><option selected>All</option><option>forge</option><option>ledger</option><option>trailhead</option><option>almanac</option></select></label><label class="field"><span class="label">Kind</span><select name="kind"><option selected>Dispatch</option><option>Revision</option><option>Conflict resolution</option><option>All</option></select></label><label class="field"><span class="label">From</span><input type="date" name="from"></label><label class="field"><span class="label">To</span><input type="date" name="to"></label><label class="check"><input type="checkbox" name="manual" value="1"><span>Include manual workloads</span></label><button type="submit" class="button button-secondary">Apply</button></form></div>
+<div class="insights-pair">
+<section class="card cohort-card" aria-label="Active cohorts">
+<header class="card-head">
+<h2>Active cohorts</h2></header>
+<table class="cohorts cohorts-delivery">
+<thead>
+<tr>
+<th scope="col" class="cohort-name">Cohort</th>
+<th scope="col">First run</th>
+<th scope="col">Last run</th>
+<th scope="col">Workloads</th>
+<th scope="col">Done</th>
+<th scope="col">Opened</th>
+<th scope="col">Merged</th>
+<th scope="col">Retries per workload</th>
+<th scope="col">Rework per merged PR</th>
+<th scope="col">Median duration</th>
+<th scope="col">Median tool calls</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row" class="cohort-name" title="4be09a12"><span class="cohort-label"><a href="#">claude-code · sonnet-5-6 · medium · prompt#7c1e · 4be09a12</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Active for builder on forge and ledger</span></th>
+<td data-label="First run">22 Dec 15:48</td>
+<td data-label="Last run">31 Dec 12:09</td>
+<td data-label="Workloads">64</td>
+<td data-label="Done">93.8%</td>
+<td data-label="Opened">90.6%</td>
+<td data-label="Merged">85.9%</td>
+<td data-label="Retries per workload">0.11</td>
+<td data-label="Rework per merged PR">0.42</td>
+<td data-label="Median duration">24m 12s</td>
+<td data-label="Median tool calls">118</td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="91d3f7a0"><span class="cohort-label"><a href="#">claude-code · opus-5-6 · high · prompt#7c1e · 91d3f7a0</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Active for builder on trailhead</span></th>
+<td data-label="First run">28 Dec 08:14</td>
+<td data-label="Last run">31 Dec 09:02</td>
+<td data-label="Workloads">11</td>
+<td data-label="Done">81.8%</td>
+<td data-label="Opened">81.8%</td>
+<td data-label="Merged">72.7%</td>
+<td data-label="Retries per workload">0.27</td>
+<td data-label="Rework per merged PR">0.63</td>
+<td data-label="Median duration">41m 5s</td>
+<td data-label="Median tool calls">164</td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="c07a55e3"><span class="cohort-label"><a href="#">pi · glm-5 · default · prompt#2f90 · c07a55e3</a></span><span class="cohort-owners">Active for builder on almanac</span></th>
+<td data-label="First run">19 Dec 10:30</td>
+<td data-label="Last run">30 Dec 06:51</td>
+<td data-label="Workloads">7</td>
+<td data-label="Done">71.4%</td>
+<td data-label="Opened">71.4%</td>
+<td data-label="Merged">57.1%</td>
+<td data-label="Retries per workload">0.43</td>
+<td data-label="Rework per merged PR">1</td>
+<td data-label="Median duration">18m 40s</td>
+<td data-label="Median tool calls">96</td></tr></tbody></table></section>
+<details class="card cohort-card cohort-fold">
+<summary class="card-head"><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg>
+<h2>Previous cohorts</h2><span class="group-count">4</span><span class="muted">last run 27 Dec 16:44</span></summary>
+<table class="cohorts cohorts-delivery">
+<thead>
+<tr>
+<th scope="col" class="cohort-name">Cohort</th>
+<th scope="col">First run</th>
+<th scope="col">Last run</th>
+<th scope="col">Workloads</th>
+<th scope="col">Done</th>
+<th scope="col">Opened</th>
+<th scope="col">Merged</th>
+<th scope="col">Retries per workload</th>
+<th scope="col">Rework per merged PR</th>
+<th scope="col">Median duration</th>
+<th scope="col">Median tool calls</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row" class="cohort-name" title="2ad41c9b"><span class="cohort-label"><a href="#">claude-code · sonnet-5-5 · medium · prompt#7c1e · 2ad41c9b</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Ran for builder on forge and ledger</span></th>
+<td data-label="First run">2 Dec 07:41</td>
+<td data-label="Last run">22 Dec 14:10</td>
+<td data-label="Workloads">118</td>
+<td data-label="Done">91.5%</td>
+<td data-label="Opened">89.0%</td>
+<td data-label="Merged">83.1%</td>
+<td data-label="Retries per workload">0.14</td>
+<td data-label="Rework per merged PR">0.51</td>
+<td data-label="Median duration">27m 30s</td>
+<td data-label="Median tool calls">126</td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="e6f0218d"><span class="cohort-label"><a href="#">claude-code · sonnet-5-5 · medium · prompt#51ab · e6f0218d</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Ran for builder on forge</span></th>
+<td data-label="First run">21 Nov 09:05</td>
+<td data-label="Last run">2 Dec 06:58</td>
+<td data-label="Workloads">52</td>
+<td data-label="Done">88.5%</td>
+<td data-label="Opened">86.5%</td>
+<td data-label="Merged">78.8%</td>
+<td data-label="Retries per workload">0.19</td>
+<td data-label="Rework per merged PR">0.58</td>
+<td data-label="Median duration">29m 50s</td>
+<td data-label="Median tool calls">131</td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="7709bc34"><span class="cohort-label"><a href="#">claude-code · sonnet-5-5 · low · prompt#51ab · 7709bc34</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Ran for builder on trailhead</span></th>
+<td data-label="First run">9 Dec 11:20</td>
+<td data-label="Last run">27 Dec 16:44</td>
+<td data-label="Workloads">19</td>
+<td data-label="Done">78.9%</td>
+<td data-label="Opened">73.7%</td>
+<td data-label="Merged">63.2%</td>
+<td data-label="Retries per workload">0.32</td>
+<td data-label="Rework per merged PR">0.75</td>
+<td data-label="Median duration">20m 15s</td>
+<td data-label="Median tool calls">88</td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="5d2e9f61"><span class="cohort-label"><a href="#">pi · glm-5 · default · prompt#18c4 · 5d2e9f61</a></span><span class="cohort-owners">Ran for builder on almanac</span></th>
+<td data-label="First run">4 Dec 13:12</td>
+<td data-label="Last run">18 Dec 17:26</td>
+<td data-label="Workloads">9</td>
+<td data-label="Done">66.7%</td>
+<td data-label="Opened">66.7%</td>
+<td data-label="Merged">44.4%</td>
+<td data-label="Retries per workload">0.56</td>
+<td data-label="Rework per merged PR">1.25</td>
+<td data-label="Median duration">22m 20s</td>
+<td data-label="Median tool calls">104</td></tr></tbody></table></details></div></div>
+</main>
+<footer class="foot"><a class="readings" href="insights-box.html" aria-label="Box readings. Open the Box view."><span class="readings-title">Box</span><span class="reading"><span class="reading-name">CPU</span><span class="meter meter-forge" style="--share: 66.0%" aria-hidden="true"><span></span></span><span class="reading-value">66%</span></span><span class="reading"><span class="reading-name">Memory</span><span class="meter meter-forge" style="--share: 52.0%" aria-hidden="true"><span></span></span><span class="reading-value">3.2 of 6.1 GB</span></span><span class="reading"><span class="reading-name">Disk</span><span class="meter meter-forge" style="--share: 69.0%" aria-hidden="true"><span></span></span><span class="reading-value">31% free</span></span><span class="reading reading-held"><span class="reading-name">Inodes</span><span class="meter meter-held" style="--share: 87.0%" aria-hidden="true"><span></span></span><span class="reading-value">13% free</span></span></a>
+<div class="foot-meta"><span class="foot-zone">Times in <span>UTC</span></span><span class="foot-forge">Forge <a class="num" href="https://github.com/rameezk/forge/commit/3d4267322a14d737d033f80f132a4a49b85f1b2d" target="_blank" rel="noopener noreferrer">3d42673</a><span class="chip chip-landed">latest</span></span><a class="switch" href="#" title="Opens this page in the current dashboard (insights-delivery.html)">Back to the current UI</a></div></footer>
+</body>
+</html>

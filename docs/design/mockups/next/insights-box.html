@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Box | Forge</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body class="page-insights has-views">
+<header class="masthead"><a class="brand" href="overview.html"><svg class="logo" viewBox="0 0 128 128" width="26" height="26" aria-hidden="true"><g class="logo-line"><path d="M74 34 V14"/><path d="M78 34.5 L86 21"/><path d="M70 34.5 L62 21"/><path d="M81 37.5 L92 31"/><path d="M67 37.5 L56 31"/><path d="M52 90 V102 H30"/><path d="M71 90 V114"/><path d="M90 90 V102 H104"/></g><g class="logo-ember"><circle cx="95" cy="19" r="2.5"/><circle cx="52" cy="18" r="2"/><circle cx="84" cy="9" r="2"/><circle cx="26" cy="102" r="5"/><circle cx="71" cy="118" r="5"/><circle cx="108" cy="102" r="5"/></g><g class="logo-body"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></g></svg>Forge</a>
+<div class="counts"><a class="count count-person" href="overview.html#needs-you" title="Requests, tickets and pull requests where a person is the next to act" aria-label="14 need you"><span class="badge badge-person badge-md" aria-hidden="true"><svg class="icon icon-person" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z"/></svg></span><span class="count-value">14</span><span class="count-label">need you</span></a><a class="count count-forge" href="overview.html#with-forge" title="Running, queued, and pull requests forge is merging or working on" aria-label="39 with forge"><span class="badge badge-forge badge-md" aria-hidden="true"><svg class="icon icon-anvil" viewBox="4 12 108 108" width="16" height="16" aria-hidden="true"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></svg></span><span class="count-value">39</span><span class="count-label">with forge</span></a><a class="count count-problem" href="overview.html#failed" title="Tickets whose last run failed" aria-label="1 failed"><span class="badge badge-problem badge-md" aria-hidden="true"><svg class="icon icon-cross" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4 L12 12"/><path d="M12 4 L4 12"/></svg></span><span class="count-value">1</span><span class="count-label">failed</span></a></div></header>
+<section class="strip" aria-label="What forge is doing now">
+<div class="strip-limit strip-running is-full" title="Every running slot is in use"><span class="label">Running</span><span class="strip-value">2 of 2<span class="strip-unit"> running</span></span></div><a class="strip-workload" href="run.html" title="Queue page lists running work and the start order"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Queue page lists running work and the start order</span></span><span class="strip-workload-meta"><span class="tone-forge">forge #1161</span><span>dispatch</span><span>running 29m</span></span></a><a class="strip-workload" href="run.html" title="Recurring transfers skip public holidays"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Recurring transfers skip public holidays</span></span><span class="strip-workload-meta"><span class="tone-forge">ledger PR #217</span><span>revision</span><span>running 4m</span></span></a><a class="strip-limit strip-review" href="queue.html" title="Forge keeps at most 7 pull requests open or on the way. Now: 5 open, 1 dispatch that will open one."><span class="strip-review-text"><span class="label">Review</span><span class="strip-value">6 of 7<span class="strip-unit"> places</span></span></span><span class="places" role="img" aria-label="5 open, 1 on the way, 1 free"><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-coming"></i><i class="place place-free"></i></span></a><span class="live" role="status"><i class="dot dot-landed"></i><span class="live-text">Live</span></span></section>
+<nav class="pages" aria-label="Main"><a href="overview.html"><span>Overview</span></a><a href="board.html"><span>Board</span></a><a href="queue.html"><span>Queue</span><span class="pages-count" title="Entries in the start order">14</span></a><a href="workloads.html"><span>Workloads</span></a><a href="insights-delivery.html" aria-current="true"><span>Insights</span></a></nav>
+<nav class="views" aria-label="Insights views"><a href="insights-delivery.html">Delivery</a><a href="insights-cost.html">Cost</a><a href="insights-failures.html">Failures</a><a href="insights-risk.html">Risk</a><a href="insights-size.html">Size</a><a href="insights-box.html" aria-current="page">Box</a></nav>
+<main class="scroll">
+<section class="attention" aria-label="Needs attention">
+<p><svg class="icon icon-alert" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5 L14 13 H2 Z"/><path d="M8 6.5 V9.5"/><circle cx="8" cy="11.3" r="0.6"/></svg><span>sample/almanac: no new work starts until a sync finds its default branch rules passing: its default branch does not require an approving review</span></p></section>
+<div class="page insights insights-box">
+<div class="insights-head">
+<h1>Box</h1>
+<nav class="range" aria-label="Range"><span class="label">Range</span>
+<div class="range-options"><a href="insights-box.html?range=1h">1 h</a><a href="insights-box.html?range=6h">6 h</a><a href="insights-box.html?range=24h" aria-current="true">24 h</a><a href="insights-box.html?range=7d">7 d</a><a href="insights-box.html?range=30d">30 d</a></div></nav></div>
+<div class="box-layout">
+<section class="readings-grid" aria-label="Readings">
+<div class="card reading-card">
+<div class="reading-head">
+<h2 class="label">CPU</h2></div>
+<p class="reading-figure">66%</p><span class="meter meter-forge" style="--share: 66.0%" aria-hidden="true"><span></span></span>
+<p class="muted">2.6 of 4 CPUs busy</p><svg class="spark" viewBox="0 0 240 34" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" d="M0 17.4 L8 17.7 L16 17 L24 16.6 L32 17 L40 16.4 L48 16.1 L56 14.9 L64 13.7 L72 15.7 L80 13.7 L88 15.5 L96 14.9 L104 15.3 L112 15.4 L120 13.7 L128 14 L136 13.1 L144 14.3 L152 13.1 L160 13.2 L168 14.4 L176 13.3 L184 13.9 L192 13.2 L200 14.1 L208 14 L216 14.3 L224 14.3 L232 14.2 L240 12.5 L240 34 L0 34 Z"></path><path class="spark-line" d="M0 17.4 L8 17.7 L16 17 L24 16.6 L32 17 L40 16.4 L48 16.1 L56 14.9 L64 13.7 L72 15.7 L80 13.7 L88 15.5 L96 14.9 L104 15.3 L112 15.4 L120 13.7 L128 14 L136 13.1 L144 14.3 L152 13.1 L160 13.2 L168 14.4 L176 13.3 L184 13.9 L192 13.2 L200 14.1 L208 14 L216 14.3 L224 14.3 L232 14.2 L240 12.5"></path></svg>
+<div class="spark-ends"><span class="muted">1 h ago</span><span class="muted">now</span></div></div>
+<div class="card reading-card">
+<div class="reading-head">
+<h2 class="label">Workload memory</h2></div>
+<p class="reading-figure">3.2 of 6.1 GB</p><span class="meter meter-forge" style="--share: 52.0%" aria-hidden="true"><span></span></span>
+<p class="muted">Whole box: 5.4 of 7.8 GB</p><svg class="spark" viewBox="0 0 240 34" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" d="M0 18.6 L8 18.6 L16 18.2 L24 18 L32 18.1 L40 17.8 L48 17.6 L56 17 L64 16.8 L72 18.4 L80 18.3 L88 19.8 L96 20.3 L104 21.2 L112 21.9 L120 22.2 L128 21.7 L136 20.9 L144 20.8 L152 19.9 L160 19.4 L168 19.3 L176 18.4 L184 18.3 L192 17.9 L200 18.1 L208 17.9 L216 17.9 L224 17.7 L232 17.5 L240 16.7 L240 34 L0 34 Z"></path><path class="spark-line" d="M0 18.6 L8 18.6 L16 18.2 L24 18 L32 18.1 L40 17.8 L48 17.6 L56 17 L64 16.8 L72 18.4 L80 18.3 L88 19.8 L96 20.3 L104 21.2 L112 21.9 L120 22.2 L128 21.7 L136 20.9 L144 20.8 L152 19.9 L160 19.4 L168 19.3 L176 18.4 L184 18.3 L192 17.9 L200 18.1 L208 17.9 L216 17.9 L224 17.7 L232 17.5 L240 16.7"></path></svg>
+<div class="spark-ends"><span class="muted">1 h ago</span><span class="muted">now</span></div></div>
+<div class="card reading-card">
+<div class="reading-head">
+<h2 class="label">Disk space</h2></div>
+<p class="reading-figure">31% free</p><span class="meter meter-forge" style="--share: 69.0%" aria-hidden="true"><span></span></span>
+<p class="muted">49 of 158 GB</p><svg class="spark" viewBox="0 0 240 34" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" d="M0 10.2 L8 10.3 L16 10.3 L24 10.3 L32 10.4 L40 10.4 L48 10.4 L56 10.3 L64 10.3 L72 10.4 L80 10.3 L88 10.4 L96 10.4 L104 10.5 L112 10.5 L120 10.4 L128 10.4 L136 10.3 L144 10.4 L152 10.3 L160 10.4 L168 10.4 L176 10.4 L184 10.3 L192 10.1 L200 10 L208 9.8 L216 9.6 L224 9.5 L232 9.3 L240 9 L240 34 L0 34 Z"></path><path class="spark-line" d="M0 10.2 L8 10.3 L16 10.3 L24 10.3 L32 10.4 L40 10.4 L48 10.4 L56 10.3 L64 10.3 L72 10.4 L80 10.3 L88 10.4 L96 10.4 L104 10.5 L112 10.5 L120 10.4 L128 10.4 L136 10.3 L144 10.4 L152 10.3 L160 10.4 L168 10.4 L176 10.4 L184 10.3 L192 10.1 L200 10 L208 9.8 L216 9.6 L224 9.5 L232 9.3 L240 9"></path></svg>
+<div class="spark-ends"><span class="muted">1 h ago</span><span class="muted">now</span></div></div>
+<div class="card reading-card reading-held">
+<div class="reading-head">
+<h2 class="label">Inodes</h2><span class="chip chip-held">low</span></div>
+<p class="reading-figure">13% free</p><span class="meter meter-held" style="--share: 87.0%" aria-hidden="true"><span></span></span>
+<p class="muted">1.3 of 10.2 million</p><svg class="spark" viewBox="0 0 240 34" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" d="M0 22.9 L8 22.9 L16 22.9 L24 22.9 L32 23 L40 23 L48 23 L56 22.9 L64 22.9 L72 23 L80 22.9 L88 23 L96 23 L104 23 L112 23 L120 23 L128 23 L136 23 L144 23 L152 23 L160 23 L168 23.1 L176 23.1 L184 23.1 L192 23 L200 23.1 L208 23 L216 23 L224 23 L232 23 L240 22.9 L240 34 L0 34 Z"></path><path class="spark-line" d="M0 22.9 L8 22.9 L16 22.9 L24 22.9 L32 23 L40 23 L48 23 L56 22.9 L64 22.9 L72 23 L80 22.9 L88 23 L96 23 L104 23 L112 23 L120 23 L128 23 L136 23 L144 23 L152 23 L160 23 L168 23.1 L176 23.1 L184 23.1 L192 23 L200 23.1 L208 23 L216 23 L224 23 L232 23 L240 22.9"></path></svg>
+<div class="spark-ends"><span class="muted">1 h ago</span><span class="muted">now</span></div></div></section>
+<section class="card timeline" aria-label="Timeline">
+<header class="card-head">
+<h2>Timeline</h2><span class="muted">The last 24 h on one time axis. Each point covers 15 minutes and shows the worst sample in it: the highest CPU and memory, the lowest free disk.</span></header>
+<div class="timeline-part">
+<div class="timeline-head">
+<h3 class="chart-title">CPUs busy</h3><span class="muted">of 4</span></div>
+<div class="charts charts-full"><svg class="chart chart-340" viewBox="0 0 340 92" role="img" aria-label="CPUs busy over the last 24 h, out of 4">
+<line class="chart-grid" x1="30" y1="82" x2="332" y2="82"></line>
+<text x="22" y="82" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="30" y1="46" x2="332" y2="46"></line>
+<text x="22" y="46" text-anchor="end" dominant-baseline="middle">2</text>
+<line class="chart-grid" x1="30" y1="10" x2="332" y2="10"></line>
+<text x="22" y="10" text-anchor="end" dominant-baseline="middle">4</text>
+<path class="area-cpu" d="M30 79.3 L33.1 48.3 L36.3 57.7 L39.4 51 L42.6 47.6 L45.7 63.8 L48.9 77.7 L52 78.8 L55.2 79 L58.3 52.8 L61.5 53.3 L64.6 45.3 L67.8 52.3 L70.9 78.9 L74 73 L77.2 10 L80.3 10 L83.5 32.3 L86.6 38.6 L89.8 77.4 L92.9 13.5 L96.1 10 L99.2 17.2 L102.4 19.7 L105.5 71.4 L108.6 78 L111.8 49 L114.9 54.9 L118.1 56 L121.2 54.7 L124.4 78.6 L127.5 79 L130.7 79.2 L133.8 77.7 L137 79.8 L140.1 78.3 L143.3 78.3 L146.4 79.3 L149.5 77.8 L152.7 79.2 L155.8 78.4 L159 78.9 L162.1 78.8 L165.3 79.1 L168.4 79.6 L171.6 53.1 L174.7 58.2 L177.9 62.5 L181 79.4 L184.1 78.8 L187.3 79.2 L190.4 79.6 L193.6 78.7 L196.7 78.7 L199.9 79.3 L199.9 82 L196.7 82 L193.6 82 L190.4 82 L187.3 82 L184.1 82 L181 82 L177.9 82 L174.7 82 L171.6 82 L168.4 82 L165.3 82 L162.1 82 L159 82 L155.8 82 L152.7 82 L149.5 82 L146.4 82 L143.3 82 L140.1 82 L137 82 L133.8 82 L130.7 82 L127.5 82 L124.4 82 L121.2 82 L118.1 82 L114.9 82 L111.8 82 L108.6 82 L105.5 82 L102.4 82 L99.2 82 L96.1 82 L92.9 82 L89.8 82 L86.6 82 L83.5 82 L80.3 82 L77.2 82 L74 82 L70.9 82 L67.8 82 L64.6 82 L61.5 82 L58.3 82 L55.2 82 L52 82 L48.9 82 L45.7 82 L42.6 82 L39.4 82 L36.3 82 L33.1 82 L30 82 Z M215.6 79.5 L218.8 78.2 L221.9 79.6 L225 78.9 L228.2 79.1 L231.3 79.1 L234.5 79.6 L237.6 77.9 L240.8 79 L243.9 79.8 L247.1 78.1 L250.2 77.8 L253.4 48.2 L256.5 54.4 L259.6 50.7 L262.8 79.8 L265.9 79.2 L269.1 79.5 L272.2 77.9 L275.4 40.7 L278.5 24.5 L281.7 30.3 L284.8 41.4 L288 43.7 L291.1 77.9 L294.3 54.3 L297.4 50.2 L300.5 24.2 L303.7 27.7 L306.8 33 L310 54 L313.1 56.9 L316.3 43.6 L319.4 44.4 L322.6 39.6 L325.7 38.7 L328.9 35.5 L332 34.5 L332 82 L328.9 82 L325.7 82 L322.6 82 L319.4 82 L316.3 82 L313.1 82 L310 82 L306.8 82 L303.7 82 L300.5 82 L297.4 82 L294.3 82 L291.1 82 L288 82 L284.8 82 L281.7 82 L278.5 82 L275.4 82 L272.2 82 L269.1 82 L265.9 82 L262.8 82 L259.6 82 L256.5 82 L253.4 82 L250.2 82 L247.1 82 L243.9 82 L240.8 82 L237.6 82 L234.5 82 L231.3 82 L228.2 82 L225 82 L221.9 82 L218.8 82 L215.6 82 Z"></path>
+<path class="line-cpu" d="M30 79.3 L33.1 48.3 L36.3 57.7 L39.4 51 L42.6 47.6 L45.7 63.8 L48.9 77.7 L52 78.8 L55.2 79 L58.3 52.8 L61.5 53.3 L64.6 45.3 L67.8 52.3 L70.9 78.9 L74 73 L77.2 10 L80.3 10 L83.5 32.3 L86.6 38.6 L89.8 77.4 L92.9 13.5 L96.1 10 L99.2 17.2 L102.4 19.7 L105.5 71.4 L108.6 78 L111.8 49 L114.9 54.9 L118.1 56 L121.2 54.7 L124.4 78.6 L127.5 79 L130.7 79.2 L133.8 77.7 L137 79.8 L140.1 78.3 L143.3 78.3 L146.4 79.3 L149.5 77.8 L152.7 79.2 L155.8 78.4 L159 78.9 L162.1 78.8 L165.3 79.1 L168.4 79.6 L171.6 53.1 L174.7 58.2 L177.9 62.5 L181 79.4 L184.1 78.8 L187.3 79.2 L190.4 79.6 L193.6 78.7 L196.7 78.7 L199.9 79.3 M215.6 79.5 L218.8 78.2 L221.9 79.6 L225 78.9 L228.2 79.1 L231.3 79.1 L234.5 79.6 L237.6 77.9 L240.8 79 L243.9 79.8 L247.1 78.1 L250.2 77.8 L253.4 48.2 L256.5 54.4 L259.6 50.7 L262.8 79.8 L265.9 79.2 L269.1 79.5 L272.2 77.9 L275.4 40.7 L278.5 24.5 L281.7 30.3 L284.8 41.4 L288 43.7 L291.1 77.9 L294.3 54.3 L297.4 50.2 L300.5 24.2 L303.7 27.7 L306.8 33 L310 54 L313.1 56.9 L316.3 43.6 L319.4 44.4 L322.6 39.6 L325.7 38.7 L328.9 35.5 L332 34.5"></path>
+<line class="kill-line" x1="81.6" y1="0" x2="81.6" y2="92"></line>
+<line class="kill-line" x1="97.3" y1="0" x2="97.3" y2="92"></line>
+<line class="kill-line" x1="100.5" y1="0" x2="100.5" y2="92"></line></svg><svg class="chart chart-760" viewBox="0 0 760 114" role="img" aria-label="CPUs busy over the last 24 h, out of 4">
+<line class="chart-grid" x1="40" y1="104" x2="604" y2="104"></line>
+<text x="32" y="104" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="40" y1="57" x2="604" y2="57"></line>
+<text x="32" y="57" text-anchor="end" dominant-baseline="middle">2</text>
+<line class="chart-grid" x1="40" y1="10" x2="604" y2="10"></line>
+<text x="32" y="10" text-anchor="end" dominant-baseline="middle">4</text>
+<path class="area-cpu" d="M40 100.5 L45.9 60 L51.8 72.2 L57.6 63.5 L63.5 59 L69.4 80.3 L75.3 98.4 L81.1 99.9 L87 100.1 L92.9 65.9 L98.8 66.5 L104.6 56.1 L110.5 65.2 L116.4 100 L122.3 92.3 L128.1 10 L134 10 L139.9 39.1 L145.8 47.3 L151.6 98 L157.5 14.5 L163.4 10 L169.3 19.4 L175.1 22.6 L181 90.2 L186.9 98.8 L192.8 60.9 L198.6 68.6 L204.5 70.1 L210.4 68.4 L216.3 99.6 L222.1 100 L228 100.4 L233.9 98.4 L239.8 101.1 L245.6 99.2 L251.5 99.1 L257.4 100.5 L263.3 98.5 L269.1 100.4 L275 99.3 L280.9 99.9 L286.8 99.8 L292.6 100.3 L298.5 100.8 L304.4 66.3 L310.3 72.9 L316.1 78.6 L322 100.7 L327.9 99.8 L333.8 100.3 L339.6 100.9 L345.5 99.7 L351.4 99.7 L357.3 100.5 L357.3 104 L351.4 104 L345.5 104 L339.6 104 L333.8 104 L327.9 104 L322 104 L316.1 104 L310.3 104 L304.4 104 L298.5 104 L292.6 104 L286.8 104 L280.9 104 L275 104 L269.1 104 L263.3 104 L257.4 104 L251.5 104 L245.6 104 L239.8 104 L233.9 104 L228 104 L222.1 104 L216.3 104 L210.4 104 L204.5 104 L198.6 104 L192.8 104 L186.9 104 L181 104 L175.1 104 L169.3 104 L163.4 104 L157.5 104 L151.6 104 L145.8 104 L139.9 104 L134 104 L128.1 104 L122.3 104 L116.4 104 L110.5 104 L104.6 104 L98.8 104 L92.9 104 L87 104 L81.1 104 L75.3 104 L69.4 104 L63.5 104 L57.6 104 L51.8 104 L45.9 104 L40 104 Z M386.6 100.8 L392.5 99 L398.4 100.9 L404.3 99.9 L410.1 100.2 L416 100.2 L421.9 100.9 L427.8 98.6 L433.6 100.1 L439.5 101.1 L445.4 99 L451.3 98.5 L457.1 59.9 L463 68 L468.9 63.1 L474.8 101.1 L480.6 100.4 L486.5 100.7 L492.4 98.7 L498.3 50.1 L504.1 28.9 L510 36.5 L515.9 51 L521.8 54.1 L527.6 98.6 L533.5 67.8 L539.4 62.5 L545.3 28.5 L551.1 33.1 L557 40.1 L562.9 67.4 L568.8 71.2 L574.6 53.9 L580.5 54.9 L586.4 48.6 L592.3 47.4 L598.1 43.3 L604 42 L604 104 L598.1 104 L592.3 104 L586.4 104 L580.5 104 L574.6 104 L568.8 104 L562.9 104 L557 104 L551.1 104 L545.3 104 L539.4 104 L533.5 104 L527.6 104 L521.8 104 L515.9 104 L510 104 L504.1 104 L498.3 104 L492.4 104 L486.5 104 L480.6 104 L474.8 104 L468.9 104 L463 104 L457.1 104 L451.3 104 L445.4 104 L439.5 104 L433.6 104 L427.8 104 L421.9 104 L416 104 L410.1 104 L404.3 104 L398.4 104 L392.5 104 L386.6 104 Z"></path>
+<path class="line-cpu" d="M40 100.5 L45.9 60 L51.8 72.2 L57.6 63.5 L63.5 59 L69.4 80.3 L75.3 98.4 L81.1 99.9 L87 100.1 L92.9 65.9 L98.8 66.5 L104.6 56.1 L110.5 65.2 L116.4 100 L122.3 92.3 L128.1 10 L134 10 L139.9 39.1 L145.8 47.3 L151.6 98 L157.5 14.5 L163.4 10 L169.3 19.4 L175.1 22.6 L181 90.2 L186.9 98.8 L192.8 60.9 L198.6 68.6 L204.5 70.1 L210.4 68.4 L216.3 99.6 L222.1 100 L228 100.4 L233.9 98.4 L239.8 101.1 L245.6 99.2 L251.5 99.1 L257.4 100.5 L263.3 98.5 L269.1 100.4 L275 99.3 L280.9 99.9 L286.8 99.8 L292.6 100.3 L298.5 100.8 L304.4 66.3 L310.3 72.9 L316.1 78.6 L322 100.7 L327.9 99.8 L333.8 100.3 L339.6 100.9 L345.5 99.7 L351.4 99.7 L357.3 100.5 M386.6 100.8 L392.5 99 L398.4 100.9 L404.3 99.9 L410.1 100.2 L416 100.2 L421.9 100.9 L427.8 98.6 L433.6 100.1 L439.5 101.1 L445.4 99 L451.3 98.5 L457.1 59.9 L463 68 L468.9 63.1 L474.8 101.1 L480.6 100.4 L486.5 100.7 L492.4 98.7 L498.3 50.1 L504.1 28.9 L510 36.5 L515.9 51 L521.8 54.1 L527.6 98.6 L533.5 67.8 L539.4 62.5 L545.3 28.5 L551.1 33.1 L557 40.1 L562.9 67.4 L568.8 71.2 L574.6 53.9 L580.5 54.9 L586.4 48.6 L592.3 47.4 L598.1 43.3 L604 42"></path>
+<text x="614" y="46" class="end-label end-cpu">2.6 now</text>
+<line class="kill-line" x1="136.3" y1="0" x2="136.3" y2="114"></line>
+<line class="kill-line" x1="165.7" y1="0" x2="165.7" y2="114"></line>
+<line class="kill-line" x1="171.6" y1="0" x2="171.6" y2="114"></line></svg><svg class="chart chart-1100" viewBox="0 0 1100 114" role="img" aria-label="CPUs busy over the last 24 h, out of 4">
+<line class="chart-grid" x1="40" y1="104" x2="944" y2="104"></line>
+<text x="32" y="104" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="40" y1="57" x2="944" y2="57"></line>
+<text x="32" y="57" text-anchor="end" dominant-baseline="middle">2</text>
+<line class="chart-grid" x1="40" y1="10" x2="944" y2="10"></line>
+<text x="32" y="10" text-anchor="end" dominant-baseline="middle">4</text>
+<path class="area-cpu" d="M40 100.5 L49.4 60 L58.8 72.2 L68.3 63.5 L77.7 59 L87.1 80.3 L96.5 98.4 L105.9 99.9 L115.3 100.1 L124.8 65.9 L134.2 66.5 L143.6 56.1 L153 65.2 L162.4 100 L171.8 92.3 L181.3 10 L190.7 10 L200.1 39.1 L209.5 47.3 L218.9 98 L228.3 14.5 L237.8 10 L247.2 19.4 L256.6 22.6 L266 90.2 L275.4 98.8 L284.8 60.9 L294.3 68.6 L303.7 70.1 L313.1 68.4 L322.5 99.6 L331.9 100 L341.3 100.4 L350.8 98.4 L360.2 101.1 L369.6 99.2 L379 99.1 L388.4 100.5 L397.8 98.5 L407.3 100.4 L416.7 99.3 L426.1 99.9 L435.5 99.8 L444.9 100.3 L454.3 100.8 L463.8 66.3 L473.2 72.9 L482.6 78.6 L492 100.7 L501.4 99.8 L510.8 100.3 L520.3 100.9 L529.7 99.7 L539.1 99.7 L548.5 100.5 L548.5 104 L539.1 104 L529.7 104 L520.3 104 L510.8 104 L501.4 104 L492 104 L482.6 104 L473.2 104 L463.8 104 L454.3 104 L444.9 104 L435.5 104 L426.1 104 L416.7 104 L407.3 104 L397.8 104 L388.4 104 L379 104 L369.6 104 L360.2 104 L350.8 104 L341.3 104 L331.9 104 L322.5 104 L313.1 104 L303.7 104 L294.3 104 L284.8 104 L275.4 104 L266 104 L256.6 104 L247.2 104 L237.8 104 L228.3 104 L218.9 104 L209.5 104 L200.1 104 L190.7 104 L181.3 104 L171.8 104 L162.4 104 L153 104 L143.6 104 L134.2 104 L124.8 104 L115.3 104 L105.9 104 L96.5 104 L87.1 104 L77.7 104 L68.3 104 L58.8 104 L49.4 104 L40 104 Z M595.6 100.8 L605 99 L614.4 100.9 L623.8 99.9 L633.3 100.2 L642.7 100.2 L652.1 100.9 L661.5 98.6 L670.9 100.1 L680.3 101.1 L689.8 99 L699.2 98.5 L708.6 59.9 L718 68 L727.4 63.1 L736.8 101.1 L746.3 100.4 L755.7 100.7 L765.1 98.7 L774.5 50.1 L783.9 28.9 L793.3 36.5 L802.8 51 L812.2 54.1 L821.6 98.6 L831 67.8 L840.4 62.5 L849.8 28.5 L859.3 33.1 L868.7 40.1 L878.1 67.4 L887.5 71.2 L896.9 53.9 L906.3 54.9 L915.8 48.6 L925.2 47.4 L934.6 43.3 L944 42 L944 104 L934.6 104 L925.2 104 L915.8 104 L906.3 104 L896.9 104 L887.5 104 L878.1 104 L868.7 104 L859.3 104 L849.8 104 L840.4 104 L831 104 L821.6 104 L812.2 104 L802.8 104 L793.3 104 L783.9 104 L774.5 104 L765.1 104 L755.7 104 L746.3 104 L736.8 104 L727.4 104 L718 104 L708.6 104 L699.2 104 L689.8 104 L680.3 104 L670.9 104 L661.5 104 L652.1 104 L642.7 104 L633.3 104 L623.8 104 L614.4 104 L605 104 L595.6 104 Z"></path>
+<path class="line-cpu" d="M40 100.5 L49.4 60 L58.8 72.2 L68.3 63.5 L77.7 59 L87.1 80.3 L96.5 98.4 L105.9 99.9 L115.3 100.1 L124.8 65.9 L134.2 66.5 L143.6 56.1 L153 65.2 L162.4 100 L171.8 92.3 L181.3 10 L190.7 10 L200.1 39.1 L209.5 47.3 L218.9 98 L228.3 14.5 L237.8 10 L247.2 19.4 L256.6 22.6 L266 90.2 L275.4 98.8 L284.8 60.9 L294.3 68.6 L303.7 70.1 L313.1 68.4 L322.5 99.6 L331.9 100 L341.3 100.4 L350.8 98.4 L360.2 101.1 L369.6 99.2 L379 99.1 L388.4 100.5 L397.8 98.5 L407.3 100.4 L416.7 99.3 L426.1 99.9 L435.5 99.8 L444.9 100.3 L454.3 100.8 L463.8 66.3 L473.2 72.9 L482.6 78.6 L492 100.7 L501.4 99.8 L510.8 100.3 L520.3 100.9 L529.7 99.7 L539.1 99.7 L548.5 100.5 M595.6 100.8 L605 99 L614.4 100.9 L623.8 99.9 L633.3 100.2 L642.7 100.2 L652.1 100.9 L661.5 98.6 L670.9 100.1 L680.3 101.1 L689.8 99 L699.2 98.5 L708.6 59.9 L718 68 L727.4 63.1 L736.8 101.1 L746.3 100.4 L755.7 100.7 L765.1 98.7 L774.5 50.1 L783.9 28.9 L793.3 36.5 L802.8 51 L812.2 54.1 L821.6 98.6 L831 67.8 L840.4 62.5 L849.8 28.5 L859.3 33.1 L868.7 40.1 L878.1 67.4 L887.5 71.2 L896.9 53.9 L906.3 54.9 L915.8 48.6 L925.2 47.4 L934.6 43.3 L944 42"></path>
+<text x="954" y="46" class="end-label end-cpu">2.6 now</text>
+<line class="kill-line" x1="194.4" y1="0" x2="194.4" y2="114"></line>
+<line class="kill-line" x1="241.5" y1="0" x2="241.5" y2="114"></line>
+<line class="kill-line" x1="250.9" y1="0" x2="250.9" y2="114"></line></svg><svg class="chart chart-1430" viewBox="0 0 1430 114" role="img" aria-label="CPUs busy over the last 24 h, out of 4">
+<line class="chart-grid" x1="40" y1="104" x2="1274" y2="104"></line>
+<text x="32" y="104" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="40" y1="57" x2="1274" y2="57"></line>
+<text x="32" y="57" text-anchor="end" dominant-baseline="middle">2</text>
+<line class="chart-grid" x1="40" y1="10" x2="1274" y2="10"></line>
+<text x="32" y="10" text-anchor="end" dominant-baseline="middle">4</text>
+<path class="area-cpu" d="M40 100.5 L52.9 60 L65.7 72.2 L78.6 63.5 L91.4 59 L104.3 80.3 L117.1 98.4 L130 99.9 L142.8 100.1 L155.7 65.9 L168.5 66.5 L181.4 56.1 L194.3 65.2 L207.1 100 L220 92.3 L232.8 10 L245.7 10 L258.5 39.1 L271.4 47.3 L284.2 98 L297.1 14.5 L309.9 10 L322.8 19.4 L335.6 22.6 L348.5 90.2 L361.4 98.8 L374.2 60.9 L387.1 68.6 L399.9 70.1 L412.8 68.4 L425.6 99.6 L438.5 100 L451.3 100.4 L464.2 98.4 L477 101.1 L489.9 99.2 L502.8 99.1 L515.6 100.5 L528.5 98.5 L541.3 100.4 L554.2 99.3 L567 99.9 L579.9 99.8 L592.7 100.3 L605.6 100.8 L618.4 66.3 L631.3 72.9 L644.1 78.6 L657 100.7 L669.9 99.8 L682.7 100.3 L695.6 100.9 L708.4 99.7 L721.3 99.7 L734.1 100.5 L734.1 104 L721.3 104 L708.4 104 L695.6 104 L682.7 104 L669.9 104 L657 104 L644.1 104 L631.3 104 L618.4 104 L605.6 104 L592.7 104 L579.9 104 L567 104 L554.2 104 L541.3 104 L528.5 104 L515.6 104 L502.8 104 L489.9 104 L477 104 L464.2 104 L451.3 104 L438.5 104 L425.6 104 L412.8 104 L399.9 104 L387.1 104 L374.2 104 L361.4 104 L348.5 104 L335.6 104 L322.8 104 L309.9 104 L297.1 104 L284.2 104 L271.4 104 L258.5 104 L245.7 104 L232.8 104 L220 104 L207.1 104 L194.3 104 L181.4 104 L168.5 104 L155.7 104 L142.8 104 L130 104 L117.1 104 L104.3 104 L91.4 104 L78.6 104 L65.7 104 L52.9 104 L40 104 Z M798.4 100.8 L811.3 99 L824.1 100.9 L837 99.9 L849.8 100.2 L862.7 100.2 L875.5 100.9 L888.4 98.6 L901.2 100.1 L914.1 101.1 L926.9 99 L939.8 98.5 L952.6 59.9 L965.5 68 L978.4 63.1 L991.2 101.1 L1004.1 100.4 L1016.9 100.7 L1029.8 98.7 L1042.6 50.1 L1055.5 28.9 L1068.3 36.5 L1081.2 51 L1094 54.1 L1106.9 98.6 L1119.8 67.8 L1132.6 62.5 L1145.5 28.5 L1158.3 33.1 L1171.2 40.1 L1184 67.4 L1196.9 71.2 L1209.7 53.9 L1222.6 54.9 L1235.4 48.6 L1248.3 47.4 L1261.1 43.3 L1274 42 L1274 104 L1261.1 104 L1248.3 104 L1235.4 104 L1222.6 104 L1209.7 104 L1196.9 104 L1184 104 L1171.2 104 L1158.3 104 L1145.5 104 L1132.6 104 L1119.8 104 L1106.9 104 L1094 104 L1081.2 104 L1068.3 104 L1055.5 104 L1042.6 104 L1029.8 104 L1016.9 104 L1004.1 104 L991.2 104 L978.4 104 L965.5 104 L952.6 104 L939.8 104 L926.9 104 L914.1 104 L901.2 104 L888.4 104 L875.5 104 L862.7 104 L849.8 104 L837 104 L824.1 104 L811.3 104 L798.4 104 Z"></path>
+<path class="line-cpu" d="M40 100.5 L52.9 60 L65.7 72.2 L78.6 63.5 L91.4 59 L104.3 80.3 L117.1 98.4 L130 99.9 L142.8 100.1 L155.7 65.9 L168.5 66.5 L181.4 56.1 L194.3 65.2 L207.1 100 L220 92.3 L232.8 10 L245.7 10 L258.5 39.1 L271.4 47.3 L284.2 98 L297.1 14.5 L309.9 10 L322.8 19.4 L335.6 22.6 L348.5 90.2 L361.4 98.8 L374.2 60.9 L387.1 68.6 L399.9 70.1 L412.8 68.4 L425.6 99.6 L438.5 100 L451.3 100.4 L464.2 98.4 L477 101.1 L489.9 99.2 L502.8 99.1 L515.6 100.5 L528.5 98.5 L541.3 100.4 L554.2 99.3 L567 99.9 L579.9 99.8 L592.7 100.3 L605.6 100.8 L618.4 66.3 L631.3 72.9 L644.1 78.6 L657 100.7 L669.9 99.8 L682.7 100.3 L695.6 100.9 L708.4 99.7 L721.3 99.7 L734.1 100.5 M798.4 100.8 L811.3 99 L824.1 100.9 L837 99.9 L849.8 100.2 L862.7 100.2 L875.5 100.9 L888.4 98.6 L901.2 100.1 L914.1 101.1 L926.9 99 L939.8 98.5 L952.6 59.9 L965.5 68 L978.4 63.1 L991.2 101.1 L1004.1 100.4 L1016.9 100.7 L1029.8 98.7 L1042.6 50.1 L1055.5 28.9 L1068.3 36.5 L1081.2 51 L1094 54.1 L1106.9 98.6 L1119.8 67.8 L1132.6 62.5 L1145.5 28.5 L1158.3 33.1 L1171.2 40.1 L1184 67.4 L1196.9 71.2 L1209.7 53.9 L1222.6 54.9 L1235.4 48.6 L1248.3 47.4 L1261.1 43.3 L1274 42"></path>
+<text x="1284" y="46" class="end-label end-cpu">2.6 now</text>
+<line class="kill-line" x1="250.8" y1="0" x2="250.8" y2="114"></line>
+<line class="kill-line" x1="315.1" y1="0" x2="315.1" y2="114"></line>
+<line class="kill-line" x1="327.9" y1="0" x2="327.9" y2="114"></line></svg><svg class="chart chart-1900" viewBox="0 0 1900 114" role="img" aria-label="CPUs busy over the last 24 h, out of 4">
+<line class="chart-grid" x1="40" y1="104" x2="1744" y2="104"></line>
+<text x="32" y="104" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="40" y1="57" x2="1744" y2="57"></line>
+<text x="32" y="57" text-anchor="end" dominant-baseline="middle">2</text>
+<line class="chart-grid" x1="40" y1="10" x2="1744" y2="10"></line>
+<text x="32" y="10" text-anchor="end" dominant-baseline="middle">4</text>
+<path class="area-cpu" d="M40 100.5 L57.8 60 L75.5 72.2 L93.3 63.5 L111 59 L128.8 80.3 L146.5 98.4 L164.3 99.9 L182 100.1 L199.8 65.9 L217.5 66.5 L235.3 56.1 L253 65.2 L270.8 100 L288.5 92.3 L306.3 10 L324 10 L341.8 39.1 L359.5 47.3 L377.3 98 L395 14.5 L412.8 10 L430.5 19.4 L448.3 22.6 L466 90.2 L483.8 98.8 L501.5 60.9 L519.3 68.6 L537 70.1 L554.8 68.4 L572.5 99.6 L590.3 100 L608 100.4 L625.8 98.4 L643.5 101.1 L661.3 99.2 L679 99.1 L696.8 100.5 L714.5 98.5 L732.3 100.4 L750 99.3 L767.8 99.9 L785.5 99.8 L803.3 100.3 L821 100.8 L838.8 66.3 L856.5 72.9 L874.3 78.6 L892 100.7 L909.7 99.8 L927.5 100.3 L945.3 100.9 L963 99.7 L980.8 99.7 L998.5 100.5 L998.5 104 L980.8 104 L963 104 L945.3 104 L927.5 104 L909.7 104 L892 104 L874.3 104 L856.5 104 L838.8 104 L821 104 L803.3 104 L785.5 104 L767.8 104 L750 104 L732.3 104 L714.5 104 L696.8 104 L679 104 L661.3 104 L643.5 104 L625.8 104 L608 104 L590.3 104 L572.5 104 L554.8 104 L537 104 L519.3 104 L501.5 104 L483.8 104 L466 104 L448.3 104 L430.5 104 L412.8 104 L395 104 L377.3 104 L359.5 104 L341.8 104 L324 104 L306.3 104 L288.5 104 L270.8 104 L253 104 L235.3 104 L217.5 104 L199.8 104 L182 104 L164.3 104 L146.5 104 L128.8 104 L111 104 L93.3 104 L75.5 104 L57.8 104 L40 104 Z M1087.3 100.8 L1105 99 L1122.8 100.9 L1140.5 99.9 L1158.3 100.2 L1176 100.2 L1193.8 100.9 L1211.5 98.6 L1229.3 100.1 L1247 101.1 L1264.8 99 L1282.5 98.5 L1300.3 59.9 L1318 68 L1335.8 63.1 L1353.5 101.1 L1371.3 100.4 L1389 100.7 L1406.8 98.7 L1424.5 50.1 L1442.3 28.9 L1460 36.5 L1477.8 51 L1495.5 54.1 L1513.3 98.6 L1531 67.8 L1548.8 62.5 L1566.5 28.5 L1584.3 33.1 L1602 40.1 L1619.8 67.4 L1637.5 71.2 L1655.3 53.9 L1673 54.9 L1690.8 48.6 L1708.5 47.4 L1726.3 43.3 L1744 42 L1744 104 L1726.3 104 L1708.5 104 L1690.8 104 L1673 104 L1655.3 104 L1637.5 104 L1619.8 104 L1602 104 L1584.3 104 L1566.5 104 L1548.8 104 L1531 104 L1513.3 104 L1495.5 104 L1477.8 104 L1460 104 L1442.3 104 L1424.5 104 L1406.8 104 L1389 104 L1371.3 104 L1353.5 104 L1335.8 104 L1318 104 L1300.3 104 L1282.5 104 L1264.8 104 L1247 104 L1229.3 104 L1211.5 104 L1193.8 104 L1176 104 L1158.3 104 L1140.5 104 L1122.8 104 L1105 104 L1087.3 104 Z"></path>
+<path class="line-cpu" d="M40 100.5 L57.8 60 L75.5 72.2 L93.3 63.5 L111 59 L128.8 80.3 L146.5 98.4 L164.3 99.9 L182 100.1 L199.8 65.9 L217.5 66.5 L235.3 56.1 L253 65.2 L270.8 100 L288.5 92.3 L306.3 10 L324 10 L341.8 39.1 L359.5 47.3 L377.3 98 L395 14.5 L412.8 10 L430.5 19.4 L448.3 22.6 L466 90.2 L483.8 98.8 L501.5 60.9 L519.3 68.6 L537 70.1 L554.8 68.4 L572.5 99.6 L590.3 100 L608 100.4 L625.8 98.4 L643.5 101.1 L661.3 99.2 L679 99.1 L696.8 100.5 L714.5 98.5 L732.3 100.4 L750 99.3 L767.8 99.9 L785.5 99.8 L803.3 100.3 L821 100.8 L838.8 66.3 L856.5 72.9 L874.3 78.6 L892 100.7 L909.7 99.8 L927.5 100.3 L945.3 100.9 L963 99.7 L980.8 99.7 L998.5 100.5 M1087.3 100.8 L1105 99 L1122.8 100.9 L1140.5 99.9 L1158.3 100.2 L1176 100.2 L1193.8 100.9 L1211.5 98.6 L1229.3 100.1 L1247 101.1 L1264.8 99 L1282.5 98.5 L1300.3 59.9 L1318 68 L1335.8 63.1 L1353.5 101.1 L1371.3 100.4 L1389 100.7 L1406.8 98.7 L1424.5 50.1 L1442.3 28.9 L1460 36.5 L1477.8 51 L1495.5 54.1 L1513.3 98.6 L1531 67.8 L1548.8 62.5 L1566.5 28.5 L1584.3 33.1 L1602 40.1 L1619.8 67.4 L1637.5 71.2 L1655.3 53.9 L1673 54.9 L1690.8 48.6 L1708.5 47.4 L1726.3 43.3 L1744 42"></path>
+<text x="1754" y="46" class="end-label end-cpu">2.6 now</text>
+<line class="kill-line" x1="331.1" y1="0" x2="331.1" y2="114"></line>
+<line class="kill-line" x1="419.8" y1="0" x2="419.8" y2="114"></line>
+<line class="kill-line" x1="437.6" y1="0" x2="437.6" y2="114"></line></svg></div></div>
+<div class="timeline-part">
+<div class="timeline-head">
+<h3 class="chart-title">Memory</h3><span class="muted">GB</span>
+<div class="legend"><span><i class="key-workloads"></i>workloads</span><span><i class="key-nix"></i>Nix builds</span><span><i class="key-whole"></i>whole box</span><span><i class="key-limit"></i>shared limit</span><span><i class="key-kill">×</i>killed when memory ran out</span></div></div>
+<div class="charts charts-full"><svg class="chart chart-340" viewBox="0 0 340 150" role="group" aria-label="Memory over the last 24 h: workloads and Nix builds stacked against the 6.1 GB shared limit, with 3 kills marked">
+<line class="chart-grid" x1="30" y1="140" x2="332" y2="140"></line>
+<text x="22" y="140" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="30" y1="108.5" x2="332" y2="108.5"></line>
+<text x="22" y="108.5" text-anchor="end" dominant-baseline="middle">2</text>
+<line class="chart-grid" x1="30" y1="77" x2="332" y2="77"></line>
+<text x="22" y="77" text-anchor="end" dominant-baseline="middle">4</text>
+<line class="chart-grid" x1="30" y1="45.5" x2="332" y2="45.5"></line>
+<text x="22" y="45.5" text-anchor="end" dominant-baseline="middle">6</text>
+<line class="chart-grid" x1="30" y1="14" x2="332" y2="14"></line>
+<text x="22" y="14" text-anchor="end" dominant-baseline="middle">8</text>
+<path class="area-workloads" d="M30 136.1 L33.1 105.2 L36.3 108.4 L39.4 104.7 L42.6 101.3 L45.7 124.2 L48.9 136.1 L52 136.1 L55.2 136.1 L58.3 104 L61.5 99.9 L64.6 93.3 L67.8 96 L70.9 136.1 L74 136.1 L77.2 92.9 L80.3 85.8 L83.5 91.4 L86.6 92 L89.8 136.1 L92.9 81.5 L96.1 80.5 L99.2 68.6 L102.4 85 L105.5 129.6 L108.6 136.1 L111.8 103.3 L114.9 95.7 L118.1 105.3 L121.2 107.7 L124.4 136.1 L127.5 136.1 L130.7 136.1 L133.8 136.1 L137 136.1 L140.1 136.1 L143.3 136.1 L146.4 136.1 L149.5 136.1 L152.7 136.1 L155.8 136.1 L159 136.1 L162.1 136.1 L165.3 136.1 L168.4 136.1 L171.6 114 L174.7 110.9 L177.9 114 L181 136.1 L184.1 136.1 L187.3 136.1 L190.4 136.1 L193.6 136.1 L196.7 136.1 L199.9 136.1 L199.9 140 L196.7 140 L193.6 140 L190.4 140 L187.3 140 L184.1 140 L181 140 L177.9 140 L174.7 140 L171.6 140 L168.4 140 L165.3 140 L162.1 140 L159 140 L155.8 140 L152.7 140 L149.5 140 L146.4 140 L143.3 140 L140.1 140 L137 140 L133.8 140 L130.7 140 L127.5 140 L124.4 140 L121.2 140 L118.1 140 L114.9 140 L111.8 140 L108.6 140 L105.5 140 L102.4 140 L99.2 140 L96.1 140 L92.9 140 L89.8 140 L86.6 140 L83.5 140 L80.3 140 L77.2 140 L74 140 L70.9 140 L67.8 140 L64.6 140 L61.5 140 L58.3 140 L55.2 140 L52 140 L48.9 140 L45.7 140 L42.6 140 L39.4 140 L36.3 140 L33.1 140 L30 140 Z M215.6 136.1 L218.8 136.1 L221.9 136.1 L225 136.1 L228.2 136.1 L231.3 136.1 L234.5 136.1 L237.6 136.1 L240.8 136.1 L243.9 136.1 L247.1 136.1 L250.2 136.1 L253.4 112.4 L256.5 107 L259.6 106.4 L262.8 136.1 L265.9 136.1 L269.1 136.1 L272.2 136.1 L275.4 88.6 L278.5 100.7 L281.7 99.1 L284.8 88.7 L288 92.9 L291.1 136.1 L294.3 107.3 L297.4 107.5 L300.5 85.9 L303.7 75.3 L306.8 81.3 L310 115.4 L313.1 114.2 L316.3 101.1 L319.4 94.4 L322.6 90.1 L325.7 110 L328.9 105.7 L332 96.7 L332 140 L328.9 140 L325.7 140 L322.6 140 L319.4 140 L316.3 140 L313.1 140 L310 140 L306.8 140 L303.7 140 L300.5 140 L297.4 140 L294.3 140 L291.1 140 L288 140 L284.8 140 L281.7 140 L278.5 140 L275.4 140 L272.2 140 L269.1 140 L265.9 140 L262.8 140 L259.6 140 L256.5 140 L253.4 140 L250.2 140 L247.1 140 L243.9 140 L240.8 140 L237.6 140 L234.5 140 L231.3 140 L228.2 140 L225 140 L221.9 140 L218.8 140 L215.6 140 Z"></path>
+<path class="area-nix" d="M30 136.1 L33.1 105.2 L36.3 108.4 L39.4 104.7 L42.6 101.3 L45.7 124.2 L48.9 136.1 L52 136.1 L55.2 136.1 L58.3 104 L61.5 99.9 L64.6 93.3 L67.8 96 L70.9 135.3 L74 129.7 L77.2 73.3 L80.3 64 L83.5 82.7 L86.6 90.7 L89.8 134.7 L92.9 68.2 L96.1 45.2 L99.2 45.4 L102.4 81.1 L105.5 129.5 L108.6 136.1 L111.8 103.3 L114.9 95.7 L118.1 105.3 L121.2 107.7 L124.4 136.1 L127.5 136.1 L130.7 136.1 L133.8 136.1 L137 136.1 L140.1 136.1 L143.3 136.1 L146.4 136.1 L149.5 136.1 L152.7 136.1 L155.8 136.1 L159 136.1 L162.1 136.1 L165.3 136.1 L168.4 136.1 L171.6 114 L174.7 110.9 L177.9 114 L181 136.1 L184.1 136.1 L187.3 136.1 L190.4 136.1 L193.6 136.1 L196.7 136.1 L199.9 136.1 L199.9 136.1 L196.7 136.1 L193.6 136.1 L190.4 136.1 L187.3 136.1 L184.1 136.1 L181 136.1 L177.9 114 L174.7 110.9 L171.6 114 L168.4 136.1 L165.3 136.1 L162.1 136.1 L159 136.1 L155.8 136.1 L152.7 136.1 L149.5 136.1 L146.4 136.1 L143.3 136.1 L140.1 136.1 L137 136.1 L133.8 136.1 L130.7 136.1 L127.5 136.1 L124.4 136.1 L121.2 107.7 L118.1 105.3 L114.9 95.7 L111.8 103.3 L108.6 136.1 L105.5 129.6 L102.4 85 L99.2 68.6 L96.1 80.5 L92.9 81.5 L89.8 136.1 L86.6 92 L83.5 91.4 L80.3 85.8 L77.2 92.9 L74 136.1 L70.9 136.1 L67.8 96 L64.6 93.3 L61.5 99.9 L58.3 104 L55.2 136.1 L52 136.1 L48.9 136.1 L45.7 124.2 L42.6 101.3 L39.4 104.7 L36.3 108.4 L33.1 105.2 L30 136.1 Z M215.6 136.1 L218.8 136.1 L221.9 136.1 L225 136.1 L228.2 136.1 L231.3 136.1 L234.5 136.1 L237.6 136.1 L240.8 136.1 L243.9 136.1 L247.1 136.1 L250.2 136.1 L253.4 112.4 L256.5 107 L259.6 106.4 L262.8 136.1 L265.9 136.1 L269.1 136 L272.2 134.8 L275.4 82.2 L278.5 85.7 L281.7 82.8 L284.8 80.7 L288 91.1 L291.1 135.9 L294.3 107.3 L297.4 107.5 L300.5 85.9 L303.7 75.3 L306.8 81.3 L310 115.4 L313.1 114.2 L316.3 101.1 L319.4 94.4 L322.6 90 L325.7 107 L328.9 93.6 L332 89.6 L332 96.7 L328.9 105.7 L325.7 110 L322.6 90.1 L319.4 94.4 L316.3 101.1 L313.1 114.2 L310 115.4 L306.8 81.3 L303.7 75.3 L300.5 85.9 L297.4 107.5 L294.3 107.3 L291.1 136.1 L288 92.9 L284.8 88.7 L281.7 99.1 L278.5 100.7 L275.4 88.6 L272.2 136.1 L269.1 136.1 L265.9 136.1 L262.8 136.1 L259.6 106.4 L256.5 107 L253.4 112.4 L250.2 136.1 L247.1 136.1 L243.9 136.1 L240.8 136.1 L237.6 136.1 L234.5 136.1 L231.3 136.1 L228.2 136.1 L225 136.1 L221.9 136.1 L218.8 136.1 L215.6 136.1 Z"></path>
+<path class="line-whole" d="M30 107.1 L33.1 77.2 L36.3 79.6 L39.4 77 L42.6 72.8 L45.7 95.1 L48.9 108 L52 107.9 L55.2 107.4 L58.3 75.8 L61.5 71.1 L64.6 64.5 L67.8 66.6 L70.9 106.9 L74 100.7 L77.2 44 L80.3 35.9 L83.5 54 L86.6 62.4 L89.8 106.6 L92.9 40 L96.1 20.3 L99.2 20.3 L102.4 53.3 L105.5 101.4 L108.6 106.7 L111.8 75.4 L114.9 66.7 L118.1 77.2 L121.2 78.9 L124.4 107.3 L127.5 107.1 L130.7 108.2 L133.8 108.5 L137 107.6 L140.1 108.2 L143.3 106.8 L146.4 107.9 L149.5 106.8 L152.7 108.2 L155.8 107.2 L159 107.9 L162.1 106.9 L165.3 107.3 L168.4 107.1 L171.6 85.6 L174.7 82.1 L177.9 85.1 L181 107.2 L184.1 106.7 L187.3 107 L190.4 108.1 L193.6 107.8 L196.7 107.6 L199.9 108.3 M215.6 108.3 L218.8 107.1 L221.9 106.8 L225 108.3 L228.2 107.1 L231.3 106.7 L234.5 106.6 L237.6 107.5 L240.8 107.5 L243.9 107.3 L247.1 108.3 L250.2 107.7 L253.4 83.4 L256.5 77.6 L259.6 77.8 L262.8 108 L265.9 107.7 L269.1 107.4 L272.2 106 L275.4 53.5 L278.5 56.4 L281.7 53.6 L284.8 51.6 L288 62.9 L291.1 108.1 L294.3 78.3 L297.4 79 L300.5 56.5 L303.7 47.8 L306.8 53.3 L310 87.3 L313.1 84.8 L316.3 71.8 L319.4 66.8 L322.6 62.1 L325.7 77.8 L328.9 65.2 L332 54.9"></path>
+<line class="line-limit" x1="30" y1="43.9" x2="332" y2="43.9"></line>
+<line class="line-total" x1="30" y1="17.2" x2="332" y2="17.2"></line>
+<text x="187.3" y="38.9" class="end-label" text-anchor="middle">shared limit 6.1</text>
+<text x="187.3" y="12.2" text-anchor="middle">box total 7.8</text>
+<line class="kill-line" x1="81.6" y1="0" x2="81.6" y2="150"></line>
+<line class="kill-line" x1="97.3" y1="0" x2="97.3" y2="150"></line>
+<line class="kill-line" x1="100.5" y1="0" x2="100.5" y2="150"></line>
+<g class="kill" transform="translate(81.6 43.9)"><title>command killed at 16:44</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g>
+<g class="kill" transform="translate(97.3 43.9)"><title>Nix build killed at 17:59</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g>
+<g class="kill" transform="translate(100.5 43.9)"><title>command killed at 18:14</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g></svg><svg class="chart chart-760" viewBox="0 0 760 186" role="group" aria-label="Memory over the last 24 h: workloads and Nix builds stacked against the 6.1 GB shared limit, with 3 kills marked">
+<line class="chart-grid" x1="40" y1="176" x2="604" y2="176"></line>
+<text x="32" y="176" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="40" y1="135.5" x2="604" y2="135.5"></line>
+<text x="32" y="135.5" text-anchor="end" dominant-baseline="middle">2</text>
+<line class="chart-grid" x1="40" y1="95" x2="604" y2="95"></line>
+<text x="32" y="95" text-anchor="end" dominant-baseline="middle">4</text>
+<line class="chart-grid" x1="40" y1="54.5" x2="604" y2="54.5"></line>
+<text x="32" y="54.5" text-anchor="end" dominant-baseline="middle">6</text>
+<line class="chart-grid" x1="40" y1="14" x2="604" y2="14"></line>
+<text x="32" y="14" text-anchor="end" dominant-baseline="middle">8</text>
+<path class="area-workloads" d="M40 170.9 L45.9 131.2 L51.8 135.3 L57.6 130.7 L63.5 126.2 L69.4 155.7 L75.3 170.9 L81.1 170.9 L87 170.9 L92.9 129.7 L98.8 124.5 L104.6 115.9 L110.5 119.4 L116.4 170.9 L122.3 170.9 L128.1 115.5 L134 106.3 L139.9 113.5 L145.8 114.2 L151.6 170.9 L157.5 100.8 L163.4 99.5 L169.3 84.2 L175.1 105.2 L181 162.7 L186.9 170.9 L192.8 128.9 L198.6 119 L204.5 131.4 L210.4 134.4 L216.3 170.9 L222.1 170.9 L228 170.9 L233.9 170.9 L239.8 170.9 L245.6 170.9 L251.5 170.9 L257.4 170.9 L263.3 170.9 L269.1 170.9 L275 170.9 L280.9 170.9 L286.8 170.9 L292.6 170.9 L298.5 170.9 L304.4 142.5 L310.3 138.6 L316.1 142.5 L322 170.9 L327.9 170.9 L333.8 170.9 L339.6 170.9 L345.5 170.9 L351.4 170.9 L357.3 170.9 L357.3 176 L351.4 176 L345.5 176 L339.6 176 L333.8 176 L327.9 176 L322 176 L316.1 176 L310.3 176 L304.4 176 L298.5 176 L292.6 176 L286.8 176 L280.9 176 L275 176 L269.1 176 L263.3 176 L257.4 176 L251.5 176 L245.6 176 L239.8 176 L233.9 176 L228 176 L222.1 176 L216.3 176 L210.4 176 L204.5 176 L198.6 176 L192.8 176 L186.9 176 L181 176 L175.1 176 L169.3 176 L163.4 176 L157.5 176 L151.6 176 L145.8 176 L139.9 176 L134 176 L128.1 176 L122.3 176 L116.4 176 L110.5 176 L104.6 176 L98.8 176 L92.9 176 L87 176 L81.1 176 L75.3 176 L69.4 176 L63.5 176 L57.6 176 L51.8 176 L45.9 176 L40 176 Z M386.6 170.9 L392.5 170.9 L398.4 170.9 L404.3 170.9 L410.1 170.9 L416 170.9 L421.9 170.9 L427.8 170.9 L433.6 170.9 L439.5 170.9 L445.4 170.9 L451.3 170.9 L457.1 140.5 L463 133.6 L468.9 132.8 L474.8 170.9 L480.6 170.9 L486.5 170.9 L492.4 170.9 L498.3 109.9 L504.1 125.5 L510 123.4 L515.9 110.1 L521.8 115.4 L527.6 170.9 L533.5 134 L539.4 134.3 L545.3 106.4 L551.1 92.9 L557 100.5 L562.9 144.3 L568.8 142.8 L574.6 126 L580.5 117.4 L586.4 111.8 L592.3 137.4 L598.1 131.9 L604 120.3 L604 176 L598.1 176 L592.3 176 L586.4 176 L580.5 176 L574.6 176 L568.8 176 L562.9 176 L557 176 L551.1 176 L545.3 176 L539.4 176 L533.5 176 L527.6 176 L521.8 176 L515.9 176 L510 176 L504.1 176 L498.3 176 L492.4 176 L486.5 176 L480.6 176 L474.8 176 L468.9 176 L463 176 L457.1 176 L451.3 176 L445.4 176 L439.5 176 L433.6 176 L427.8 176 L421.9 176 L416 176 L410.1 176 L404.3 176 L398.4 176 L392.5 176 L386.6 176 Z"></path>
+<path class="area-nix" d="M40 170.9 L45.9 131.2 L51.8 135.3 L57.6 130.7 L63.5 126.2 L69.4 155.7 L75.3 170.9 L81.1 170.9 L87 170.9 L92.9 129.7 L98.8 124.5 L104.6 115.9 L110.5 119.4 L116.4 170 L122.3 162.7 L128.1 90.2 L134 78.3 L139.9 102.3 L145.8 112.6 L151.6 169.2 L157.5 83.7 L163.4 54.2 L169.3 54.3 L175.1 100.3 L181 162.5 L186.9 170.9 L192.8 128.9 L198.6 119 L204.5 131.4 L210.4 134.4 L216.3 170.9 L222.1 170.9 L228 170.9 L233.9 170.9 L239.8 170.9 L245.6 170.9 L251.5 170.9 L257.4 170.9 L263.3 170.9 L269.1 170.9 L275 170.9 L280.9 170.9 L286.8 170.9 L292.6 170.9 L298.5 170.9 L304.4 142.5 L310.3 138.6 L316.1 142.5 L322 170.9 L327.9 170.9 L333.8 170.9 L339.6 170.9 L345.5 170.9 L351.4 170.9 L357.3 170.9 L357.3 170.9 L351.4 170.9 L345.5 170.9 L339.6 170.9 L333.8 170.9 L327.9 170.9 L322 170.9 L316.1 142.5 L310.3 138.6 L304.4 142.5 L298.5 170.9 L292.6 170.9 L286.8 170.9 L280.9 170.9 L275 170.9 L269.1 170.9 L263.3 170.9 L257.4 170.9 L251.5 170.9 L245.6 170.9 L239.8 170.9 L233.9 170.9 L228 170.9 L222.1 170.9 L216.3 170.9 L210.4 134.4 L204.5 131.4 L198.6 119 L192.8 128.9 L186.9 170.9 L181 162.7 L175.1 105.2 L169.3 84.2 L163.4 99.5 L157.5 100.8 L151.6 170.9 L145.8 114.2 L139.9 113.5 L134 106.3 L128.1 115.5 L122.3 170.9 L116.4 170.9 L110.5 119.4 L104.6 115.9 L98.8 124.5 L92.9 129.7 L87 170.9 L81.1 170.9 L75.3 170.9 L69.4 155.7 L63.5 126.2 L57.6 130.7 L51.8 135.3 L45.9 131.2 L40 170.9 Z M386.6 170.9 L392.5 170.9 L398.4 170.9 L404.3 170.9 L410.1 170.9 L416 170.9 L421.9 170.9 L427.8 170.9 L433.6 170.9 L439.5 170.9 L445.4 170.9 L451.3 170.9 L457.1 140.5 L463 133.6 L468.9 132.8 L474.8 170.9 L480.6 170.9 L486.5 170.8 L492.4 169.3 L498.3 101.7 L504.1 106.2 L510 102.4 L515.9 99.7 L521.8 113.1 L527.6 170.7 L533.5 134 L539.4 134.3 L545.3 106.4 L551.1 92.9 L557 100.5 L562.9 144.3 L568.8 142.8 L574.6 126 L580.5 117.4 L586.4 111.7 L592.3 133.6 L598.1 116.4 L604 111.2 L604 120.3 L598.1 131.9 L592.3 137.4 L586.4 111.8 L580.5 117.4 L574.6 126 L568.8 142.8 L562.9 144.3 L557 100.5 L551.1 92.9 L545.3 106.4 L539.4 134.3 L533.5 134 L527.6 170.9 L521.8 115.4 L515.9 110.1 L510 123.4 L504.1 125.5 L498.3 109.9 L492.4 170.9 L486.5 170.9 L480.6 170.9 L474.8 170.9 L468.9 132.8 L463 133.6 L457.1 140.5 L451.3 170.9 L445.4 170.9 L439.5 170.9 L433.6 170.9 L427.8 170.9 L421.9 170.9 L416 170.9 L410.1 170.9 L404.3 170.9 L398.4 170.9 L392.5 170.9 L386.6 170.9 Z"></path>
+<path class="line-whole" d="M40 133.7 L45.9 95.3 L51.8 98.3 L57.6 95 L63.5 89.6 L69.4 118.3 L75.3 134.9 L81.1 134.8 L87 134 L92.9 93.5 L98.8 87.4 L104.6 78.9 L110.5 81.6 L116.4 133.4 L122.3 125.4 L128.1 52.6 L134 42.2 L139.9 65.4 L145.8 76.2 L151.6 133.1 L157.5 47.5 L163.4 22.1 L169.3 22.1 L175.1 64.5 L181 126.4 L186.9 133.2 L192.8 93 L198.6 81.8 L204.5 95.2 L210.4 97.4 L216.3 133.9 L222.1 133.7 L228 135.1 L233.9 135.5 L239.8 134.3 L245.6 135.1 L251.5 133.3 L257.4 134.8 L263.3 133.3 L269.1 135.1 L275 133.8 L280.9 134.7 L286.8 133.5 L292.6 134 L298.5 133.7 L304.4 106.1 L310.3 101.6 L316.1 105.4 L322 133.8 L327.9 133.1 L333.8 133.6 L339.6 134.9 L345.5 134.6 L351.4 134.3 L357.3 135.3 M386.6 135.3 L392.5 133.8 L398.4 133.4 L404.3 135.2 L410.1 133.7 L416 133.2 L421.9 133.1 L427.8 134.2 L433.6 134.2 L439.5 134 L445.4 135.3 L451.3 134.5 L457.1 103.3 L463 95.8 L468.9 96 L474.8 134.9 L480.6 134.5 L486.5 134.1 L492.4 132.3 L498.3 64.7 L504.1 68.6 L510 64.9 L515.9 62.4 L521.8 76.9 L527.6 135 L533.5 96.7 L539.4 97.6 L545.3 68.6 L551.1 57.4 L557 64.5 L562.9 108.2 L568.8 105 L574.6 88.4 L580.5 81.9 L586.4 75.9 L592.3 96 L598.1 79.8 L604 66.6"></path>
+<line class="line-limit" x1="40" y1="52.5" x2="604" y2="52.5"></line>
+<line class="line-total" x1="40" y1="18.1" x2="604" y2="18.1"></line>
+<text x="614" y="56.5" class="end-label">shared limit 6.1</text>
+<text x="614" y="22.1">box total 7.8</text>
+<line class="kill-line" x1="136.3" y1="0" x2="136.3" y2="186"></line>
+<line class="kill-line" x1="165.7" y1="0" x2="165.7" y2="186"></line>
+<line class="kill-line" x1="171.6" y1="0" x2="171.6" y2="186"></line>
+<g class="kill" transform="translate(136.3 52.5)"><title>command killed at 16:44</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g>
+<g class="kill" transform="translate(165.7 52.5)"><title>Nix build killed at 17:59</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g>
+<g class="kill" transform="translate(171.6 52.5)"><title>command killed at 18:14</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g></svg><svg class="chart chart-1100" viewBox="0 0 1100 186" role="group" aria-label="Memory over the last 24 h: workloads and Nix builds stacked against the 6.1 GB shared limit, with 3 kills marked">
+<line class="chart-grid" x1="40" y1="176" x2="944" y2="176"></line>
+<text x="32" y="176" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="40" y1="135.5" x2="944" y2="135.5"></line>
+<text x="32" y="135.5" text-anchor="end" dominant-baseline="middle">2</text>
+<line class="chart-grid" x1="40" y1="95" x2="944" y2="95"></line>
+<text x="32" y="95" text-anchor="end" dominant-baseline="middle">4</text>
+<line class="chart-grid" x1="40" y1="54.5" x2="944" y2="54.5"></line>
+<text x="32" y="54.5" text-anchor="end" dominant-baseline="middle">6</text>
+<line class="chart-grid" x1="40" y1="14" x2="944" y2="14"></line>
+<text x="32" y="14" text-anchor="end" dominant-baseline="middle">8</text>
+<path class="area-workloads" d="M40 170.9 L49.4 131.2 L58.8 135.3 L68.3 130.7 L77.7 126.2 L87.1 155.7 L96.5 170.9 L105.9 170.9 L115.3 170.9 L124.8 129.7 L134.2 124.5 L143.6 115.9 L153 119.4 L162.4 170.9 L171.8 170.9 L181.3 115.5 L190.7 106.3 L200.1 113.5 L209.5 114.2 L218.9 170.9 L228.3 100.8 L237.8 99.5 L247.2 84.2 L256.6 105.2 L266 162.7 L275.4 170.9 L284.8 128.9 L294.3 119 L303.7 131.4 L313.1 134.4 L322.5 170.9 L331.9 170.9 L341.3 170.9 L350.8 170.9 L360.2 170.9 L369.6 170.9 L379 170.9 L388.4 170.9 L397.8 170.9 L407.3 170.9 L416.7 170.9 L426.1 170.9 L435.5 170.9 L444.9 170.9 L454.3 170.9 L463.8 142.5 L473.2 138.6 L482.6 142.5 L492 170.9 L501.4 170.9 L510.8 170.9 L520.3 170.9 L529.7 170.9 L539.1 170.9 L548.5 170.9 L548.5 176 L539.1 176 L529.7 176 L520.3 176 L510.8 176 L501.4 176 L492 176 L482.6 176 L473.2 176 L463.8 176 L454.3 176 L444.9 176 L435.5 176 L426.1 176 L416.7 176 L407.3 176 L397.8 176 L388.4 176 L379 176 L369.6 176 L360.2 176 L350.8 176 L341.3 176 L331.9 176 L322.5 176 L313.1 176 L303.7 176 L294.3 176 L284.8 176 L275.4 176 L266 176 L256.6 176 L247.2 176 L237.8 176 L228.3 176 L218.9 176 L209.5 176 L200.1 176 L190.7 176 L181.3 176 L171.8 176 L162.4 176 L153 176 L143.6 176 L134.2 176 L124.8 176 L115.3 176 L105.9 176 L96.5 176 L87.1 176 L77.7 176 L68.3 176 L58.8 176 L49.4 176 L40 176 Z M595.6 170.9 L605 170.9 L614.4 170.9 L623.8 170.9 L633.3 170.9 L642.7 170.9 L652.1 170.9 L661.5 170.9 L670.9 170.9 L680.3 170.9 L689.8 170.9 L699.2 170.9 L708.6 140.5 L718 133.6 L727.4 132.8 L736.8 170.9 L746.3 170.9 L755.7 170.9 L765.1 170.9 L774.5 109.9 L783.9 125.5 L793.3 123.4 L802.8 110.1 L812.2 115.4 L821.6 170.9 L831 134 L840.4 134.3 L849.8 106.4 L859.3 92.9 L868.7 100.5 L878.1 144.3 L887.5 142.8 L896.9 126 L906.3 117.4 L915.8 111.8 L925.2 137.4 L934.6 131.9 L944 120.3 L944 176 L934.6 176 L925.2 176 L915.8 176 L906.3 176 L896.9 176 L887.5 176 L878.1 176 L868.7 176 L859.3 176 L849.8 176 L840.4 176 L831 176 L821.6 176 L812.2 176 L802.8 176 L793.3 176 L783.9 176 L774.5 176 L765.1 176 L755.7 176 L746.3 176 L736.8 176 L727.4 176 L718 176 L708.6 176 L699.2 176 L689.8 176 L680.3 176 L670.9 176 L661.5 176 L652.1 176 L642.7 176 L633.3 176 L623.8 176 L614.4 176 L605 176 L595.6 176 Z"></path>
+<path class="area-nix" d="M40 170.9 L49.4 131.2 L58.8 135.3 L68.3 130.7 L77.7 126.2 L87.1 155.7 L96.5 170.9 L105.9 170.9 L115.3 170.9 L124.8 129.7 L134.2 124.5 L143.6 115.9 L153 119.4 L162.4 170 L171.8 162.7 L181.3 90.2 L190.7 78.3 L200.1 102.3 L209.5 112.6 L218.9 169.2 L228.3 83.7 L237.8 54.2 L247.2 54.3 L256.6 100.3 L266 162.5 L275.4 170.9 L284.8 128.9 L294.3 119 L303.7 131.4 L313.1 134.4 L322.5 170.9 L331.9 170.9 L341.3 170.9 L350.8 170.9 L360.2 170.9 L369.6 170.9 L379 170.9 L388.4 170.9 L397.8 170.9 L407.3 170.9 L416.7 170.9 L426.1 170.9 L435.5 170.9 L444.9 170.9 L454.3 170.9 L463.8 142.5 L473.2 138.6 L482.6 142.5 L492 170.9 L501.4 170.9 L510.8 170.9 L520.3 170.9 L529.7 170.9 L539.1 170.9 L548.5 170.9 L548.5 170.9 L539.1 170.9 L529.7 170.9 L520.3 170.9 L510.8 170.9 L501.4 170.9 L492 170.9 L482.6 142.5 L473.2 138.6 L463.8 142.5 L454.3 170.9 L444.9 170.9 L435.5 170.9 L426.1 170.9 L416.7 170.9 L407.3 170.9 L397.8 170.9 L388.4 170.9 L379 170.9 L369.6 170.9 L360.2 170.9 L350.8 170.9 L341.3 170.9 L331.9 170.9 L322.5 170.9 L313.1 134.4 L303.7 131.4 L294.3 119 L284.8 128.9 L275.4 170.9 L266 162.7 L256.6 105.2 L247.2 84.2 L237.8 99.5 L228.3 100.8 L218.9 170.9 L209.5 114.2 L200.1 113.5 L190.7 106.3 L181.3 115.5 L171.8 170.9 L162.4 170.9 L153 119.4 L143.6 115.9 L134.2 124.5 L124.8 129.7 L115.3 170.9 L105.9 170.9 L96.5 170.9 L87.1 155.7 L77.7 126.2 L68.3 130.7 L58.8 135.3 L49.4 131.2 L40 170.9 Z M595.6 170.9 L605 170.9 L614.4 170.9 L623.8 170.9 L633.3 170.9 L642.7 170.9 L652.1 170.9 L661.5 170.9 L670.9 170.9 L680.3 170.9 L689.8 170.9 L699.2 170.9 L708.6 140.5 L718 133.6 L727.4 132.8 L736.8 170.9 L746.3 170.9 L755.7 170.8 L765.1 169.3 L774.5 101.7 L783.9 106.2 L793.3 102.4 L802.8 99.7 L812.2 113.1 L821.6 170.7 L831 134 L840.4 134.3 L849.8 106.4 L859.3 92.9 L868.7 100.5 L878.1 144.3 L887.5 142.8 L896.9 126 L906.3 117.4 L915.8 111.7 L925.2 133.6 L934.6 116.4 L944 111.2 L944 120.3 L934.6 131.9 L925.2 137.4 L915.8 111.8 L906.3 117.4 L896.9 126 L887.5 142.8 L878.1 144.3 L868.7 100.5 L859.3 92.9 L849.8 106.4 L840.4 134.3 L831 134 L821.6 170.9 L812.2 115.4 L802.8 110.1 L793.3 123.4 L783.9 125.5 L774.5 109.9 L765.1 170.9 L755.7 170.9 L746.3 170.9 L736.8 170.9 L727.4 132.8 L718 133.6 L708.6 140.5 L699.2 170.9 L689.8 170.9 L680.3 170.9 L670.9 170.9 L661.5 170.9 L652.1 170.9 L642.7 170.9 L633.3 170.9 L623.8 170.9 L614.4 170.9 L605 170.9 L595.6 170.9 Z"></path>
+<path class="line-whole" d="M40 133.7 L49.4 95.3 L58.8 98.3 L68.3 95 L77.7 89.6 L87.1 118.3 L96.5 134.9 L105.9 134.8 L115.3 134 L124.8 93.5 L134.2 87.4 L143.6 78.9 L153 81.6 L162.4 133.4 L171.8 125.4 L181.3 52.6 L190.7 42.2 L200.1 65.4 L209.5 76.2 L218.9 133.1 L228.3 47.5 L237.8 22.1 L247.2 22.1 L256.6 64.5 L266 126.4 L275.4 133.2 L284.8 93 L294.3 81.8 L303.7 95.2 L313.1 97.4 L322.5 133.9 L331.9 133.7 L341.3 135.1 L350.8 135.5 L360.2 134.3 L369.6 135.1 L379 133.3 L388.4 134.8 L397.8 133.3 L407.3 135.1 L416.7 133.8 L426.1 134.7 L435.5 133.5 L444.9 134 L454.3 133.7 L463.8 106.1 L473.2 101.6 L482.6 105.4 L492 133.8 L501.4 133.1 L510.8 133.6 L520.3 134.9 L529.7 134.6 L539.1 134.3 L548.5 135.3 M595.6 135.3 L605 133.8 L614.4 133.4 L623.8 135.2 L633.3 133.7 L642.7 133.2 L652.1 133.1 L661.5 134.2 L670.9 134.2 L680.3 134 L689.8 135.3 L699.2 134.5 L708.6 103.3 L718 95.8 L727.4 96 L736.8 134.9 L746.3 134.5 L755.7 134.1 L765.1 132.3 L774.5 64.7 L783.9 68.6 L793.3 64.9 L802.8 62.4 L812.2 76.9 L821.6 135 L831 96.7 L840.4 97.6 L849.8 68.6 L859.3 57.4 L868.7 64.5 L878.1 108.2 L887.5 105 L896.9 88.4 L906.3 81.9 L915.8 75.9 L925.2 96 L934.6 79.8 L944 66.6"></path>
+<line class="line-limit" x1="40" y1="52.5" x2="944" y2="52.5"></line>
+<line class="line-total" x1="40" y1="18.1" x2="944" y2="18.1"></line>
+<text x="954" y="56.5" class="end-label">shared limit 6.1</text>
+<text x="954" y="22.1">box total 7.8</text>
+<line class="kill-line" x1="194.4" y1="0" x2="194.4" y2="186"></line>
+<line class="kill-line" x1="241.5" y1="0" x2="241.5" y2="186"></line>
+<line class="kill-line" x1="250.9" y1="0" x2="250.9" y2="186"></line>
+<g class="kill" transform="translate(194.4 52.5)"><title>command killed at 16:44</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g>
+<g class="kill" transform="translate(241.5 52.5)"><title>Nix build killed at 17:59</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g>
+<g class="kill" transform="translate(250.9 52.5)"><title>command killed at 18:14</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g></svg><svg class="chart chart-1430" viewBox="0 0 1430 186" role="group" aria-label="Memory over the last 24 h: workloads and Nix builds stacked against the 6.1 GB shared limit, with 3 kills marked">
+<line class="chart-grid" x1="40" y1="176" x2="1274" y2="176"></line>
+<text x="32" y="176" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="40" y1="135.5" x2="1274" y2="135.5"></line>
+<text x="32" y="135.5" text-anchor="end" dominant-baseline="middle">2</text>
+<line class="chart-grid" x1="40" y1="95" x2="1274" y2="95"></line>
+<text x="32" y="95" text-anchor="end" dominant-baseline="middle">4</text>
+<line class="chart-grid" x1="40" y1="54.5" x2="1274" y2="54.5"></line>
+<text x="32" y="54.5" text-anchor="end" dominant-baseline="middle">6</text>
+<line class="chart-grid" x1="40" y1="14" x2="1274" y2="14"></line>
+<text x="32" y="14" text-anchor="end" dominant-baseline="middle">8</text>
+<path class="area-workloads" d="M40 170.9 L52.9 131.2 L65.7 135.3 L78.6 130.7 L91.4 126.2 L104.3 155.7 L117.1 170.9 L130 170.9 L142.8 170.9 L155.7 129.7 L168.5 124.5 L181.4 115.9 L194.3 119.4 L207.1 170.9 L220 170.9 L232.8 115.5 L245.7 106.3 L258.5 113.5 L271.4 114.2 L284.2 170.9 L297.1 100.8 L309.9 99.5 L322.8 84.2 L335.6 105.2 L348.5 162.7 L361.4 170.9 L374.2 128.9 L387.1 119 L399.9 131.4 L412.8 134.4 L425.6 170.9 L438.5 170.9 L451.3 170.9 L464.2 170.9 L477 170.9 L489.9 170.9 L502.8 170.9 L515.6 170.9 L528.5 170.9 L541.3 170.9 L554.2 170.9 L567 170.9 L579.9 170.9 L592.7 170.9 L605.6 170.9 L618.4 142.5 L631.3 138.6 L644.1 142.5 L657 170.9 L669.9 170.9 L682.7 170.9 L695.6 170.9 L708.4 170.9 L721.3 170.9 L734.1 170.9 L734.1 176 L721.3 176 L708.4 176 L695.6 176 L682.7 176 L669.9 176 L657 176 L644.1 176 L631.3 176 L618.4 176 L605.6 176 L592.7 176 L579.9 176 L567 176 L554.2 176 L541.3 176 L528.5 176 L515.6 176 L502.8 176 L489.9 176 L477 176 L464.2 176 L451.3 176 L438.5 176 L425.6 176 L412.8 176 L399.9 176 L387.1 176 L374.2 176 L361.4 176 L348.5 176 L335.6 176 L322.8 176 L309.9 176 L297.1 176 L284.2 176 L271.4 176 L258.5 176 L245.7 176 L232.8 176 L220 176 L207.1 176 L194.3 176 L181.4 176 L168.5 176 L155.7 176 L142.8 176 L130 176 L117.1 176 L104.3 176 L91.4 176 L78.6 176 L65.7 176 L52.9 176 L40 176 Z M798.4 170.9 L811.3 170.9 L824.1 170.9 L837 170.9 L849.8 170.9 L862.7 170.9 L875.5 170.9 L888.4 170.9 L901.2 170.9 L914.1 170.9 L926.9 170.9 L939.8 170.9 L952.6 140.5 L965.5 133.6 L978.4 132.8 L991.2 170.9 L1004.1 170.9 L1016.9 170.9 L1029.8 170.9 L1042.6 109.9 L1055.5 125.5 L1068.3 123.4 L1081.2 110.1 L1094 115.4 L1106.9 170.9 L1119.8 134 L1132.6 134.3 L1145.5 106.4 L1158.3 92.9 L1171.2 100.5 L1184 144.3 L1196.9 142.8 L1209.7 126 L1222.6 117.4 L1235.4 111.8 L1248.3 137.4 L1261.1 131.9 L1274 120.3 L1274 176 L1261.1 176 L1248.3 176 L1235.4 176 L1222.6 176 L1209.7 176 L1196.9 176 L1184 176 L1171.2 176 L1158.3 176 L1145.5 176 L1132.6 176 L1119.8 176 L1106.9 176 L1094 176 L1081.2 176 L1068.3 176 L1055.5 176 L1042.6 176 L1029.8 176 L1016.9 176 L1004.1 176 L991.2 176 L978.4 176 L965.5 176 L952.6 176 L939.8 176 L926.9 176 L914.1 176 L901.2 176 L888.4 176 L875.5 176 L862.7 176 L849.8 176 L837 176 L824.1 176 L811.3 176 L798.4 176 Z"></path>
+<path class="area-nix" d="M40 170.9 L52.9 131.2 L65.7 135.3 L78.6 130.7 L91.4 126.2 L104.3 155.7 L117.1 170.9 L130 170.9 L142.8 170.9 L155.7 129.7 L168.5 124.5 L181.4 115.9 L194.3 119.4 L207.1 170 L220 162.7 L232.8 90.2 L245.7 78.3 L258.5 102.3 L271.4 112.6 L284.2 169.2 L297.1 83.7 L309.9 54.2 L322.8 54.3 L335.6 100.3 L348.5 162.5 L361.4 170.9 L374.2 128.9 L387.1 119 L399.9 131.4 L412.8 134.4 L425.6 170.9 L438.5 170.9 L451.3 170.9 L464.2 170.9 L477 170.9 L489.9 170.9 L502.8 170.9 L515.6 170.9 L528.5 170.9 L541.3 170.9 L554.2 170.9 L567 170.9 L579.9 170.9 L592.7 170.9 L605.6 170.9 L618.4 142.5 L631.3 138.6 L644.1 142.5 L657 170.9 L669.9 170.9 L682.7 170.9 L695.6 170.9 L708.4 170.9 L721.3 170.9 L734.1 170.9 L734.1 170.9 L721.3 170.9 L708.4 170.9 L695.6 170.9 L682.7 170.9 L669.9 170.9 L657 170.9 L644.1 142.5 L631.3 138.6 L618.4 142.5 L605.6 170.9 L592.7 170.9 L579.9 170.9 L567 170.9 L554.2 170.9 L541.3 170.9 L528.5 170.9 L515.6 170.9 L502.8 170.9 L489.9 170.9 L477 170.9 L464.2 170.9 L451.3 170.9 L438.5 170.9 L425.6 170.9 L412.8 134.4 L399.9 131.4 L387.1 119 L374.2 128.9 L361.4 170.9 L348.5 162.7 L335.6 105.2 L322.8 84.2 L309.9 99.5 L297.1 100.8 L284.2 170.9 L271.4 114.2 L258.5 113.5 L245.7 106.3 L232.8 115.5 L220 170.9 L207.1 170.9 L194.3 119.4 L181.4 115.9 L168.5 124.5 L155.7 129.7 L142.8 170.9 L130 170.9 L117.1 170.9 L104.3 155.7 L91.4 126.2 L78.6 130.7 L65.7 135.3 L52.9 131.2 L40 170.9 Z M798.4 170.9 L811.3 170.9 L824.1 170.9 L837 170.9 L849.8 170.9 L862.7 170.9 L875.5 170.9 L888.4 170.9 L901.2 170.9 L914.1 170.9 L926.9 170.9 L939.8 170.9 L952.6 140.5 L965.5 133.6 L978.4 132.8 L991.2 170.9 L1004.1 170.9 L1016.9 170.8 L1029.8 169.3 L1042.6 101.7 L1055.5 106.2 L1068.3 102.4 L1081.2 99.7 L1094 113.1 L1106.9 170.7 L1119.8 134 L1132.6 134.3 L1145.5 106.4 L1158.3 92.9 L1171.2 100.5 L1184 144.3 L1196.9 142.8 L1209.7 126 L1222.6 117.4 L1235.4 111.7 L1248.3 133.6 L1261.1 116.4 L1274 111.2 L1274 120.3 L1261.1 131.9 L1248.3 137.4 L1235.4 111.8 L1222.6 117.4 L1209.7 126 L1196.9 142.8 L1184 144.3 L1171.2 100.5 L1158.3 92.9 L1145.5 106.4 L1132.6 134.3 L1119.8 134 L1106.9 170.9 L1094 115.4 L1081.2 110.1 L1068.3 123.4 L1055.5 125.5 L1042.6 109.9 L1029.8 170.9 L1016.9 170.9 L1004.1 170.9 L991.2 170.9 L978.4 132.8 L965.5 133.6 L952.6 140.5 L939.8 170.9 L926.9 170.9 L914.1 170.9 L901.2 170.9 L888.4 170.9 L875.5 170.9 L862.7 170.9 L849.8 170.9 L837 170.9 L824.1 170.9 L811.3 170.9 L798.4 170.9 Z"></path>
+<path class="line-whole" d="M40 133.7 L52.9 95.3 L65.7 98.3 L78.6 95 L91.4 89.6 L104.3 118.3 L117.1 134.9 L130 134.8 L142.8 134 L155.7 93.5 L168.5 87.4 L181.4 78.9 L194.3 81.6 L207.1 133.4 L220 125.4 L232.8 52.6 L245.7 42.2 L258.5 65.4 L271.4 76.2 L284.2 133.1 L297.1 47.5 L309.9 22.1 L322.8 22.1 L335.6 64.5 L348.5 126.4 L361.4 133.2 L374.2 93 L387.1 81.8 L399.9 95.2 L412.8 97.4 L425.6 133.9 L438.5 133.7 L451.3 135.1 L464.2 135.5 L477 134.3 L489.9 135.1 L502.8 133.3 L515.6 134.8 L528.5 133.3 L541.3 135.1 L554.2 133.8 L567 134.7 L579.9 133.5 L592.7 134 L605.6 133.7 L618.4 106.1 L631.3 101.6 L644.1 105.4 L657 133.8 L669.9 133.1 L682.7 133.6 L695.6 134.9 L708.4 134.6 L721.3 134.3 L734.1 135.3 M798.4 135.3 L811.3 133.8 L824.1 133.4 L837 135.2 L849.8 133.7 L862.7 133.2 L875.5 133.1 L888.4 134.2 L901.2 134.2 L914.1 134 L926.9 135.3 L939.8 134.5 L952.6 103.3 L965.5 95.8 L978.4 96 L991.2 134.9 L1004.1 134.5 L1016.9 134.1 L1029.8 132.3 L1042.6 64.7 L1055.5 68.6 L1068.3 64.9 L1081.2 62.4 L1094 76.9 L1106.9 135 L1119.8 96.7 L1132.6 97.6 L1145.5 68.6 L1158.3 57.4 L1171.2 64.5 L1184 108.2 L1196.9 105 L1209.7 88.4 L1222.6 81.9 L1235.4 75.9 L1248.3 96 L1261.1 79.8 L1274 66.6"></path>
+<line class="line-limit" x1="40" y1="52.5" x2="1274" y2="52.5"></line>
+<line class="line-total" x1="40" y1="18.1" x2="1274" y2="18.1"></line>
+<text x="1284" y="56.5" class="end-label">shared limit 6.1</text>
+<text x="1284" y="22.1">box total 7.8</text>
+<line class="kill-line" x1="250.8" y1="0" x2="250.8" y2="186"></line>
+<line class="kill-line" x1="315.1" y1="0" x2="315.1" y2="186"></line>
+<line class="kill-line" x1="327.9" y1="0" x2="327.9" y2="186"></line>
+<g class="kill" transform="translate(250.8 52.5)"><title>command killed at 16:44</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g>
+<g class="kill" transform="translate(315.1 52.5)"><title>Nix build killed at 17:59</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g>
+<g class="kill" transform="translate(327.9 52.5)"><title>command killed at 18:14</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g></svg><svg class="chart chart-1900" viewBox="0 0 1900 186" role="group" aria-label="Memory over the last 24 h: workloads and Nix builds stacked against the 6.1 GB shared limit, with 3 kills marked">
+<line class="chart-grid" x1="40" y1="176" x2="1744" y2="176"></line>
+<text x="32" y="176" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="40" y1="135.5" x2="1744" y2="135.5"></line>
+<text x="32" y="135.5" text-anchor="end" dominant-baseline="middle">2</text>
+<line class="chart-grid" x1="40" y1="95" x2="1744" y2="95"></line>
+<text x="32" y="95" text-anchor="end" dominant-baseline="middle">4</text>
+<line class="chart-grid" x1="40" y1="54.5" x2="1744" y2="54.5"></line>
+<text x="32" y="54.5" text-anchor="end" dominant-baseline="middle">6</text>
+<line class="chart-grid" x1="40" y1="14" x2="1744" y2="14"></line>
+<text x="32" y="14" text-anchor="end" dominant-baseline="middle">8</text>
+<path class="area-workloads" d="M40 170.9 L57.8 131.2 L75.5 135.3 L93.3 130.7 L111 126.2 L128.8 155.7 L146.5 170.9 L164.3 170.9 L182 170.9 L199.8 129.7 L217.5 124.5 L235.3 115.9 L253 119.4 L270.8 170.9 L288.5 170.9 L306.3 115.5 L324 106.3 L341.8 113.5 L359.5 114.2 L377.3 170.9 L395 100.8 L412.8 99.5 L430.5 84.2 L448.3 105.2 L466 162.7 L483.8 170.9 L501.5 128.9 L519.3 119 L537 131.4 L554.8 134.4 L572.5 170.9 L590.3 170.9 L608 170.9 L625.8 170.9 L643.5 170.9 L661.3 170.9 L679 170.9 L696.8 170.9 L714.5 170.9 L732.3 170.9 L750 170.9 L767.8 170.9 L785.5 170.9 L803.3 170.9 L821 170.9 L838.8 142.5 L856.5 138.6 L874.3 142.5 L892 170.9 L909.7 170.9 L927.5 170.9 L945.3 170.9 L963 170.9 L980.8 170.9 L998.5 170.9 L998.5 176 L980.8 176 L963 176 L945.3 176 L927.5 176 L909.7 176 L892 176 L874.3 176 L856.5 176 L838.8 176 L821 176 L803.3 176 L785.5 176 L767.8 176 L750 176 L732.3 176 L714.5 176 L696.8 176 L679 176 L661.3 176 L643.5 176 L625.8 176 L608 176 L590.3 176 L572.5 176 L554.8 176 L537 176 L519.3 176 L501.5 176 L483.8 176 L466 176 L448.3 176 L430.5 176 L412.8 176 L395 176 L377.3 176 L359.5 176 L341.8 176 L324 176 L306.3 176 L288.5 176 L270.8 176 L253 176 L235.3 176 L217.5 176 L199.8 176 L182 176 L164.3 176 L146.5 176 L128.8 176 L111 176 L93.3 176 L75.5 176 L57.8 176 L40 176 Z M1087.3 170.9 L1105 170.9 L1122.8 170.9 L1140.5 170.9 L1158.3 170.9 L1176 170.9 L1193.8 170.9 L1211.5 170.9 L1229.3 170.9 L1247 170.9 L1264.8 170.9 L1282.5 170.9 L1300.3 140.5 L1318 133.6 L1335.8 132.8 L1353.5 170.9 L1371.3 170.9 L1389 170.9 L1406.8 170.9 L1424.5 109.9 L1442.3 125.5 L1460 123.4 L1477.8 110.1 L1495.5 115.4 L1513.3 170.9 L1531 134 L1548.8 134.3 L1566.5 106.4 L1584.3 92.9 L1602 100.5 L1619.8 144.3 L1637.5 142.8 L1655.3 126 L1673 117.4 L1690.8 111.8 L1708.5 137.4 L1726.3 131.9 L1744 120.3 L1744 176 L1726.3 176 L1708.5 176 L1690.8 176 L1673 176 L1655.3 176 L1637.5 176 L1619.8 176 L1602 176 L1584.3 176 L1566.5 176 L1548.8 176 L1531 176 L1513.3 176 L1495.5 176 L1477.8 176 L1460 176 L1442.3 176 L1424.5 176 L1406.8 176 L1389 176 L1371.3 176 L1353.5 176 L1335.8 176 L1318 176 L1300.3 176 L1282.5 176 L1264.8 176 L1247 176 L1229.3 176 L1211.5 176 L1193.8 176 L1176 176 L1158.3 176 L1140.5 176 L1122.8 176 L1105 176 L1087.3 176 Z"></path>
+<path class="area-nix" d="M40 170.9 L57.8 131.2 L75.5 135.3 L93.3 130.7 L111 126.2 L128.8 155.7 L146.5 170.9 L164.3 170.9 L182 170.9 L199.8 129.7 L217.5 124.5 L235.3 115.9 L253 119.4 L270.8 170 L288.5 162.7 L306.3 90.2 L324 78.3 L341.8 102.3 L359.5 112.6 L377.3 169.2 L395 83.7 L412.8 54.2 L430.5 54.3 L448.3 100.3 L466 162.5 L483.8 170.9 L501.5 128.9 L519.3 119 L537 131.4 L554.8 134.4 L572.5 170.9 L590.3 170.9 L608 170.9 L625.8 170.9 L643.5 170.9 L661.3 170.9 L679 170.9 L696.8 170.9 L714.5 170.9 L732.3 170.9 L750 170.9 L767.8 170.9 L785.5 170.9 L803.3 170.9 L821 170.9 L838.8 142.5 L856.5 138.6 L874.3 142.5 L892 170.9 L909.7 170.9 L927.5 170.9 L945.3 170.9 L963 170.9 L980.8 170.9 L998.5 170.9 L998.5 170.9 L980.8 170.9 L963 170.9 L945.3 170.9 L927.5 170.9 L909.7 170.9 L892 170.9 L874.3 142.5 L856.5 138.6 L838.8 142.5 L821 170.9 L803.3 170.9 L785.5 170.9 L767.8 170.9 L750 170.9 L732.3 170.9 L714.5 170.9 L696.8 170.9 L679 170.9 L661.3 170.9 L643.5 170.9 L625.8 170.9 L608 170.9 L590.3 170.9 L572.5 170.9 L554.8 134.4 L537 131.4 L519.3 119 L501.5 128.9 L483.8 170.9 L466 162.7 L448.3 105.2 L430.5 84.2 L412.8 99.5 L395 100.8 L377.3 170.9 L359.5 114.2 L341.8 113.5 L324 106.3 L306.3 115.5 L288.5 170.9 L270.8 170.9 L253 119.4 L235.3 115.9 L217.5 124.5 L199.8 129.7 L182 170.9 L164.3 170.9 L146.5 170.9 L128.8 155.7 L111 126.2 L93.3 130.7 L75.5 135.3 L57.8 131.2 L40 170.9 Z M1087.3 170.9 L1105 170.9 L1122.8 170.9 L1140.5 170.9 L1158.3 170.9 L1176 170.9 L1193.8 170.9 L1211.5 170.9 L1229.3 170.9 L1247 170.9 L1264.8 170.9 L1282.5 170.9 L1300.3 140.5 L1318 133.6 L1335.8 132.8 L1353.5 170.9 L1371.3 170.9 L1389 170.8 L1406.8 169.3 L1424.5 101.7 L1442.3 106.2 L1460 102.4 L1477.8 99.7 L1495.5 113.1 L1513.3 170.7 L1531 134 L1548.8 134.3 L1566.5 106.4 L1584.3 92.9 L1602 100.5 L1619.8 144.3 L1637.5 142.8 L1655.3 126 L1673 117.4 L1690.8 111.7 L1708.5 133.6 L1726.3 116.4 L1744 111.2 L1744 120.3 L1726.3 131.9 L1708.5 137.4 L1690.8 111.8 L1673 117.4 L1655.3 126 L1637.5 142.8 L1619.8 144.3 L1602 100.5 L1584.3 92.9 L1566.5 106.4 L1548.8 134.3 L1531 134 L1513.3 170.9 L1495.5 115.4 L1477.8 110.1 L1460 123.4 L1442.3 125.5 L1424.5 109.9 L1406.8 170.9 L1389 170.9 L1371.3 170.9 L1353.5 170.9 L1335.8 132.8 L1318 133.6 L1300.3 140.5 L1282.5 170.9 L1264.8 170.9 L1247 170.9 L1229.3 170.9 L1211.5 170.9 L1193.8 170.9 L1176 170.9 L1158.3 170.9 L1140.5 170.9 L1122.8 170.9 L1105 170.9 L1087.3 170.9 Z"></path>
+<path class="line-whole" d="M40 133.7 L57.8 95.3 L75.5 98.3 L93.3 95 L111 89.6 L128.8 118.3 L146.5 134.9 L164.3 134.8 L182 134 L199.8 93.5 L217.5 87.4 L235.3 78.9 L253 81.6 L270.8 133.4 L288.5 125.4 L306.3 52.6 L324 42.2 L341.8 65.4 L359.5 76.2 L377.3 133.1 L395 47.5 L412.8 22.1 L430.5 22.1 L448.3 64.5 L466 126.4 L483.8 133.2 L501.5 93 L519.3 81.8 L537 95.2 L554.8 97.4 L572.5 133.9 L590.3 133.7 L608 135.1 L625.8 135.5 L643.5 134.3 L661.3 135.1 L679 133.3 L696.8 134.8 L714.5 133.3 L732.3 135.1 L750 133.8 L767.8 134.7 L785.5 133.5 L803.3 134 L821 133.7 L838.8 106.1 L856.5 101.6 L874.3 105.4 L892 133.8 L909.7 133.1 L927.5 133.6 L945.3 134.9 L963 134.6 L980.8 134.3 L998.5 135.3 M1087.3 135.3 L1105 133.8 L1122.8 133.4 L1140.5 135.2 L1158.3 133.7 L1176 133.2 L1193.8 133.1 L1211.5 134.2 L1229.3 134.2 L1247 134 L1264.8 135.3 L1282.5 134.5 L1300.3 103.3 L1318 95.8 L1335.8 96 L1353.5 134.9 L1371.3 134.5 L1389 134.1 L1406.8 132.3 L1424.5 64.7 L1442.3 68.6 L1460 64.9 L1477.8 62.4 L1495.5 76.9 L1513.3 135 L1531 96.7 L1548.8 97.6 L1566.5 68.6 L1584.3 57.4 L1602 64.5 L1619.8 108.2 L1637.5 105 L1655.3 88.4 L1673 81.9 L1690.8 75.9 L1708.5 96 L1726.3 79.8 L1744 66.6"></path>
+<line class="line-limit" x1="40" y1="52.5" x2="1744" y2="52.5"></line>
+<line class="line-total" x1="40" y1="18.1" x2="1744" y2="18.1"></line>
+<text x="1754" y="56.5" class="end-label">shared limit 6.1</text>
+<text x="1754" y="22.1">box total 7.8</text>
+<line class="kill-line" x1="331.1" y1="0" x2="331.1" y2="186"></line>
+<line class="kill-line" x1="419.8" y1="0" x2="419.8" y2="186"></line>
+<line class="kill-line" x1="437.6" y1="0" x2="437.6" y2="186"></line>
+<g class="kill" transform="translate(331.1 52.5)"><title>command killed at 16:44</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g>
+<g class="kill" transform="translate(419.8 52.5)"><title>Nix build killed at 17:59</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g>
+<g class="kill" transform="translate(437.6 52.5)"><title>command killed at 18:14</title>
+<circle class="chart-hit" r="9"></circle>
+<path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5"></path></g></svg></div></div>
+<div class="timeline-part">
+<div class="timeline-head">
+<h3 class="chart-title">Disk free</h3><span class="muted">share of space and inodes left</span>
+<div class="legend"><span><i class="key-space"></i>space</span><span><i class="key-inodes"></i>inodes</span></div></div>
+<div class="charts charts-full"><svg class="chart chart-340" viewBox="0 0 340 104" role="img" aria-label="Free disk space and inodes over the last 24 h, in percent, with lines at 15 and 10 percent free">
+<line class="chart-grid" x1="30" y1="94" x2="332" y2="94"></line>
+<text x="22" y="94" text-anchor="end" dominant-baseline="middle">0%</text>
+<line class="chart-grid" x1="30" y1="52" x2="332" y2="52"></line>
+<text x="22" y="52" text-anchor="end" dominant-baseline="middle">20%</text>
+<line class="chart-grid" x1="30" y1="10" x2="332" y2="10"></line>
+<text x="22" y="10" text-anchor="end" dominant-baseline="middle">40%</text>
+<line class="line-low" x1="30" y1="62.5" x2="332" y2="62.5"></line>
+<line class="line-stop" x1="30" y1="73" x2="332" y2="73"></line>
+<text x="326" y="56.5" class="label-low" text-anchor="end">below 15% free</text>
+<text x="326" y="87" class="label-stop" text-anchor="end">below 10% free</text>
+<path class="line-space" d="M30 17.5 L33.1 17.7 L36.3 17.8 L39.4 17.6 L42.6 17.8 L45.7 18.3 L48.9 18.2 L52 18.3 L55.2 18.8 L58.3 19 L61.5 19.1 L64.6 19.3 L67.8 19.5 L70.9 19.6 L74 19.7 L77.2 20 L80.3 20.1 L83.5 20.1 L86.6 20.3 L89.8 20.6 L92.9 20.5 L96.1 20.9 L99.2 21.1 L102.4 21.1 L105.5 21.4 L108.6 21.4 L111.8 21.5 L114.9 21.9 L118.1 21.8 L121.2 22.1 L124.4 22.3 L127.5 22.2 L130.7 22.7 L133.8 22.6 L137 22.8 L140.1 23 L143.3 23.3 L146.4 23.4 L149.5 23.4 L152.7 23.8 L155.8 23.9 L159 24 L162.1 24 L165.3 23.5 L168.4 23.4 L171.6 23 L174.7 22.2 L177.9 21.6 L181 21.2 L184.1 21.2 L187.3 21.1 L190.4 21.7 L193.6 22.5 L196.7 23.3 L199.9 24.3 M215.6 26.8 L218.8 26.9 L221.9 27.3 L225 27.6 L228.2 27.5 L231.3 27.9 L234.5 27.9 L237.6 27.9 L240.8 28.1 L243.9 28.2 L247.1 28.4 L250.2 28.7 L253.4 28.7 L256.5 29.1 L259.6 29.3 L262.8 29.3 L265.9 29.6 L269.1 29.6 L272.2 29.9 L275.4 30.1 L278.5 30.3 L281.7 30.3 L284.8 30.5 L288 30.9 L291.1 31 L294.3 30.9 L297.4 31 L300.5 31.4 L303.7 31.6 L306.8 31.7 L310 31.7 L313.1 32.1 L316.3 32.3 L319.4 32.2 L322.6 32.6 L325.7 32.8 L328.9 32.6 L332 28.9"></path>
+<path class="line-inodes" d="M30 50.1 L33.1 50.2 L36.3 50.4 L39.4 50.7 L42.6 50.9 L45.7 51.1 L48.9 51.3 L52 51.4 L55.2 51.7 L58.3 51.8 L61.5 52 L64.6 52.2 L67.8 52.3 L70.9 52.4 L74 52.6 L77.2 52.8 L80.3 52.9 L83.5 53.1 L86.6 53.4 L89.8 53.5 L92.9 53.8 L96.1 53.8 L99.2 54 L102.4 54.2 L105.5 54.6 L108.6 54.7 L111.8 54.9 L114.9 55 L118.1 55.2 L121.2 55.5 L124.4 55.5 L127.5 55.6 L130.7 55.9 L133.8 56 L137 56.3 L140.1 56.5 L143.3 56.6 L146.4 56.9 L149.5 57 L152.7 57.2 L155.8 57.3 L159 57.5 L162.1 57.6 L165.3 57.4 L168.4 57.5 L171.6 57.4 L174.7 57.3 L177.9 57.3 L181 57 L184.1 57.1 L187.3 57.4 L190.4 57.7 L193.6 57.9 L196.7 58.4 L199.9 58.9 M215.6 60.7 L218.8 60.9 L221.9 60.9 L225 61.2 L228.2 61.5 L231.3 61.6 L234.5 61.9 L237.6 61.9 L240.8 62 L243.9 62.2 L247.1 62.3 L250.2 62.7 L253.4 62.8 L256.5 62.9 L259.6 63.3 L262.8 63.3 L265.9 63.4 L269.1 63.7 L272.2 63.9 L275.4 64.1 L278.5 64.4 L281.7 64.4 L284.8 64.6 L288 64.8 L291.1 64.8 L294.3 65.2 L297.4 65.5 L300.5 65.5 L303.7 65.7 L306.8 65.8 L310 66.2 L313.1 66.2 L316.3 66.5 L319.4 66.6 L322.6 66.7 L325.7 66.9 L328.9 67.1 L332 66.7"></path>
+<line class="kill-line" x1="81.6" y1="0" x2="81.6" y2="104"></line>
+<line class="kill-line" x1="97.3" y1="0" x2="97.3" y2="104"></line>
+<line class="kill-line" x1="100.5" y1="0" x2="100.5" y2="104"></line></svg><svg class="chart chart-760" viewBox="0 0 760 134" role="img" aria-label="Free disk space and inodes over the last 24 h, in percent, with lines at 15 and 10 percent free">
+<line class="chart-grid" x1="40" y1="124" x2="604" y2="124"></line>
+<text x="32" y="124" text-anchor="end" dominant-baseline="middle">0%</text>
+<line class="chart-grid" x1="40" y1="67" x2="604" y2="67"></line>
+<text x="32" y="67" text-anchor="end" dominant-baseline="middle">20%</text>
+<line class="chart-grid" x1="40" y1="10" x2="604" y2="10"></line>
+<text x="32" y="10" text-anchor="end" dominant-baseline="middle">40%</text>
+<line class="line-low" x1="40" y1="81.3" x2="604" y2="81.3"></line>
+<line class="line-stop" x1="40" y1="95.5" x2="604" y2="95.5"></line>
+<text x="598" y="75.3" class="label-low" text-anchor="end">below 15% free</text>
+<text x="598" y="109.5" class="label-stop" text-anchor="end">below 10% free</text>
+<path class="line-space" d="M40 20.1 L45.9 20.5 L51.8 20.6 L57.6 20.4 L63.5 20.6 L69.4 21.3 L75.3 21.1 L81.1 21.3 L87 22 L92.9 22.2 L98.8 22.3 L104.6 22.6 L110.5 22.9 L116.4 23.1 L122.3 23.2 L128.1 23.5 L134 23.7 L139.9 23.7 L145.8 24 L151.6 24.4 L157.5 24.3 L163.4 24.7 L169.3 25 L175.1 25.1 L181 25.4 L186.9 25.5 L192.8 25.6 L198.6 26.1 L204.5 25.9 L210.4 26.4 L216.3 26.7 L222.1 26.6 L228 27.3 L233.9 27 L239.8 27.3 L245.6 27.6 L251.5 28.1 L257.4 28.2 L263.3 28.1 L269.1 28.7 L275 28.9 L280.9 29 L286.8 29 L292.6 28.3 L298.5 28.2 L304.4 27.6 L310.3 26.5 L316.1 25.8 L322 25.2 L327.9 25.1 L333.8 25.1 L339.6 25.9 L345.5 27 L351.4 28 L357.3 29.4 M386.6 32.8 L392.5 33 L398.4 33.4 L404.3 33.9 L410.1 33.7 L416 34.3 L421.9 34.3 L427.8 34.3 L433.6 34.5 L439.5 34.7 L445.4 34.9 L451.3 35.4 L457.1 35.4 L463 35.9 L468.9 36.2 L474.8 36.2 L480.6 36.6 L486.5 36.7 L492.4 37.1 L498.3 37.2 L504.1 37.5 L510 37.6 L515.9 37.8 L521.8 38.3 L527.6 38.5 L533.5 38.3 L539.4 38.5 L545.3 39.1 L551.1 39.3 L557 39.4 L562.9 39.5 L568.8 40 L574.6 40.3 L580.5 40.1 L586.4 40.6 L592.3 40.9 L598.1 40.7 L604 35.6"></path>
+<path class="line-inodes" d="M40 64.4 L45.9 64.6 L51.8 64.8 L57.6 65.3 L63.5 65.5 L69.4 65.8 L75.3 66.1 L81.1 66.2 L87 66.6 L92.9 66.7 L98.8 67 L104.6 67.3 L110.5 67.4 L116.4 67.6 L122.3 67.9 L128.1 68.1 L134 68.2 L139.9 68.5 L145.8 68.9 L151.6 69.1 L157.5 69.4 L163.4 69.4 L169.3 69.7 L175.1 70 L181 70.5 L186.9 70.6 L192.8 71 L198.6 71.1 L204.5 71.3 L210.4 71.7 L216.3 71.7 L222.1 71.9 L228 72.3 L233.9 72.4 L239.8 72.8 L245.6 73.1 L251.5 73.2 L257.4 73.6 L263.3 73.7 L269.1 74 L275 74.1 L280.9 74.4 L286.8 74.6 L292.6 74.4 L298.5 74.5 L304.4 74.4 L310.3 74.2 L316.1 74.1 L322 73.8 L327.9 73.9 L333.8 74.3 L339.6 74.7 L345.5 75 L351.4 75.6 L357.3 76.4 M386.6 78.8 L392.5 79 L398.4 79.1 L404.3 79.5 L410.1 79.8 L416 80 L421.9 80.4 L427.8 80.4 L433.6 80.6 L439.5 80.8 L445.4 81 L451.3 81.5 L457.1 81.7 L463 81.8 L468.9 82.3 L474.8 82.4 L480.6 82.5 L486.5 82.9 L492.4 83.2 L498.3 83.4 L504.1 83.8 L510 83.9 L515.9 84.1 L521.8 84.4 L527.6 84.4 L533.5 85 L539.4 85.3 L545.3 85.4 L551.1 85.6 L557 85.7 L562.9 86.3 L568.8 86.3 L574.6 86.6 L580.5 86.8 L586.4 87 L592.3 87.2 L598.1 87.4 L604 86.9"></path>
+<text x="614" y="39.6" class="end-label end-space">space 31% free</text>
+<text x="614" y="90.9" class="end-label end-inodes">inodes 13% free</text>
+<line class="kill-line" x1="136.3" y1="0" x2="136.3" y2="134"></line>
+<line class="kill-line" x1="165.7" y1="0" x2="165.7" y2="134"></line>
+<line class="kill-line" x1="171.6" y1="0" x2="171.6" y2="134"></line></svg><svg class="chart chart-1100" viewBox="0 0 1100 134" role="img" aria-label="Free disk space and inodes over the last 24 h, in percent, with lines at 15 and 10 percent free">
+<line class="chart-grid" x1="40" y1="124" x2="944" y2="124"></line>
+<text x="32" y="124" text-anchor="end" dominant-baseline="middle">0%</text>
+<line class="chart-grid" x1="40" y1="67" x2="944" y2="67"></line>
+<text x="32" y="67" text-anchor="end" dominant-baseline="middle">20%</text>
+<line class="chart-grid" x1="40" y1="10" x2="944" y2="10"></line>
+<text x="32" y="10" text-anchor="end" dominant-baseline="middle">40%</text>
+<line class="line-low" x1="40" y1="81.3" x2="944" y2="81.3"></line>
+<line class="line-stop" x1="40" y1="95.5" x2="944" y2="95.5"></line>
+<text x="938" y="75.3" class="label-low" text-anchor="end">below 15% free</text>
+<text x="938" y="109.5" class="label-stop" text-anchor="end">below 10% free</text>
+<path class="line-space" d="M40 20.1 L49.4 20.5 L58.8 20.6 L68.3 20.4 L77.7 20.6 L87.1 21.3 L96.5 21.1 L105.9 21.3 L115.3 22 L124.8 22.2 L134.2 22.3 L143.6 22.6 L153 22.9 L162.4 23.1 L171.8 23.2 L181.3 23.5 L190.7 23.7 L200.1 23.7 L209.5 24 L218.9 24.4 L228.3 24.3 L237.8 24.7 L247.2 25 L256.6 25.1 L266 25.4 L275.4 25.5 L284.8 25.6 L294.3 26.1 L303.7 25.9 L313.1 26.4 L322.5 26.7 L331.9 26.6 L341.3 27.3 L350.8 27 L360.2 27.3 L369.6 27.6 L379 28.1 L388.4 28.2 L397.8 28.1 L407.3 28.7 L416.7 28.9 L426.1 29 L435.5 29 L444.9 28.3 L454.3 28.2 L463.8 27.6 L473.2 26.5 L482.6 25.8 L492 25.2 L501.4 25.1 L510.8 25.1 L520.3 25.9 L529.7 27 L539.1 28 L548.5 29.4 M595.6 32.8 L605 33 L614.4 33.4 L623.8 33.9 L633.3 33.7 L642.7 34.3 L652.1 34.3 L661.5 34.3 L670.9 34.5 L680.3 34.7 L689.8 34.9 L699.2 35.4 L708.6 35.4 L718 35.9 L727.4 36.2 L736.8 36.2 L746.3 36.6 L755.7 36.7 L765.1 37.1 L774.5 37.2 L783.9 37.5 L793.3 37.6 L802.8 37.8 L812.2 38.3 L821.6 38.5 L831 38.3 L840.4 38.5 L849.8 39.1 L859.3 39.3 L868.7 39.4 L878.1 39.5 L887.5 40 L896.9 40.3 L906.3 40.1 L915.8 40.6 L925.2 40.9 L934.6 40.7 L944 35.6"></path>
+<path class="line-inodes" d="M40 64.4 L49.4 64.6 L58.8 64.8 L68.3 65.3 L77.7 65.5 L87.1 65.8 L96.5 66.1 L105.9 66.2 L115.3 66.6 L124.8 66.7 L134.2 67 L143.6 67.3 L153 67.4 L162.4 67.6 L171.8 67.9 L181.3 68.1 L190.7 68.2 L200.1 68.5 L209.5 68.9 L218.9 69.1 L228.3 69.4 L237.8 69.4 L247.2 69.7 L256.6 70 L266 70.5 L275.4 70.6 L284.8 71 L294.3 71.1 L303.7 71.3 L313.1 71.7 L322.5 71.7 L331.9 71.9 L341.3 72.3 L350.8 72.4 L360.2 72.8 L369.6 73.1 L379 73.2 L388.4 73.6 L397.8 73.7 L407.3 74 L416.7 74.1 L426.1 74.4 L435.5 74.6 L444.9 74.4 L454.3 74.5 L463.8 74.4 L473.2 74.2 L482.6 74.1 L492 73.8 L501.4 73.9 L510.8 74.3 L520.3 74.7 L529.7 75 L539.1 75.6 L548.5 76.4 M595.6 78.8 L605 79 L614.4 79.1 L623.8 79.5 L633.3 79.8 L642.7 80 L652.1 80.4 L661.5 80.4 L670.9 80.6 L680.3 80.8 L689.8 81 L699.2 81.5 L708.6 81.7 L718 81.8 L727.4 82.3 L736.8 82.4 L746.3 82.5 L755.7 82.9 L765.1 83.2 L774.5 83.4 L783.9 83.8 L793.3 83.9 L802.8 84.1 L812.2 84.4 L821.6 84.4 L831 85 L840.4 85.3 L849.8 85.4 L859.3 85.6 L868.7 85.7 L878.1 86.3 L887.5 86.3 L896.9 86.6 L906.3 86.8 L915.8 87 L925.2 87.2 L934.6 87.4 L944 86.9"></path>
+<text x="954" y="39.6" class="end-label end-space">space 31% free</text>
+<text x="954" y="90.9" class="end-label end-inodes">inodes 13% free</text>
+<line class="kill-line" x1="194.4" y1="0" x2="194.4" y2="134"></line>
+<line class="kill-line" x1="241.5" y1="0" x2="241.5" y2="134"></line>
+<line class="kill-line" x1="250.9" y1="0" x2="250.9" y2="134"></line></svg><svg class="chart chart-1430" viewBox="0 0 1430 134" role="img" aria-label="Free disk space and inodes over the last 24 h, in percent, with lines at 15 and 10 percent free">
+<line class="chart-grid" x1="40" y1="124" x2="1274" y2="124"></line>
+<text x="32" y="124" text-anchor="end" dominant-baseline="middle">0%</text>
+<line class="chart-grid" x1="40" y1="67" x2="1274" y2="67"></line>
+<text x="32" y="67" text-anchor="end" dominant-baseline="middle">20%</text>
+<line class="chart-grid" x1="40" y1="10" x2="1274" y2="10"></line>
+<text x="32" y="10" text-anchor="end" dominant-baseline="middle">40%</text>
+<line class="line-low" x1="40" y1="81.3" x2="1274" y2="81.3"></line>
+<line class="line-stop" x1="40" y1="95.5" x2="1274" y2="95.5"></line>
+<text x="1268" y="75.3" class="label-low" text-anchor="end">below 15% free</text>
+<text x="1268" y="109.5" class="label-stop" text-anchor="end">below 10% free</text>
+<path class="line-space" d="M40 20.1 L52.9 20.5 L65.7 20.6 L78.6 20.4 L91.4 20.6 L104.3 21.3 L117.1 21.1 L130 21.3 L142.8 22 L155.7 22.2 L168.5 22.3 L181.4 22.6 L194.3 22.9 L207.1 23.1 L220 23.2 L232.8 23.5 L245.7 23.7 L258.5 23.7 L271.4 24 L284.2 24.4 L297.1 24.3 L309.9 24.7 L322.8 25 L335.6 25.1 L348.5 25.4 L361.4 25.5 L374.2 25.6 L387.1 26.1 L399.9 25.9 L412.8 26.4 L425.6 26.7 L438.5 26.6 L451.3 27.3 L464.2 27 L477 27.3 L489.9 27.6 L502.8 28.1 L515.6 28.2 L528.5 28.1 L541.3 28.7 L554.2 28.9 L567 29 L579.9 29 L592.7 28.3 L605.6 28.2 L618.4 27.6 L631.3 26.5 L644.1 25.8 L657 25.2 L669.9 25.1 L682.7 25.1 L695.6 25.9 L708.4 27 L721.3 28 L734.1 29.4 M798.4 32.8 L811.3 33 L824.1 33.4 L837 33.9 L849.8 33.7 L862.7 34.3 L875.5 34.3 L888.4 34.3 L901.2 34.5 L914.1 34.7 L926.9 34.9 L939.8 35.4 L952.6 35.4 L965.5 35.9 L978.4 36.2 L991.2 36.2 L1004.1 36.6 L1016.9 36.7 L1029.8 37.1 L1042.6 37.2 L1055.5 37.5 L1068.3 37.6 L1081.2 37.8 L1094 38.3 L1106.9 38.5 L1119.8 38.3 L1132.6 38.5 L1145.5 39.1 L1158.3 39.3 L1171.2 39.4 L1184 39.5 L1196.9 40 L1209.7 40.3 L1222.6 40.1 L1235.4 40.6 L1248.3 40.9 L1261.1 40.7 L1274 35.6"></path>
+<path class="line-inodes" d="M40 64.4 L52.9 64.6 L65.7 64.8 L78.6 65.3 L91.4 65.5 L104.3 65.8 L117.1 66.1 L130 66.2 L142.8 66.6 L155.7 66.7 L168.5 67 L181.4 67.3 L194.3 67.4 L207.1 67.6 L220 67.9 L232.8 68.1 L245.7 68.2 L258.5 68.5 L271.4 68.9 L284.2 69.1 L297.1 69.4 L309.9 69.4 L322.8 69.7 L335.6 70 L348.5 70.5 L361.4 70.6 L374.2 71 L387.1 71.1 L399.9 71.3 L412.8 71.7 L425.6 71.7 L438.5 71.9 L451.3 72.3 L464.2 72.4 L477 72.8 L489.9 73.1 L502.8 73.2 L515.6 73.6 L528.5 73.7 L541.3 74 L554.2 74.1 L567 74.4 L579.9 74.6 L592.7 74.4 L605.6 74.5 L618.4 74.4 L631.3 74.2 L644.1 74.1 L657 73.8 L669.9 73.9 L682.7 74.3 L695.6 74.7 L708.4 75 L721.3 75.6 L734.1 76.4 M798.4 78.8 L811.3 79 L824.1 79.1 L837 79.5 L849.8 79.8 L862.7 80 L875.5 80.4 L888.4 80.4 L901.2 80.6 L914.1 80.8 L926.9 81 L939.8 81.5 L952.6 81.7 L965.5 81.8 L978.4 82.3 L991.2 82.4 L1004.1 82.5 L1016.9 82.9 L1029.8 83.2 L1042.6 83.4 L1055.5 83.8 L1068.3 83.9 L1081.2 84.1 L1094 84.4 L1106.9 84.4 L1119.8 85 L1132.6 85.3 L1145.5 85.4 L1158.3 85.6 L1171.2 85.7 L1184 86.3 L1196.9 86.3 L1209.7 86.6 L1222.6 86.8 L1235.4 87 L1248.3 87.2 L1261.1 87.4 L1274 86.9"></path>
+<text x="1284" y="39.6" class="end-label end-space">space 31% free</text>
+<text x="1284" y="90.9" class="end-label end-inodes">inodes 13% free</text>
+<line class="kill-line" x1="250.8" y1="0" x2="250.8" y2="134"></line>
+<line class="kill-line" x1="315.1" y1="0" x2="315.1" y2="134"></line>
+<line class="kill-line" x1="327.9" y1="0" x2="327.9" y2="134"></line></svg><svg class="chart chart-1900" viewBox="0 0 1900 134" role="img" aria-label="Free disk space and inodes over the last 24 h, in percent, with lines at 15 and 10 percent free">
+<line class="chart-grid" x1="40" y1="124" x2="1744" y2="124"></line>
+<text x="32" y="124" text-anchor="end" dominant-baseline="middle">0%</text>
+<line class="chart-grid" x1="40" y1="67" x2="1744" y2="67"></line>
+<text x="32" y="67" text-anchor="end" dominant-baseline="middle">20%</text>
+<line class="chart-grid" x1="40" y1="10" x2="1744" y2="10"></line>
+<text x="32" y="10" text-anchor="end" dominant-baseline="middle">40%</text>
+<line class="line-low" x1="40" y1="81.3" x2="1744" y2="81.3"></line>
+<line class="line-stop" x1="40" y1="95.5" x2="1744" y2="95.5"></line>
+<text x="1738" y="75.3" class="label-low" text-anchor="end">below 15% free</text>
+<text x="1738" y="109.5" class="label-stop" text-anchor="end">below 10% free</text>
+<path class="line-space" d="M40 20.1 L57.8 20.5 L75.5 20.6 L93.3 20.4 L111 20.6 L128.8 21.3 L146.5 21.1 L164.3 21.3 L182 22 L199.8 22.2 L217.5 22.3 L235.3 22.6 L253 22.9 L270.8 23.1 L288.5 23.2 L306.3 23.5 L324 23.7 L341.8 23.7 L359.5 24 L377.3 24.4 L395 24.3 L412.8 24.7 L430.5 25 L448.3 25.1 L466 25.4 L483.8 25.5 L501.5 25.6 L519.3 26.1 L537 25.9 L554.8 26.4 L572.5 26.7 L590.3 26.6 L608 27.3 L625.8 27 L643.5 27.3 L661.3 27.6 L679 28.1 L696.8 28.2 L714.5 28.1 L732.3 28.7 L750 28.9 L767.8 29 L785.5 29 L803.3 28.3 L821 28.2 L838.8 27.6 L856.5 26.5 L874.3 25.8 L892 25.2 L909.7 25.1 L927.5 25.1 L945.3 25.9 L963 27 L980.8 28 L998.5 29.4 M1087.3 32.8 L1105 33 L1122.8 33.4 L1140.5 33.9 L1158.3 33.7 L1176 34.3 L1193.8 34.3 L1211.5 34.3 L1229.3 34.5 L1247 34.7 L1264.8 34.9 L1282.5 35.4 L1300.3 35.4 L1318 35.9 L1335.8 36.2 L1353.5 36.2 L1371.3 36.6 L1389 36.7 L1406.8 37.1 L1424.5 37.2 L1442.3 37.5 L1460 37.6 L1477.8 37.8 L1495.5 38.3 L1513.3 38.5 L1531 38.3 L1548.8 38.5 L1566.5 39.1 L1584.3 39.3 L1602 39.4 L1619.8 39.5 L1637.5 40 L1655.3 40.3 L1673 40.1 L1690.8 40.6 L1708.5 40.9 L1726.3 40.7 L1744 35.6"></path>
+<path class="line-inodes" d="M40 64.4 L57.8 64.6 L75.5 64.8 L93.3 65.3 L111 65.5 L128.8 65.8 L146.5 66.1 L164.3 66.2 L182 66.6 L199.8 66.7 L217.5 67 L235.3 67.3 L253 67.4 L270.8 67.6 L288.5 67.9 L306.3 68.1 L324 68.2 L341.8 68.5 L359.5 68.9 L377.3 69.1 L395 69.4 L412.8 69.4 L430.5 69.7 L448.3 70 L466 70.5 L483.8 70.6 L501.5 71 L519.3 71.1 L537 71.3 L554.8 71.7 L572.5 71.7 L590.3 71.9 L608 72.3 L625.8 72.4 L643.5 72.8 L661.3 73.1 L679 73.2 L696.8 73.6 L714.5 73.7 L732.3 74 L750 74.1 L767.8 74.4 L785.5 74.6 L803.3 74.4 L821 74.5 L838.8 74.4 L856.5 74.2 L874.3 74.1 L892 73.8 L909.7 73.9 L927.5 74.3 L945.3 74.7 L963 75 L980.8 75.6 L998.5 76.4 M1087.3 78.8 L1105 79 L1122.8 79.1 L1140.5 79.5 L1158.3 79.8 L1176 80 L1193.8 80.4 L1211.5 80.4 L1229.3 80.6 L1247 80.8 L1264.8 81 L1282.5 81.5 L1300.3 81.7 L1318 81.8 L1335.8 82.3 L1353.5 82.4 L1371.3 82.5 L1389 82.9 L1406.8 83.2 L1424.5 83.4 L1442.3 83.8 L1460 83.9 L1477.8 84.1 L1495.5 84.4 L1513.3 84.4 L1531 85 L1548.8 85.3 L1566.5 85.4 L1584.3 85.6 L1602 85.7 L1619.8 86.3 L1637.5 86.3 L1655.3 86.6 L1673 86.8 L1690.8 87 L1708.5 87.2 L1726.3 87.4 L1744 86.9"></path>
+<text x="1754" y="39.6" class="end-label end-space">space 31% free</text>
+<text x="1754" y="90.9" class="end-label end-inodes">inodes 13% free</text>
+<line class="kill-line" x1="331.1" y1="0" x2="331.1" y2="134"></line>
+<line class="kill-line" x1="419.8" y1="0" x2="419.8" y2="134"></line>
+<line class="kill-line" x1="437.6" y1="0" x2="437.6" y2="134"></line></svg></div></div>
+<div class="timeline-part">
+<div class="timeline-head">
+<h3 class="chart-title">Workloads</h3><span class="muted">each bar links to its run</span>
+<div class="legend"><span><i class="key-done"></i>done</span><span><i class="key-failed"></i>failed</span><span><i class="key-running"></i>running</span></div></div>
+<div class="charts charts-full"><svg class="chart chart-340" viewBox="0 0 340 104" role="group" aria-label="Workloads that ran in the last 24 h, on the same time axis">
+<line class="kill-line" x1="81.6" y1="0" x2="81.6" y2="78"></line>
+<line class="kill-line" x1="97.3" y1="0" x2="97.3" y2="78"></line>
+<line class="kill-line" x1="100.5" y1="0" x2="100.5" y2="78"></line><a class="bar is-done" href="run.html"><title>forge #1146 dispatch, done: peak 2.9 GB, 1h 02m CPU time, no commands killed</title>
+<rect class="chart-hit" x="31.8" y="0" width="24.2" height="24"></rect>
+<rect class="bar-body" x="33.8" y="5" width="8.2" height="14" rx="4"></rect></a><a class="bar is-done" href="run.html"><title>ledger PR #213 revision, done: peak 1.2 GB, 16m CPU time, no commands killed</title>
+<rect class="chart-hit" x="41.8" y="24" width="22" height="24"></rect>
+<rect class="bar-body" x="43.8" y="29" width="6" height="14" rx="4"></rect></a><a class="bar is-done" href="run.html"><title>forge #1157 dispatch, done: peak 3.4 GB, 1h 43m CPU time, no commands killed</title>
+<rect class="chart-hit" x="55.7" y="0" width="27.3" height="24"></rect>
+<rect class="bar-body" x="57.7" y="5" width="11.3" height="14" rx="4"></rect></a><a class="bar is-done" href="run.html"><title>forge #1145 dispatch, done: peak 4.8 GB, 2h 26m CPU time, 1 command killed</title>
+<rect class="chart-hit" x="73.3" y="0" width="27.3" height="24"></rect>
+<rect class="bar-body" x="75.3" y="5" width="11.3" height="14" rx="4"></rect></a><a class="bar is-failed" href="run.html"><title>trailhead #91 dispatch, failed: peak 5.6 GB, 2h 10m CPU time, 2 commands killed</title>
+<rect class="chart-hit" x="90.9" y="0" width="24.8" height="24"></rect>
+<rect class="bar-body" x="92.9" y="5" width="8.8" height="14" rx="4"></rect>
+<path class="bar-cross" d="M106.7 8l8 8m0 -8l-8 8"></path></a><a class="bar is-done" href="run.html"><title>trailhead #91 diagnosis, done: peak 0.6 GB, 5m CPU time, no commands killed</title>
+<rect class="chart-hit" x="102.2" y="24" width="22" height="24"></rect>
+<rect class="bar-body" x="104.2" y="29" width="6" height="14" rx="4"></rect></a><a class="bar is-done" href="run.html"><title>forge #1138 dispatch, done: peak 3.1 GB, 1h 37m CPU time, no commands killed</title>
+<rect class="chart-hit" x="108.5" y="48" width="27.3" height="24"></rect>
+<rect class="bar-body" x="110.5" y="53" width="11.3" height="14" rx="4"></rect></a><a class="bar is-done" href="run.html"><title>trailhead PR #96 conflict resolution, done: peak 1.9 GB, 50m CPU time, no commands killed</title>
+<rect class="chart-hit" x="168.9" y="0" width="24.8" height="24"></rect>
+<rect class="bar-body" x="170.9" y="5" width="8.8" height="14" rx="4"></rect></a><a class="bar is-done" href="run.html"><title>ledger #214 dispatch, done: peak 2.6 GB, 1h 12m CPU time, no commands killed</title>
+<rect class="chart-hit" x="249.5" y="0" width="26.1" height="24"></rect>
+<rect class="bar-body" x="251.5" y="5" width="10.1" height="14" rx="4"></rect></a><a class="bar is-done" href="run.html"><title>forge #1185 dispatch, done: peak 3.9 GB, 2h 25m CPU time, no commands killed</title>
+<rect class="chart-hit" x="272.1" y="0" width="29.8" height="24"></rect>
+<rect class="bar-body" x="274.1" y="5" width="13.8" height="14" rx="4"></rect></a><a class="bar is-done" href="run.html"><title>forge #1154 dispatch, done: peak 2.4 GB, 1h 07m CPU time, no commands killed</title>
+<rect class="chart-hit" x="291" y="24" width="26.1" height="24"></rect>
+<rect class="bar-body" x="293" y="29" width="10.1" height="14" rx="4"></rect></a><a class="bar is-done" href="run.html"><title>forge #1155 dispatch, done: peak 2.7 GB, 1h 01m CPU time, no commands killed</title>
+<rect class="chart-hit" x="298.5" y="0" width="23.6" height="24"></rect>
+<rect class="bar-body" x="300.5" y="5" width="7.6" height="14" rx="4"></rect></a><a class="bar is-done" href="run.html"><title>forge #1156 dispatch, done: peak 2.2 GB, 47m CPU time, no commands killed</title>
+<rect class="chart-hit" x="304.8" y="48" width="23.6" height="24"></rect>
+<rect class="bar-body" x="306.8" y="53" width="7.6" height="14" rx="4"></rect></a><a class="bar is-done" href="run.html"><title>forge #1160 dispatch, done: peak 3.3 GB, 1h 36m CPU time, no commands killed</title>
+<rect class="chart-hit" x="312.4" y="0" width="26.1" height="24"></rect>
+<rect class="bar-body" x="314.4" y="5" width="10.1" height="14" rx="4"></rect></a><a class="bar is-running" href="run.html"><title>forge #1161 dispatch, running: peak 2.5 GB, 55m CPU time, no commands killed</title>
+<rect class="chart-hit" x="324" y="24" width="22" height="24"></rect>
+<rect class="bar-body" x="326" y="29" width="6" height="14" rx="4"></rect>
+<circle class="bar-live" cx="339" cy="36" r="3.5"></circle></a><a class="bar is-running" href="run.html"><title>ledger PR #217 revision, running: peak 0.7 GB, 3m CPU time, no commands killed</title>
+<rect class="chart-hit" x="329.1" y="0" width="22" height="24"></rect>
+<rect class="bar-body" x="331.1" y="5" width="6" height="14" rx="4"></rect>
+<circle class="bar-live" cx="344.1" cy="12" r="3.5"></circle></a>
+<line class="chart-axis" x1="30" y1="78" x2="332" y2="78"></line>
+<line class="chart-axis" x1="97.5" y1="78" x2="97.5" y2="83"></line>
+<text x="97.5" y="97" text-anchor="middle">18:00</text>
+<line class="chart-axis" x1="173" y1="78" x2="173" y2="83"></line>
+<text x="173" y="97" text-anchor="middle">00:00</text>
+<line class="chart-axis" x1="248.5" y1="78" x2="248.5" y2="83"></line>
+<text x="248.5" y="97" text-anchor="middle">06:00</text>
+<line class="chart-axis" x1="324" y1="78" x2="324" y2="83"></line>
+<text x="338" y="97" text-anchor="end">12:00</text></svg><svg class="chart chart-760" viewBox="0 0 760 236" role="group" aria-label="Workloads that ran in the last 24 h, on the same time axis">
+<line class="kill-line" x1="136.3" y1="0" x2="136.3" y2="210"></line>
+<line class="kill-line" x1="165.7" y1="0" x2="165.7" y2="210"></line>
+<line class="kill-line" x1="171.6" y1="0" x2="171.6" y2="210"></line><a class="bar is-done" href="run.html"><title>forge #1146 dispatch, done: peak 2.9 GB, 1h 02m CPU time, no commands killed</title>
+<rect class="chart-hit" x="45" y="0" width="31.3" height="34"></rect>
+<rect class="bar-body" x="47" y="5" width="15.3" height="10" rx="4"></rect>
+<text x="47" y="30" class="bar-label" text-anchor="start">forge #1146</text></a><a class="bar is-done" href="run.html"><title>ledger PR #213 revision, done: peak 1.2 GB, 16m CPU time, no commands killed</title>
+<rect class="chart-hit" x="63.8" y="34" width="23.1" height="34"></rect>
+<rect class="bar-body" x="65.8" y="39" width="7.1" height="10" rx="4"></rect>
+<text x="65.8" y="64" class="bar-label" text-anchor="start">ledger PR #213 revision</text></a><a class="bar is-done" href="run.html"><title>forge #1157 dispatch, done: peak 3.4 GB, 1h 43m CPU time, no commands killed</title>
+<rect class="chart-hit" x="89.7" y="68" width="37.2" height="34"></rect>
+<rect class="bar-body" x="91.7" y="73" width="21.2" height="10" rx="4"></rect>
+<text x="91.7" y="98" class="bar-label" text-anchor="start">forge #1157</text></a><a class="bar is-done" href="run.html"><title>forge #1145 dispatch, done: peak 4.8 GB, 2h 26m CPU time, 1 command killed</title>
+<rect class="chart-hit" x="122.6" y="102" width="37.2" height="34"></rect>
+<rect class="bar-body" x="124.6" y="107" width="21.2" height="10" rx="4"></rect>
+<text x="124.6" y="132" class="bar-label" text-anchor="start">forge #1145</text></a><a class="bar is-failed" href="run.html"><title>trailhead #91 dispatch, failed: peak 5.6 GB, 2h 10m CPU time, 2 commands killed</title>
+<rect class="chart-hit" x="155.5" y="0" width="32.5" height="34"></rect>
+<rect class="bar-body" x="157.5" y="5" width="16.5" height="10" rx="4"></rect>
+<path class="bar-cross" d="M179 6l8 8m0 -8l-8 8"></path>
+<text x="157.5" y="30" class="bar-label" text-anchor="start">trailhead #91 failed</text></a><a class="bar is-done" href="run.html"><title>trailhead #91 diagnosis, done: peak 0.6 GB, 5m CPU time, no commands killed</title>
+<rect class="chart-hit" x="176.7" y="136" width="21" height="34"></rect>
+<rect class="bar-body" x="178.7" y="141" width="5" height="10" rx="4"></rect>
+<text x="178.7" y="166" class="bar-label" text-anchor="start">trailhead #91 diagnosis</text></a><a class="bar is-done" href="run.html"><title>forge #1138 dispatch, done: peak 3.1 GB, 1h 37m CPU time, no commands killed</title>
+<rect class="chart-hit" x="188.4" y="68" width="37.1" height="34"></rect>
+<rect class="bar-body" x="190.4" y="73" width="21.1" height="10" rx="4"></rect>
+<text x="190.4" y="98" class="bar-label" text-anchor="start">forge #1138</text></a><a class="bar is-done" href="run.html"><title>trailhead PR #96 conflict resolution, done: peak 1.9 GB, 50m CPU time, no commands killed</title>
+<rect class="chart-hit" x="301.2" y="34" width="32.5" height="34"></rect>
+<rect class="bar-body" x="303.2" y="39" width="16.5" height="10" rx="4"></rect>
+<text x="303.2" y="64" class="bar-label" text-anchor="start">trailhead PR #96 conflict res.</text></a><a class="bar is-done" href="run.html"><title>ledger #214 dispatch, done: peak 2.6 GB, 1h 12m CPU time, no commands killed</title>
+<rect class="chart-hit" x="451.6" y="0" width="34.8" height="34"></rect>
+<rect class="bar-body" x="453.6" y="5" width="18.8" height="10" rx="4"></rect>
+<text x="453.6" y="30" class="bar-label" text-anchor="start">ledger #214</text></a><a class="bar is-done" href="run.html"><title>forge #1185 dispatch, done: peak 3.9 GB, 2h 25m CPU time, no commands killed</title>
+<rect class="chart-hit" x="493.9" y="68" width="41.9" height="34"></rect>
+<rect class="bar-body" x="495.9" y="73" width="25.9" height="10" rx="4"></rect>
+<text x="495.9" y="98" class="bar-label" text-anchor="start">forge #1185</text></a><a class="bar is-done" href="run.html"><title>forge #1154 dispatch, done: peak 2.4 GB, 1h 07m CPU time, no commands killed</title>
+<rect class="chart-hit" x="529.1" y="34" width="34.8" height="34"></rect>
+<rect class="bar-body" x="531.1" y="39" width="18.8" height="10" rx="4"></rect>
+<text x="531.1" y="64" class="bar-label" text-anchor="start">forge #1154</text></a><a class="bar is-done" href="run.html"><title>forge #1155 dispatch, done: peak 2.7 GB, 1h 01m CPU time, no commands killed</title>
+<rect class="chart-hit" x="543.3" y="0" width="30.1" height="34"></rect>
+<rect class="bar-body" x="545.3" y="5" width="14.1" height="10" rx="4"></rect>
+<text x="545.3" y="30" class="bar-label" text-anchor="start">forge #1155</text></a><a class="bar is-done" href="run.html"><title>forge #1156 dispatch, done: peak 2.2 GB, 47m CPU time, no commands killed</title>
+<rect class="chart-hit" x="555" y="102" width="30.1" height="34"></rect>
+<rect class="bar-body" x="557" y="107" width="14.1" height="10" rx="4"></rect>
+<text x="557" y="132" class="bar-label" text-anchor="start">forge #1156</text></a><a class="bar is-done" href="run.html"><title>forge #1160 dispatch, done: peak 3.3 GB, 1h 36m CPU time, no commands killed</title>
+<rect class="chart-hit" x="569.1" y="136" width="34.8" height="34"></rect>
+<rect class="bar-body" x="571.1" y="141" width="18.8" height="10" rx="4"></rect>
+<text x="571.1" y="166" class="bar-label" text-anchor="start">forge #1160</text></a><a class="bar is-running" href="run.html"><title>forge #1161 dispatch, running: peak 2.5 GB, 55m CPU time, no commands killed</title>
+<rect class="chart-hit" x="590.7" y="68" width="27.3" height="34"></rect>
+<rect class="bar-body" x="592.7" y="73" width="11.3" height="10" rx="4"></rect>
+<circle class="bar-live" cx="611" cy="78" r="3.5"></circle>
+<text x="592.7" y="98" class="bar-label" text-anchor="start">forge #1161 running</text></a><a class="bar is-running" href="run.html"><title>ledger PR #217 revision, running: peak 0.7 GB, 3m CPU time, no commands killed</title>
+<rect class="chart-hit" x="600.4" y="170" width="21" height="34"></rect>
+<rect class="bar-body" x="602.4" y="175" width="5" height="10" rx="4"></rect>
+<circle class="bar-live" cx="614.4" cy="180" r="3.5"></circle>
+<text x="756" y="200" class="bar-label" text-anchor="end">ledger PR #217 revision running</text></a>
+<line class="chart-axis" x1="40" y1="210" x2="604" y2="210"></line>
+<line class="chart-axis" x1="166.1" y1="210" x2="166.1" y2="215"></line>
+<text x="166.1" y="229" text-anchor="middle">18:00</text>
+<line class="chart-axis" x1="307.1" y1="210" x2="307.1" y2="215"></line>
+<text x="307.1" y="229" text-anchor="middle">00:00</text>
+<line class="chart-axis" x1="448.1" y1="210" x2="448.1" y2="215"></line>
+<text x="448.1" y="229" text-anchor="middle">06:00</text>
+<line class="chart-axis" x1="589.1" y1="210" x2="589.1" y2="215"></line>
+<text x="589.1" y="229" text-anchor="middle">12:00</text>
+<text x="614" y="229" class="end-label">now</text></svg><svg class="chart chart-1100" viewBox="0 0 1100 202" role="group" aria-label="Workloads that ran in the last 24 h, on the same time axis">
+<line class="kill-line" x1="194.4" y1="0" x2="194.4" y2="176"></line>
+<line class="kill-line" x1="241.5" y1="0" x2="241.5" y2="176"></line>
+<line class="kill-line" x1="250.9" y1="0" x2="250.9" y2="176"></line><a class="bar is-done" href="run.html"><title>forge #1146 dispatch, done: peak 2.9 GB, 1h 02m CPU time, no commands killed</title>
+<rect class="chart-hit" x="49.3" y="0" width="40.5" height="34"></rect>
+<rect class="bar-body" x="51.3" y="5" width="24.5" height="10" rx="4"></rect>
+<text x="51.3" y="30" class="bar-label" text-anchor="start">forge #1146</text></a><a class="bar is-done" href="run.html"><title>ledger PR #213 revision, done: peak 1.2 GB, 16m CPU time, no commands killed</title>
+<rect class="chart-hit" x="79.4" y="34" width="27.3" height="34"></rect>
+<rect class="bar-body" x="81.4" y="39" width="11.3" height="10" rx="4"></rect>
+<text x="81.4" y="64" class="bar-label" text-anchor="start">ledger PR #213 revision</text></a><a class="bar is-done" href="run.html"><title>forge #1157 dispatch, done: peak 3.4 GB, 1h 43m CPU time, no commands killed</title>
+<rect class="chart-hit" x="120.9" y="68" width="49.9" height="34"></rect>
+<rect class="bar-body" x="122.9" y="73" width="33.9" height="10" rx="4"></rect>
+<text x="122.9" y="98" class="bar-label" text-anchor="start">forge #1157</text></a><a class="bar is-done" href="run.html"><title>forge #1145 dispatch, done: peak 4.8 GB, 2h 26m CPU time, 1 command killed</title>
+<rect class="chart-hit" x="173.6" y="0" width="49.9" height="34"></rect>
+<rect class="bar-body" x="175.6" y="5" width="33.9" height="10" rx="4"></rect>
+<text x="175.6" y="30" class="bar-label" text-anchor="start">forge #1145</text></a><a class="bar is-failed" href="run.html"><title>trailhead #91 dispatch, failed: peak 5.6 GB, 2h 10m CPU time, 2 commands killed</title>
+<rect class="chart-hit" x="226.3" y="68" width="42.4" height="34"></rect>
+<rect class="bar-body" x="228.3" y="73" width="26.4" height="10" rx="4"></rect>
+<path class="bar-cross" d="M259.7 74l8 8m0 -8l-8 8"></path>
+<text x="228.3" y="98" class="bar-label" text-anchor="start">trailhead #91 failed</text></a><a class="bar is-done" href="run.html"><title>trailhead #91 diagnosis, done: peak 0.6 GB, 5m CPU time, no commands killed</title>
+<rect class="chart-hit" x="260.2" y="34" width="23.5" height="34"></rect>
+<rect class="bar-body" x="262.2" y="39" width="7.5" height="10" rx="4"></rect>
+<text x="262.2" y="64" class="bar-label" text-anchor="start">trailhead #91 diagnosis</text></a><a class="bar is-done" href="run.html"><title>forge #1138 dispatch, done: peak 3.1 GB, 1h 37m CPU time, no commands killed</title>
+<rect class="chart-hit" x="279.1" y="0" width="49.9" height="34"></rect>
+<rect class="bar-body" x="281.1" y="5" width="33.9" height="10" rx="4"></rect>
+<text x="281.1" y="30" class="bar-label" text-anchor="start">forge #1138</text></a><a class="bar is-done" href="run.html"><title>trailhead PR #96 conflict resolution, done: peak 1.9 GB, 50m CPU time, no commands killed</title>
+<rect class="chart-hit" x="459.9" y="0" width="42.4" height="34"></rect>
+<rect class="bar-body" x="461.9" y="5" width="26.4" height="10" rx="4"></rect>
+<text x="461.9" y="30" class="bar-label" text-anchor="start">trailhead PR #96 conflict res.</text></a><a class="bar is-done" href="run.html"><title>ledger #214 dispatch, done: peak 2.6 GB, 1h 12m CPU time, no commands killed</title>
+<rect class="chart-hit" x="700.9" y="0" width="46.1" height="34"></rect>
+<rect class="bar-body" x="702.9" y="5" width="30.1" height="10" rx="4"></rect>
+<text x="702.9" y="30" class="bar-label" text-anchor="start">ledger #214</text></a><a class="bar is-done" href="run.html"><title>forge #1185 dispatch, done: peak 3.9 GB, 2h 25m CPU time, no commands killed</title>
+<rect class="chart-hit" x="768.7" y="34" width="57.4" height="34"></rect>
+<rect class="bar-body" x="770.7" y="39" width="41.4" height="10" rx="4"></rect>
+<text x="770.7" y="64" class="bar-label" text-anchor="start">forge #1185</text></a><a class="bar is-done" href="run.html"><title>forge #1154 dispatch, done: peak 2.4 GB, 1h 07m CPU time, no commands killed</title>
+<rect class="chart-hit" x="825.2" y="0" width="46.1" height="34"></rect>
+<rect class="bar-body" x="827.2" y="5" width="30.1" height="10" rx="4"></rect>
+<text x="827.2" y="30" class="bar-label" text-anchor="start">forge #1154</text></a><a class="bar is-done" href="run.html"><title>forge #1155 dispatch, done: peak 2.7 GB, 1h 01m CPU time, no commands killed</title>
+<rect class="chart-hit" x="847.8" y="68" width="38.6" height="34"></rect>
+<rect class="bar-body" x="849.8" y="73" width="22.6" height="10" rx="4"></rect>
+<text x="849.8" y="98" class="bar-label" text-anchor="start">forge #1155</text></a><a class="bar is-done" href="run.html"><title>forge #1156 dispatch, done: peak 2.2 GB, 47m CPU time, no commands killed</title>
+<rect class="chart-hit" x="866.7" y="34" width="38.6" height="34"></rect>
+<rect class="bar-body" x="868.7" y="39" width="22.6" height="10" rx="4"></rect>
+<text x="868.7" y="64" class="bar-label" text-anchor="start">forge #1156</text></a><a class="bar is-done" href="run.html"><title>forge #1160 dispatch, done: peak 3.3 GB, 1h 36m CPU time, no commands killed</title>
+<rect class="chart-hit" x="889.3" y="102" width="46.1" height="34"></rect>
+<rect class="bar-body" x="891.3" y="107" width="30.1" height="10" rx="4"></rect>
+<text x="891.3" y="132" class="bar-label" text-anchor="start">forge #1160</text></a><a class="bar is-running" href="run.html"><title>forge #1161 dispatch, running: peak 2.5 GB, 55m CPU time, no commands killed</title>
+<rect class="chart-hit" x="923.9" y="0" width="34.1" height="34"></rect>
+<rect class="bar-body" x="925.9" y="5" width="18.1" height="10" rx="4"></rect>
+<circle class="bar-live" cx="951" cy="10" r="3.5"></circle>
+<text x="925.9" y="30" class="bar-label" text-anchor="start">forge #1161 running</text></a><a class="bar is-running" href="run.html"><title>ledger PR #217 revision, running: peak 0.7 GB, 3m CPU time, no commands killed</title>
+<rect class="chart-hit" x="939.4" y="136" width="21" height="34"></rect>
+<rect class="bar-body" x="941.4" y="141" width="5" height="10" rx="4"></rect>
+<circle class="bar-live" cx="953.4" cy="146" r="3.5"></circle>
+<text x="1096" y="166" class="bar-label" text-anchor="end">ledger PR #217 revision running</text></a>
+<line class="chart-axis" x1="40" y1="176" x2="944" y2="176"></line>
+<line class="chart-axis" x1="129.1" y1="176" x2="129.1" y2="181"></line>
+<text x="129.1" y="195" text-anchor="middle">15:00</text>
+<line class="chart-axis" x1="242.1" y1="176" x2="242.1" y2="181"></line>
+<text x="242.1" y="195" text-anchor="middle">18:00</text>
+<line class="chart-axis" x1="355.1" y1="176" x2="355.1" y2="181"></line>
+<text x="355.1" y="195" text-anchor="middle">21:00</text>
+<line class="chart-axis" x1="468.1" y1="176" x2="468.1" y2="181"></line>
+<text x="468.1" y="195" text-anchor="middle">00:00</text>
+<line class="chart-axis" x1="581.1" y1="176" x2="581.1" y2="181"></line>
+<text x="581.1" y="195" text-anchor="middle">03:00</text>
+<line class="chart-axis" x1="694.1" y1="176" x2="694.1" y2="181"></line>
+<text x="694.1" y="195" text-anchor="middle">06:00</text>
+<line class="chart-axis" x1="807.1" y1="176" x2="807.1" y2="181"></line>
+<text x="807.1" y="195" text-anchor="middle">09:00</text>
+<line class="chart-axis" x1="920.1" y1="176" x2="920.1" y2="181"></line>
+<text x="920.1" y="195" text-anchor="middle">12:00</text>
+<text x="954" y="195" class="end-label">now</text></svg><svg class="chart chart-1430" viewBox="0 0 1430 168" role="group" aria-label="Workloads that ran in the last 24 h, on the same time axis">
+<line class="kill-line" x1="250.8" y1="0" x2="250.8" y2="142"></line>
+<line class="kill-line" x1="315.1" y1="0" x2="315.1" y2="142"></line>
+<line class="kill-line" x1="327.9" y1="0" x2="327.9" y2="142"></line><a class="bar is-done" href="run.html"><title>forge #1146 dispatch, done: peak 2.9 GB, 1h 02m CPU time, no commands killed</title>
+<rect class="chart-hit" x="53.4" y="0" width="49.4" height="34"></rect>
+<rect class="bar-body" x="55.4" y="5" width="33.4" height="10" rx="4"></rect>
+<text x="55.4" y="30" class="bar-label" text-anchor="start">forge #1146</text></a><a class="bar is-done" href="run.html"><title>ledger PR #213 revision, done: peak 1.2 GB, 16m CPU time, no commands killed</title>
+<rect class="chart-hit" x="94.6" y="34" width="31.4" height="34"></rect>
+<rect class="bar-body" x="96.6" y="39" width="15.4" height="10" rx="4"></rect>
+<text x="96.6" y="64" class="bar-label" text-anchor="start">ledger PR #213 revision</text></a><a class="bar is-done" href="run.html"><title>forge #1157 dispatch, done: peak 3.4 GB, 1h 43m CPU time, no commands killed</title>
+<rect class="chart-hit" x="151.1" y="0" width="62.3" height="34"></rect>
+<rect class="bar-body" x="153.1" y="5" width="46.3" height="10" rx="4"></rect>
+<text x="153.1" y="30" class="bar-label" text-anchor="start">forge #1157</text></a><a class="bar is-done" href="run.html"><title>forge #1145 dispatch, done: peak 4.8 GB, 2h 26m CPU time, 1 command killed</title>
+<rect class="chart-hit" x="223.1" y="68" width="62.3" height="34"></rect>
+<rect class="bar-body" x="225.1" y="73" width="46.3" height="10" rx="4"></rect>
+<text x="225.1" y="98" class="bar-label" text-anchor="start">forge #1145</text></a><a class="bar is-failed" href="run.html"><title>trailhead #91 dispatch, failed: peak 5.6 GB, 2h 10m CPU time, 2 commands killed</title>
+<rect class="chart-hit" x="295.1" y="0" width="52" height="34"></rect>
+<rect class="bar-body" x="297.1" y="5" width="36" height="10" rx="4"></rect>
+<path class="bar-cross" d="M338.1 6l8 8m0 -8l-8 8"></path>
+<text x="297.1" y="30" class="bar-label" text-anchor="start">trailhead #91 failed</text></a><a class="bar is-done" href="run.html"><title>trailhead #91 diagnosis, done: peak 0.6 GB, 5m CPU time, no commands killed</title>
+<rect class="chart-hit" x="341.4" y="34" width="26.3" height="34"></rect>
+<rect class="bar-body" x="343.4" y="39" width="10.3" height="10" rx="4"></rect>
+<text x="343.4" y="64" class="bar-label" text-anchor="start">trailhead #91 diagnosis</text></a><a class="bar is-done" href="run.html"><title>forge #1138 dispatch, done: peak 3.1 GB, 1h 37m CPU time, no commands killed</title>
+<rect class="chart-hit" x="367.1" y="68" width="62.3" height="34"></rect>
+<rect class="bar-body" x="369.1" y="73" width="46.3" height="10" rx="4"></rect>
+<text x="369.1" y="98" class="bar-label" text-anchor="start">forge #1138</text></a><a class="bar is-done" href="run.html"><title>trailhead PR #96 conflict resolution, done: peak 1.9 GB, 50m CPU time, no commands killed</title>
+<rect class="chart-hit" x="613.9" y="0" width="52" height="34"></rect>
+<rect class="bar-body" x="615.9" y="5" width="36" height="10" rx="4"></rect>
+<text x="615.9" y="30" class="bar-label" text-anchor="start">trailhead PR #96 conflict res.</text></a><a class="bar is-done" href="run.html"><title>ledger #214 dispatch, done: peak 2.6 GB, 1h 12m CPU time, no commands killed</title>
+<rect class="chart-hit" x="942.9" y="0" width="57.1" height="34"></rect>
+<rect class="bar-body" x="944.9" y="5" width="41.1" height="10" rx="4"></rect>
+<text x="944.9" y="30" class="bar-label" text-anchor="start">ledger #214</text></a><a class="bar is-done" href="run.html"><title>forge #1185 dispatch, done: peak 3.9 GB, 2h 25m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1035.5" y="0" width="72.6" height="34"></rect>
+<rect class="bar-body" x="1037.5" y="5" width="56.6" height="10" rx="4"></rect>
+<text x="1037.5" y="30" class="bar-label" text-anchor="start">forge #1185</text></a><a class="bar is-done" href="run.html"><title>forge #1154 dispatch, done: peak 2.4 GB, 1h 07m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1112.6" y="34" width="57.1" height="34"></rect>
+<rect class="bar-body" x="1114.6" y="39" width="41.1" height="10" rx="4"></rect>
+<text x="1114.6" y="64" class="bar-label" text-anchor="start">forge #1154</text></a><a class="bar is-done" href="run.html"><title>forge #1155 dispatch, done: peak 2.7 GB, 1h 01m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1143.5" y="0" width="46.8" height="34"></rect>
+<rect class="bar-body" x="1145.5" y="5" width="30.8" height="10" rx="4"></rect>
+<text x="1145.5" y="30" class="bar-label" text-anchor="start">forge #1155</text></a><a class="bar is-done" href="run.html"><title>forge #1156 dispatch, done: peak 2.2 GB, 47m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1169.2" y="68" width="46.9" height="34"></rect>
+<rect class="bar-body" x="1171.2" y="73" width="30.9" height="10" rx="4"></rect>
+<text x="1171.2" y="98" class="bar-label" text-anchor="start">forge #1156</text></a><a class="bar is-done" href="run.html"><title>forge #1160 dispatch, done: peak 3.3 GB, 1h 36m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1200" y="102" width="57.1" height="34"></rect>
+<rect class="bar-body" x="1202" y="107" width="41.1" height="10" rx="4"></rect>
+<text x="1202" y="132" class="bar-label" text-anchor="start">forge #1160</text></a><a class="bar is-running" href="run.html"><title>forge #1161 dispatch, running: peak 2.5 GB, 55m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1247.3" y="0" width="40.7" height="34"></rect>
+<rect class="bar-body" x="1249.3" y="5" width="24.7" height="10" rx="4"></rect>
+<circle class="bar-live" cx="1281" cy="10" r="3.5"></circle>
+<text x="1249.3" y="30" class="bar-label" text-anchor="start">forge #1161 running</text></a><a class="bar is-running" href="run.html"><title>ledger PR #217 revision, running: peak 0.7 GB, 3m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1268.4" y="34" width="21" height="34"></rect>
+<rect class="bar-body" x="1270.4" y="39" width="5" height="10" rx="4"></rect>
+<circle class="bar-live" cx="1282.4" cy="44" r="3.5"></circle>
+<text x="1426" y="64" class="bar-label" text-anchor="end">ledger PR #217 revision running</text></a>
+<line class="chart-axis" x1="40" y1="142" x2="1274" y2="142"></line>
+<line class="chart-axis" x1="161.7" y1="142" x2="161.7" y2="147"></line>
+<text x="161.7" y="161" text-anchor="middle">15:00</text>
+<line class="chart-axis" x1="315.9" y1="142" x2="315.9" y2="147"></line>
+<text x="315.9" y="161" text-anchor="middle">18:00</text>
+<line class="chart-axis" x1="470.2" y1="142" x2="470.2" y2="147"></line>
+<text x="470.2" y="161" text-anchor="middle">21:00</text>
+<line class="chart-axis" x1="624.4" y1="142" x2="624.4" y2="147"></line>
+<text x="624.4" y="161" text-anchor="middle">00:00</text>
+<line class="chart-axis" x1="778.7" y1="142" x2="778.7" y2="147"></line>
+<text x="778.7" y="161" text-anchor="middle">03:00</text>
+<line class="chart-axis" x1="932.9" y1="142" x2="932.9" y2="147"></line>
+<text x="932.9" y="161" text-anchor="middle">06:00</text>
+<line class="chart-axis" x1="1087.2" y1="142" x2="1087.2" y2="147"></line>
+<text x="1087.2" y="161" text-anchor="middle">09:00</text>
+<line class="chart-axis" x1="1241.4" y1="142" x2="1241.4" y2="147"></line>
+<text x="1241.4" y="161" text-anchor="middle">12:00</text>
+<text x="1284" y="161" class="end-label">now</text></svg><svg class="chart chart-1900" viewBox="0 0 1900 168" role="group" aria-label="Workloads that ran in the last 24 h, on the same time axis">
+<line class="kill-line" x1="331.1" y1="0" x2="331.1" y2="142"></line>
+<line class="kill-line" x1="419.8" y1="0" x2="419.8" y2="142"></line>
+<line class="kill-line" x1="437.6" y1="0" x2="437.6" y2="142"></line><a class="bar is-done" href="run.html"><title>forge #1146 dispatch, done: peak 2.9 GB, 1h 02m CPU time, no commands killed</title>
+<rect class="chart-hit" x="59.3" y="0" width="62.2" height="34"></rect>
+<rect class="bar-body" x="61.3" y="5" width="46.2" height="10" rx="4"></rect>
+<text x="61.3" y="30" class="bar-label" text-anchor="start">forge #1146</text></a><a class="bar is-done" href="run.html"><title>ledger PR #213 revision, done: peak 1.2 GB, 16m CPU time, no commands killed</title>
+<rect class="chart-hit" x="116.1" y="34" width="37.3" height="34"></rect>
+<rect class="bar-body" x="118.1" y="39" width="21.3" height="10" rx="4"></rect>
+<text x="118.1" y="64" class="bar-label" text-anchor="start">ledger PR #213 revision</text></a><a class="bar is-done" href="run.html"><title>forge #1157 dispatch, done: peak 3.4 GB, 1h 43m CPU time, no commands killed</title>
+<rect class="chart-hit" x="194.2" y="0" width="79.9" height="34"></rect>
+<rect class="bar-body" x="196.2" y="5" width="63.9" height="10" rx="4"></rect>
+<text x="196.2" y="30" class="bar-label" text-anchor="start">forge #1157</text></a><a class="bar is-done" href="run.html"><title>forge #1145 dispatch, done: peak 4.8 GB, 2h 26m CPU time, 1 command killed</title>
+<rect class="chart-hit" x="293.6" y="0" width="79.9" height="34"></rect>
+<rect class="bar-body" x="295.6" y="5" width="63.9" height="10" rx="4"></rect>
+<text x="295.6" y="30" class="bar-label" text-anchor="start">forge #1145</text></a><a class="bar is-failed" href="run.html"><title>trailhead #91 dispatch, failed: peak 5.6 GB, 2h 10m CPU time, 2 commands killed</title>
+<rect class="chart-hit" x="393" y="0" width="65.7" height="34"></rect>
+<rect class="bar-body" x="395" y="5" width="49.7" height="10" rx="4"></rect>
+<path class="bar-cross" d="M449.7 6l8 8m0 -8l-8 8"></path>
+<text x="395" y="30" class="bar-label" text-anchor="start">trailhead #91 failed</text></a><a class="bar is-done" href="run.html"><title>trailhead #91 diagnosis, done: peak 0.6 GB, 5m CPU time, no commands killed</title>
+<rect class="chart-hit" x="456.9" y="34" width="30.2" height="34"></rect>
+<rect class="bar-body" x="458.9" y="39" width="14.2" height="10" rx="4"></rect>
+<text x="458.9" y="64" class="bar-label" text-anchor="start">trailhead #91 diagnosis</text></a><a class="bar is-done" href="run.html"><title>forge #1138 dispatch, done: peak 3.1 GB, 1h 37m CPU time, no commands killed</title>
+<rect class="chart-hit" x="492.4" y="68" width="79.9" height="34"></rect>
+<rect class="bar-body" x="494.4" y="73" width="63.9" height="10" rx="4"></rect>
+<text x="494.4" y="98" class="bar-label" text-anchor="start">forge #1138</text></a><a class="bar is-done" href="run.html"><title>trailhead PR #96 conflict resolution, done: peak 1.9 GB, 50m CPU time, no commands killed</title>
+<rect class="chart-hit" x="833.2" y="0" width="65.7" height="34"></rect>
+<rect class="bar-body" x="835.2" y="5" width="49.7" height="10" rx="4"></rect>
+<text x="835.2" y="30" class="bar-label" text-anchor="start">trailhead PR #96 conflict res.</text></a><a class="bar is-done" href="run.html"><title>ledger #214 dispatch, done: peak 2.6 GB, 1h 12m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1287.6" y="0" width="72.8" height="34"></rect>
+<rect class="bar-body" x="1289.6" y="5" width="56.8" height="10" rx="4"></rect>
+<text x="1289.6" y="30" class="bar-label" text-anchor="start">ledger #214</text></a><a class="bar is-done" href="run.html"><title>forge #1185 dispatch, done: peak 3.9 GB, 2h 25m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1415.4" y="0" width="94.1" height="34"></rect>
+<rect class="bar-body" x="1417.4" y="5" width="78.1" height="10" rx="4"></rect>
+<text x="1417.4" y="30" class="bar-label" text-anchor="start">forge #1185</text></a><a class="bar is-done" href="run.html"><title>forge #1154 dispatch, done: peak 2.4 GB, 1h 07m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1521.9" y="0" width="72.8" height="34"></rect>
+<rect class="bar-body" x="1523.9" y="5" width="56.8" height="10" rx="4"></rect>
+<text x="1523.9" y="30" class="bar-label" text-anchor="start">forge #1154</text></a><a class="bar is-done" href="run.html"><title>forge #1155 dispatch, done: peak 2.7 GB, 1h 01m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1564.5" y="34" width="58.6" height="34"></rect>
+<rect class="bar-body" x="1566.5" y="39" width="42.6" height="10" rx="4"></rect>
+<text x="1566.5" y="64" class="bar-label" text-anchor="start">forge #1155</text></a><a class="bar is-done" href="run.html"><title>forge #1156 dispatch, done: peak 2.2 GB, 47m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1600" y="68" width="58.6" height="34"></rect>
+<rect class="bar-body" x="1602" y="73" width="42.6" height="10" rx="4"></rect>
+<text x="1602" y="98" class="bar-label" text-anchor="start">forge #1156</text></a><a class="bar is-done" href="run.html"><title>forge #1160 dispatch, done: peak 3.3 GB, 1h 36m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1642.6" y="0" width="72.8" height="34"></rect>
+<rect class="bar-body" x="1644.6" y="5" width="56.8" height="10" rx="4"></rect>
+<text x="1644.6" y="30" class="bar-label" text-anchor="start">forge #1160</text></a><a class="bar is-running" href="run.html"><title>forge #1161 dispatch, running: peak 2.5 GB, 55m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1707.9" y="34" width="50.1" height="34"></rect>
+<rect class="bar-body" x="1709.9" y="39" width="34.1" height="10" rx="4"></rect>
+<circle class="bar-live" cx="1751" cy="44" r="3.5"></circle>
+<text x="1709.9" y="64" class="bar-label" text-anchor="start">forge #1161 running</text></a><a class="bar is-running" href="run.html"><title>ledger PR #217 revision, running: peak 0.7 GB, 3m CPU time, no commands killed</title>
+<rect class="chart-hit" x="1737" y="102" width="21" height="34"></rect>
+<rect class="bar-body" x="1739" y="107" width="5" height="10" rx="4"></rect>
+<circle class="bar-live" cx="1751" cy="112" r="3.5"></circle>
+<text x="1896" y="132" class="bar-label" text-anchor="end">ledger PR #217 revision running</text></a>
+<line class="chart-axis" x1="40" y1="142" x2="1744" y2="142"></line>
+<line class="chart-axis" x1="208" y1="142" x2="208" y2="147"></line>
+<text x="208" y="161" text-anchor="middle">15:00</text>
+<line class="chart-axis" x1="421" y1="142" x2="421" y2="147"></line>
+<text x="421" y="161" text-anchor="middle">18:00</text>
+<line class="chart-axis" x1="634" y1="142" x2="634" y2="147"></line>
+<text x="634" y="161" text-anchor="middle">21:00</text>
+<line class="chart-axis" x1="847" y1="142" x2="847" y2="147"></line>
+<text x="847" y="161" text-anchor="middle">00:00</text>
+<line class="chart-axis" x1="1060" y1="142" x2="1060" y2="147"></line>
+<text x="1060" y="161" text-anchor="middle">03:00</text>
+<line class="chart-axis" x1="1273" y1="142" x2="1273" y2="147"></line>
+<text x="1273" y="161" text-anchor="middle">06:00</text>
+<line class="chart-axis" x1="1486" y1="142" x2="1486" y2="147"></line>
+<text x="1486" y="161" text-anchor="middle">09:00</text>
+<line class="chart-axis" x1="1699" y1="142" x2="1699" y2="147"></line>
+<text x="1699" y="161" text-anchor="middle">12:00</text>
+<text x="1754" y="161" class="end-label">now</text></svg></div></div></section>
+<div class="rank-lists">
+<section class="card rank-card" aria-label="Most memory">
+<header class="card-head">
+<h2>Most memory</h2><span class="muted">Peak memory, against the 6.1 GB shared limit</span></header>
+<ol class="rank">
+<li><span class="rank-n">1</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Elevation profiles load for routes longer than 50 km</a>
+<div class="rank-meta"><span class="tag">trailhead</span><a class="num" href="run.html">#91</a><span class="muted">dispatch</span><span class="chip chip-problem">failed</span></div></div><span class="meter meter-forge rank-bar" style="--share: 91.8%" aria-hidden="true"><span></span></span><span class="rank-figure">5.6 GB</span><span class="rank-extra"><span class="chip chip-problem">2 killed</span></span></li>
+<li><span class="rank-n">2</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Low disk frees the oldest run directories early</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1145</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 78.7%" aria-hidden="true"><span></span></span><span class="rank-figure">4.8 GB</span><span class="rank-extra"><span class="chip chip-problem">1 killed</span></span></li>
+<li><span class="rank-n">3</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Add a shared run fixture and use it in the app, Workloads list and workload kind tests</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1185</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 63.9%" aria-hidden="true"><span></span></span><span class="rank-figure">3.9 GB</span><span class="rank-extra"><span class="muted">none killed</span></span></li>
+<li><span class="rank-n">4</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Running dispatches report their saved title</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1157</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 55.7%" aria-hidden="true"><span></span></span><span class="rank-figure">3.4 GB</span><span class="rank-extra"><span class="muted">none killed</span></span></li>
+<li><span class="rank-n">5</span>
+<div class="rank-body"><a class="rank-title" href="run.html">The dispatch pass takes its order from a shared queue module</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1160</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 54.1%" aria-hidden="true"><span></span></span><span class="rank-figure">3.3 GB</span><span class="rank-extra"><span class="muted">none killed</span></span></li>
+<li><span class="rank-n">6</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Spend chart fills a wide card</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1138</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 50.8%" aria-hidden="true"><span></span></span><span class="rank-figure">3.1 GB</span><span class="rank-extra"><span class="muted">none killed</span></span></li>
+<li><span class="rank-n">7</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Very low disk holds new work</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1146</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 47.5%" aria-hidden="true"><span></span></span><span class="rank-figure">2.9 GB</span><span class="rank-extra"><span class="muted">none killed</span></span></li>
+<li><span class="rank-n">8</span>
+<div class="rank-body"><a class="rank-title" href="run.html">The Workloads list shows and searches ticket titles</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1155</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 44.3%" aria-hidden="true"><span></span></span><span class="rank-figure">2.7 GB</span><span class="rank-extra"><span class="muted">none killed</span></span></li>
+<li><span class="rank-n">9</span>
+<div class="rank-body"><a class="rank-title" href="run.html">A split transaction keeps its parts when its category changes</a>
+<div class="rank-meta"><span class="tag">ledger</span><a class="num" href="run.html">#214</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 42.6%" aria-hidden="true"><span></span></span><span class="rank-figure">2.6 GB</span><span class="rank-extra"><span class="muted">none killed</span></span></li>
+<li><span class="rank-n">10</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Queue page lists running work and the start order</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1161</a><span class="muted">dispatch</span><span class="chip chip-forge">running</span></div></div><span class="meter meter-forge rank-bar" style="--share: 41.0%" aria-hidden="true"><span></span></span><span class="rank-figure">2.5 GB</span><span class="rank-extra"><span class="muted">none killed</span></span></li></ol></section>
+<section class="card rank-card" aria-label="Most CPU">
+<header class="card-head">
+<h2>Most CPU</h2><span class="muted">Average CPUs busy, out of 4</span></header>
+<ol class="rank">
+<li><span class="rank-n">1</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Elevation profiles load for routes longer than 50 km</a>
+<div class="rank-meta"><span class="tag">trailhead</span><a class="num" href="run.html">#91</a><span class="muted">dispatch</span><span class="chip chip-problem">failed</span></div></div><span class="meter meter-forge rank-bar" style="--share: 77.5%" aria-hidden="true"><span></span></span><span class="rank-figure">3.1 CPUs</span><span class="rank-extra"><span class="muted">2h 10m CPU time</span></span></li>
+<li><span class="rank-n">2</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Low disk frees the oldest run directories early</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1145</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 67.5%" aria-hidden="true"><span></span></span><span class="rank-figure">2.7 CPUs</span><span class="rank-extra"><span class="muted">2h 26m CPU time</span></span></li>
+<li><span class="rank-n">3</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Add a shared run fixture and use it in the app, Workloads list and workload kind tests</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1185</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 55.0%" aria-hidden="true"><span></span></span><span class="rank-figure">2.2 CPUs</span><span class="rank-extra"><span class="muted">2h 25m CPU time</span></span></li>
+<li><span class="rank-n">4</span>
+<div class="rank-body"><a class="rank-title" href="run.html">The dispatch pass takes its order from a shared queue module</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1160</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 50.0%" aria-hidden="true"><span></span></span><span class="rank-figure">2.0 CPUs</span><span class="rank-extra"><span class="muted">1h 36m CPU time</span></span></li>
+<li><span class="rank-n">5</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Running dispatches report their saved title</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1157</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 47.5%" aria-hidden="true"><span></span></span><span class="rank-figure">1.9 CPUs</span><span class="rank-extra"><span class="muted">1h 43m CPU time</span></span></li>
+<li><span class="rank-n">6</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Queue page lists running work and the start order</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1161</a><span class="muted">dispatch</span><span class="chip chip-forge">running</span></div></div><span class="meter meter-forge rank-bar" style="--share: 47.5%" aria-hidden="true"><span></span></span><span class="rank-figure">1.9 CPUs</span><span class="rank-extra"><span class="muted">55m CPU time</span></span></li>
+<li><span class="rank-n">7</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Spend chart fills a wide card</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1138</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 45.0%" aria-hidden="true"><span></span></span><span class="rank-figure">1.8 CPUs</span><span class="rank-extra"><span class="muted">1h 37m CPU time</span></span></li>
+<li><span class="rank-n">8</span>
+<div class="rank-body"><a class="rank-title" href="run.html">The Workloads list shows and searches ticket titles</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1155</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 42.5%" aria-hidden="true"><span></span></span><span class="rank-figure">1.7 CPUs</span><span class="rank-extra"><span class="muted">1h 01m CPU time</span></span></li>
+<li><span class="rank-n">9</span>
+<div class="rank-body"><a class="rank-title" href="run.html">Very low disk holds new work</a>
+<div class="rank-meta"><span class="tag">forge</span><a class="num" href="run.html">#1146</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 40.0%" aria-hidden="true"><span></span></span><span class="rank-figure">1.6 CPUs</span><span class="rank-extra"><span class="muted">1h 02m CPU time</span></span></li>
+<li><span class="rank-n">10</span>
+<div class="rank-body"><a class="rank-title" href="run.html">A split transaction keeps its parts when its category changes</a>
+<div class="rank-meta"><span class="tag">ledger</span><a class="num" href="run.html">#214</a><span class="muted">dispatch</span></div></div><span class="meter meter-forge rank-bar" style="--share: 37.5%" aria-hidden="true"><span></span></span><span class="rank-figure">1.5 CPUs</span><span class="rank-extra"><span class="muted">1h 12m CPU time</span></span></li></ol></section></div></div></div>
+</main>
+<footer class="foot"><a class="readings" href="insights-box.html" aria-label="Box readings. Open the Box view."><span class="readings-title">Box</span><span class="reading"><span class="reading-name">CPU</span><span class="meter meter-forge" style="--share: 66.0%" aria-hidden="true"><span></span></span><span class="reading-value">66%</span></span><span class="reading"><span class="reading-name">Memory</span><span class="meter meter-forge" style="--share: 52.0%" aria-hidden="true"><span></span></span><span class="reading-value">3.2 of 6.1 GB</span></span><span class="reading"><span class="reading-name">Disk</span><span class="meter meter-forge" style="--share: 69.0%" aria-hidden="true"><span></span></span><span class="reading-value">31% free</span></span><span class="reading reading-held"><span class="reading-name">Inodes</span><span class="meter meter-held" style="--share: 87.0%" aria-hidden="true"><span></span></span><span class="reading-value">13% free</span></span></a>
+<div class="foot-meta"><span class="foot-zone">Times in <span>UTC</span></span><span class="foot-forge">Forge <a class="num" href="https://github.com/rameezk/forge/commit/3d4267322a14d737d033f80f132a4a49b85f1b2d" target="_blank" rel="noopener noreferrer">3d42673</a><span class="chip chip-landed">latest</span></span><a class="switch" href="#" title="Opens this page in the current dashboard (insights-box.html)">Back to the current UI</a></div></footer>
+</body>
+</html>

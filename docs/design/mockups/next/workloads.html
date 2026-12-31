@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workloads | Forge</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body class="page-workloads fit-wide">
+<header class="masthead"><a class="brand" href="overview.html"><svg class="logo" viewBox="0 0 128 128" width="26" height="26" aria-hidden="true"><g class="logo-line"><path d="M74 34 V14"/><path d="M78 34.5 L86 21"/><path d="M70 34.5 L62 21"/><path d="M81 37.5 L92 31"/><path d="M67 37.5 L56 31"/><path d="M52 90 V102 H30"/><path d="M71 90 V114"/><path d="M90 90 V102 H104"/></g><g class="logo-ember"><circle cx="95" cy="19" r="2.5"/><circle cx="52" cy="18" r="2"/><circle cx="84" cy="9" r="2"/><circle cx="26" cy="102" r="5"/><circle cx="71" cy="118" r="5"/><circle cx="108" cy="102" r="5"/></g><g class="logo-body"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></g></svg>Forge</a>
+<div class="counts"><a class="count count-person" href="overview.html#needs-you" title="Requests, tickets and pull requests where a person is the next to act" aria-label="14 need you"><span class="badge badge-person badge-md" aria-hidden="true"><svg class="icon icon-person" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z"/></svg></span><span class="count-value">14</span><span class="count-label">need you</span></a><a class="count count-forge" href="overview.html#with-forge" title="Running, queued, and pull requests forge is merging or working on" aria-label="39 with forge"><span class="badge badge-forge badge-md" aria-hidden="true"><svg class="icon icon-anvil" viewBox="4 12 108 108" width="16" height="16" aria-hidden="true"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></svg></span><span class="count-value">39</span><span class="count-label">with forge</span></a><a class="count count-problem" href="overview.html#failed" title="Tickets whose last run failed" aria-label="1 failed"><span class="badge badge-problem badge-md" aria-hidden="true"><svg class="icon icon-cross" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4 L12 12"/><path d="M12 4 L4 12"/></svg></span><span class="count-value">1</span><span class="count-label">failed</span></a></div></header>
+<section class="strip" aria-label="What forge is doing now">
+<div class="strip-limit strip-running is-full" title="Every running slot is in use"><span class="label">Running</span><span class="strip-value">2 of 2<span class="strip-unit"> running</span></span></div><a class="strip-workload" href="run.html" title="Queue page lists running work and the start order"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Queue page lists running work and the start order</span></span><span class="strip-workload-meta"><span class="tone-forge">forge #1161</span><span>dispatch</span><span>running 29m</span></span></a><a class="strip-workload" href="run.html" title="Recurring transfers skip public holidays"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Recurring transfers skip public holidays</span></span><span class="strip-workload-meta"><span class="tone-forge">ledger PR #217</span><span>revision</span><span>running 4m</span></span></a><a class="strip-limit strip-review" href="queue.html" title="Forge keeps at most 7 pull requests open or on the way. Now: 5 open, 1 dispatch that will open one."><span class="strip-review-text"><span class="label">Review</span><span class="strip-value">6 of 7<span class="strip-unit"> places</span></span></span><span class="places" role="img" aria-label="5 open, 1 on the way, 1 free"><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-coming"></i><i class="place place-free"></i></span></a><span class="live" role="status"><i class="dot dot-landed"></i><span class="live-text">Live</span></span></section>
+<nav class="pages" aria-label="Main"><a href="overview.html"><span>Overview</span></a><a href="board.html"><span>Board</span></a><a href="queue.html"><span>Queue</span><span class="pages-count" title="Entries in the start order">14</span></a><a href="workloads.html" aria-current="page"><span>Workloads</span></a><a href="insights-delivery.html"><span>Insights</span></a></nav>
+<nav class="views" aria-label="Insights views"><a href="insights-delivery.html">Delivery</a><a href="insights-cost.html">Cost</a><a href="insights-failures.html">Failures</a><a href="insights-risk.html">Risk</a><a href="insights-size.html">Size</a><a href="insights-box.html">Box</a></nav>
+<main class="scroll">
+<section class="attention" aria-label="Needs attention">
+<p><svg class="icon icon-alert" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5 L14 13 H2 Z"/><path d="M8 6.5 V9.5"/><circle cx="8" cy="11.3" r="0.6"/></svg><span>sample/almanac: no new work starts until a sync finds its default branch rules passing: its default branch does not require an approving review</span></p></section>
+<div class="page workloads">
+<div class="wl-side">
+<div class="wl-head">
+<h1>Workloads</h1>
+<div class="tiles wl-tiles">
+<div class="tile"><span class="tile-label">Workloads</span><span class="tile-value">61</span><span class="tile-note">of 212</span></div>
+<div title="What the subscription workloads would have cost at the models' list price. Not billed." class="tile"><span class="tile-label">Cost</span><span class="tile-value">$4.87</span><span class="tile-note">$71.42 list price, not billed</span></div></div></div>
+<div class="wl-filter"><span class="label" id="wl-status-label">Status</span>
+<nav class="wl-chips wl-status" aria-labelledby="wl-status-label"><a class="wl-chip" href="workloads.html?range=7d" aria-current="true"><span class="wl-chip-label">All</span><span class="wl-chip-count">61</span></a><a class="wl-chip wl-chip-forge" href="workloads.html?range=7d&amp;status=running"><i class="dot dot-forge"></i><span class="wl-chip-label">Running</span><span class="wl-chip-count">2</span></a><a class="wl-chip wl-chip-landed" href="workloads.html?range=7d&amp;status=done"><i class="dot dot-landed"></i><span class="wl-chip-label">Done</span><span class="wl-chip-count">55</span></a><a class="wl-chip wl-chip-problem" href="workloads.html?range=7d&amp;status=failed"><i class="dot dot-problem"></i><span class="wl-chip-label">Failed</span><span class="wl-chip-count">4</span></a></nav></div>
+<details class="wl-filters">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg><span>Filters</span><span class="muted">Last 7 days</span></summary>
+<div class="wl-filters-body">
+<div class="wl-filter"><span class="label" id="wl-started-label">Started</span>
+<nav class="wl-chips wl-started" aria-labelledby="wl-started-label"><a class="wl-chip" href="workloads.html?range=any"><span class="wl-chip-label">Any time</span></a><a class="wl-chip" href="workloads.html?range=today"><span class="wl-chip-label">Today</span></a><a class="wl-chip" href="workloads.html?range=yesterday"><span class="wl-chip-label">Yesterday</span></a><a class="wl-chip" href="workloads.html?range=7d" aria-current="true"><span class="wl-chip-label">Last 7 days</span></a><a class="wl-chip" href="workloads.html?range=30d"><span class="wl-chip-label">Last 30 days</span></a><a class="wl-chip" href="workloads.html?range=month"><span class="wl-chip-label">This month</span></a></nav></div>
+<form class="wl-form" method="get" action="workloads.html"><input type="hidden" name="range" value="7d"><label class="field wl-search"><span class="label">Search</span><input type="search" name="search" placeholder="Worker, ticket or title"></label><label class="field"><span class="label">Worker</span><select name="worker"><option value="">All</option><option value="builder">builder</option><option value="diagnoser">diagnoser</option><option value="resolver">resolver</option><option value="reviser">reviser</option></select></label><label class="field"><span class="label">Repository</span><select name="repository"><option value="">All</option><option value="almanac">almanac</option><option value="forge">forge</option><option value="ledger">ledger</option><option value="trailhead">trailhead</option></select></label><label class="field"><span class="label">Model</span><select name="model"><option value="">All</option><option value="claude-sonnet-5-6">claude-sonnet-5-6</option><option value="z-ai/glm-5">z-ai/glm-5</option></select></label><label class="field"><span class="label">Diagnosis</span><select name="category"><option value="">All</option><option value="Worker">Worker</option><option value="Skill">Skill</option><option value="Ticket or spec">Ticket or spec</option><option value="Repository environment">Repository environment</option><option value="Forge">Forge</option><option value="Provider and infra">Provider and infra</option><option value="Unclear">Unclear</option></select></label><label class="field"><span class="label">Started from</span><input type="date" name="from"></label><label class="field"><span class="label">Started to</span><input type="date" name="to"></label><button class="button button-secondary wl-apply" type="submit">Apply</button><a class="wl-clear" href="workloads.html">Clear filters</a></form></div></details></div>
+<div class="wl-main">
+<div class="wl-cards">
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-forge" title="The work is still in progress"><i class="dot dot-forge"></i>running</span></span><span class="muted"><time datetime="2026-12-31T12:34:00Z" title="2026-12-31T12:34:00Z">31 Dec 12:34</time></span></div><a class="wl-title" href="run.html">Recurring transfers skip public holidays</a><span class="wl-meta"><span class="tag">ledger</span><a class="num" href="#">#208</a><a class="num" href="#">PR #217</a><span class="chip chip-outline">revision</span></span><span class="wl-card-setup"><strong>reviser</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>4m / 1h</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>94.8%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$0.214700 list price. Run on a Claude subscription, so not billed per generation."><strong>$0.21</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-forge" title="The work is still in progress"><i class="dot dot-forge"></i>running</span></span><span class="muted"><time datetime="2026-12-31T12:09:00Z" title="2026-12-31T12:09:00Z">31 Dec 12:09</time></span></div><a class="wl-title" href="run.html">Queue page lists running work and the start order</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1161" target="_blank" rel="noopener noreferrer">#1161</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>29m / 2h</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>95.8%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$0.730160 list price. Run on a Claude subscription, so not billed per generation."><strong>$0.73</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-31T11:51:00Z" title="2026-12-31T11:51:00Z">31 Dec 11:51</time></span></div><a class="wl-title" href="run.html">The dispatch pass takes its order from a shared queue module</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1160" target="_blank" rel="noopener noreferrer">#1160</a><a class="num" href="https://github.com/rameezk/forge/pull/1211" target="_blank" rel="noopener noreferrer">PR #1211</a><span class="chip chip-outline">revision</span></span><span class="wl-card-setup"><strong>reviser</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>7m 20s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>95.9%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$0.338200 list price. Run on a Claude subscription, so not billed per generation."><strong>$0.34</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-31T11:05:36Z" title="2026-12-31T11:05:36Z">31 Dec 11:05</time></span></div><a class="wl-title" href="run.html">The dispatch pass takes its order from a shared queue module</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1160" target="_blank" rel="noopener noreferrer">#1160</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>43m 38s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>96.2%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$2.894594 list price. Run on a Claude subscription, so not billed per generation."><strong>$2.89</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-31T10:39:26Z" title="2026-12-31T10:39:26Z">31 Dec 10:39</time></span></div><a class="wl-title" href="run.html">The &quot;All attempts&quot; and full transcript pages show the ticket's title</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1156" target="_blank" rel="noopener noreferrer">#1156</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>24m 8s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>97.3%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$1.000357 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.00</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-31T10:05:03Z" title="2026-12-31T10:05:03Z">31 Dec 10:05</time></span></div><a class="wl-title" href="run.html">The Workloads list shows and searches ticket titles</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1155" target="_blank" rel="noopener noreferrer">#1155</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>32m 6s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>96.0%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$2.855261 list price. Run on a Claude subscription, so not billed per generation."><strong>$2.86</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-31T09:46:11Z" title="2026-12-31T09:46:11Z">31 Dec 09:46</time></span></div><a class="wl-title" href="run.html">Existing runs get their titles from the frontier snapshot</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1154" target="_blank" rel="noopener noreferrer">#1154</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>39m 13s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>95.9%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$2.214490 list price. Run on a Claude subscription, so not billed per generation."><strong>$2.21</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-31T09:15:53Z" title="2026-12-31T09:15:53Z">31 Dec 09:15</time></span></div><a class="wl-title" href="run.html">Add a shared run fixture and use it in the app, Workloads list and workload kind tests</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1185" target="_blank" rel="noopener noreferrer">#1185</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>24m 27s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>94.6%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$1.476349 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.48</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-31T08:58:10Z" title="2026-12-31T08:58:10Z">31 Dec 08:58</time></span></div><a class="wl-title" href="run.html">Elevation profiles load for routes longer than 50 km</a><span class="wl-meta"><span class="tag">trailhead</span><a class="num" href="#">#91</a><span class="chip chip-outline">diagnosis</span></span><span class="wl-card-setup"><strong>diagnoser</strong><span class="muted">z-ai/glm-5 · default</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>4m 42s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>88.4%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$0.093100 billed"><strong>$0.09</strong><span class="muted">billed</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-problem" title="The work did not land. The reason is shown below.">failed</span><span title="The harness was stopped at its budget or timeout" class="chip chip-outline">exceeded</span></span><span class="muted"><time datetime="2026-12-31T08:12:00Z" title="2026-12-31T08:12:00Z">31 Dec 08:12</time></span></div><a class="wl-title" href="run.html">Elevation profiles load for routes longer than 50 km</a><span class="wl-meta"><span class="tag">trailhead</span><a class="num" href="#">#91</a><span class="chip chip-outline">dispatch</span></span><span class="wl-reason">Exceeded: timeout</span><span class="wl-card-setup"><strong>builder</strong><span class="muted">z-ai/glm-5 · default</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>45m 6s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>91.2%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$0.731900 billed"><strong>$0.73</strong><span class="muted">billed</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-problem" title="The work did not land. The reason is shown below.">failed</span></span><span class="muted"><time datetime="2026-12-31T07:21:00Z" title="2026-12-31T07:21:00Z">31 Dec 07:21</time></span></div><a class="wl-title" href="run.html">Add a shared run fixture and use it in the app, Workloads list and workload kind tests</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1185" target="_blank" rel="noopener noreferrer">#1185</a><span class="chip chip-outline">dispatch</span></span><span class="wl-reason">Required check failed: frontend unit tests</span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>43m 35s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>95.1%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$1.412700 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.41</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span title="The harness finished cleanly" class="chip chip-landed">success</span></span><span class="muted"><time datetime="2026-12-31T07:02:30Z" title="2026-12-31T07:02:30Z">31 Dec 07:02</time></span></div><a class="wl-title" href="run.html">builder</a><span class="wl-meta"><span class="muted">manual</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>6m 42s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>90.3%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$0.184600 list price. Run on a Claude subscription, so not billed per generation."><strong>$0.18</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-30T18:51:46Z" title="2026-12-30T18:51:46Z">30 Dec 18:51</time></span></div><a class="wl-title" href="run.html">Spend chart fills a wide card</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1138" target="_blank" rel="noopener noreferrer">#1138</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>57m 29s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>96.3%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$1.186287 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.19</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-30T17:38:10Z" title="2026-12-30T17:38:10Z">30 Dec 17:38</time></span></div><a class="wl-title" href="run.html">Very low disk holds new work</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1146" target="_blank" rel="noopener noreferrer">#1146</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>50m 44s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>94.4%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$2.294864 list price. Run on a Claude subscription, so not billed per generation."><strong>$2.29</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-30T16:44:31Z" title="2026-12-30T16:44:31Z">30 Dec 16:44</time></span></div><a class="wl-title" href="run.html">Low disk frees the oldest run directories early</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1145" target="_blank" rel="noopener noreferrer">#1145</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>31m 23s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>94.6%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$1.793800 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.79</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-30T15:44:10Z" title="2026-12-30T15:44:10Z">30 Dec 15:44</time></span></div><a class="wl-title" href="run.html">Running dispatches report their saved title</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1157" target="_blank" rel="noopener noreferrer">#1157</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>57m 9s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>96.2%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$1.461847 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.46</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-30T15:12:00Z" title="2026-12-30T15:12:00Z">30 Dec 15:12</time></span></div><a class="wl-title" href="run.html">A split transaction keeps its parts when its category changes</a><span class="wl-meta"><span class="tag">ledger</span><a class="num" href="#">#214</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>37m 28s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>95.3%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$1.056200 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.06</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-30T14:05:00Z" title="2026-12-30T14:05:00Z">30 Dec 14:05</time></span></div><a class="wl-title" href="run.html">Route cards show the total ascent</a><span class="wl-meta"><span class="tag">trailhead</span><a class="num" href="#">#90</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">z-ai/glm-5 · default</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>26m 7s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>89.9%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$0.291300 billed"><strong>$0.29</strong><span class="muted">billed</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-30T11:58:00Z" title="2026-12-30T11:58:00Z">30 Dec 11:58</time></span></div><a class="wl-title" href="run.html">Waypoints keep their notes when a route is reversed</a><span class="wl-meta"><span class="tag">trailhead</span><a class="num" href="#">#86</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">z-ai/glm-5 · default</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>38m 44s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>90.7%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$0.412300 billed"><strong>$0.41</strong><span class="muted">billed</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-30T09:40:00Z" title="2026-12-30T09:40:00Z">30 Dec 09:40</time></span></div><a class="wl-title" href="run.html">Imported statements match payees by their cleaned names</a><span class="wl-meta"><span class="tag">ledger</span><a class="num" href="#">#212</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>53m 19s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>96.6%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$1.883400 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.88</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-30T07:58:00Z" title="2026-12-30T07:58:00Z">30 Dec 07:58</time></span></div><a class="wl-title" href="run.html">Categories can be renamed without losing their history</a><span class="wl-meta"><span class="tag">ledger</span><a class="num" href="#">#210</a><a class="num" href="#">PR #213</a><span class="chip chip-outline">conflict resolution</span></span><span class="wl-card-setup"><strong>resolver</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>8m 53s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>92.5%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$0.227400 list price. Run on a Claude subscription, so not billed per generation."><strong>$0.23</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-29T16:20:00Z" title="2026-12-29T16:20:00Z">29 Dec 16:20</time></span></div><a class="wl-title" href="run.html">Offline maps download in the background</a><span class="wl-meta"><span class="tag">trailhead</span><a class="num" href="#">#88</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">z-ai/glm-5 · default</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>54m 2s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>91.8%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$0.564800 billed"><strong>$0.56</strong><span class="muted">billed</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-29T16:19:11Z" title="2026-12-29T16:19:11Z">29 Dec 16:19</time></span></div><a class="wl-title" href="run.html">Make the runtime descriptions match what the dispatch pass starts and who holds the App key</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1134" target="_blank" rel="noopener noreferrer">#1134</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>35m 24s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>94.3%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$0.860455 list price. Run on a Claude subscription, so not billed per generation."><strong>$0.86</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-29T12:44:53Z" title="2026-12-29T12:44:53Z">29 Dec 12:44</time></span></div><a class="wl-title" href="run.html">A pi subagent's result carries only its error</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1130" target="_blank" rel="noopener noreferrer">#1130</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>41m 22s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>94.3%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$1.583001 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.58</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-29T11:40:30Z" title="2026-12-29T11:40:30Z">29 Dec 11:40</time></span></div><a class="wl-title" href="run.html">Readable cost charts on a phone</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1111" target="_blank" rel="noopener noreferrer">#1111</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">claude-sonnet-5-6 · medium</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>34m 49s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>95.6%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$1.050346 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.05</strong><span class="muted">list price</span></span></dd></div></dl></article>
+<article class="card wl-card">
+<div class="wl-card-top"><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span><span class="muted"><time datetime="2026-12-29T08:31:00Z" title="2026-12-29T08:31:00Z">29 Dec 08:31</time></span></div><a class="wl-title" href="run.html">Moon phases show for any date</a><span class="wl-meta"><span class="tag">almanac</span><a class="num" href="#">#38</a><span class="chip chip-outline">dispatch</span></span><span class="wl-card-setup"><strong>builder</strong><span class="muted">z-ai/glm-5 · default</span></span>
+<dl class="wl-card-figures">
+<div>
+<dt>Duration</dt>
+<dd>31m 26s</dd></div>
+<div>
+<dt>Cache hit</dt>
+<dd>90.1%</dd></div>
+<div>
+<dt>Cost</dt>
+<dd><span class="wl-cost" title="$0.330700 billed"><strong>$0.33</strong><span class="muted">billed</span></span></dd></div></dl></article></div>
+<div class="card wl-table-card">
+<table class="table wl-table">
+<thead>
+<tr>
+<th scope="col" class="wl-col-what">Ticket</th>
+<th scope="col" class="wl-col-status">Status</th>
+<th scope="col" class="wl-col-worker">Worker</th>
+<th scope="col" class="wl-col-duration">Duration</th>
+<th scope="col" class="wl-col-cache is-num">Cache hit</th>
+<th scope="col" class="wl-col-cost is-num">Cost</th>
+<th scope="col" class="wl-col-started is-num">Started</th></tr></thead>
+<tbody>
+<tr class="wl-row is-selected">
+<td class="wl-what"><a class="wl-title" href="run.html" aria-current="true">Recurring transfers skip public holidays</a><span class="wl-meta"><span class="tag">ledger</span><a class="num" href="#">#208</a><a class="num" href="#">PR #217</a><span class="chip chip-outline">revision</span></span></td>
+<td><span class="wl-state"><span class="chip chip-forge" title="The work is still in progress"><i class="dot dot-forge"></i>running</span></span></td>
+<td><strong>reviser</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">4m / 1h</td>
+<td class="is-num">94.8%</td>
+<td class="is-num"><span class="wl-cost" title="$0.214700 list price. Run on a Claude subscription, so not billed per generation."><strong>$0.21</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-31T12:34:00Z" title="2026-12-31T12:34:00Z">31 Dec 12:34</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Queue page lists running work and the start order</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1161" target="_blank" rel="noopener noreferrer">#1161</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-forge" title="The work is still in progress"><i class="dot dot-forge"></i>running</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">29m / 2h</td>
+<td class="is-num">95.8%</td>
+<td class="is-num"><span class="wl-cost" title="$0.730160 list price. Run on a Claude subscription, so not billed per generation."><strong>$0.73</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-31T12:09:00Z" title="2026-12-31T12:09:00Z">31 Dec 12:09</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">The dispatch pass takes its order from a shared queue module</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1160" target="_blank" rel="noopener noreferrer">#1160</a><a class="num" href="https://github.com/rameezk/forge/pull/1211" target="_blank" rel="noopener noreferrer">PR #1211</a><span class="chip chip-outline">revision</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>reviser</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">7m 20s</td>
+<td class="is-num">95.9%</td>
+<td class="is-num"><span class="wl-cost" title="$0.338200 list price. Run on a Claude subscription, so not billed per generation."><strong>$0.34</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-31T11:51:00Z" title="2026-12-31T11:51:00Z">31 Dec 11:51</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">The dispatch pass takes its order from a shared queue module</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1160" target="_blank" rel="noopener noreferrer">#1160</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">43m 38s</td>
+<td class="is-num">96.2%</td>
+<td class="is-num"><span class="wl-cost" title="$2.894594 list price. Run on a Claude subscription, so not billed per generation."><strong>$2.89</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-31T11:05:36Z" title="2026-12-31T11:05:36Z">31 Dec 11:05</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">The &quot;All attempts&quot; and full transcript pages show the ticket's title</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1156" target="_blank" rel="noopener noreferrer">#1156</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">24m 8s</td>
+<td class="is-num">97.3%</td>
+<td class="is-num"><span class="wl-cost" title="$1.000357 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.00</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-31T10:39:26Z" title="2026-12-31T10:39:26Z">31 Dec 10:39</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">The Workloads list shows and searches ticket titles</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1155" target="_blank" rel="noopener noreferrer">#1155</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">32m 6s</td>
+<td class="is-num">96.0%</td>
+<td class="is-num"><span class="wl-cost" title="$2.855261 list price. Run on a Claude subscription, so not billed per generation."><strong>$2.86</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-31T10:05:03Z" title="2026-12-31T10:05:03Z">31 Dec 10:05</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Existing runs get their titles from the frontier snapshot</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1154" target="_blank" rel="noopener noreferrer">#1154</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">39m 13s</td>
+<td class="is-num">95.9%</td>
+<td class="is-num"><span class="wl-cost" title="$2.214490 list price. Run on a Claude subscription, so not billed per generation."><strong>$2.21</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-31T09:46:11Z" title="2026-12-31T09:46:11Z">31 Dec 09:46</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Add a shared run fixture and use it in the app, Workloads list and workload kind tests</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1185" target="_blank" rel="noopener noreferrer">#1185</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">24m 27s</td>
+<td class="is-num">94.6%</td>
+<td class="is-num"><span class="wl-cost" title="$1.476349 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.48</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-31T09:15:53Z" title="2026-12-31T09:15:53Z">31 Dec 09:15</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Elevation profiles load for routes longer than 50 km</a><span class="wl-meta"><span class="tag">trailhead</span><a class="num" href="#">#91</a><span class="chip chip-outline">diagnosis</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>diagnoser</strong><span class="wl-setup">z-ai/glm-5 · default</span></td>
+<td class="wl-nowrap">4m 42s</td>
+<td class="is-num">88.4%</td>
+<td class="is-num"><span class="wl-cost" title="$0.093100 billed"><strong>$0.09</strong><span class="muted">billed</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-31T08:58:10Z" title="2026-12-31T08:58:10Z">31 Dec 08:58</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Elevation profiles load for routes longer than 50 km</a><span class="wl-meta"><span class="tag">trailhead</span><a class="num" href="#">#91</a><span class="chip chip-outline">dispatch</span></span><span class="wl-reason">Exceeded: timeout</span></td>
+<td><span class="wl-state"><span class="chip chip-problem" title="The work did not land. The reason is shown below.">failed</span><span title="The harness was stopped at its budget or timeout" class="chip chip-outline">exceeded</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">z-ai/glm-5 · default</span></td>
+<td class="wl-nowrap">45m 6s</td>
+<td class="is-num">91.2%</td>
+<td class="is-num"><span class="wl-cost" title="$0.731900 billed"><strong>$0.73</strong><span class="muted">billed</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-31T08:12:00Z" title="2026-12-31T08:12:00Z">31 Dec 08:12</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Add a shared run fixture and use it in the app, Workloads list and workload kind tests</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1185" target="_blank" rel="noopener noreferrer">#1185</a><span class="chip chip-outline">dispatch</span></span><span class="wl-reason">Required check failed: frontend unit tests</span></td>
+<td><span class="wl-state"><span class="chip chip-problem" title="The work did not land. The reason is shown below.">failed</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">43m 35s</td>
+<td class="is-num">95.1%</td>
+<td class="is-num"><span class="wl-cost" title="$1.412700 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.41</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-31T07:21:00Z" title="2026-12-31T07:21:00Z">31 Dec 07:21</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">builder</a><span class="wl-meta"><span class="muted">manual</span></span></td>
+<td><span class="wl-state"><span title="The harness finished cleanly" class="chip chip-landed">success</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">6m 42s</td>
+<td class="is-num">90.3%</td>
+<td class="is-num"><span class="wl-cost" title="$0.184600 list price. Run on a Claude subscription, so not billed per generation."><strong>$0.18</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-31T07:02:30Z" title="2026-12-31T07:02:30Z">31 Dec 07:02</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Spend chart fills a wide card</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1138" target="_blank" rel="noopener noreferrer">#1138</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">57m 29s</td>
+<td class="is-num">96.3%</td>
+<td class="is-num"><span class="wl-cost" title="$1.186287 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.19</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-30T18:51:46Z" title="2026-12-30T18:51:46Z">30 Dec 18:51</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Very low disk holds new work</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1146" target="_blank" rel="noopener noreferrer">#1146</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">50m 44s</td>
+<td class="is-num">94.4%</td>
+<td class="is-num"><span class="wl-cost" title="$2.294864 list price. Run on a Claude subscription, so not billed per generation."><strong>$2.29</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-30T17:38:10Z" title="2026-12-30T17:38:10Z">30 Dec 17:38</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Low disk frees the oldest run directories early</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1145" target="_blank" rel="noopener noreferrer">#1145</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">31m 23s</td>
+<td class="is-num">94.6%</td>
+<td class="is-num"><span class="wl-cost" title="$1.793800 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.79</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-30T16:44:31Z" title="2026-12-30T16:44:31Z">30 Dec 16:44</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Running dispatches report their saved title</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1157" target="_blank" rel="noopener noreferrer">#1157</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">57m 9s</td>
+<td class="is-num">96.2%</td>
+<td class="is-num"><span class="wl-cost" title="$1.461847 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.46</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-30T15:44:10Z" title="2026-12-30T15:44:10Z">30 Dec 15:44</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">A split transaction keeps its parts when its category changes</a><span class="wl-meta"><span class="tag">ledger</span><a class="num" href="#">#214</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">37m 28s</td>
+<td class="is-num">95.3%</td>
+<td class="is-num"><span class="wl-cost" title="$1.056200 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.06</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-30T15:12:00Z" title="2026-12-30T15:12:00Z">30 Dec 15:12</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Route cards show the total ascent</a><span class="wl-meta"><span class="tag">trailhead</span><a class="num" href="#">#90</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">z-ai/glm-5 · default</span></td>
+<td class="wl-nowrap">26m 7s</td>
+<td class="is-num">89.9%</td>
+<td class="is-num"><span class="wl-cost" title="$0.291300 billed"><strong>$0.29</strong><span class="muted">billed</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-30T14:05:00Z" title="2026-12-30T14:05:00Z">30 Dec 14:05</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Waypoints keep their notes when a route is reversed</a><span class="wl-meta"><span class="tag">trailhead</span><a class="num" href="#">#86</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">z-ai/glm-5 · default</span></td>
+<td class="wl-nowrap">38m 44s</td>
+<td class="is-num">90.7%</td>
+<td class="is-num"><span class="wl-cost" title="$0.412300 billed"><strong>$0.41</strong><span class="muted">billed</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-30T11:58:00Z" title="2026-12-30T11:58:00Z">30 Dec 11:58</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Imported statements match payees by their cleaned names</a><span class="wl-meta"><span class="tag">ledger</span><a class="num" href="#">#212</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">53m 19s</td>
+<td class="is-num">96.6%</td>
+<td class="is-num"><span class="wl-cost" title="$1.883400 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.88</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-30T09:40:00Z" title="2026-12-30T09:40:00Z">30 Dec 09:40</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Categories can be renamed without losing their history</a><span class="wl-meta"><span class="tag">ledger</span><a class="num" href="#">#210</a><a class="num" href="#">PR #213</a><span class="chip chip-outline">conflict resolution</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>resolver</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">8m 53s</td>
+<td class="is-num">92.5%</td>
+<td class="is-num"><span class="wl-cost" title="$0.227400 list price. Run on a Claude subscription, so not billed per generation."><strong>$0.23</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-30T07:58:00Z" title="2026-12-30T07:58:00Z">30 Dec 07:58</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Offline maps download in the background</a><span class="wl-meta"><span class="tag">trailhead</span><a class="num" href="#">#88</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">z-ai/glm-5 · default</span></td>
+<td class="wl-nowrap">54m 2s</td>
+<td class="is-num">91.8%</td>
+<td class="is-num"><span class="wl-cost" title="$0.564800 billed"><strong>$0.56</strong><span class="muted">billed</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-29T16:20:00Z" title="2026-12-29T16:20:00Z">29 Dec 16:20</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Make the runtime descriptions match what the dispatch pass starts and who holds the App key</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1134" target="_blank" rel="noopener noreferrer">#1134</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">35m 24s</td>
+<td class="is-num">94.3%</td>
+<td class="is-num"><span class="wl-cost" title="$0.860455 list price. Run on a Claude subscription, so not billed per generation."><strong>$0.86</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-29T16:19:11Z" title="2026-12-29T16:19:11Z">29 Dec 16:19</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">A pi subagent's result carries only its error</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1130" target="_blank" rel="noopener noreferrer">#1130</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">41m 22s</td>
+<td class="is-num">94.3%</td>
+<td class="is-num"><span class="wl-cost" title="$1.583001 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.58</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-29T12:44:53Z" title="2026-12-29T12:44:53Z">29 Dec 12:44</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Readable cost charts on a phone</a><span class="wl-meta"><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1111" target="_blank" rel="noopener noreferrer">#1111</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">claude-sonnet-5-6 · medium</span></td>
+<td class="wl-nowrap">34m 49s</td>
+<td class="is-num">95.6%</td>
+<td class="is-num"><span class="wl-cost" title="$1.050346 list price. Run on a Claude subscription, so not billed per generation."><strong>$1.05</strong><span class="muted">list price</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-29T11:40:30Z" title="2026-12-29T11:40:30Z">29 Dec 11:40</time></td></tr>
+<tr class="wl-row">
+<td class="wl-what"><a class="wl-title" href="run.html">Moon phases show for any date</a><span class="wl-meta"><span class="tag">almanac</span><a class="num" href="#">#38</a><span class="chip chip-outline">dispatch</span></span></td>
+<td><span class="wl-state"><span class="chip chip-landed" title="The work finished and landed">done</span></span></td>
+<td><strong>builder</strong><span class="wl-setup">z-ai/glm-5 · default</span></td>
+<td class="wl-nowrap">31m 26s</td>
+<td class="is-num">90.1%</td>
+<td class="is-num"><span class="wl-cost" title="$0.330700 billed"><strong>$0.33</strong><span class="muted">billed</span></span></td>
+<td class="is-num wl-nowrap wl-started-at"><time datetime="2026-12-29T08:31:00Z" title="2026-12-29T08:31:00Z">29 Dec 08:31</time></td></tr></tbody></table></div>
+<nav class="wl-pager" aria-label="Pages"><span class="wl-page-link is-disabled" aria-disabled="true">Newer</span><span class="muted">Page 1</span><a class="wl-page-link" href="workloads.html?range=7d&amp;page=2" rel="next">Older</a></nav></div>
+<aside class="wl-panel" aria-label="Selected workload">
+<header class="wl-panel-head"><span class="label">Selected workload</span><a class="wl-panel-title" href="run.html">Recurring transfers skip public holidays</a><span class="wl-meta"><span class="tag">ledger</span><a class="num" href="#">#208</a><a class="num" href="#">PR #217</a><span class="chip chip-outline">revision</span><span class="muted">reviser · claude-sonnet-5-6 · medium</span><span class="muted"><time datetime="2026-12-31T12:34:00Z" title="2026-12-31T12:34:00Z">31 Dec 12:34</time></span></span></header>
+<section class="card outcome is-running" aria-label="Outcome"><span class="outcome-mark" aria-hidden="true"><i class="dot dot-forge"></i></span>
+<div class="outcome-text">
+<p class="outcome-lead"><strong>Running</strong> a revision for 4m, with a 1h timeout.</p></div>
+<div class="outcome-actions"><a href="run.html" class="button button-secondary">Open run</a><a href="#" class="button button-secondary">All attempts</a></div></section>
+<div class="wl-panel-tiles">
+<div class="tile figure-tile" title="$0.214700 at the model's list price. Run on a Claude subscription, so not billed per generation."><span class="figure-tile-head"><span class="tile-label">Cost</span><span class="figure-tile-share">7%</span></span><span class="tile-value">$0.21<span class="figure-tile-unit">list price</span></span><span class="meter meter-forge" style="--share: 7.2%" aria-hidden="true"><span></span></span><span class="tile-note">of a $3 budget · subscription</span></div>
+<div class="tile figure-tile"><span class="figure-tile-head"><span class="tile-label">Duration</span><span class="figure-tile-share">7%</span></span><span class="tile-value">4m</span><span class="meter meter-forge" style="--share: 6.7%" aria-hidden="true"><span></span></span><span class="tile-note">of a 1h timeout</span></div>
+<div class="tile figure-tile"><span class="figure-tile-head"><span class="tile-label">Tool calls</span></span><span class="tile-value">7</span><span class="tile-note">0 failed</span></div>
+<div class="tile figure-tile"><span class="figure-tile-head"><span class="tile-label">Cache hit</span></span><span class="tile-value">94.8%</span><span class="tile-note">0 misses</span></div></div>
+<section class="card activity wl-panel-activity" aria-label="Recent activity">
+<header class="card-head">
+<h2>Recent activity</h2><span class="muted">newest first</span><span class="activity-links"><a class="activity-open" href="#">Open full transcript</a></span></header>
+<ol class="act-rows">
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Bash npm test -- holidays"><span class="act-tool-name">Bash</span><code class="act-summary">npm test -- holidays</code></a></li>
+<li class="act-row act-text act-assistant" data-kind="assistant"><a href="#"><time datetime="2026-12-31T12:37:12Z" title="2026-12-31T12:37:12Z">12:37:12</time><span class="act-body">The reviewer is right that a transfer due on a holiday should move to the next working day, not be skipped. Changing the rule and the two tests that pinned the old behaviour.</span></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Edit src/transfers/schedule.ts"><span class="act-tool-name">Edit</span><code class="act-summary">src/transfers/schedule.ts</code></a></li>
+<li class="act-row act-text act-thinking" data-kind="thinking"><a href="#"><time datetime="2026-12-31T12:36:05Z" title="2026-12-31T12:36:05Z">12:36:05</time><span class="act-body"><strong>Thinking </strong>The review comment names one case, but the same rule decides month-end transfers. I should check that a holiday on the last day of the month still lands inside the month the user chose.</span></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Read src/transfers/schedule.ts"><span class="act-tool-name">Read</span><code class="act-summary">src/transfers/schedule.ts</code></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Bash gh pr view 217 --json reviews,comments"><span class="act-tool-name">Bash</span><code class="act-summary">gh pr view 217 --json reviews,comments</code></a></li>
+<li class="act-row act-text act-prompt" data-kind="prompt"><a href="#"><time datetime="2026-12-31T12:34:02Z" title="2026-12-31T12:34:02Z">12:34:02</time><span class="act-body"><strong>Prompt </strong>Revise pull request #217 in sample/ledger with the review feedback it was given.</span></a></li></ol>
+<p class="activity-foot"><a href="#">Open full transcript</a></p></section></aside></div>
+</main>
+<footer class="foot"><a class="readings" href="insights-box.html" aria-label="Box readings. Open the Box view."><span class="readings-title">Box</span><span class="reading"><span class="reading-name">CPU</span><span class="meter meter-forge" style="--share: 66.0%" aria-hidden="true"><span></span></span><span class="reading-value">66%</span></span><span class="reading"><span class="reading-name">Memory</span><span class="meter meter-forge" style="--share: 52.0%" aria-hidden="true"><span></span></span><span class="reading-value">3.2 of 6.1 GB</span></span><span class="reading"><span class="reading-name">Disk</span><span class="meter meter-forge" style="--share: 69.0%" aria-hidden="true"><span></span></span><span class="reading-value">31% free</span></span><span class="reading reading-held"><span class="reading-name">Inodes</span><span class="meter meter-held" style="--share: 87.0%" aria-hidden="true"><span></span></span><span class="reading-value">13% free</span></span></a>
+<div class="foot-meta"><span class="foot-zone">Times in <span>UTC</span></span><span class="foot-forge">Forge <a class="num" href="https://github.com/rameezk/forge/commit/3d4267322a14d737d033f80f132a4a49b85f1b2d" target="_blank" rel="noopener noreferrer">3d42673</a><span class="chip chip-landed">latest</span></span><a class="switch" href="#" title="Opens this page in the current dashboard (workloads.html)">Back to the current UI</a></div></footer>
+</body>
+</html>

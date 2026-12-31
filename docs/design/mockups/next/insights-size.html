@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Size | Forge</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body class="page-insights has-views">
+<header class="masthead"><a class="brand" href="overview.html"><svg class="logo" viewBox="0 0 128 128" width="26" height="26" aria-hidden="true"><g class="logo-line"><path d="M74 34 V14"/><path d="M78 34.5 L86 21"/><path d="M70 34.5 L62 21"/><path d="M81 37.5 L92 31"/><path d="M67 37.5 L56 31"/><path d="M52 90 V102 H30"/><path d="M71 90 V114"/><path d="M90 90 V102 H104"/></g><g class="logo-ember"><circle cx="95" cy="19" r="2.5"/><circle cx="52" cy="18" r="2"/><circle cx="84" cy="9" r="2"/><circle cx="26" cy="102" r="5"/><circle cx="71" cy="118" r="5"/><circle cx="108" cy="102" r="5"/></g><g class="logo-body"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></g></svg>Forge</a>
+<div class="counts"><a class="count count-person" href="overview.html#needs-you" title="Requests, tickets and pull requests where a person is the next to act" aria-label="14 need you"><span class="badge badge-person badge-md" aria-hidden="true"><svg class="icon icon-person" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z"/></svg></span><span class="count-value">14</span><span class="count-label">need you</span></a><a class="count count-forge" href="overview.html#with-forge" title="Running, queued, and pull requests forge is merging or working on" aria-label="39 with forge"><span class="badge badge-forge badge-md" aria-hidden="true"><svg class="icon icon-anvil" viewBox="4 12 108 108" width="16" height="16" aria-hidden="true"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></svg></span><span class="count-value">39</span><span class="count-label">with forge</span></a><a class="count count-problem" href="overview.html#failed" title="Tickets whose last run failed" aria-label="1 failed"><span class="badge badge-problem badge-md" aria-hidden="true"><svg class="icon icon-cross" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4 L12 12"/><path d="M12 4 L4 12"/></svg></span><span class="count-value">1</span><span class="count-label">failed</span></a></div></header>
+<section class="strip" aria-label="What forge is doing now">
+<div class="strip-limit strip-running is-full" title="Every running slot is in use"><span class="label">Running</span><span class="strip-value">2 of 2<span class="strip-unit"> running</span></span></div><a class="strip-workload" href="run.html" title="Queue page lists running work and the start order"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Queue page lists running work and the start order</span></span><span class="strip-workload-meta"><span class="tone-forge">forge #1161</span><span>dispatch</span><span>running 29m</span></span></a><a class="strip-workload" href="run.html" title="Recurring transfers skip public holidays"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Recurring transfers skip public holidays</span></span><span class="strip-workload-meta"><span class="tone-forge">ledger PR #217</span><span>revision</span><span>running 4m</span></span></a><a class="strip-limit strip-review" href="queue.html" title="Forge keeps at most 7 pull requests open or on the way. Now: 5 open, 1 dispatch that will open one."><span class="strip-review-text"><span class="label">Review</span><span class="strip-value">6 of 7<span class="strip-unit"> places</span></span></span><span class="places" role="img" aria-label="5 open, 1 on the way, 1 free"><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-coming"></i><i class="place place-free"></i></span></a><span class="live" role="status"><i class="dot dot-landed"></i><span class="live-text">Live</span></span></section>
+<nav class="pages" aria-label="Main"><a href="overview.html"><span>Overview</span></a><a href="board.html"><span>Board</span></a><a href="queue.html"><span>Queue</span><span class="pages-count" title="Entries in the start order">14</span></a><a href="workloads.html"><span>Workloads</span></a><a href="insights-delivery.html" aria-current="true"><span>Insights</span></a></nav>
+<nav class="views" aria-label="Insights views"><a href="insights-delivery.html">Delivery</a><a href="insights-cost.html">Cost</a><a href="insights-failures.html">Failures</a><a href="insights-risk.html">Risk</a><a href="insights-size.html" aria-current="page">Size</a><a href="insights-box.html">Box</a></nav>
+<main class="scroll">
+<section class="attention" aria-label="Needs attention">
+<p><svg class="icon icon-alert" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5 L14 13 H2 Z"/><path d="M8 6.5 V9.5"/><circle cx="8" cy="11.3" r="0.6"/></svg><span>sample/almanac: no new work starts until a sync finds its default branch rules passing: its default branch does not require an approving review</span></p></section>
+<div class="page insights insights-size">
+<div class="insights-head">
+<h1>Size</h1>
+<nav class="range" aria-label="Range"><span class="label">Range</span>
+<div class="range-options"><a href="insights-size.html?range=any" aria-current="true">Any time</a><a href="insights-size.html?range=today">Today</a><a href="insights-size.html?range=yesterday">Yesterday</a><a href="insights-size.html?range=7d">Last 7 days</a><a href="insights-size.html?range=30d">Last 30 days</a><a href="insights-size.html?range=month">This month</a></div></nav>
+<form class="filters" method="get" action="insights-size.html"><label class="field"><span class="label">Worker</span><select name="worker"><option selected>All</option><option>builder</option><option>reviser</option><option>resolver</option></select></label><label class="field"><span class="label">Repository</span><select name="repository"><option selected>All</option><option>forge</option><option>ledger</option><option>trailhead</option><option>almanac</option></select></label><label class="field"><span class="label">From</span><input type="date" name="from"></label><label class="field"><span class="label">To</span><input type="date" name="to"></label><button type="submit" class="button button-secondary">Apply</button></form></div>
+<div class="size-layout">
+<section class="card size-card" aria-label="Reviewable size over time">
+<header class="card-head">
+<h2>Reviewable size over time</h2></header>
+<div class="size-body">
+<div class="size-chart">
+<div class="legend chart-key"><span><i class="key-dot"></i>within the budget, merged</span><span><i class="key-dot is-over"></i>over the budget</span><span><i class="key-cross">×</i>closed unmerged</span><span><i class="key-line"></i>the budget of 300</span></div>
+<div class="charts charts-scatter"><svg class="chart chart-340" viewBox="0 0 340 250" role="group" aria-label="Reviewable size over time, one point per pull request">
+<line class="chart-grid" x1="40" y1="220" x2="326" y2="220"></line>
+<text x="34" y="220" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="40" y1="168" x2="326" y2="168"></line>
+<text x="34" y="168" text-anchor="end" dominant-baseline="middle">200</text>
+<line class="chart-grid" x1="40" y1="116" x2="326" y2="116"></line>
+<text x="34" y="116" text-anchor="end" dominant-baseline="middle">400</text>
+<line class="chart-grid" x1="40" y1="64" x2="326" y2="64"></line>
+<text x="34" y="64" text-anchor="end" dominant-baseline="middle">600</text>
+<line class="chart-grid" x1="40" y1="12" x2="326" y2="12"></line>
+<text x="34" y="12" text-anchor="end" dominant-baseline="middle">800</text>
+<line class="chart-axis" x1="48" y1="220" x2="48" y2="224"></line>
+<text x="48" y="236" text-anchor="middle">26 Dec</text>
+<line class="chart-axis" x1="93" y1="220" x2="93" y2="224"></line>
+<text x="93" y="236" text-anchor="middle">27 Dec</text>
+<line class="chart-axis" x1="138" y1="220" x2="138" y2="224"></line>
+<text x="138" y="236" text-anchor="middle">28 Dec</text>
+<line class="chart-axis" x1="183" y1="220" x2="183" y2="224"></line>
+<text x="183" y="236" text-anchor="middle">29 Dec</text>
+<line class="chart-axis" x1="228" y1="220" x2="228" y2="224"></line>
+<text x="228" y="236" text-anchor="middle">30 Dec</text>
+<line class="chart-axis" x1="273" y1="220" x2="273" y2="224"></line>
+<text x="273" y="236" text-anchor="middle">31 Dec</text>
+<line class="chart-axis" x1="318" y1="220" x2="318" y2="224"></line>
+<text x="318" y="236" text-anchor="middle">1 Jan</text>
+<line class="chart-axis" x1="40" y1="220" x2="326" y2="220"></line>
+<line class="chart-budget" x1="40" y1="142" x2="326" y2="142"></line>
+<text x="326" y="138" text-anchor="end" class="chart-budget-label">budget 300</text>
+<g class="chart-point" transform="translate(295.6 164.9)"><title>forge#1211 - 212 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(294.1 98.3)"><title>forge#1210 - 468 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(293.6 181.8)"><title>forge#1209 - 147 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(293.3 195)"><title>forge#1208 - 96 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(291.5 141)"><title>forge#1207 - 304 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(265.5 171.1)"><title>forge#1174 - 188 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(263 118.1)"><title>forge#1173 - 392 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(260.7 154.7)"><title>forge#1171 - 251 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(259.8 185.4)"><title>forge#1172 - 133 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(215.3 61.4)"><title>forge#1136 - 610 reviewable lines - closed unmerged</title>
+<path class="chart-cross" d="M-4 -4L4 4M-4 4L4 -4"></path></g>
+<g class="chart-point" transform="translate(208.7 200)"><title>forge#1132 - 77 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(206.7 160.5)"><title>forge#1131 - 229 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(170.5 129.5)"><title>forge#1117 - 348 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(166 177.4)"><title>forge#1116 - 164 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(67.2 204.9)"><title>ledger#209 - 58 reviewable lines - closed unmerged</title>
+<path class="chart-cross" d="M-4 -4L4 4M-4 4L4 -4"></path></g>
+<g class="chart-point" transform="translate(122.4 148.2)"><title>ledger#211 - 276 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(243.7 189.1)"><title>ledger#213 - 119 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(252.4 167.7)"><title>trailhead#89 - 201 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(201 197.4)"><title>almanac#40 - 87 reviewable lines - merged</title>
+<circle r="5"></circle></g></svg><svg class="chart chart-420" viewBox="0 0 420 250" role="group" aria-label="Reviewable size over time, one point per pull request">
+<line class="chart-grid" x1="40" y1="220" x2="406" y2="220"></line>
+<text x="34" y="220" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="40" y1="168" x2="406" y2="168"></line>
+<text x="34" y="168" text-anchor="end" dominant-baseline="middle">200</text>
+<line class="chart-grid" x1="40" y1="116" x2="406" y2="116"></line>
+<text x="34" y="116" text-anchor="end" dominant-baseline="middle">400</text>
+<line class="chart-grid" x1="40" y1="64" x2="406" y2="64"></line>
+<text x="34" y="64" text-anchor="end" dominant-baseline="middle">600</text>
+<line class="chart-grid" x1="40" y1="12" x2="406" y2="12"></line>
+<text x="34" y="12" text-anchor="end" dominant-baseline="middle">800</text>
+<line class="chart-axis" x1="48" y1="220" x2="48" y2="224"></line>
+<text x="48" y="236" text-anchor="middle">26 Dec</text>
+<line class="chart-axis" x1="106.3" y1="220" x2="106.3" y2="224"></line>
+<text x="106.3" y="236" text-anchor="middle">27 Dec</text>
+<line class="chart-axis" x1="164.7" y1="220" x2="164.7" y2="224"></line>
+<text x="164.7" y="236" text-anchor="middle">28 Dec</text>
+<line class="chart-axis" x1="223" y1="220" x2="223" y2="224"></line>
+<text x="223" y="236" text-anchor="middle">29 Dec</text>
+<line class="chart-axis" x1="281.3" y1="220" x2="281.3" y2="224"></line>
+<text x="281.3" y="236" text-anchor="middle">30 Dec</text>
+<line class="chart-axis" x1="339.7" y1="220" x2="339.7" y2="224"></line>
+<text x="339.7" y="236" text-anchor="middle">31 Dec</text>
+<line class="chart-axis" x1="398" y1="220" x2="398" y2="224"></line>
+<text x="398" y="236" text-anchor="middle">1 Jan</text>
+<line class="chart-axis" x1="40" y1="220" x2="406" y2="220"></line>
+<line class="chart-budget" x1="40" y1="142" x2="406" y2="142"></line>
+<text x="406" y="138" text-anchor="end" class="chart-budget-label">budget 300</text>
+<g class="chart-point" transform="translate(369 164.9)"><title>forge#1211 - 212 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(367 98.3)"><title>forge#1210 - 468 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(366.3 181.8)"><title>forge#1209 - 147 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(366 195)"><title>forge#1208 - 96 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(363.6 141)"><title>forge#1207 - 304 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(329.9 171.1)"><title>forge#1174 - 188 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(326.8 118.1)"><title>forge#1173 - 392 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(323.7 154.7)"><title>forge#1171 - 251 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(322.5 185.4)"><title>forge#1172 - 133 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(264.8 61.4)"><title>forge#1136 - 610 reviewable lines - closed unmerged</title>
+<path class="chart-cross" d="M-4 -4L4 4M-4 4L4 -4"></path></g>
+<g class="chart-point" transform="translate(256.3 200)"><title>forge#1132 - 77 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(253.8 160.5)"><title>forge#1131 - 229 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(206.8 129.5)"><title>forge#1117 - 348 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(201 177.4)"><title>forge#1116 - 164 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(72.9 204.9)"><title>ledger#209 - 58 reviewable lines - closed unmerged</title>
+<path class="chart-cross" d="M-4 -4L4 4M-4 4L4 -4"></path></g>
+<g class="chart-point" transform="translate(144.4 148.2)"><title>ledger#211 - 276 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(301.7 189.1)"><title>ledger#213 - 119 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(313 167.7)"><title>trailhead#89 - 201 reviewable lines - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(246.3 197.4)"><title>almanac#40 - 87 reviewable lines - merged</title>
+<circle r="5"></circle></g></svg></div></div>
+<div class="size-aside">
+<p class="label">Over the review budget of 300</p>
+<p class="size-figure">5 of 19 <span>(26%)</span></p></div></div></section>
+<section class="card size-card" aria-label="Reviewable size against acceptance criteria">
+<header class="card-head">
+<h2>Reviewable size against acceptance criteria</h2></header>
+<div class="size-body">
+<div class="size-chart">
+<div class="legend chart-key"><span><i class="key-dot"></i>within the budget, merged</span><span><i class="key-dot is-over"></i>over the budget</span><span><i class="key-cross">×</i>closed unmerged</span><span><i class="key-line"></i>the budget of 300</span></div>
+<div class="charts charts-scatter"><svg class="chart chart-340" viewBox="0 0 340 250" role="group" aria-label="Reviewable size against acceptance-criteria count, one point per pull request">
+<line class="chart-grid" x1="40" y1="220" x2="326" y2="220"></line>
+<text x="34" y="220" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="40" y1="168" x2="326" y2="168"></line>
+<text x="34" y="168" text-anchor="end" dominant-baseline="middle">200</text>
+<line class="chart-grid" x1="40" y1="116" x2="326" y2="116"></line>
+<text x="34" y="116" text-anchor="end" dominant-baseline="middle">400</text>
+<line class="chart-grid" x1="40" y1="64" x2="326" y2="64"></line>
+<text x="34" y="64" text-anchor="end" dominant-baseline="middle">600</text>
+<line class="chart-grid" x1="40" y1="12" x2="326" y2="12"></line>
+<text x="34" y="12" text-anchor="end" dominant-baseline="middle">800</text>
+<text x="48" y="234" text-anchor="middle">0</text>
+<text x="81.8" y="234" text-anchor="middle">1</text>
+<text x="115.5" y="234" text-anchor="middle">2</text>
+<text x="149.3" y="234" text-anchor="middle">3</text>
+<text x="183" y="234" text-anchor="middle">4</text>
+<text x="216.8" y="234" text-anchor="middle">5</text>
+<text x="250.5" y="234" text-anchor="middle">6</text>
+<text x="284.3" y="234" text-anchor="middle">7</text>
+<text x="318" y="234" text-anchor="middle">8</text>
+<text x="183" y="247" text-anchor="middle">acceptance criteria</text>
+<line class="chart-axis" x1="40" y1="220" x2="326" y2="220"></line>
+<line class="chart-budget" x1="40" y1="142" x2="326" y2="142"></line>
+<text x="326" y="138" text-anchor="end" class="chart-budget-label">budget 300</text>
+<line class="chart-signal" x1="183" y1="12" x2="183" y2="220"></line>
+<text x="187" y="20">4 criteria</text>
+<g class="chart-point" transform="translate(149.3 164.9)"><title>forge#1211 - 212 reviewable lines - 3 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(250.5 98.3)"><title>forge#1210 - 468 reviewable lines - 6 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(115.5 181.8)"><title>forge#1209 - 147 reviewable lines - 2 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(115.5 195)"><title>forge#1208 - 96 reviewable lines - 2 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(183 141)"><title>forge#1207 - 304 reviewable lines - 4 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(149.3 171.1)"><title>forge#1174 - 188 reviewable lines - 3 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(216.8 118.1)"><title>forge#1173 - 392 reviewable lines - 5 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(183 154.7)"><title>forge#1171 - 251 reviewable lines - 4 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(115.5 185.4)"><title>forge#1172 - 133 reviewable lines - 2 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(284.3 61.4)"><title>forge#1136 - 610 reviewable lines - 7 acceptance criteria - closed unmerged</title>
+<path class="chart-cross" d="M-4 -4L4 4M-4 4L4 -4"></path></g>
+<g class="chart-point" transform="translate(81.8 200)"><title>forge#1132 - 77 reviewable lines - 1 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(149.3 160.5)"><title>forge#1131 - 229 reviewable lines - 3 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(149.3 177.4)"><title>forge#1116 - 164 reviewable lines - 3 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(81.8 204.9)"><title>ledger#209 - 58 reviewable lines - 1 acceptance criteria - closed unmerged</title>
+<path class="chart-cross" d="M-4 -4L4 4M-4 4L4 -4"></path></g>
+<g class="chart-point" transform="translate(183 148.2)"><title>ledger#211 - 276 reviewable lines - 4 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(115.5 189.1)"><title>ledger#213 - 119 reviewable lines - 2 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(115.5 197.4)"><title>almanac#40 - 87 reviewable lines - 2 acceptance criteria - merged</title>
+<circle r="5"></circle></g></svg><svg class="chart chart-420" viewBox="0 0 420 250" role="group" aria-label="Reviewable size against acceptance-criteria count, one point per pull request">
+<line class="chart-grid" x1="40" y1="220" x2="406" y2="220"></line>
+<text x="34" y="220" text-anchor="end" dominant-baseline="middle">0</text>
+<line class="chart-grid" x1="40" y1="168" x2="406" y2="168"></line>
+<text x="34" y="168" text-anchor="end" dominant-baseline="middle">200</text>
+<line class="chart-grid" x1="40" y1="116" x2="406" y2="116"></line>
+<text x="34" y="116" text-anchor="end" dominant-baseline="middle">400</text>
+<line class="chart-grid" x1="40" y1="64" x2="406" y2="64"></line>
+<text x="34" y="64" text-anchor="end" dominant-baseline="middle">600</text>
+<line class="chart-grid" x1="40" y1="12" x2="406" y2="12"></line>
+<text x="34" y="12" text-anchor="end" dominant-baseline="middle">800</text>
+<text x="48" y="234" text-anchor="middle">0</text>
+<text x="91.8" y="234" text-anchor="middle">1</text>
+<text x="135.5" y="234" text-anchor="middle">2</text>
+<text x="179.3" y="234" text-anchor="middle">3</text>
+<text x="223" y="234" text-anchor="middle">4</text>
+<text x="266.8" y="234" text-anchor="middle">5</text>
+<text x="310.5" y="234" text-anchor="middle">6</text>
+<text x="354.3" y="234" text-anchor="middle">7</text>
+<text x="398" y="234" text-anchor="middle">8</text>
+<text x="223" y="247" text-anchor="middle">acceptance criteria</text>
+<line class="chart-axis" x1="40" y1="220" x2="406" y2="220"></line>
+<line class="chart-budget" x1="40" y1="142" x2="406" y2="142"></line>
+<text x="406" y="138" text-anchor="end" class="chart-budget-label">budget 300</text>
+<line class="chart-signal" x1="223" y1="12" x2="223" y2="220"></line>
+<text x="227" y="20">4 criteria</text>
+<g class="chart-point" transform="translate(179.3 164.9)"><title>forge#1211 - 212 reviewable lines - 3 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(310.5 98.3)"><title>forge#1210 - 468 reviewable lines - 6 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(135.5 181.8)"><title>forge#1209 - 147 reviewable lines - 2 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(135.5 195)"><title>forge#1208 - 96 reviewable lines - 2 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(223 141)"><title>forge#1207 - 304 reviewable lines - 4 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(179.3 171.1)"><title>forge#1174 - 188 reviewable lines - 3 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(266.8 118.1)"><title>forge#1173 - 392 reviewable lines - 5 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(223 154.7)"><title>forge#1171 - 251 reviewable lines - 4 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(135.5 185.4)"><title>forge#1172 - 133 reviewable lines - 2 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point is-over" transform="translate(354.3 61.4)"><title>forge#1136 - 610 reviewable lines - 7 acceptance criteria - closed unmerged</title>
+<path class="chart-cross" d="M-4 -4L4 4M-4 4L4 -4"></path></g>
+<g class="chart-point" transform="translate(91.8 200)"><title>forge#1132 - 77 reviewable lines - 1 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(179.3 160.5)"><title>forge#1131 - 229 reviewable lines - 3 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(179.3 177.4)"><title>forge#1116 - 164 reviewable lines - 3 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(91.8 204.9)"><title>ledger#209 - 58 reviewable lines - 1 acceptance criteria - closed unmerged</title>
+<path class="chart-cross" d="M-4 -4L4 4M-4 4L4 -4"></path></g>
+<g class="chart-point" transform="translate(223 148.2)"><title>ledger#211 - 276 reviewable lines - 4 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(135.5 189.1)"><title>ledger#213 - 119 reviewable lines - 2 acceptance criteria - merged</title>
+<circle r="5"></circle></g>
+<g class="chart-point" transform="translate(135.5 197.4)"><title>almanac#40 - 87 reviewable lines - 2 acceptance criteria - merged</title>
+<circle r="5"></circle></g></svg></div></div>
+<p class="insights-note size-aside">2 pull requests with no recorded count are left out.</p></div></section>
+<section class="card largest-card" aria-label="Largest pull requests">
+<header class="card-head">
+<h2>Largest pull requests</h2></header>
+<ol class="largest">
+<li><a class="largest-name" href="https://github.com/rameezk/forge/pull/1136" target="_blank" rel="noopener noreferrer">forge#1136</a><span class="largest-figure"><span class="largest-label">Reviewable</span><span class="is-strong">610</span></span><span class="largest-figure"><span class="largest-label">Moved</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Test data</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Lockfile and generated</span><span class="is-dim">0</span></span><span class="chip chip-neutral">closed</span></li>
+<li><a class="largest-name" href="https://github.com/rameezk/forge/pull/1210" target="_blank" rel="noopener noreferrer">forge#1210</a><span class="largest-figure"><span class="largest-label">Reviewable</span><span class="is-strong">468</span></span><span class="largest-figure"><span class="largest-label">Moved</span><span>93</span></span><span class="largest-figure"><span class="largest-label">Test data</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Lockfile and generated</span><span class="is-dim">0</span></span><span class="chip chip-landed">merged</span></li>
+<li><a class="largest-name" href="https://github.com/rameezk/forge/pull/1173" target="_blank" rel="noopener noreferrer">forge#1173</a><span class="largest-figure"><span class="largest-label">Reviewable</span><span class="is-strong">392</span></span><span class="largest-figure"><span class="largest-label">Moved</span><span>138</span></span><span class="largest-figure"><span class="largest-label">Test data</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Lockfile and generated</span><span class="is-dim">0</span></span><span class="chip chip-landed">merged</span></li>
+<li><a class="largest-name" href="https://github.com/rameezk/forge/pull/1117" target="_blank" rel="noopener noreferrer">forge#1117</a><span class="largest-figure"><span class="largest-label">Reviewable</span><span class="is-strong">348</span></span><span class="largest-figure"><span class="largest-label">Moved</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Test data</span><span>184</span></span><span class="largest-figure"><span class="largest-label">Lockfile and generated</span><span class="is-dim">0</span></span><span class="chip chip-landed">merged</span></li>
+<li><a class="largest-name" href="https://github.com/rameezk/forge/pull/1207" target="_blank" rel="noopener noreferrer">forge#1207</a><span class="largest-figure"><span class="largest-label">Reviewable</span><span class="is-strong">304</span></span><span class="largest-figure"><span class="largest-label">Moved</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Test data</span><span>88</span></span><span class="largest-figure"><span class="largest-label">Lockfile and generated</span><span class="is-dim">0</span></span><span class="chip chip-landed">merged</span></li>
+<li><a class="largest-name" href="#">ledger#211</a><span class="largest-figure"><span class="largest-label">Reviewable</span><span class="is-strong">276</span></span><span class="largest-figure"><span class="largest-label">Moved</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Test data</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Lockfile and generated</span><span class="is-dim">0</span></span><span class="chip chip-landed">merged</span></li>
+<li><a class="largest-name" href="https://github.com/rameezk/forge/pull/1171" target="_blank" rel="noopener noreferrer">forge#1171</a><span class="largest-figure"><span class="largest-label">Reviewable</span><span class="is-strong">251</span></span><span class="largest-figure"><span class="largest-label">Moved</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Test data</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Lockfile and generated</span><span class="is-dim">0</span></span><span class="chip chip-landed">merged</span></li>
+<li><a class="largest-name" href="https://github.com/rameezk/forge/pull/1131" target="_blank" rel="noopener noreferrer">forge#1131</a><span class="largest-figure"><span class="largest-label">Reviewable</span><span class="is-strong">229</span></span><span class="largest-figure"><span class="largest-label">Moved</span><span>183</span></span><span class="largest-figure"><span class="largest-label">Test data</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Lockfile and generated</span><span class="is-dim">0</span></span><span class="chip chip-landed">merged</span></li>
+<li><a class="largest-name" href="https://github.com/rameezk/forge/pull/1211" target="_blank" rel="noopener noreferrer">forge#1211</a><span class="largest-figure"><span class="largest-label">Reviewable</span><span class="is-strong">212</span></span><span class="largest-figure"><span class="largest-label">Moved</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Test data</span><span>40</span></span><span class="largest-figure"><span class="largest-label">Lockfile and generated</span><span class="is-dim">0</span></span><span class="chip chip-landed">merged</span></li>
+<li><a class="largest-name" href="#">trailhead#89</a><span class="largest-figure"><span class="largest-label">Reviewable</span><span class="is-strong">201</span></span><span class="largest-figure"><span class="largest-label">Moved</span><span>31</span></span><span class="largest-figure"><span class="largest-label">Test data</span><span class="is-dim">0</span></span><span class="largest-figure"><span class="largest-label">Lockfile and generated</span><span class="is-dim">0</span></span><span class="chip chip-landed">merged</span></li></ol></section></div></div>
+</main>
+<footer class="foot"><a class="readings" href="insights-box.html" aria-label="Box readings. Open the Box view."><span class="readings-title">Box</span><span class="reading"><span class="reading-name">CPU</span><span class="meter meter-forge" style="--share: 66.0%" aria-hidden="true"><span></span></span><span class="reading-value">66%</span></span><span class="reading"><span class="reading-name">Memory</span><span class="meter meter-forge" style="--share: 52.0%" aria-hidden="true"><span></span></span><span class="reading-value">3.2 of 6.1 GB</span></span><span class="reading"><span class="reading-name">Disk</span><span class="meter meter-forge" style="--share: 69.0%" aria-hidden="true"><span></span></span><span class="reading-value">31% free</span></span><span class="reading reading-held"><span class="reading-name">Inodes</span><span class="meter meter-held" style="--share: 87.0%" aria-hidden="true"><span></span></span><span class="reading-value">13% free</span></span></a>
+<div class="foot-meta"><span class="foot-zone">Times in <span>UTC</span></span><span class="foot-forge">Forge <a class="num" href="https://github.com/rameezk/forge/commit/3d4267322a14d737d033f80f132a4a49b85f1b2d" target="_blank" rel="noopener noreferrer">3d42673</a><span class="chip chip-landed">latest</span></span><a class="switch" href="#" title="Opens this page in the current dashboard (insights-size.html)">Back to the current UI</a></div></footer>
+</body>
+</html>
