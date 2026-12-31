@@ -7,6 +7,7 @@ import {
   type Queue,
   type QueueSettings,
   type Ticket,
+  type UnblockedTicket,
   type UrgencyLevel,
 } from '../src/index.ts';
 
@@ -327,4 +328,114 @@ test('given a disabled review limit, or room for every queued ticket, when the q
   for (const maxOpenPullRequests of [null, 3]) {
     assert.equal(readQueue(store, settings({ maxOpenPullRequests }), NOW).reviewLimitAfter, null);
   }
+});
+
+const waitsOn = (...blockers: (number | [string, number])[]): Partial<Ticket> => ({
+  blocked: true,
+  blockedBy: blockers.map((blocker) => {
+    const [repository, number] = typeof blocker === 'number' ? ['forge', blocker] : blocker;
+    return { github: `rameezk/${repository}`, number, url: `https://github.com/rameezk/${repository}/issues/${number}` };
+  }),
+});
+
+type Chain = { [ticket: string]: Chain };
+
+const chain = (unblocks: readonly UnblockedTicket[]): Chain =>
+  Object.fromEntries(
+    unblocks.map(({ repository, number, alsoNeeds, unblocks: next }) => [
+      `${repository}#${number}${alsoNeeds.length === 0 ? '' : ` also needs ${alsoNeeds.map((other) => `${other.repository}#${other.number}`).join(', ')}`}`,
+      chain(next),
+    ]),
+  );
+
+const chains = ({ running, entries }: Queue): [string, Chain][] =>
+  [...running, ...entries].map(({ repository, number, unblocks }) => [`${repository}#${number}`, chain(unblocks)]);
+
+const start = (store: Store, number: number): void => {
+  store.workloads.startDispatch(
+    { repository: 'forge', number, url: ticket(number).url },
+    `run-${number}`,
+    NOW,
+    10,
+    null,
+  );
+};
+
+test('given a running ticket that blocks a queued ticket which blocks another, when the queue is read, then both are chained in turn behind the running ticket and neither has a place in the order', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, waitsOn(1)), ticket(3, waitsOn(2))]);
+  start(store, 1);
+
+  const queue = readQueue(store, settings(), NOW);
+
+  assert.deepEqual(chains(queue), [['forge#1', { 'forge#2': { 'forge#3': {} } }]]);
+});
+
+test('given a queued ticket blocked by numbered tickets in two repositories, a ticket not handed off and one forge cannot read, when the queue is read, then it is behind both numbered tickets, each time naming the other blockers', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, { forgeReady: false })]);
+  poll(store, 'dotfiles', [
+    ticket(3),
+    ticket(4, { ...waitsOn(1, ['dotfiles', 3], 2), unreadableBlockers: 1 }),
+  ]);
+
+  const queue = readQueue(store, settings(), NOW);
+
+  assert.deepEqual(chains(queue), [
+    ['forge#1', { 'dotfiles#4 also needs dotfiles#3, forge#2': {} }],
+    ['dotfiles#3', { 'dotfiles#4 also needs forge#1, forge#2': {} }],
+  ]);
+  assert.deepEqual(queue.entries.flatMap(({ unblocks }) => unblocks.map(({ unreadableBlockers }) => unreadableBlockers)), [1, 1]);
+});
+
+test('given blocked tickets that are not queued, when the queue is read, then none is chained behind its blocker', () => {
+  const store = Store.open(':memory:');
+  const octocat = { login: 'octocat', avatarUrl: 'https://avatars.githubusercontent.com/octocat' };
+  poll(store, 'forge', [
+    ticket(1),
+    ticket(2, { ...waitsOn(1), forgeReady: false }),
+    ticket(3, { ...waitsOn(1), forHuman: true }),
+    ticket(4, { ...waitsOn(1), assignees: [octocat] }),
+    ticket(5, waitsOn(2)),
+  ]);
+
+  assert.deepEqual(chains(readQueue(store, settings(), NOW)), [['forge#1', {}]]);
+});
+
+test('given two queued tickets that block each other behind a numbered ticket, when the queue is read, then each chain ends before a ticket already in it', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, waitsOn(1, 3)), ticket(3, waitsOn(1, 2))]);
+
+  assert.deepEqual(chains(readQueue(store, settings(), NOW)), [
+    [
+      'forge#1',
+      {
+        'forge#2 also needs forge#3': { 'forge#3 also needs forge#1': {} },
+        'forge#3 also needs forge#2': { 'forge#2 also needs forge#1': {} },
+      },
+    ],
+  ]);
+});
+
+test('given due and running revisions and conflict resolutions of pull requests closing tickets that others wait on, when the queue is read, then each chains the waiting tickets once and names none of the closed tickets as also needed', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [
+    ticket(1, { forgeReady: false }),
+    ticket(2, { forgeReady: false }),
+    ticket(3, waitsOn(1, 2)),
+  ]);
+  poll(store, 'dotfiles', [ticket(4, { forgeReady: false }), ticket(5, waitsOn(['dotfiles', 4]))]);
+  watch(store, 'forge', 50, { feedbackAt: '2026-09-29T11:00:00.000Z', closes: [1, 2] });
+  watch(store, 'dotfiles', 60, { mergeable: 'CONFLICTING', closes: [4] });
+
+  const behindBoth = [
+    ['dotfiles#60', { 'dotfiles#5': {} }],
+    ['forge#50', { 'forge#3': {} }],
+  ];
+  assert.deepEqual(chains(readQueue(store, settings(), NOW)), behindBoth);
+
+  const pull = { repository: 'forge', number: 50, url: 'https://github.com/rameezk/forge/pull/50' };
+  store.workloads.startRevision(pull, [1, 2], 'run-50', NOW, 10);
+
+  assert.deepEqual(chains(readQueue(store, settings(), NOW)), behindBoth.toReversed());
 });
