@@ -3,7 +3,7 @@ import type { Store } from '@forge/shared';
 
 const GIB = 1024 ** 3;
 const MINUTE = 60_000;
-const WARNING = { light: 'rgb(138, 101, 18)', dark: 'rgb(235, 203, 139)' };
+const LIGHT_WARNING = 'rgb(138, 101, 18)';
 
 const sampled = (store: Store, minutesAgo: number, cpu: number, inodes = 0.13): void =>
   store.box.recordSample({
@@ -53,5 +53,5 @@ test('given 13% of inodes free, when the Box tab is opened on a wide window, the
 
   const tops = await page.locator('[data-reading]').evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect().top));
   expect(new Set(tops).size).toBe(1);
-  await expect(page.locator('[data-reading="inodes"] [data-value]')).toHaveCSS('color', WARNING.light);
+  await expect(page.locator('[data-reading="inodes"] [data-value]')).toHaveCSS('color', LIGHT_WARNING);
 });

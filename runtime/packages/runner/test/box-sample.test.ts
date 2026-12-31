@@ -26,10 +26,10 @@ const stateDirOf = (t: TestContext): string => {
 const sample = (stateDir: string, at: string, usedBytes: number): Promise<number> =>
   main({ FORGE_STATE_DIR: stateDir }, { reading: holding(usedBytes), now: () => at });
 
-const samplesIn = (t: TestContext, stateDir: string) => {
+const samplesIn = (t: TestContext, stateDir: string, columns = 'sampled_at, workload_memory_bytes, workload_memory_limit_bytes') => {
   const store = Store.open(join(stateDir, 'forge.db'));
   t.after(() => store.close());
-  return store.read('SELECT sampled_at, workload_memory_bytes, workload_memory_limit_bytes FROM box_samples ORDER BY sampled_at').map((row) => ({ ...(row as object) }));
+  return store.read(`SELECT ${columns} FROM box_samples ORDER BY sampled_at`).map((row) => ({ ...(row as object) }));
 };
 
 const row = (at: string, usedBytes: number) => ({ sampled_at: at, workload_memory_bytes: usedBytes, workload_memory_limit_bytes: 6000 });
@@ -49,9 +49,7 @@ const cpuSharesAfter = async (t: TestContext, ...totals: { busy: number; total: 
   for (const [minute, cpuTotals] of totals.entries()) {
     await main({ FORGE_STATE_DIR: stateDir }, { reading: () => figures(1, cpuTotals), now: () => new Date(Date.parse(NOW) + minute * 60_000).toISOString() });
   }
-  const store = Store.open(join(stateDir, 'forge.db'));
-  t.after(() => store.close());
-  return store.read('SELECT cpu_busy_share AS share FROM box_samples ORDER BY sampled_at').map((row) => (row as { share: number | null }).share);
+  return samplesIn(t, stateDir, 'cpu_busy_share AS share').map((row) => (row as { share: number | null }).share);
 };
 
 test('given the box was busy for only the first half of the minute between two samples, when the job takes the second, then it saves the average over that minute', async (t) => {
@@ -67,10 +65,7 @@ test('given whole-box memory in use and a disk with space and inodes free, when 
 
   await main({ FORGE_STATE_DIR: stateDir }, { reading: holding(1), disk: diskWith(0.4, 0.13), now: () => NOW });
 
-  const store = Store.open(join(stateDir, 'forge.db'));
-  t.after(() => store.close());
-  assert.deepEqual(
-    store.read('SELECT box_memory_bytes, box_memory_total_bytes, disk_space_free, disk_inodes_free FROM box_samples').map((row) => ({ ...(row as object) })),
-    [{ box_memory_bytes: 9000, box_memory_total_bytes: 16_000, disk_space_free: 0.4, disk_inodes_free: 0.13 }],
-  );
+  assert.deepEqual(samplesIn(t, stateDir, 'box_memory_bytes, box_memory_total_bytes, disk_space_free, disk_inodes_free'), [
+    { box_memory_bytes: 9000, box_memory_total_bytes: 16_000, disk_space_free: 0.4, disk_inodes_free: 0.13 },
+  ]);
 });

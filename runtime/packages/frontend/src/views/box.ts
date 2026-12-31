@@ -103,16 +103,23 @@ const renderMeter = (used: number, limit: number, label: string): Rendered =>
     <div class="h-full bg-series-1" style="width: ${Math.min(100, (used / limit) * 100)}%"></div>
   </div>`;
 
-const renderCpu = (latest: BoxSample, recent: BoxSample[], now: number): Rendered =>
+interface Readings {
+  latest: BoxSample;
+  recent: BoxSample[];
+  now: number;
+  old: boolean;
+}
+
+const renderCpu = ({ latest, recent, now, old }: Readings): Rendered =>
   renderReading({
     reading: 'cpu',
     label: 'CPU',
     value: latest.cpu === null ? 'No figure' : `${percent(latest.cpu)}%`,
-    old: isOldSample(latest, now),
+    old,
     trend: renderTrend({ name: 'CPU', points: pointsOf(recent, ({ cpu }) => cpu), now, ceiling: 1, format: (value) => `${percent(value)}%` }),
   });
 
-const renderMemory = (latest: BoxSample, recent: BoxSample[], now: number): Rendered => {
+const renderMemory = ({ latest, recent, now, old }: Readings): Rendered => {
   const { workloadMemory: { usedBytes, limitBytes }, memory } = latest;
   const label = limitBytes === null ? `${gib(usedBytes)} GiB, no shared limit` : `${gib(usedBytes)} of ${gib(limitBytes)} GiB`;
   const points = pointsOf(recent, ({ workloadMemory }) => workloadMemory.usedBytes);
@@ -120,34 +127,35 @@ const renderMemory = (latest: BoxSample, recent: BoxSample[], now: number): Rend
     reading: 'memory',
     label: 'Workload memory',
     value: label,
-    old: isOldSample(latest, now),
+    old,
     detail: html`${limitBytes === null ? '' : renderMeter(usedBytes, limitBytes, label)}
       ${memory === null ? '' : html`<p class="m-0 mt-2 text-[0.8rem] text-muted tabular-nums">Whole box: ${gib(memory.usedBytes)} of ${gib(memory.totalBytes)} GiB</p>`}`,
     trend: renderTrend({ name: 'Workload memory', points, now, ceiling: limitBytes ?? memory?.totalBytes ?? Math.max(1, ...points.map(({ value }) => value)), format: gib, unit: ' GiB' }),
   });
 };
 
-const renderDisk = (reading: 'space' | 'inodes', label: string, latest: BoxSample, recent: BoxSample[], now: number): Rendered => {
+const renderDisk = (reading: 'space' | 'inodes', label: string, { latest, recent, now, old }: Readings): Rendered => {
   const share = latest.disk?.[reading];
   const { tone, warning } = DISK_LEVELS[share === undefined ? 'ok' : diskLevelOf(share)];
   return renderReading({
     reading,
     label,
     value: share === undefined ? 'No figure' : `${percentFree(share)}% free`,
-    old: isOldSample(latest, now),
+    old,
     detail: warning === null ? '' : html`<p class="m-0 text-[0.8rem] font-semibold ${tone}">${warning}</p>`,
     trend: renderTrend({ name: `${label} free`, points: pointsOf(recent, ({ disk }) => disk?.[reading]), now, ceiling: 1, format: (value) => `${percentFree(value)}%`, unit: ' free' }),
     tone,
   });
 };
 
-export const renderBoxReadings = ({ latest, recent, now }: BoxView, timeZone: string): Rendered =>
-  latest === null
-    ? html`<p class="${EMPTY}" data-empty>The box has not been sampled yet.</p>`
-    : html`${isOldSample(latest, now) ? html`<p class="${CALLOUT} mb-3 bg-warning-soft text-warning">These readings are old: the box was last sampled at ${formatMinute(latest.sampledAt, timeZone)}.</p>` : ''}
-      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        ${renderCpu(latest, recent, now)}
-        ${renderMemory(latest, recent, now)}
-        ${renderDisk('space', 'Disk space', latest, recent, now)}
-        ${renderDisk('inodes', 'Inodes', latest, recent, now)}
-      </div>`;
+export const renderBoxReadings = ({ latest, recent, now }: BoxView, timeZone: string): Rendered => {
+  if (latest === null) return html`<p class="${EMPTY}" data-empty>The box has not been sampled yet.</p>`;
+  const readings: Readings = { latest, recent, now, old: isOldSample(latest, now) };
+  return html`${readings.old ? html`<p class="${CALLOUT} mb-3 bg-warning-soft text-warning">These readings are old: the box was last sampled at ${formatMinute(latest.sampledAt, timeZone)}.</p>` : ''}
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      ${renderCpu(readings)}
+      ${renderMemory(readings)}
+      ${renderDisk('space', 'Disk space', readings)}
+      ${renderDisk('inodes', 'Inodes', readings)}
+    </div>`;
+};

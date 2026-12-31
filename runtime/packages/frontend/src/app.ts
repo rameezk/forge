@@ -137,14 +137,17 @@ export const createApp = ({
 
   const queueDigest = (): string => createHash('sha256').update(JSON.stringify(queue())).digest('hex');
 
+  const pageCheck = (...more: (() => unknown)[]): (() => Check) => () => ({
+    version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding(), ...more.map((part) => part())]),
+    finished: false,
+  });
+
   const watch = (page: string | undefined): (() => Check) | undefined => {
     if (page === undefined) return undefined;
     const path = page.split('?')[0]!;
-    if (path === '/queue') return () => ({ version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding(), queueDigest()]), finished: false });
-    if (path === '/insights' && new URL(page, 'http://dashboard').searchParams.get('tab') === 'box') {
-      return () => ({ version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding(), isOldSample(store.box.latestSample(), clock().getTime())]), finished: false });
-    }
-    if (NAV_PAGES.has(path) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return () => ({ version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding()]), finished: false });
+    if (path === '/queue') return pageCheck(queueDigest);
+    if (path === '/insights' && new URL(page, 'http://dashboard').searchParams.get('tab') === 'box') return pageCheck(() => isOldSample(store.box.latestSample(), clock().getTime()));
+    if (NAV_PAGES.has(path) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return pageCheck();
     const runId = runOfDetailPage(page);
     if (runId === undefined || store.runs.getRun(runId) === undefined) return undefined;
     return () => {

@@ -6,27 +6,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { boxReadingOf } from '../src/box-reading.ts';
 
-const procWith = (t: TestContext, figures: Record<string, string>): string => {
-  const root = mkdtempSync(join(tmpdir(), 'forge-proc-'));
-  for (const [name, content] of Object.entries(figures)) writeFileSync(join(root, name), content);
+const directoryWith = (t: TestContext, figures: Record<string, string>, under = ''): string => {
+  const root = mkdtempSync(join(tmpdir(), 'forge-kernel-'));
+  mkdirSync(join(root, under), { recursive: true });
+  for (const [name, content] of Object.entries(figures)) writeFileSync(join(root, under, name), content);
   t.after(() => rmSync(root, { recursive: true, force: true }));
   return root;
 };
 
 const proc = (t: TestContext): string =>
-  procWith(t, {
+  directoryWith(t, {
     stat: 'cpu  100 20 30 700 50 4 6 10 99 99\ncpu0 1 2 3 4 5 6 7 8 9 10\nbtime 1760000000\n',
     meminfo: 'MemTotal:       16000 kB\nMemFree:         1000 kB\nMemAvailable:   12000 kB\nCached:          9000 kB\n',
   });
 
-const kernelWith = (t: TestContext, figures: Record<string, string>): string => {
-  const root = mkdtempSync(join(tmpdir(), 'forge-cgroup-'));
-  const slice = join(root, 'forge.slice', 'forge-workloads.slice');
-  mkdirSync(slice, { recursive: true });
-  for (const [name, content] of Object.entries(figures)) writeFileSync(join(slice, name), content);
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  return root;
-};
+const kernelWith = (t: TestContext, figures: Record<string, string>): string => directoryWith(t, figures, join('forge.slice', 'forge-workloads.slice'));
 
 const stat = 'anon 3000\nfile 2500\nshmem 500\ninactive_anon 3500\nactive_anon 0\ninactive_file 1500\nactive_file 500\n';
 

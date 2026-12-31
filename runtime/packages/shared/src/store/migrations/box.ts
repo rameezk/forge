@@ -1,21 +1,14 @@
 import type { Connection } from '../connection.ts';
 import { addColumnsOnce } from './steps.ts';
 
-const HAS_CPU = `
+const HAS_BOX_FIGURES = `
   SELECT 1 FROM pragma_table_info('box_samples') WHERE name = 'cpu_busy_share'
 `;
 
-const ADD_CPU = `
+const ADD_BOX_FIGURES = `
   ALTER TABLE box_samples ADD COLUMN cpu_busy_total INTEGER;
   ALTER TABLE box_samples ADD COLUMN cpu_time_total INTEGER;
   ALTER TABLE box_samples ADD COLUMN cpu_busy_share REAL;
-`;
-
-const HAS_BOX_MEMORY_AND_DISK = `
-  SELECT 1 FROM pragma_table_info('box_samples') WHERE name = 'box_memory_bytes'
-`;
-
-const ADD_BOX_MEMORY_AND_DISK = `
   ALTER TABLE box_samples ADD COLUMN box_memory_bytes INTEGER;
   ALTER TABLE box_samples ADD COLUMN box_memory_total_bytes INTEGER;
   ALTER TABLE box_samples ADD COLUMN disk_space_free REAL;
@@ -30,6 +23,5 @@ export const migrateBox = (connection: Connection): void => {
       workload_memory_limit_bytes INTEGER
     )
   `);
-  addColumnsOnce(connection, HAS_CPU, ADD_CPU);
-  addColumnsOnce(connection, HAS_BOX_MEMORY_AND_DISK, ADD_BOX_MEMORY_AND_DISK);
+  addColumnsOnce(connection, HAS_BOX_FIGURES, ADD_BOX_FIGURES);
 };
