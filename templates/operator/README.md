@@ -1248,18 +1248,18 @@ revision and conflict resolution whose outcome is `done`, unless a diagnosis of
 it is running. Every other run directory ages out after the same 14 days.
 Transcripts are kept.
 
-A low disk frees run directories early. When less than 15% of the disk's space
-or inodes is free, the same service deletes the oldest ended run directories
-first, until 20% of both is free. It keeps any whose dispatch, revision or
-conflict resolution has no outcome yet, or whose run is being diagnosed. A
-failed run diagnosed after that has only its transcript. The thresholds are
-fixed.
+Low disk storage frees run directories early. When less than 15% of the disk's
+space or inodes is free, the same service deletes the oldest ended run
+directories first, until 20% of both is free. It keeps any whose dispatch,
+revision or conflict resolution has no outcome yet, or whose run is being
+diagnosed. A failed run diagnosed after that has only its transcript. The
+thresholds are fixed.
 
 If that is not enough, and less than 10% of space or inodes is free, forge
 starts no dispatch, revision, conflict resolution, diagnosis or worker run.
 Work that is due waits and starts on a later dispatch pass once 10% is free. A
-start by hand fails, and the unit's journal says the disk is low. While work is
-held, the dashboard's attention band says so on every page, as does the JSON
+start by hand fails, and the unit's journal says disk storage is low. While work
+is held, the dashboard's attention band says so on every page, as does the JSON
 interface. Running workloads and deploys carry on.
 
 The box does not advertise the `kvm` nix system feature, so a build that needs

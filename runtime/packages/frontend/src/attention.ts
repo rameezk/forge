@@ -28,7 +28,7 @@ export interface AttentionInput {
 export const attentionItems = ({ lowDisk, deploy, grading, autoMergePause, repositories }: AttentionInput): AttentionItemView[] => {
   const failure = grading === null ? null : needsOperator(grading);
   return [
-    ...(lowDisk ? [{ kind: 'low-disk' as const, repository: null, message: 'New work is held because the disk is low.', since: null, dashboard: LOW_DISK_HREF }] : []),
+    ...(lowDisk ? [{ kind: 'low-disk' as const, repository: null, message: 'New work is held because disk storage is low.', since: null, dashboard: LOW_DISK_HREF }] : []),
     ...(deploy?.error == null ? [] : [{ kind: 'deploy-failed' as const, repository: null, message: deploy.error, since: deploy.errorSince, dashboard: DEPLOY_ERROR_HREF }]),
     ...(deploy?.bumpError == null ? [] : [{ kind: 'forge-bump-failed' as const, repository: null, message: `Forge bump: ${deploy.bumpError}`, since: deploy.bumpErrorSince, dashboard: BUMP_ERROR_HREF }]),
     ...(grading === null || failure === null

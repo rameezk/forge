@@ -28,10 +28,10 @@ const appOver = (t: TestContext, free: () => DiskFree) => {
 const attentionOf = async (app: ReturnType<typeof appOver>): Promise<AttentionView> => (await app.request('/api/attention')).json() as Promise<AttentionView>;
 
 for (const [scarce, free] of [['space', { space: 0.09, inodes: 0.5 }], ['inodes', { space: 0.5, inodes: 0.09 }]] as const) {
-  test(`given less than 10% of the disk's ${scarce} is free, when the attention route is read, then it says new work is held because the disk is low`, async (t) => {
+  test(`given less than 10% of the disk's ${scarce} is free, when the attention route is read, then it says new work is held because disk storage is low`, async (t) => {
     const app = appOver(t, () => free);
 
-    assert.deepEqual(await attentionOf(app), [{ kind: 'low-disk', repository: null, message: 'New work is held because the disk is low.', since: null, dashboard: '/#low-disk' }]);
+    assert.deepEqual(await attentionOf(app), [{ kind: 'low-disk', repository: null, message: 'New work is held because disk storage is low.', since: null, dashboard: '/#low-disk' }]);
   });
 }
 
@@ -44,12 +44,12 @@ test('given 10% of both space and inodes is free, when the attention route is re
 const bandOf = async (app: ReturnType<typeof appOver>, page: string): Promise<string | undefined> =>
   (await (await app.request(page)).text()).match(/<[^>]*\sdata-attention-band[^>]*>[\s\S]*?<\/section>/)?.[0];
 
-test('given less than 10% of the disk is free, when any dashboard page is requested, then the band says new work is held because the disk is low', async (t) => {
+test('given less than 10% of the disk is free, when any dashboard page is requested, then the band says new work is held because disk storage is low', async (t) => {
   const app = appOver(t, () => ({ space: 0.09, inodes: 0.5 }));
 
   for (const page of PAGES) {
     const row = (await bandOf(app, page))?.match(/<p\s[^>]*data-low-disk[^>]*>[\s\S]*?<\/p>/)?.[0] ?? '';
-    assert.equal(textOf(row), 'New work is held because the disk is low.', page);
+    assert.equal(textOf(row), 'New work is held because disk storage is low.', page);
     assert.match(openingTag(row), /\sid="low-disk"/, page);
   }
 });

@@ -3226,7 +3226,7 @@ test('given an empty FORGE_GIT_SHA, when the workload runs, then no git sha is r
   assert.equal(withStore(stateDir, (store) => store.runs.getFingerprint(run.id))?.forgeGitSha, null);
 });
 
-test('given under 10% of the disk free, when a worker is run by hand, then it is refused because the disk is low, and no harness runs and no run directory is created', async () => {
+test('given under 10% of the disk free, when a worker is run by hand, then it is refused because disk storage is low, and no harness runs and no run directory is created', async () => {
   const stateDir = mkdtempSync(join(tmpdir(), 'forge-main-'));
   const configPath = join(stateDir, 'runtime.json');
   writeFileSync(
@@ -3239,7 +3239,7 @@ test('given under 10% of the disk free, when a worker is run by hand, then it is
 
   await assert.rejects(
     main(['refiner'], { FORGE_RUNTIME_CONFIG: configPath, FORGE_STATE_DIR: stateDir }, diskWith(0.099, 0.5)),
-    /the disk is low/,
+    /disk storage is low/,
   );
   assert.equal(existsSync(join(stateDir, 'work')), false);
 });

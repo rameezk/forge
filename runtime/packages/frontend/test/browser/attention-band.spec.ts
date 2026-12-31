@@ -23,7 +23,7 @@ for (const path of ['/workloads?range=any', '/runs/run-settled', '/runs/run-sett
     dashboard.store.runs.insertRun(settledRun);
     dashboard.setDiskFree(0.09);
     await page.goto(path);
-    await expect(page.locator('#low-disk')).toHaveText('New work is held because the disk is low.');
+    await expect(page.locator('#low-disk')).toHaveText('New work is held because disk storage is low.');
     await expect(page.getByRole('status')).toHaveText('Live');
     await page.evaluate(() => {
       (globalThis as unknown as { unreloaded: boolean }).unreloaded = true;

@@ -3465,14 +3465,14 @@ test('given two boxes, one with a 6G and one with a 50% shared memory limit, whe
   assert.doesNotMatch(userMessageOf(percentage.pi), /50%/);
 });
 
-test('given under 10% of the disk free, when forge-dispatch is started by hand, then it is refused because the disk is low, and no harness runs, no run directory is created and the ticket is left as it was', async () => {
+test('given under 10% of the disk free, when forge-dispatch is started by hand, then it is refused because disk storage is low, and no harness runs, no run directory is created and the ticket is left as it was', async () => {
   const { code, failure, stateDir, pi, runs, dispatches, requests, labelWrites } = await dispatch({
     disk: diskWith(0.099, 0.5),
     failing: true,
   });
 
   assert.equal(code, 1);
-  assert.match(String(failure), /the disk is low/);
+  assert.match(String(failure), /disk storage is low/);
   assert.equal(pi, null);
   assert.deepEqual([runs, dispatches, requests, labelWrites], [[], [], [], []]);
   assert.equal(existsSync(join(stateDir, 'work')), false);

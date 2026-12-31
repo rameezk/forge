@@ -435,10 +435,10 @@ test('given a pull request with new feedback whose worker pushes a new head, whe
   assert.deepEqual(pushedHeads, ['b'.repeat(40)]);
 });
 
-test('given under 10% of the disk free, when forge-revise is started by hand, then it is refused because the disk is low, and no harness runs, no run directory is created and nothing is recorded', async () => {
+test('given under 10% of the disk free, when forge-revise is started by hand, then it is refused because disk storage is low, and no harness runs, no run directory is created and nothing is recorded', async () => {
   const { thrown, pi, workDirectoryCreated, runs, revisions } = await revise({ disk: diskWith(0.5, 0.099) });
 
-  assert.match(thrown ?? '', /the disk is low/);
+  assert.match(thrown ?? '', /disk storage is low/);
   assert.equal(pi, null);
   assert.equal(workDirectoryCreated, false);
   assert.deepEqual([runs, revisions], [[], []]);
