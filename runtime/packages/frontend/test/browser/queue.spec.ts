@@ -46,5 +46,22 @@ for (const [screen, viewport] of [['desktop', { width: 1280, height: 800 }], ['p
       await expect(page.locator('body[data-not-reloaded]')).toHaveCount(1);
       expect(await sidewaysOverflow(page)).toBe(0);
     });
+
+    test('given more queued tickets than the review limit has room for, when the Queue page is opened, then a line across the list marks where it is reached', async ({ dashboard, page }) => {
+      seed(dashboard.store);
+      for (const number of [11, 12, 13]) {
+        const at = new Date().toISOString();
+        const start = dashboard.store.workloads.startDispatch({ repository: 'forge', number, url: ticket(number).url }, `run-${number}`, at, 10, null);
+        if (!('started' in start)) throw new Error('not started');
+        dashboard.store.workloads.endDispatch(start.started, { state: 'done', pullRequest: { number: number + 100, url: `https://github.com/rameezk/forge/pull/${number + 100}` } }, at);
+      }
+
+      await page.goto('/queue');
+
+      const items = page.locator('[data-queue] > li');
+      await expect(items).toHaveCount(4);
+      await expect(items.nth(2)).toHaveText('Review limit: tickets below wait until a pull request merges or closes');
+      expect(await sidewaysOverflow(page)).toBe(0);
+    });
   });
 }

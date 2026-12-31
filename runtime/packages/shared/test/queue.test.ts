@@ -232,3 +232,36 @@ test('given due revisions of pull requests closing a ticket forge dispatched and
     ],
   );
 });
+
+test('given room for two more dispatches and four queued tickets, when the queue is read, then all four keep their places and the review limit falls after the second', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2), ticket(3), ticket(4)]);
+  leaveOpenPullRequest(store, 7);
+
+  const queue = readQueue(store, settings({ maxConcurrent: 1, maxOpenPullRequests: 3 }), NOW);
+
+  assert.deepEqual(summary(queue), ['dispatch forge#1', 'dispatch forge#2', 'dispatch forge#3', 'dispatch forge#4']);
+  assert.equal(queue.reviewLimitAfter, 2);
+});
+
+test('given the review limit is reached or passed, a due revision and two queued tickets, when the queue is read, then the limit falls after the revision and before the first ticket', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2)]);
+  watch(store, 'forge', 50, { feedbackAt: '2026-09-29T11:00:00.000Z' });
+  leaveOpenPullRequest(store, 7);
+  leaveOpenPullRequest(store, 8);
+
+  for (const maxOpenPullRequests of [2, 1]) {
+    assert.equal(readQueue(store, settings({ maxOpenPullRequests }), NOW).reviewLimitAfter, 1);
+  }
+});
+
+test('given a disabled review limit, or room for every queued ticket, when the queue is read, then the review limit falls nowhere', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2)]);
+  leaveOpenPullRequest(store, 7);
+
+  for (const maxOpenPullRequests of [null, 3]) {
+    assert.equal(readQueue(store, settings({ maxOpenPullRequests }), NOW).reviewLimitAfter, null);
+  }
+});

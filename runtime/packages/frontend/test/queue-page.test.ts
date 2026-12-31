@@ -175,3 +175,55 @@ test('given a prioritised repository with no workers whose queued ticket is bloc
 
   assert.deepEqual(entries(body).map((entry) => read(entry).link), [ticket(2).url, ticket(1).url]);
 });
+
+const leaveOpenPullRequest = (store: Store, number: number): void => {
+  const at = NOW.toISOString();
+  const start = store.workloads.startDispatch({ repository: 'forge', number, url: ticket(number).url }, `run-${number}`, at, 10, null);
+  assert.ok('started' in start);
+  store.workloads.endDispatch(start.started, { state: 'done', pullRequest: { number: number + 100, url: pullUrl('forge', number + 100) } }, at);
+};
+
+const rowsAndLimit = (body: string): string[] =>
+  (body.match(/<li[^>]*\sdata-queue-(?:entry|review-limit)[\s\S]*?<\/li>/g) ?? []).map((row) =>
+    row.includes('data-queue-review-limit') ? textOf(row) : `${read(row).position} ${read(row).link}`,
+  );
+
+const LIMIT_LINE = 'Review limit: tickets below wait until a pull request merges or closes';
+
+test('given room for two more dispatches and four queued tickets, when the Queue page is opened, then all four are numbered and the review limit line is between the second and the third', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2), ticket(3), ticket(4)]);
+  leaveOpenPullRequest(store, 7);
+
+  assert.deepEqual(rowsAndLimit(await queuePage(store, { maxOpenPullRequests: 3 })), [
+    `1 ${ticket(1).url}`,
+    `2 ${ticket(2).url}`,
+    LIMIT_LINE,
+    `3 ${ticket(3).url}`,
+    `4 ${ticket(4).url}`,
+  ]);
+});
+
+test('given the review limit is reached, a revision due and two queued tickets, when the Queue page is opened, then the line is after the revision and before the first ticket', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2)]);
+  watch(store, 'forge', [{ number: 50, feedbackAt: '2026-09-29T11:00:00.000Z' }]);
+  leaveOpenPullRequest(store, 7);
+
+  assert.deepEqual(rowsAndLimit(await queuePage(store, { maxOpenPullRequests: 1 })), [
+    `1 ${pullUrl('forge', 50)}`,
+    LIMIT_LINE,
+    `2 ${ticket(1).url}`,
+    `3 ${ticket(2).url}`,
+  ]);
+});
+
+test('given a disabled review limit, or room for every queued ticket, when the Queue page is opened, then there is no line', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2)]);
+  leaveOpenPullRequest(store, 7);
+
+  for (const maxOpenPullRequests of [null, 3]) {
+    assert.deepEqual(rowsAndLimit(await queuePage(store, { maxOpenPullRequests })), [`1 ${ticket(1).url}`, `2 ${ticket(2).url}`]);
+  }
+});
