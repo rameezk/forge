@@ -6,7 +6,7 @@ import { isCall, traceOf } from '../trace.ts';
 import { renderTrace } from './trace.ts';
 import { summarizeSkillLoads, type SkillSummary } from '../skills.ts';
 import type { CallEfforts, RequestRecordView, ToolDefinition, WorkloadContext } from '../request-record.ts';
-import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, configuredEffort, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, SHORT_SHA_LENGTH, type Display, PAGE_TITLE, renderRunLead, renderWorkloadOutcome, runOutcomeOf, type RunOutcome, runReasonOf, type RunReason, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE } from './shared.ts';
+import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, configuredEffort, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, SHORT_SHA_LENGTH, type Display, PAGE_TITLE, renderRunLead, renderWorkloadOutcome, runOutcomeOf, type RunOutcome, runReasonOf, type RunReason, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE, renderSpecLine } from './shared.ts';
 import { renderWorkloadCell } from './workload-cell.ts';
 import { renderWidget } from './widget.ts';
 import { anchorId, toolCallAnchor } from './transcript.ts';
@@ -242,14 +242,6 @@ const renderSummary = (run: RunRecord, effort: string, outcome: RunOutcome | nul
     <span><span class="text-muted">effort</span> <span data-summary-effort>${effort}</span></span>
     ${renderTimestamp(run.startTime, timeZone)}
   </p>`;
-
-const renderSpecLine = ({ title, spec }: TicketTitle): Rendered => {
-  if (spec === null) return '';
-  const label = spec.title === title ? `Spec #${spec.number}` : `Spec #${spec.number} ${spec.title}`;
-  return html`<p class="m-0 -mt-2 mb-3 text-[0.85rem] text-muted break-words" data-run-spec>${isGithubUrl(spec.url)
-    ? html`<a href="${spec.url}" target="_blank" rel="noopener noreferrer" class="rounded-sm text-muted no-underline hover:underline">${label}</a>`
-    : label}</p>`;
-};
 
 const renderRunDetails = (
   run: RunRecord,

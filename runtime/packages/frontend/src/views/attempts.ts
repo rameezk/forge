@@ -1,8 +1,8 @@
 import { html, raw } from 'hono/html';
-import { isGithubUrl, type AttemptConflictResolution, type AttemptRevision, type PullRequestRecord, type PullRequestWorkloadRecord, type RunFingerprint, type RunRecord, type RunCounters, type TicketAttempt } from '@forge/shared';
+import { isGithubUrl, type AttemptConflictResolution, type AttemptRevision, type PullRequestRecord, type PullRequestWorkloadRecord, type RunFingerprint, type RunRecord, type RunCounters, type TicketAttempt, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatDuration } from '../format.ts';
-import { renderWorkloadOutcome, renderRunOutcome, renderStatusBeside, PULL_REQUEST_TONE, WORKLOAD_TONE, dispatchFailureText, pullRequestFailureText, type Rendered, PILL, NOT_RECORDED, SHORT_SHA_LENGTH, ROW, CLICKABLE_ROW, STRETCHED_LINK, TD, LINK, renderDate, renderCohortLink, NUMERIC, renderRunCost, externalLink, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, layout } from './shared.ts';
+import { renderWorkloadOutcome, renderRunOutcome, renderStatusBeside, PULL_REQUEST_TONE, WORKLOAD_TONE, dispatchFailureText, pullRequestFailureText, type Rendered, PILL, NOT_RECORDED, SHORT_SHA_LENGTH, ROW, CLICKABLE_ROW, STRETCHED_LINK, TD, LINK, renderDate, renderCohortLink, NUMERIC, renderRunCost, externalLink, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, layout, renderSpecLine } from './shared.ts';
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
@@ -89,10 +89,15 @@ const renderAttempt = (attempt: TicketAttempt, timeZone: string): HtmlEscapedStr
 export const renderTicketAttempts = (
   ticket: { repository: string; number: number },
   attempts: TicketAttempt[],
+  ticketTitle: TicketTitle | null,
   display: Display,
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {
   const body = html`<p class="m-0 mb-4 text-[0.9rem]"><a href="/" class="${LINK}">&larr; Board</a></p>
-    <h1 class="${PAGE_TITLE} break-words">${ticket.repository} #${ticket.number}</h1>
+    ${ticketTitle === null
+      ? html`<h1 class="${PAGE_TITLE} break-words">${ticket.repository} #${ticket.number}</h1>`
+      : html`<h1 class="${PAGE_TITLE} break-words">${ticketTitle.title}</h1>
+          <p class="m-0 -mt-2 mb-3 text-[0.9rem] break-words" data-attempts-ticket>${ticket.repository} #${ticket.number}</p>
+          ${renderSpecLine(ticketTitle)}`}
     ${attempts.length === 0
       ? html`<p class="${EMPTY}" data-empty>No attempts have run against this ticket.</p>`
       : html`<div class="${CARD}" data-attempts-table role="region" aria-label="Attempts" tabindex="0">

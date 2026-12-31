@@ -1,5 +1,5 @@
 import { html, raw } from 'hono/html';
-import { cohortHref, cohortLabel, isGithubUrl, ticketPath, type AttentionItemView, type AutoMergeStatus, type ConfigFingerprint, type ConflictResolutionFailure, type DispatchFailure, type DispatchRecord, type DispatchState, type PullRequestState, type RepositoryProblems, type PullRequestWorkloadRecord, type RevisionFailure, type RevisionState, type RunRecord, type RunStatus, type RunTicket } from '@forge/shared';
+import { cohortHref, cohortLabel, isGithubUrl, ticketPath, type AttentionItemView, type AutoMergeStatus, type ConfigFingerprint, type ConflictResolutionFailure, type DispatchFailure, type DispatchRecord, type DispatchState, type PullRequestState, type RepositoryProblems, type PullRequestWorkloadRecord, type RevisionFailure, type RevisionState, type RunRecord, type RunStatus, type RunTicket, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { DeployStatus } from '../deploy-status.ts';
 import { formatTotal, cacheHitRate, formatBudget, formatCost, formatDate, formatDuration, formatElapsed, formatSpan, formatSpend, formatStarted, formatTokens } from '../format.ts';
@@ -147,6 +147,14 @@ export interface Display {
 const FOCUS_RINGS = '[&_:where(:focus-visible)]:outline-2 [&_:where(:focus-visible)]:outline-offset-2 [&_:where(:focus-visible)]:outline-accent';
 
 export const PAGE_TITLE = 'm-0 mb-3 text-xl font-bold';
+
+export const renderSpecLine = ({ title, spec }: TicketTitle): Rendered => {
+  if (spec === null) return '';
+  const label = spec.title === title ? `Spec #${spec.number}` : `Spec #${spec.number} ${spec.title}`;
+  return html`<p class="m-0 -mt-2 mb-3 text-[0.85rem] text-muted break-words" data-run-spec>${isGithubUrl(spec.url)
+    ? html`<a href="${spec.url}" target="_blank" rel="noopener noreferrer" class="rounded-sm text-muted no-underline hover:underline">${label}</a>`
+    : label}</p>`;
+};
 
 export const SECTION_TITLE = 'm-0 text-[1.1rem] font-bold';
 

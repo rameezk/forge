@@ -41,6 +41,7 @@ interface Attempt {
   counters: { toolCalls: number; failedToolResults: number; retries: number; compactions: number };
   pullRequest?: { number: number; state: PullRequestState };
   ticket?: { repository: string; number: number; url: string };
+  title?: string;
 }
 
 const runOf = (attempt: Attempt): RunRecord => ({
@@ -74,6 +75,8 @@ const runOf = (attempt: Attempt): RunRecord => ({
   maxCostUsd: null,
 });
 
+const SPEC = { number: 38, title: 'Runs show what is being built', url: `${GITHUB}forge/issues/38` };
+
 const seed = (store: Store, attempts: Attempt[]): void => {
   for (const attempt of attempts) {
     const run = runOf(attempt);
@@ -84,7 +87,14 @@ const seed = (store: Store, attempts: Attempt[]): void => {
       forgeGitSha: null,
       baseCommit: attempt.baseCommit,
     });
-    const started = store.workloads.startDispatch(run.ticket!, attempt.id, run.startTime, 100, null);
+    const started = store.workloads.startDispatch(
+      run.ticket!,
+      attempt.id,
+      run.startTime,
+      100,
+      null,
+      attempt.title === undefined ? null : { title: attempt.title, spec: SPEC },
+    );
     assert.ok('started' in started);
     store.workloads.endDispatch(
       started.started,
@@ -649,4 +659,28 @@ test('given a conflict resolution run, when its run detail page is requested, th
 
   assert.match(detail, /<dt[^>]*>Conflict resolution of<\/dt>\s*<dd[^>]*data-resolved-pull-request[^>]*>[\s\S]*?<a href="https:\/\/github\.com\/rameezk\/forge\/pull\/143"[^>]*>#143<\/a>/);
   assert.doesNotMatch(detail, /data-revised-pull-request/);
+});
+
+const headingAndBelow = (page: string): string => textOf(page.match(/<h1[\s\S]*?(?=<div[^>]*data-attempts-table)/)?.[0] ?? '');
+
+test('given a ticket with two attempts saved under different titles, when the ticket attempts view is requested, then it is headed by the newest title with the repository, ticket number and spec line below', async () => {
+  const { app } = dashboard([
+    { ...THREE[0]!, title: 'The title as first written' },
+    { ...THREE[1]!, title: 'The title after a rename' },
+  ]);
+
+  const page = await (await app.request('/tickets/forge/42')).text();
+
+  assert.equal(headingAndBelow(page), 'The title after a rename forge #42 Spec #38 Runs show what is being built');
+  assert.match(page, /<h1[^>]*>The title after a rename<\/h1>/);
+  assert.match(page, /<p[^>]*data-run-spec[^>]*>\s*<a href="https:\/\/github\.com\/rameezk\/forge\/issues\/38"/);
+  assert.doesNotMatch(page, /The title as first written/);
+});
+
+test('given a ticket whose newest attempt has no saved title, when the ticket attempts view is requested, then the heading is the repository and ticket number with nothing below', async () => {
+  const { app } = dashboard([{ ...THREE[0]!, title: 'The title as first written' }, THREE[1]!]);
+
+  const page = await (await app.request('/tickets/forge/42')).text();
+
+  assert.equal(headingAndBelow(page), 'forge #42');
 });
