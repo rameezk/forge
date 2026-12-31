@@ -88,13 +88,15 @@ interface Tile {
 }
 
 const renderReading = ({ reading, label, value, old, detail = '', trend, tone = 'text-fg' }: Tile): Rendered =>
-  html`<section class="${CARD} row-span-4 grid min-w-0 grid-rows-subgrid content-start gap-y-0 p-3 sm:p-4" data-reading="${reading}">
+  html`<section class="${CARD} row-span-3 grid min-w-0 grid-rows-subgrid content-start gap-y-0 p-3 sm:p-4" data-reading="${reading}">
     <div class="flex flex-wrap content-start items-center justify-between gap-1">
       <h2 class="m-0 text-xs font-semibold uppercase tracking-[0.05em] text-muted">${label}</h2>
       ${old ? html`<span class="rounded-full bg-warning-soft px-2 text-[0.7rem] font-semibold text-warning">Old</span>` : ''}
     </div>
-    <p class="m-0 mt-1 text-lg font-bold tabular-nums sm:text-xl ${tone}" data-value>${value}</p>
-    <div>${detail}</div>
+    <div>
+      <p class="m-0 mt-1 text-lg font-bold tabular-nums sm:text-xl ${tone}" data-value>${value}</p>
+      ${detail}
+    </div>
     ${trend}
   </section>`;
 
