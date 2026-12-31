@@ -380,3 +380,4 @@ export {
 } from './operator-ticket.ts';
 export type { OperatorTicket } from './operator-ticket.ts';
 export { diskReadingOf, freeShareOf, holdsNewWork, requireRoomForWork, LOW_DISK_HOLD, type DiskFree, type DiskReading } from './disk.ts';
+export { readQueue, type Queue, type RepositoryTicket, type QueueEntry, type QueueRepository, type QueueSettings, type QueueWait } from './queue.ts';
