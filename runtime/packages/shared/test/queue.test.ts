@@ -285,3 +285,13 @@ test('given a queued ticket raised in both urgency and repository priority by on
 
   assert.deepEqual(reasons(queue), [['forge#1', 'Raised to high urgency and repository priority 3 by dotfiles#2, which it blocks; open 1 day']]);
 });
+
+test('given an assigned ticket and a younger queued ticket that would each raise their blocker, when the queue is read, then its reason names the queued one', () => {
+  const store = Store.open(':memory:');
+  const octocat = { login: 'octocat', avatarUrl: 'https://avatars.githubusercontent.com/octocat' };
+  poll(store, 'forge', [ticket(1), ticket(2, { ...blockedBy(1), assignees: [octocat] }), ticket(3, blockedBy(1))]);
+  grade(store, 'forge', 2, 'high');
+  grade(store, 'forge', 3, 'high');
+
+  assert.deepEqual(reasons(readQueue(store, settings(), NOW)), [['forge#1', 'Raised to high urgency by forge#3, which it blocks; open 1 day']]);
+});

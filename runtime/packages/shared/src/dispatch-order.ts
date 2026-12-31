@@ -17,7 +17,7 @@ interface Tier {
   priority: number;
 }
 
-export interface Raise {
+interface Raise {
   by: DispatchRef;
 }
 
@@ -98,9 +98,11 @@ const tiersOf = (
     }
     const urgency = Math.min(own.urgency, ...queued.map((blocked) => blocked.own.urgency));
     const priority = Math.max(own.priority, ...queued.map((blocked) => blocked.own.priority));
-    const oldest = queued.toSorted((a, b) => oldestFirst(a.ref, b.ref));
-    const raisedUrgency = urgency < own.urgency ? oldest.find((blocked) => blocked.own.urgency === urgency) : undefined;
-    const raisedPriority = priority > own.priority ? oldest.find((blocked) => blocked.own.priority === priority) : undefined;
+    const namedFirst = queued.toSorted(
+      (a, b) => Number(a.ticket.assignees.length > 0) - Number(b.ticket.assignees.length > 0) || oldestFirst(a.ref, b.ref),
+    );
+    const raisedUrgency = urgency < own.urgency ? namedFirst.find((blocked) => blocked.own.urgency === urgency) : undefined;
+    const raisedPriority = priority > own.priority ? namedFirst.find((blocked) => blocked.own.priority === priority) : undefined;
     tiers.set(key, {
       urgency,
       priority,

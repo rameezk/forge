@@ -205,9 +205,9 @@ test('given a queued ticket graded high with an uncertain grade, when the Queue 
   assert.equal(textOf(body).match(/ordered as normal/g)?.length, 1);
 });
 
-const blockedBy = (number: number, repository = 'forge'): Partial<Ticket> => ({
+const blockedBy = (number: number): Partial<Ticket> => ({
   blocked: true,
-  blockedBy: [{ github: `rameezk/${repository}`, number, url: ticket(number).url }],
+  blockedBy: [{ github: 'rameezk/forge', number, url: ticket(number).url }],
 });
 
 test('given a normal ticket that blocks a queued ticket of high urgency, when the Queue page is opened, then it is placed among the high ones and its line names the ticket that raised it', async () => {
