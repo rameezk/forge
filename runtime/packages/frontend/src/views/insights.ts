@@ -6,10 +6,10 @@ import { renderSpendChart, spendPanels } from '../spend-chart.ts';
 import { dayOf, formatDayRange, type CoveredDays } from '../days.ts';
 import type { Period } from '../periods.ts';
 import { GROUP_HEADER, renderCollapsedGroup } from '../cohort-group.ts';
-import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, type BoxSample, type CohortInsight, type RunSpend, type RanPair, type InsightPoint, type ConfigRun, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
+import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, type CohortInsight, type RunSpend, type RanPair, type InsightPoint, type ConfigRun, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { ANY_TIME, AUTOMATIC, AUTOMATIC_LABEL, currentRange, isAutomatic, workloadsHref } from '../workload-filter.ts';
-import { renderBoxReadings } from './box.ts';
+import { renderBoxReadings, type BoxView } from './box.ts';
 import { FINGERPRINT_FIELDS } from '../fingerprint-fields.ts';
 import { joinNames } from '../format.ts';
 import { cacheHitRate, formatCost, formatMinute, formatStarted, formatMeasure, formatElapsed, formatRate, formatBudget } from '../format.ts';
@@ -335,10 +335,10 @@ const renderCohortTable = (cohorts: CohortInsight[], tab: InsightsTab, timeZone:
   </div>`;
 };
 
-export const renderBox = (sample: BoxSample | null, filter: InsightsQuery, display: Display): HtmlEscapedString | Promise<HtmlEscapedString> =>
+export const renderBox = (view: BoxView, filter: InsightsQuery, display: Display): HtmlEscapedString | Promise<HtmlEscapedString> =>
   layout('Insights', 'insights', true, display, html`<h1 class="${PAGE_TITLE}">Insights</h1>
     ${renderTabs(filter)}
-    ${renderBoxReadings(sample)}`);
+    ${renderBoxReadings(view, display.timeZone)}`);
 
 export const renderInsights = (
   cohorts: CohortInsight[],

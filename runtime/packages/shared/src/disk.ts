@@ -14,7 +14,13 @@ export const diskReadingOf = (directory: string): DiskReading => () => {
   return { space: shareFree(bavail, blocks), inodes: shareFree(ffree, files) };
 };
 
-const HOLD_BELOW = 0.1;
+export const FREE_EARLY_BELOW = 0.15;
+
+export const HOLD_BELOW = 0.1;
+
+export type DiskLevel = 'ok' | 'low' | 'very-low';
+
+export const diskLevelOf = (share: number): DiskLevel => (share < HOLD_BELOW ? 'very-low' : share < FREE_EARLY_BELOW ? 'low' : 'ok');
 
 export const freeShareOf = (disk: DiskReading): number => {
   const { space, inodes } = disk();

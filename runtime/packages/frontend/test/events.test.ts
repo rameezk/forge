@@ -406,3 +406,22 @@ for (const [page, ends] of [['/workloads', false], ['/runs/run-01', true], ['/ru
     assert.equal(await stream.next(), null);
   });
 }
+
+test('given an open Box tab and a sampler that has stopped, when the last sample turns more than 5 minutes old, then a change is signalled', async (t) => {
+  let now = Date.parse('2026-10-17T12:00:00.000Z');
+  const { app, writer } = dashboard(t, undefined, () => new Date(now));
+  writer.box.recordSample({
+    sampledAt: new Date(now - 4 * 60_000).toISOString(),
+    workloadMemory: { usedBytes: 1, limitBytes: null },
+    memory: null,
+    cpuTotals: null,
+    cpu: null,
+    disk: null,
+  });
+  const page = '/insights?tab=box';
+  const events = await streamEvents(t, app, page, await renderedVersion(app, page));
+
+  now += 2 * 60_000;
+
+  assert.deepEqual(await events.next(), { event: 'change', data: page });
+});

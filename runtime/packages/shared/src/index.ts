@@ -282,7 +282,7 @@ export { REVIEW_BUDGET, type InsightPullRequestSize, type PullRequestSize, type 
 export { type ListPriceEquivalent, type Runs, type WorkloadSpend } from './store/runs.ts';
 export { type Diagnoses } from './store/diagnoses.ts';
 export { type Box, type BoxSample } from './store/box.ts';
-export { boxReadingOf, type BoxFigures, type BoxReading, type WorkloadMemory } from './box-reading.ts';
+export { boxReadingOf, type BoxFigures, type BoxMemory, type CpuTotals, type BoxReading, type WorkloadMemory } from './box-reading.ts';
 export {
   parseTranscript,
   parseTranscriptLines,
@@ -382,7 +382,7 @@ export {
   unassign,
 } from './operator-ticket.ts';
 export type { OperatorTicket } from './operator-ticket.ts';
-export { diskReadingOf, freeShareOf, holdsNewWork, requireRoomForWork, LOW_DISK_HOLD, type DiskFree, type DiskReading } from './disk.ts';
+export { diskReadingOf, diskLevelOf, FREE_EARLY_BELOW, HOLD_BELOW, type DiskLevel, freeShareOf, holdsNewWork, requireRoomForWork, LOW_DISK_HOLD, type DiskFree, type DiskReading } from './disk.ts';
 export { BLOCKER_STATES, type BlockerState, type QueueBlocker } from './queue-blockers.ts';
 export { readQueue, DEFAULT_QUIET_PERIOD_SECONDS, type Queue, type RepositoryTicket, type QueueEntry, type QueuedPullRequest, type RunningWork, type QueueRepository, type QueueSettings, type QueueWait, type QueueHold } from './queue.ts';
 export type { Unblocked, UnblockedTicket } from './queue-chains.ts';
