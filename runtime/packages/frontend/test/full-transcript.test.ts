@@ -240,3 +240,27 @@ test('given a transcript with events but none worth listing, when it is opened, 
   assert.doesNotMatch(textOf(body), /No events match this filter/);
   assert.match(textOf(body), /No events recorded/);
 });
+
+const backLink = async (app: ReturnType<typeof appWith>, id: string): Promise<string> =>
+  textOf((await (await app.request(`/runs/${id}/transcript`)).text()).match(/<a[^>]*\sdata-back-to-run[^>]*>[\s\S]*?<\/a>/)?.[0] ?? '');
+
+test('given a dispatch and a revision that share a saved ticket title, when each full transcript is opened, then the link back to the run shows that title', async () => {
+  const store = Store.open(':memory:');
+  const ticket = { repository: 'forge', number: 42, url: 'https://github.com/rameezk/forge/issues/42' };
+  const pullRequest = { repository: 'forge', number: 7, url: 'https://github.com/rameezk/forge/pull/7' };
+  const dispatched = sampleRun({ id: 'dispatched', ticket });
+  store.runs.insertRun(dispatched);
+  store.runs.insertRun(sampleRun({ id: 'revised' }));
+  const started = store.workloads.startDispatch(ticket, dispatched.id, dispatched.startTime, 1, null, { title: 'Name the run a transcript came from', spec: null });
+  assert.ok('started' in started);
+  store.workloads.endDispatch(started.started, { state: 'done', pullRequest }, dispatched.endTime!);
+  store.workloads.startRevision(pullRequest, [], 'revised', '2026-09-21T11:00:00.000Z', 1);
+  const app = createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '' });
+
+  assert.equal(await backLink(app, 'dispatched'), '&larr; Name the run a transcript came from');
+  assert.equal(await backLink(app, 'revised'), '&larr; Name the run a transcript came from');
+});
+
+test('given a run with no saved ticket title, when its full transcript is opened, then the link back to the run shows the worker\'s name', async () => {
+  assert.equal(await backLink(appWith(mixed), 'run-01'), '&larr; refiner');
+});

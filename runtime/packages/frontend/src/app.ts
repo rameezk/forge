@@ -278,7 +278,10 @@ export const createApp = ({
     const number = Number(c.req.param('number'));
     if (!TICKET_NUMBER.test(c.req.param('number')) || !Number.isSafeInteger(number)) return c.notFound();
     const ticket = { repository: c.req.param('repository'), number };
-    return c.html(renderTicketAttempts(ticket, store.workloads.listAttempts(ticket, clock().toISOString()), shown));
+    const attempts = store.workloads.listAttempts(ticket, clock().toISOString());
+    const newest = attempts[0];
+    const ticketTitle = newest === undefined ? null : store.workloads.ticketTitleOfRun(newest.run.id);
+    return c.html(renderTicketAttempts(ticket, attempts, ticketTitle, shown));
   });
 
   const downloadable = (ref: string | null): ref is string =>
@@ -307,7 +310,7 @@ export const createApp = ({
     const run = store.runs.getRun(c.req.param('id'));
     if (run === undefined) return c.notFound();
     const events = run.transcriptRef === null ? [] : transcripts.read(run.transcriptRef);
-    return c.html(renderFullTranscript(run, events, store.runs.listGenerations(run.id), store.runs.listSkillLoads(run.id), parseTranscriptShow(c.req.query('show')), shown));
+    return c.html(renderFullTranscript(run, store.workloads.ticketTitleOfRun(run.id), events, store.runs.listGenerations(run.id), store.runs.listSkillLoads(run.id), parseTranscriptShow(c.req.query('show')), shown));
   });
 
   const serveDownload = (path: `/runs/:id/${string}`, refOf: (run: RunRecord) => string | null): void => {
