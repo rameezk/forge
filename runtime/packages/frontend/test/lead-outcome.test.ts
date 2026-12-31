@@ -17,31 +17,44 @@ type Work =
 
 type Chip = 'running' | 'done' | 'failed';
 
-type Case = Work & { id: string; status: RunStatus; error?: string; pills: string[]; reason: string; chip: Chip };
+type Pill = { attribute: string; value: string; label: string };
+
+type Case = Work & { id: string; status: RunStatus; error?: string; pills: Pill[]; reason: string; chip: Chip };
+
+const outcomePill = (state: string): Pill => ({ attribute: 'data-outcome', value: state, label: state });
+const statusPill = (status: RunStatus, label: string = status): Pill => ({ attribute: 'data-status', value: status, label });
+
+const DONE = outcomePill('done');
+const FAILED = outcomePill('failed');
+const RUNNING = outcomePill('running');
+const HARNESS_ERROR = statusPill('error', 'harness error');
+const INTERRUPTED = statusPill('interrupted');
+
+const NO_LIMIT = Number.MAX_SAFE_INTEGER;
 
 const PULL_REQUEST = { number: 500, url: `${GITHUB}pull/500` };
 
 const CASES: Case[] = [
-  { id: 'dispatch-done', kind: 'dispatch', outcome: { state: 'done', pullRequest: PULL_REQUEST }, status: 'success', pills: ['done'], reason: '', chip: 'done' },
-  { id: 'dispatch-draft', kind: 'dispatch', outcome: { state: 'failed', reason: 'draft', detail: null }, status: 'success', pills: ['failed'], reason: 'Pull request still a draft', chip: 'failed' },
-  { id: 'dispatch-detail', kind: 'dispatch', outcome: { state: 'failed', reason: 'no-pull-request', detail: 'the worker pushed nothing' }, status: 'success', pills: ['failed'], reason: 'No pull request: the worker pushed nothing', chip: 'failed' },
-  { id: 'dispatch-harness-error', kind: 'dispatch', outcome: { state: 'failed', reason: 'errored', detail: null }, status: 'error', pills: ['failed', 'harness error'], reason: 'Run errored', chip: 'failed' },
-  { id: 'dispatch-interrupted', kind: 'dispatch', outcome: { state: 'failed', reason: 'interrupted', detail: null }, status: 'interrupted', pills: ['failed', 'interrupted'], reason: 'Interrupted', chip: 'failed' },
-  { id: 'dispatch-running', kind: 'dispatch', outcome: 'unsettled', status: 'running', pills: ['running'], reason: '', chip: 'running' },
-  { id: 'dispatch-unsettled', kind: 'dispatch', outcome: 'unsettled', status: 'success', pills: ['running'], reason: '', chip: 'running' },
-  { id: 'dispatch-unsettled-harness-error', kind: 'dispatch', outcome: 'unsettled', status: 'error', pills: ['running', 'harness error'], reason: '', chip: 'running' },
-  { id: 'revision-done', kind: 'revision', outcome: 'done', status: 'success', pills: ['done'], reason: '', chip: 'done' },
-  { id: 'revision-multi-line-detail', kind: 'revision', outcome: { reason: 'crashed', detail: 'GitHub rejected the FeedbackAnswers query\nfor rameezk/forge#143: boom' }, status: 'success', pills: ['failed'], reason: 'Crashed: GitHub rejected the FeedbackAnswers query', chip: 'failed' },
-  { id: 'revision-no-reason', kind: 'revision', outcome: 'failed', status: 'success', pills: ['failed'], reason: 'no reason recorded', chip: 'failed' },
-  { id: 'revision-no-reason-errored', kind: 'revision', outcome: 'failed', status: 'error', error: 'harness exited', pills: ['failed', 'harness error'], reason: 'harness exited', chip: 'failed' },
-  { id: 'revision-exceeded', kind: 'revision', outcome: { reason: 'exceeded', detail: 'budget' }, status: 'exceeded', pills: ['failed', 'exceeded'], reason: 'Exceeded: budget', chip: 'failed' },
-  { id: 'revision-interrupted', kind: 'revision', outcome: { reason: 'interrupted', detail: null }, status: 'interrupted', pills: ['failed', 'interrupted'], reason: 'Interrupted', chip: 'failed' },
-  { id: 'revision-unsettled', kind: 'revision', outcome: 'unsettled', status: 'success', pills: ['running'], reason: '', chip: 'running' },
-  { id: 'resolution-detail', kind: 'conflict resolution', outcome: { reason: 'not-merged', detail: 'abc1234 is missing' }, status: 'success', pills: ['failed'], reason: 'Not merged: abc1234 is missing', chip: 'failed' },
-  { id: 'resolution-no-detail', kind: 'conflict resolution', outcome: { reason: 'still-conflicting', detail: null }, status: 'success', pills: ['failed'], reason: 'Still conflicting', chip: 'failed' },
-  { id: 'resolution-unsettled', kind: 'conflict resolution', outcome: 'unsettled', status: 'success', pills: ['running'], reason: '', chip: 'running' },
-  { id: 'none-success', kind: 'none', status: 'success', pills: ['success'], reason: '', chip: 'done' },
-  { id: 'none-interrupted', kind: 'none', status: 'interrupted', pills: ['interrupted'], reason: '', chip: 'failed' },
+  { id: 'dispatch-done', kind: 'dispatch', outcome: { state: 'done', pullRequest: PULL_REQUEST }, status: 'success', pills: [DONE], reason: '', chip: 'done' },
+  { id: 'dispatch-draft', kind: 'dispatch', outcome: { state: 'failed', reason: 'draft', detail: null }, status: 'success', pills: [FAILED], reason: 'Pull request still a draft', chip: 'failed' },
+  { id: 'dispatch-detail', kind: 'dispatch', outcome: { state: 'failed', reason: 'no-pull-request', detail: 'the worker pushed nothing' }, status: 'success', pills: [FAILED], reason: 'No pull request: the worker pushed nothing', chip: 'failed' },
+  { id: 'dispatch-harness-error', kind: 'dispatch', outcome: { state: 'failed', reason: 'errored', detail: null }, status: 'error', pills: [FAILED, HARNESS_ERROR], reason: 'Run errored', chip: 'failed' },
+  { id: 'dispatch-interrupted', kind: 'dispatch', outcome: { state: 'failed', reason: 'interrupted', detail: null }, status: 'interrupted', pills: [FAILED, INTERRUPTED], reason: 'Interrupted', chip: 'failed' },
+  { id: 'dispatch-running', kind: 'dispatch', outcome: 'unsettled', status: 'running', pills: [RUNNING], reason: '', chip: 'running' },
+  { id: 'dispatch-unsettled', kind: 'dispatch', outcome: 'unsettled', status: 'success', pills: [RUNNING], reason: '', chip: 'running' },
+  { id: 'dispatch-unsettled-harness-error', kind: 'dispatch', outcome: 'unsettled', status: 'error', pills: [RUNNING, HARNESS_ERROR], reason: '', chip: 'running' },
+  { id: 'revision-done', kind: 'revision', outcome: 'done', status: 'success', pills: [DONE], reason: '', chip: 'done' },
+  { id: 'revision-multi-line-detail', kind: 'revision', outcome: { reason: 'crashed', detail: 'GitHub rejected the FeedbackAnswers query\nfor rameezk/forge#143: boom' }, status: 'success', pills: [FAILED], reason: 'Crashed: GitHub rejected the FeedbackAnswers query', chip: 'failed' },
+  { id: 'revision-no-reason', kind: 'revision', outcome: 'failed', status: 'success', pills: [FAILED], reason: 'no reason recorded', chip: 'failed' },
+  { id: 'revision-no-reason-errored', kind: 'revision', outcome: 'failed', status: 'error', error: 'harness exited', pills: [FAILED, HARNESS_ERROR], reason: 'harness exited', chip: 'failed' },
+  { id: 'revision-exceeded', kind: 'revision', outcome: { reason: 'exceeded', detail: 'budget' }, status: 'exceeded', pills: [FAILED, statusPill('exceeded')], reason: 'Exceeded: budget', chip: 'failed' },
+  { id: 'revision-interrupted', kind: 'revision', outcome: { reason: 'interrupted', detail: null }, status: 'interrupted', pills: [FAILED, INTERRUPTED], reason: 'Interrupted', chip: 'failed' },
+  { id: 'revision-unsettled', kind: 'revision', outcome: 'unsettled', status: 'success', pills: [RUNNING], reason: '', chip: 'running' },
+  { id: 'resolution-detail', kind: 'conflict resolution', outcome: { reason: 'not-merged', detail: 'abc1234 is missing' }, status: 'success', pills: [FAILED], reason: 'Not merged: abc1234 is missing', chip: 'failed' },
+  { id: 'resolution-no-detail', kind: 'conflict resolution', outcome: { reason: 'still-conflicting', detail: null }, status: 'success', pills: [FAILED], reason: 'Still conflicting', chip: 'failed' },
+  { id: 'resolution-unsettled', kind: 'conflict resolution', outcome: 'unsettled', status: 'success', pills: [RUNNING], reason: '', chip: 'running' },
+  { id: 'none-success', kind: 'none', status: 'success', pills: [statusPill('success')], reason: '', chip: 'done' },
+  { id: 'none-interrupted', kind: 'none', status: 'interrupted', pills: [INTERRUPTED], reason: '', chip: 'failed' },
 ];
 
 const issue = (number: number) => ({ repository: 'forge', number, url: `${GITHUB}issues/${number}` });
@@ -55,17 +68,17 @@ const addWork = (store: Store, work: Work, runId: string, number: number): void 
   if (work.kind === 'none') return;
   const startedAt = work.outcome === 'unsettled' ? new Date().toISOString() : STARTED;
   if (work.kind === 'dispatch') {
-    const start = store.workloads.startDispatch(issue(number), runId, startedAt, CASES.length, null);
+    const start = store.workloads.startDispatch(issue(number), runId, startedAt, NO_LIMIT, null);
     assert.ok('started' in start);
     if (work.outcome !== 'unsettled') store.workloads.endDispatch(start.started, work.outcome, ENDED);
   } else if (work.kind === 'revision') {
-    const start = store.workloads.startRevision(pull(number), [], runId, startedAt, CASES.length);
+    const start = store.workloads.startRevision(pull(number), [], runId, startedAt, NO_LIMIT);
     assert.ok('started' in start);
     if (work.outcome === 'unsettled') return;
     if (typeof work.outcome === 'string') store.workloads.endRevision(start.started, work.outcome, ENDED);
     else store.workloads.endRevision(start.started, 'failed', ENDED, work.outcome);
   } else {
-    const start = store.workloads.startConflictResolution(pull(number), [], runId, startedAt, CASES.length, { headSha: `head-${number}`, defaultSha: 'default' });
+    const start = store.workloads.startConflictResolution(pull(number), [], runId, startedAt, NO_LIMIT, { headSha: `head-${number}`, defaultSha: 'default' });
     assert.ok('started' in start);
     if (work.outcome !== 'unsettled') store.workloads.endConflictResolution(start.started, 'failed', ENDED, work.outcome);
   }
@@ -85,7 +98,12 @@ const pageAt = async (app: ReturnType<typeof dashboard>, path: string): Promise<
 const element = (html: string, tag: string, attribute: string): string =>
   html.match(new RegExp(`<${tag}[^>]*\\s${attribute}[\\s>][\\s\\S]*?</${tag}>`))?.[0] ?? '';
 
-const pills = (html: string): string[] => [...html.matchAll(/<span[^>]*\sdata-(?:outcome|status)="[^"]*"[^>]*>[\s\S]*?<\/span>/g)].map(([pill]) => textOf(pill));
+const pills = (html: string): Pill[] =>
+  [...html.matchAll(/<span[^>]*\s(data-(?:outcome|status))="([^"]*)"[^>]*>[\s\S]*?<\/span>/g)].map(([pill, attribute, value]) => ({ attribute: attribute!, value: value!, label: textOf(pill) }));
+
+const labels = (of: Pill[]): string => of.map(({ label }) => label).join(' ');
+
+const statusCell = (row: string): string => row.match(/<td[^>]*>(?:(?!<\/td>)[\s\S])*?data-(?:outcome|status)[\s\S]*?<\/td>/)?.[0] ?? '';
 
 const byCase = <T>(of: (entry: Case) => T): Record<string, T> => Object.fromEntries(CASES.map((entry) => [entry.id, of(entry)]));
 
@@ -96,7 +114,12 @@ const leadIn = (fragment: string) => ({ pills: pills(fragment), reason: textOf(e
 test('given a run for every case in the outcome table, when the Workloads list is requested, then each row shows the pills and reason line of its case', async () => {
   const page = await pageAt(dashboard(), '/workloads?range=any');
 
-  assert.deepEqual(byCase(({ id }) => leadIn(rowFor(page, id))), EXPECTED_LEADS);
+  const observed = byCase(({ id }) => {
+    const row = rowFor(page, id);
+    return { ...leadIn(row), cell: textOf(statusCell(row)) };
+  });
+
+  assert.deepEqual(observed, byCase(({ pills, reason }) => ({ pills, reason, cell: `${labels(pills)} ${reason}`.trim() })));
   assert.doesNotMatch(page, /data-run-error|data-outcome-text/);
 });
 
@@ -123,6 +146,7 @@ test('given a run for every case in the outcome table, when each run page is req
     const summary = element(page, 'p', 'data-summary');
     return {
       pills: pills(summary),
+      summaryLeadsWithPills: textOf(summary).startsWith(labels(pills(summary))),
       reason: reasonBlockText(page),
       summaryRepeatsReason: reason !== '' && textOf(summary).includes(reason),
       links: Object.values(LINK_ATTRIBUTE).flatMap((attribute) => {
@@ -134,7 +158,7 @@ test('given a run for every case in the outcome table, when each run page is req
 
   assert.deepEqual(observed, byCase(({ kind, pills, reason }) => {
     const attribute = LINK_ATTRIBUTE[kind];
-    return { pills, reason, summaryRepeatsReason: false, links: attribute === undefined ? [] : [{ attribute, pills: pills.slice(0, 1) }] };
+    return { pills, summaryLeadsWithPills: true, reason, summaryRepeatsReason: false, links: attribute === undefined ? [] : [{ attribute, pills: pills.slice(0, 1) }] };
   }));
 });
 
@@ -158,7 +182,7 @@ test('given a run for every case in the outcome table, when each status filter i
 test('given a run with no workload that ended success, when the list is requested, then it shows a single success pill whose tooltip says the harness finished cleanly', async () => {
   const row = rowFor(await pageAt(dashboard(), '/workloads?range=any'), 'none-success');
 
-  assert.deepEqual(pills(row), ['success']);
+  assert.deepEqual(pills(row), [statusPill('success')]);
   assert.match(row, /title="The harness finished cleanly"/);
 });
 
@@ -177,10 +201,10 @@ test('given a ticket whose dispatch run ended success and whose revision run was
   addWork(store, { kind: 'dispatch', outcome: { state: 'done', pullRequest: pull(31) } }, 'built', 21);
   addRun(store, 'revised', 'interrupted');
   addWork(store, { kind: 'revision', outcome: { reason: 'interrupted', detail: null } }, 'revised', 31);
-  const page = await (await appOver(store).request('/tickets/forge/21')).text();
+  const page = await pageAt(appOver(store), '/tickets/forge/21');
   const revisionRow = element(page, 'tr', 'data-revision="revised"');
 
-  assert.deepEqual(pills(revisionRow), ['failed', 'interrupted']);
+  assert.deepEqual(pills(revisionRow), [FAILED, INTERRUPTED]);
   const tags = [...page.matchAll(/<span[^>]*\sdata-(?:outcome|status)="[^"]*"[^>]*>/g)].map(([tag]) => tag);
   assert.ok(tags.length >= 3);
   for (const tag of tags) assert.match(tag, /\stitle="[^"]{10,}"/, tag);
