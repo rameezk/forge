@@ -225,3 +225,9 @@ test('given a single sample between two gaps, when the Box tab is opened, then e
     assert.match(chartOf(page, chart), new RegExp(`data-lone="${series}" d="M99\\.31 0\\.00h0"[^>]*stroke-linecap="round"`), series);
   }
 });
+
+test('given two samples between two gaps, when the Box tab is opened, then the line marks their highest with a dot', async (t) => {
+  const page = await boxTab(t, ...steadily(30, 20), sample(10, { cpu: 0.5 }), sample(9, { cpu: 1 }), ...steadily(5, 0));
+
+  assert.match(chartOf(page, 'cpu'), /data-lone="cpu" d="M99\.31 0\.00h0"/);
+});

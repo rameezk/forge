@@ -5,7 +5,7 @@ import { formatMinute, partsIn } from '../format.ts';
 import { CARD, type Rendered } from './shared.ts';
 
 export const BOX_CHARTS_MS = 24 * 60 * 60 * 1000;
-export const BROKEN_AFTER_MS = 150 * 1000;
+const BROKEN_AFTER_MS = 150 * 1000;
 
 const SAMPLE_MS = 60 * 1000;
 
@@ -75,12 +75,15 @@ const stepsPath = (steps: Step<number>[], axis: Axis, ceiling: number): string =
 
 const linePath = (runs: Step<number>[][], axis: Axis, ceiling: number): string => runs.map((steps) => stepsPath(steps, axis, ceiling)).join('');
 
-const isLone = <Value>(steps: Step<Value>[]): boolean => steps.length === 1 && steps[0]!.end - steps[0]!.start <= SAMPLE_MS;
+const isShort = (steps: Step<number>[]): boolean => steps.at(-1)!.end - steps[0]!.start < BUCKET_MS;
 
 const dotsPath = (runs: Step<number>[][], axis: Axis, ceiling: number): string =>
   runs
-    .filter(isLone)
-    .map(([step]) => `M${across(step!.start, axis)} ${down(step!.value, ceiling)}h0`)
+    .filter(isShort)
+    .map((steps) => {
+      const highest = steps.reduce((high, step) => (step.value > high.value ? step : high));
+      return `M${across(highest.start, axis)} ${down(highest.value, ceiling)}h0`;
+    })
     .join('');
 
 interface Stack {
