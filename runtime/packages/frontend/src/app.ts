@@ -113,7 +113,7 @@ export const createApp = ({
 
   const queueSettings: QueueSettings = {
     repositories: Object.fromEntries(
-      [...new Set([...ticketRepositories, ...feedbackRepositories, ...conflictRepositories])].map((name) => [
+      [...new Set([...ticketRepositories, ...feedbackRepositories, ...conflictRepositories, ...Object.keys(repositoryPriorities)])].map((name) => [
         name,
         {
           on: {

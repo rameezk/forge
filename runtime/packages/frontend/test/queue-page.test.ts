@@ -165,3 +165,13 @@ test('given an open Queue page and feedback still inside its quiet period, when 
   assert.notEqual(received, 'silent');
   assert.match(new TextDecoder().decode((received as { value: Uint8Array }).value), /event: change/);
 });
+
+test('given a prioritised repository with no workers whose queued ticket is blocked by another ticket, when the Queue page is opened, then the blocker is ranked at that priority as the dispatch pass would rank it', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2)]);
+  poll(store, 'vault', [ticket(3, { blocked: true, blockedBy: [{ github: 'rameezk/forge', number: 2, url: ticket(2).url }] })]);
+
+  const body = await queuePage(store, { repositoryPriorities: { vault: 5 } });
+
+  assert.deepEqual(entries(body).map((entry) => read(entry).link), [ticket(2).url, ticket(1).url]);
+});
