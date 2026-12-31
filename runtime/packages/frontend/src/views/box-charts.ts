@@ -35,7 +35,7 @@ interface Reading<Value> {
   value: Value;
 }
 
-const unbrokenRuns = <Value>(readings: Reading<Value>[]): Reading<Value>[][] => {
+export const unbrokenRuns = <Value>(readings: Reading<Value>[]): Reading<Value>[][] => {
   const runs: Reading<Value>[][] = [];
   for (const reading of readings) {
     const run = runs.at(-1);
@@ -74,6 +74,14 @@ const stepsPath = (steps: Step<number>[], axis: Axis, ceiling: number): string =
     .join('');
 
 const linePath = (runs: Step<number>[][], axis: Axis, ceiling: number): string => runs.map((steps) => stepsPath(steps, axis, ceiling)).join('');
+
+const isLone = <Value>(steps: Step<Value>[]): boolean => steps.length === 1 && steps[0]!.end - steps[0]!.start <= SAMPLE_MS;
+
+const dotsPath = (runs: Step<number>[][], axis: Axis, ceiling: number): string =>
+  runs
+    .filter(isLone)
+    .map(([step]) => `M${across(step!.start, axis)} ${down(step!.value, ceiling)}h0`)
+    .join('');
 
 interface Stack {
   total: number;
@@ -143,8 +151,9 @@ const renderFigure = ({ chart, title, legend = '', summary, ceiling, axis, marks
   </figure>`;
 };
 
-const renderLine = (series: string, path: string, colour: string): Rendered =>
-  html`<path data-series="${series}" d="${path}" fill="none" class="${colour}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+const renderLine = (series: string, runs: Step<number>[][], axis: Axis, ceiling: number, colour: string): Rendered =>
+  html`<path data-series="${series}" d="${linePath(runs, axis, ceiling)}" fill="none" class="${colour}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path data-lone="${series}" d="${dotsPath(runs, axis, ceiling)}" class="${colour}" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
 
 const renderCpuChart = (samples: BoxSample[], latest: BoxSample, axis: Axis): Rendered => {
   const cpus = latest.cpus ?? Math.max(0, ...samples.map((sample) => sample.cpus ?? 0));
@@ -157,7 +166,7 @@ const renderCpuChart = (samples: BoxSample[], latest: BoxSample, axis: Axis): Re
     summary: values.length === 0 ? 'no samples' : `peak ${Math.max(...values).toFixed(1)} of ${cpus} CPUs`,
     ceiling: cpus,
     axis,
-    marks: renderLine('cpu', linePath(runs, axis, cpus), 'text-series-1'),
+    marks: renderLine('cpu', runs, axis, cpus, 'text-series-1'),
   });
 };
 
@@ -213,7 +222,7 @@ const renderMemoryChart = (samples: BoxSample[], latest: BoxSample, axis: Axis):
     axis,
     marks: html`${PARTS.map(({ series, fill }) => html`<path data-series="${series}" d="${areas[series]}" class="${fill}"/>`)}
       ${references.map(({ reference, bytes, dashes }) => html`<line data-reference="${reference}" x1="0" x2="100" y1="${down(bytes, ceiling)}" y2="${down(bytes, ceiling)}" class="stroke-muted"${dashes === undefined ? '' : html` stroke-dasharray="${dashes}"`} vector-effect="non-scaling-stroke"/>`)}
-      ${renderLine('box', linePath(box, axis, ceiling), 'text-fg')}`,
+      ${renderLine('box', box, axis, ceiling, 'text-fg')}`,
   });
 };
 

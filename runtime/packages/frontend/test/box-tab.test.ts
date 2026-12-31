@@ -217,3 +217,11 @@ test('given a few minutes with no samples, when the Box tab is opened, then both
     assert.deepEqual(runs.map(spanOf), [[97.92, 99.44], [99.65, 100]], series);
   }
 });
+
+test('given a single sample between two gaps, when the Box tab is opened, then each line marks it with a dot', async (t) => {
+  const page = await boxTab(t, ...steadily(30, 20), sample(10, { cpu: 1, box: 15.6 }), ...steadily(5, 0));
+
+  for (const [chart, series] of [['cpu', 'cpu'], ['memory', 'box']] as const) {
+    assert.match(chartOf(page, chart), new RegExp(`data-lone="${series}" d="M99\\.31 0\\.00h0"[^>]*stroke-linecap="round"`), series);
+  }
+});

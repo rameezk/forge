@@ -1,7 +1,7 @@
 import { html } from 'hono/html';
 import { diskLevelOf, FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample, type DiskLevel } from '@forge/shared';
 import { formatMinute } from '../format.ts';
-import { BROKEN_AFTER_MS, renderBoxCharts } from './box-charts.ts';
+import { renderBoxCharts, unbrokenRuns } from './box-charts.ts';
 import { CALLOUT, CARD, EMPTY, type Rendered } from './shared.ts';
 
 const BOX_HISTORY_MS = 60 * 60 * 1000;
@@ -43,15 +43,16 @@ const pointsOf = (samples: BoxSample[], valueOf: (sample: BoxSample) => number |
   });
 
 const pathOf = (points: Point[], from: number, ceiling: number): string =>
-  points
-    .map(({ at, value }, index) => {
-      const x = (((at - from) / BOX_HISTORY_MS) * WIDTH).toFixed(2);
-      const y = (HEIGHT - INSET - Math.min(1, value / ceiling) * (HEIGHT - 2 * INSET)).toFixed(2);
-      const starts = index === 0 || at - points[index - 1]!.at > BROKEN_AFTER_MS;
-      if (!starts) return `L${x} ${y}`;
-      const next = points[index + 1];
-      const alone = next === undefined || next.at - at > BROKEN_AFTER_MS;
-      return `M${x} ${y}${alone ? 'h0' : ''}`;
+  unbrokenRuns(points)
+    .map((run) => {
+      const line = run
+        .map(({ at, value }, index) => {
+          const x = (((at - from) / BOX_HISTORY_MS) * WIDTH).toFixed(2);
+          const y = (HEIGHT - INSET - Math.min(1, value / ceiling) * (HEIGHT - 2 * INSET)).toFixed(2);
+          return `${index === 0 ? 'M' : 'L'}${x} ${y}`;
+        })
+        .join('');
+      return run.length === 1 ? `${line}h0` : line;
     })
     .join('');
 
