@@ -2,7 +2,7 @@ import { html } from 'hono/html';
 import { isGithubUrl, type Queue, type QueueEntry, type QueueHold, type RunningWork } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { renderUrgency } from './board.ts';
-import { EMPTY, externalLink, layout, PAGE_TITLE, PILL, type Display } from './shared.ts';
+import { EMPTY, externalLink, layout, PAGE_TITLE, PILL, SECTION_TITLE, type Display } from './shared.ts';
 
 const KIND_LABELS: Record<QueueEntry['kind'], string> = {
   dispatch: 'dispatch',
@@ -43,7 +43,7 @@ const reviewLimitLine = html`<li data-queue-review-limit class="bg-warning-soft 
 const LIST = 'm-0 list-none divide-y divide-line rounded-lg border border-line bg-surface p-0';
 
 const renderHeld = (held: Queue['held']) => html`<section data-queue-held class="mt-6">
-  <h2 class="m-0 mb-2 text-sm font-semibold text-fg">Held</h2>
+  <div class="mb-2"><h2 class="${SECTION_TITLE}">Held</h2></div>
   <ul class="${LIST}">${held.map((entry) => renderEntry(null, entry, entry.holds))}</ul>
 </section>`;
 
