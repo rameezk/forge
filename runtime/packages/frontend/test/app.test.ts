@@ -316,12 +316,14 @@ test('given a successful run whose dispatch is done, when the list and the run p
   }
 });
 
-test('given a run whose dispatch is still running, when the list and the run page are requested, then neither shows an outcome', async () => {
+test('given a successful run whose dispatch is still running, when the list and the run page are requested, then both lead with the running outcome and no success pill', async () => {
   const app = dispatchOutcomeApp();
   const list = rowFor(await (await app.request('/workloads?range=any')).text(), 'running');
 
-  assert.equal(outcomesIn(list).outcome, 'none');
-  assert.equal(outcomesIn(await summaryOf(app, 'running')).outcome, 'none');
+  for (const found of [outcomesIn(list), outcomesIn(await summaryOf(app, 'running'))]) {
+    assert.equal(found.status, 'none');
+    assert.equal(found.outcome, 'running');
+  }
 });
 
 const PULL_REQUEST_URL = 'https://github.com/rameezk/forge/pull/143';

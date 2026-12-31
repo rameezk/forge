@@ -43,7 +43,7 @@ const sampleRun = (overrides: Partial<RunRecord> = {}): RunRecord => ({
   ...overrides,
 });
 
-const dashboard = (t: TestContext, disk?: DiskReading) => {
+const dashboard = (t: TestContext, disk?: DiskReading, clock?: () => Date) => {
   const stateDir = mkdtempSync(join(tmpdir(), 'forge-events-'));
   const path = join(stateDir, 'forge.db');
   const writer = Store.open(path);
@@ -59,6 +59,7 @@ const dashboard = (t: TestContext, disk?: DiskReading) => {
     client: '',
     checkIntervalMs: CHECK_INTERVAL_MS,
     ...(disk === undefined ? {} : { disk }),
+    ...(clock === undefined ? {} : { clock }),
   });
   t.after(() => {
     writer.close();
@@ -289,6 +290,39 @@ for (const [state, reach] of unsettled) {
     assert.equal(signal, 'quiet');
   });
 }
+
+test("given an open detail page of a finished and billed workload whose dispatch is unsettled, when the dispatch settles, then the stream stays open until then, signals the change and closes", async (t) => {
+  const { app, writer } = dashboard(t);
+  writer.runs.insertRun(sampleRun({ id: 'run-01', status: 'success', costStatus: 'billed' }));
+  const dispatch = writer.workloads.startDispatch({ repository: 'forge', number: 7, url: 'https://github.com/rameezk/forge/issues/7' }, 'run-01', new Date().toISOString(), 10, null);
+  assert.ok('started' in dispatch);
+  const version = await renderedVersion(app, '/runs/run-01');
+  assert.notEqual(version, undefined);
+  const stream = await streamEvents(t, app, '/runs/run-01', version);
+
+  const pending = stream.next();
+  assert.equal(await Promise.race([pending, sleep(40 * CHECK_INTERVAL_MS).then(() => 'quiet')]), 'quiet');
+  writer.workloads.endDispatch(dispatch.started, { state: 'failed', reason: 'draft', detail: null }, '2026-09-21T10:06:00.000Z');
+
+  assert.equal((await pending)?.event, 'change');
+  assert.equal((await stream.next())?.event, 'done');
+  assert.equal(await stream.next(), null);
+});
+
+test("given an open detail page of a finished workload whose dispatch is unsettled, when the dispatch goes stale with nothing written, then the stream signals the change and closes", async (t) => {
+  let now = Date.now();
+  const { app, writer } = dashboard(t, undefined, () => new Date(now));
+  writer.runs.insertRun(sampleRun({ id: 'run-01', status: 'success', costStatus: 'billed' }));
+  writer.workloads.startDispatch({ repository: 'forge', number: 7, url: 'https://github.com/rameezk/forge/issues/7' }, 'run-01', new Date(now).toISOString(), 10, null);
+  const stream = await streamEvents(t, app, '/runs/run-01', await renderedVersion(app, '/runs/run-01'));
+
+  const pending = stream.next();
+  assert.equal(await Promise.race([pending, sleep(40 * CHECK_INTERVAL_MS).then(() => 'quiet')]), 'quiet');
+  now += 60 * 60 * 1000;
+
+  assert.equal((await pending)?.event, 'change');
+  assert.equal((await stream.next())?.event, 'done');
+});
 
 test('given a client streaming events for a filtered insights page, when a workload in a shown cohort ends, then the stream emits a change signal', async (t) => {
   const { app, writer } = dashboard(t);

@@ -11,8 +11,8 @@ import { boardPage, type BoardSettings } from './views/board.ts';
 import { parseTranscriptShow, renderFullTranscript } from './views/full-transcript.ts';
 import { parsePeriod } from './periods.ts';
 import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderCohortPage, renderInsights, renderReviewableSize, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
-import { isSettled, renderDetail, type Downloads } from './views/run.ts';
-import { NAV_PAGES, type AssetHrefs, type Display } from './views/shared.ts';
+import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
+import { NAV_PAGES, runOutcomeOf, type AssetHrefs, type Display, type RunOutcome } from './views/shared.ts';
 import type { DeployStatus } from './deploy-status.ts';
 import { attentionItems, type AttentionInput } from './attention.ts';
 import { needsOperator, type GradingAttention } from './grading.ts';
@@ -99,6 +99,11 @@ export const createApp = ({
 
   const holding = (): boolean => holdsNewWork(disk);
 
+  const outcomeOfRun = (runId: string): RunOutcome | null => {
+    const now = clock().toISOString();
+    return runOutcomeOf(store.workloads.pullRequestWorkloadOfRun(runId, now)?.workload, store.workloads.dispatchOfRun(runId, now) ?? undefined);
+  };
+
   const watch = (page: string | undefined): (() => Check) | undefined => {
     if (page === undefined) return undefined;
     if (NAV_PAGES.has(page.split('?')[0]!) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return () => ({ version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding()]), finished: false });
@@ -108,9 +113,10 @@ export const createApp = ({
       const run = store.runs.getRun(runId);
       const ref = run?.transcriptRef ?? null;
       const held = holding();
+      const outcome = outcomeOfRun(runId);
       return {
-        version: JSON.stringify([store.dataVersion(), ref === null ? undefined : transcripts.size(ref), held]),
-        finished: run !== undefined && isSettled(run) && !held,
+        version: JSON.stringify([store.dataVersion(), ref === null ? undefined : transcripts.size(ref), held, outcome?.state]),
+        finished: run !== undefined && isRunPageSettled(run, outcome) && !held,
       };
     };
   };
