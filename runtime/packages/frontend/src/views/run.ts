@@ -6,7 +6,7 @@ import { isCall, traceOf } from '../trace.ts';
 import { renderTrace } from './trace.ts';
 import { summarizeSkillLoads, type SkillSummary } from '../skills.ts';
 import type { CallEfforts, RequestRecordView, ToolDefinition, WorkloadContext } from '../request-record.ts';
-import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, configuredEffort, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, SHORT_SHA_LENGTH, type Display, PAGE_TITLE, renderRunLead, renderWorkloadOutcome, runOutcomeOf, type RunOutcome, runReasonOf, type RunReason, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE, renderSpecLine } from './shared.ts';
+import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, configuredEffort, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, SHORT_SHA_LENGTH, type Display, PAGE_TITLE, renderRunLead, renderWorkloadOutcome, runOutcomeOf, type RunOutcome, runReasonOf, type RunReason, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE, renderTicketSpecLine } from './shared.ts';
 import { renderWorkloadCell } from './workload-cell.ts';
 import { renderWidget } from './widget.ts';
 import { anchorId, toolCallAnchor } from './transcript.ts';
@@ -346,7 +346,7 @@ export const renderDetail = (
       <header class="min-w-0 lg:col-span-2" data-run-head>
         <p class="m-0 mb-4 text-[0.9rem]"><a href="/workloads" class="${LINK}">&larr; Workloads</a></p>
         <h1 class="${PAGE_TITLE} break-words">${heading}</h1>
-        ${ticketTitle === null ? '' : renderSpecLine(ticketTitle)}
+        ${ticketTitle === null ? '' : renderTicketSpecLine(ticketTitle)}
         ${renderSummary(run, summaryEffort(run, efforts), outcome, workload, dispatch, diagnosisOf !== null, ticketTitle === null ? null : run.worker, display.timeZone)}
         ${reason === null ? '' : renderReasonBlock(reason)}
         ${renderDiagnosisOf(diagnosisOf)}

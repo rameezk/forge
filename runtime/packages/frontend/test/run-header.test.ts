@@ -361,10 +361,10 @@ test('given a dispatch saved with a ticket title and a spec, when its run page i
 
   assert.equal(heading(body), 'Head a run page with its ticket title');
   assert.equal(tabTitle(body), 'Head a run page with its ticket title | Forge');
-  const line = element(body, 'p', 'data-run-spec');
+  const line = element(body, 'p', 'data-ticket-spec');
   assert.equal(textOf(line), 'Spec #380 Runs show what is being built');
   assert.match(line, /href="https:\/\/github.com\/rameezk\/forge\/issues\/380"/);
-  assert.match(body, /<\/h1>\s*<p[^>]*data-run-spec/);
+  assert.match(body, /<\/h1>\s*<p[^>]*data-ticket-spec/);
   assert.match(textOf(element(body, 'p', 'data-summary')), /worker builder/);
 });
 
@@ -373,9 +373,9 @@ test('given a dispatch whose spec and ticket titles are identical and one whose 
   const specless = await page({}, dispatchedAs('A ticket without a spec', null));
 
   assert.equal(heading(identical), SPEC.title);
-  assert.equal(textOf(element(identical, 'p', 'data-run-spec')), 'Spec #380');
+  assert.equal(textOf(element(identical, 'p', 'data-ticket-spec')), 'Spec #380');
   assert.equal(heading(specless), 'A ticket without a spec');
-  assert.doesNotMatch(specless, /data-run-spec/);
+  assert.doesNotMatch(specless, /data-ticket-spec/);
 });
 
 test('given a workload with no saved ticket title, when its run page is opened, then the heading is the worker\'s name, there is no spec line and the summary does not repeat the worker', async () => {
@@ -383,7 +383,7 @@ test('given a workload with no saved ticket title, when its run page is opened, 
 
   assert.equal(heading(body), 'builder');
   assert.equal(tabTitle(body), 'builder | Forge');
-  assert.doesNotMatch(body, /data-run-spec/);
+  assert.doesNotMatch(body, /data-ticket-spec/);
   assert.doesNotMatch(textOf(element(body, 'p', 'data-summary')), /worker/);
 });
 
@@ -419,7 +419,7 @@ test('given a revision and a conflict resolution of a pull request a dispatch op
   for (const body of pages) {
     assert.equal(heading(body), 'Carry one name across a ticket');
     assert.equal(tabTitle(body), 'Carry one name across a ticket | Forge');
-    assert.equal(textOf(element(body, 'p', 'data-run-spec')), 'Spec #380 Runs show what is being built');
+    assert.equal(textOf(element(body, 'p', 'data-ticket-spec')), 'Spec #380 Runs show what is being built');
   }
   assert.deepEqual(pages.map(kind), ['revision', 'conflict resolution']);
 });
@@ -438,7 +438,7 @@ test('given a diagnosis of a dispatch and one of a revision of its pull request,
   for (const body of [ofDispatch, ofRevision]) {
     assert.equal(heading(body), 'Carry one name across a ticket');
     assert.equal(tabTitle(body), 'Carry one name across a ticket | Forge');
-    assert.equal(textOf(element(body, 'p', 'data-run-spec')), 'Spec #380 Runs show what is being built');
+    assert.equal(textOf(element(body, 'p', 'data-ticket-spec')), 'Spec #380 Runs show what is being built');
     assert.equal(kind(body), 'diagnosis');
   }
 });
@@ -456,7 +456,7 @@ test('given a revision of a pull request a dispatch opened and one of a pull req
   assert.equal(heading(opened!), 'Carry one name across a ticket');
   assert.equal(heading(unopened!), 'builder');
   assert.equal(tabTitle(unopened!), 'builder | Forge');
-  assert.doesNotMatch(unopened!, /data-run-spec/);
+  assert.doesNotMatch(unopened!, /data-ticket-spec/);
   assert.equal(kind(unopened!), 'revision');
 });
 

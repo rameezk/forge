@@ -148,10 +148,10 @@ const FOCUS_RINGS = '[&_:where(:focus-visible)]:outline-2 [&_:where(:focus-visib
 
 export const PAGE_TITLE = 'm-0 mb-3 text-xl font-bold';
 
-export const renderSpecLine = ({ title, spec }: TicketTitle): Rendered => {
+export const renderTicketSpecLine = ({ title, spec }: TicketTitle): Rendered => {
   if (spec === null) return '';
   const label = spec.title === title ? `Spec #${spec.number}` : `Spec #${spec.number} ${spec.title}`;
-  return html`<p class="m-0 -mt-2 mb-3 text-[0.85rem] text-muted break-words" data-run-spec>${isGithubUrl(spec.url)
+  return html`<p class="m-0 -mt-2 mb-3 text-[0.85rem] text-muted break-words" data-ticket-spec>${isGithubUrl(spec.url)
     ? html`<a href="${spec.url}" target="_blank" rel="noopener noreferrer" class="rounded-sm text-muted no-underline hover:underline">${label}</a>`
     : label}</p>`;
 };

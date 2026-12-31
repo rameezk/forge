@@ -673,7 +673,7 @@ test('given a ticket with two attempts saved under different titles, when the ti
 
   assert.equal(headingAndBelow(page), 'The title after a rename forge #42 Spec #38 Runs show what is being built');
   assert.match(page, /<h1[^>]*>The title after a rename<\/h1>/);
-  assert.match(page, /<p[^>]*data-run-spec[^>]*>\s*<a href="https:\/\/github\.com\/rameezk\/forge\/issues\/38"/);
+  assert.match(page, /<p[^>]*data-ticket-spec[^>]*>\s*<a href="https:\/\/github\.com\/rameezk\/forge\/issues\/38"/);
   assert.doesNotMatch(page, /The title as first written/);
 });
 
