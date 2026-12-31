@@ -53,7 +53,7 @@ export interface Queue {
   running: (RunningWork & Unblocked)[];
   entries: (QueueEntry & { reason: string; wait: QueueWait | null } & Unblocked)[];
   reviewLimitAfter: number | null;
-  held: (QueueEntry & { holds: QueueHold[] })[];
+  held: (QueueEntry & { holds: QueueHold[] } & Unblocked)[];
   assigned: RepositoryTicket[];
 }
 
@@ -297,7 +297,7 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
   for (const entry of entries) {
     const holds = holdsOf(entry);
     if (holds.length === 0) startable.push(entry);
-    else held.push({ ...entry, holds });
+    else held.push({ ...entry, holds, ...unblocked(entry) });
   }
   return {
     running: runningWork(store, titles, closes, now, unblocked),

@@ -40,14 +40,13 @@ const holdLine = (hold: QueueHold): string => {
 
 const renderEntry = (
   position: number | 'Now' | null,
-  { kind, repository, number, url, title, urgency, reason, unblocks = [], unblockedCount = 0 }: RunningWork & Partial<Unblocked> & { reason?: string },
+  { kind, repository, number, url, title, urgency, reason, unblocks, unblockedCount }: RunningWork & Unblocked & { reason?: string },
   holds: readonly QueueHold[] = [],
 ) => {
   const heading = unblockedCount === 0 ? '' : `Unblocks ${unblockedCount}`;
-  const columns = position === null ? 'grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'grid-cols-[2.25rem_minmax(0,1fr)] lg:grid-cols-[2.25rem_minmax(0,1.1fr)_minmax(0,1fr)]';
-  return html`<li id="queue-${kind}-${repository}-${number}" data-queue-entry class="grid ${columns} items-start gap-x-3 px-3 py-3 sm:px-4 lg:gap-x-5">
+  return html`<li id="queue-${kind}-${repository}-${number}" data-queue-entry class="grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-x-3 px-3 py-3 sm:px-4 lg:grid-cols-[2.25rem_minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-x-5">
     ${position === null ? '' : html`<span data-queue-position class="text-right font-bold tabular-nums ${position === 'Now' ? 'text-accent-text' : 'text-muted'}">${position}</span>`}
-    <div class="min-w-0">
+    <div class="min-w-0${position === null ? ' col-span-2' : ''}">
       <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1"><span data-queue-kind class="${PILL} text-muted ring-1 ring-line ring-inset">${KIND_LABELS[kind]}</span><span class="min-w-0 break-words text-[0.85rem] text-muted">${repository}</span><span class="tabular-nums">${ticketLink(url, number)}</span></p>
       ${title === null ? '' : html`<p data-queue-title class="m-0 mt-1 break-words font-medium">${title}</p>`}
       ${renderUrgency(urgency, '')}

@@ -518,3 +518,21 @@ test('given a ticket held for a failed poll, when the next sync polls its reposi
   assert.deepEqual(summary(queue), ['dispatch forge#1', 'dispatch dotfiles#2']);
   assert.deepEqual(queue.held, []);
 });
+
+test('given a held ticket and a held revision that others wait on, when the queue is read, then each held entry chains the waiting tickets', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, waitsOn(1))]);
+  poll(store, 'dotfiles', [ticket(3, { forgeReady: false }), ticket(4, waitsOn(['dotfiles', 3]))], ['GitHub Actions can approve pull requests']);
+  failPoll(store, 'forge');
+  watch(store, 'dotfiles', 60, { feedbackAt: '2026-09-29T11:00:00.000Z', closes: [3] });
+
+  const { held } = readQueue(store, settings(), NOW);
+
+  assert.deepEqual(
+    held.map(({ repository, number, unblocks }) => [`${repository}#${number}`, chain(unblocks)]),
+    [
+      ['dotfiles#60', { 'dotfiles#4': {} }],
+      ['forge#1', { 'forge#2': {} }],
+    ],
+  );
+});

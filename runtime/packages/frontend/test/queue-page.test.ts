@@ -406,3 +406,13 @@ test('given a ticket reached through two blockers in one chain, when the Queue p
     ['1', 'Unblocks 4', '( #2 Ticket 2 ( #4 Ticket 4 also needs #3 ( #5 Ticket 5 ) ) #3 Ticket 3 ( #4 Ticket 4 also needs #2 (what it unblocks is listed above) ) )'],
   ]);
 });
+
+test('given a ticket in Held that a queued ticket waits on, when the Queue page is opened, then the chain is shown with the held entry', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, waitsOn(['forge', 1]))]);
+  failPoll(store, 'forge');
+
+  const body = await queuePage(store);
+
+  assert.deepEqual(chainsOf(held(body)), [['', 'Unblocks 1', '( #2 Ticket 2 )']]);
+});
