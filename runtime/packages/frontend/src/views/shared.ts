@@ -1,120 +1,16 @@
 import { html, raw } from 'hono/html';
-import { cohortHref, cohortLabel, isGithubUrl, ticketPath, type AttentionItemView, type AutoMergeStatus, type ConfigFingerprint, type ConflictResolutionFailure, type DispatchFailure, type DispatchRecord, type DispatchState, type PullRequestState, type RepositoryProblems, type PullRequestWorkloadRecord, type RevisionFailure, type RevisionState, type RunRecord, type RunStatus, type RunTicket, type TicketTitle } from '@forge/shared';
+import { cohortHref, cohortLabel, isGithubUrl, ticketPath, type AttentionItemView, type AutoMergeStatus, type ConfigFingerprint, type DispatchState, type PullRequestState, type RepositoryProblems, type RevisionState, type RunRecord, type RunStatus, type RunTicket, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { DeployStatus } from '../deploy-status.ts';
-import { formatTotal, cacheHitRate, formatBudget, formatCost, formatDate, formatDuration, formatElapsed, formatSpan, formatSpend, formatStarted, formatTokens } from '../format.ts';
+import { formatTotal, cacheHitRate, formatBudget, formatCost, formatDate, formatDuration, formatElapsed, firstLine, formatSpan, formatSpend, formatStarted, formatTokens } from '../format.ts';
 import { attentionItems, type AttentionInput } from '../attention.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { renderMarkdown } from '../markdown.ts';
+import type { RunOutcome, RunReason } from '../outcome.ts';
 import { DEFAULT_EFFORT } from '../request-record.ts';
 import { ANY_TIME, ANY_TIME_LABEL, RANGE_PRESETS } from '../workload-filter.ts';
 
 export type Rendered = HtmlEscapedString | Promise<HtmlEscapedString> | '';
-
-const FAILURE_LABEL: Record<RevisionFailure | ConflictResolutionFailure, string> = {
-  unanswered: 'Unanswered',
-  crashed: 'Crashed',
-  errored: 'Errored',
-  'not-merged': 'Not merged',
-  'still-conflicting': 'Still conflicting',
-  'check-failed': 'Required check failed',
-  'check-pending': 'Required check pending',
-  'not-started': 'Did not start',
-  interrupted: 'Interrupted',
-  exceeded: 'Exceeded',
-};
-
-const DISPATCH_FAILURE_LABEL: Record<DispatchFailure, string> = {
-  errored: 'Run errored',
-  'no-pull-request': 'No pull request',
-  draft: 'Pull request still a draft',
-  'check-failed': 'Required check failed',
-  'check-pending': 'Required check pending',
-  'skill-not-found': 'Skill not found',
-  'devshell-failed': 'devShell failed',
-  interrupted: 'Interrupted',
-  exceeded: 'Exceeded',
-  'not-started': 'Did not start',
-};
-
-export const repeatedStart = ({ reason, failedStarts }: DispatchRecord): number | null =>
-  reason === 'not-started' && failedStarts !== null && failedStarts > 1 ? failedStarts : null;
-
-export const detailSuffix = ({ detail }: DispatchRecord): string =>
-  detail === null || detail.trim() === '' ? '' : `: ${detail}`;
-
-export interface FailureReason {
-  label: string | null;
-  detail: string | null;
-}
-
-const trimmed = (detail: string | null): string | null => (detail === null || detail.trim() === '' ? null : detail);
-
-export const dispatchFailureReason = (dispatch: DispatchRecord): FailureReason | null => {
-  const { reason, detail } = dispatch;
-  if (reason === null) return null;
-  const times = repeatedStart(dispatch);
-  return { label: times === null ? DISPATCH_FAILURE_LABEL[reason] : `${DISPATCH_FAILURE_LABEL[reason]} (${times} times)`, detail: trimmed(detail) };
-};
-
-export const dispatchFailureText = (dispatch: DispatchRecord): string | null => {
-  const reason = dispatchFailureReason(dispatch);
-  if (reason === null) return null;
-  const { label, detail } = reason;
-  if (dispatch.reason === 'exceeded') return detail === null ? label : `${label} ${detail}`;
-  return `${label}${detailSuffix(dispatch)}`;
-};
-
-export const pullRequestFailureReason = (workload: PullRequestWorkloadRecord): FailureReason | null => {
-  const { reason, detail } = workload;
-  if (reason === null) return null;
-  const times = 'failedStarts' in workload ? workload.failedStarts : null;
-  return { label: times !== null && times > 1 ? `${FAILURE_LABEL[reason]} (${times} times)` : FAILURE_LABEL[reason], detail: trimmed(detail) };
-};
-
-export const pullRequestFailureText = (workload: PullRequestWorkloadRecord): string | null => {
-  const reason = pullRequestFailureReason(workload);
-  return reason === null ? null : reason.detail === null ? reason.label : `${reason.label}: ${reason.detail}`;
-};
-
-const NO_REASON_RECORDED = 'no reason recorded';
-
-export interface RunOutcome {
-  state: DispatchState;
-  tone: string;
-  reason: FailureReason | null;
-}
-
-export const runOutcomeOf = (workload: PullRequestWorkloadRecord | undefined, dispatch: DispatchRecord | undefined): RunOutcome | null => {
-  if (workload !== undefined) return { state: workload.state, tone: WORKLOAD_TONE[workload.state], reason: pullRequestFailureReason(workload) };
-  if (dispatch === undefined) return null;
-  return { state: dispatch.state, tone: WORKLOAD_TONE[dispatch.state], reason: dispatchFailureReason(dispatch) };
-};
-
-export interface InFlightToolCall {
-  href: string;
-  label: string;
-}
-
-export interface RunReason extends FailureReason {
-  tone: string;
-  toolCall?: InFlightToolCall;
-}
-
-export const runReasonOf = (run: Pick<RunRecord, 'status' | 'error'>, outcome: RunOutcome | null): RunReason | null => {
-  const stopped = run.status === 'interrupted' || run.status === 'exceeded';
-  const tone = stopped ? STOPPED_TONE : outcome?.reason != null ? outcome.tone : FAILED_TONE;
-  if (outcome?.reason != null) return { ...outcome.reason, tone };
-  if (run.error !== null && run.error.trim() !== '') return { label: null, detail: run.error, tone };
-  return outcome?.state === 'failed' ? { label: NO_REASON_RECORDED, detail: null, tone } : null;
-};
-
-export const firstLine = (detail: string): string => detail.split('\n').find((line) => line.trim() !== '')?.trim() ?? '';
-
-export const reasonLine = ({ label, detail }: FailureReason): string => {
-  const line = detail === null ? null : firstLine(detail);
-  return label === null ? (line ?? '') : line === null || line === '' ? label : `${label}: ${line}`;
-};
 
 type Page = 'board' | 'queue' | 'workloads' | 'insights';
 
@@ -420,11 +316,8 @@ const STATUS_TITLE: Record<RunStatus, string> = {
 
 const BESIDE_LABEL: Partial<Record<RunStatus, string>> = { error: 'harness error' };
 
-export const renderWorkloadOutcome = (workload: PullRequestWorkloadRecord): HtmlEscapedString | Promise<HtmlEscapedString> =>
-  html`<span class="${PILL} ${WORKLOAD_TONE[workload.state]}" data-outcome="${workload.state}" title="${OUTCOME_TITLE[workload.state]}">${workload.state}</span>`;
-
-export const renderRunOutcome = ({ state, tone }: RunOutcome): HtmlEscapedString | Promise<HtmlEscapedString> =>
-  html`<span class="${PILL} ${tone}" data-outcome="${state}" title="${OUTCOME_TITLE[state]}">${state}</span>`;
+export const renderOutcome = (state: DispatchState): HtmlEscapedString | Promise<HtmlEscapedString> =>
+  html`<span class="${PILL} ${WORKLOAD_TONE[state]}" data-outcome="${state}" title="${OUTCOME_TITLE[state]}">${state}</span>`;
 
 export const renderStatus = (status: RunStatus, label: string = status): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<span class="${PILL} ${STATUS_TONE[status]}" data-status="${status}" title="${STATUS_TITLE[status]}">${label}</span>`;
@@ -433,10 +326,7 @@ export const renderStatusBeside = (status: RunStatus): Rendered =>
   status === 'success' || status === 'running' ? '' : renderStatus(status, BESIDE_LABEL[status]);
 
 export const renderRunLead = (status: RunStatus, outcome: RunOutcome | null): Rendered =>
-  outcome === null ? renderStatus(status) : html`${renderRunOutcome(outcome)}${renderStatusBeside(status)}`;
-
-export const runStateOf = (status: RunStatus, outcome: RunOutcome | null): DispatchState =>
-  outcome !== null ? outcome.state : status === 'running' ? 'running' : status === 'success' ? 'done' : 'failed';
+  outcome === null ? renderStatus(status) : html`${renderOutcome(outcome.state)}${renderStatusBeside(status)}`;
 
 export const renderTimestamp = (iso: string, timeZone: string): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<time datetime="${iso}" title="${iso}" class="whitespace-nowrap">${formatStarted(iso, timeZone)}</time>`;
@@ -520,7 +410,12 @@ const MARKDOWN = [
 export const renderMarkdownBody = (text: string): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<div class="${MARKDOWN}" data-markdown>${raw(renderMarkdown(text))}</div>`;
 
-export const renderReasonBlock = ({ label, detail, tone, toolCall }: RunReason): Rendered => {
+export interface RunPageReason extends RunReason {
+  toolCall?: { href: string; label: string };
+}
+
+export const renderReasonBlock = ({ label, detail, stopped, toolCall }: RunPageReason): Rendered => {
+  const tone = stopped ? STOPPED_TONE : FAILED_TONE;
   const named = label === null ? '' : html`<span class="font-semibold">${label}</span>`;
   if (detail === null) {
     return html`<div class="mb-4 rounded-lg px-4 py-2.5 ${tone}" data-reason><span data-reason-summary>${named}</span></div>`;
