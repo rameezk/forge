@@ -211,6 +211,7 @@ export {
   FORGE_READY,
   FORGE_RUNNING,
   ticketKey,
+  dispatchStanding,
 } from './dispatch.ts';
 export {
   addEyes,
@@ -382,5 +383,6 @@ export {
 } from './operator-ticket.ts';
 export type { OperatorTicket } from './operator-ticket.ts';
 export { diskReadingOf, freeShareOf, holdsNewWork, requireRoomForWork, LOW_DISK_HOLD, type DiskFree, type DiskReading } from './disk.ts';
+export { BLOCKER_STATES, type BlockerState, type QueueBlocker } from './queue-blockers.ts';
 export { readQueue, DEFAULT_QUIET_PERIOD_SECONDS, type Queue, type RepositoryTicket, type QueueEntry, type QueuedPullRequest, type RunningWork, type QueueRepository, type QueueSettings, type QueueWait, type QueueHold } from './queue.ts';
 export type { Unblocked, UnblockedTicket } from './queue-chains.ts';

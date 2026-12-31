@@ -65,6 +65,13 @@ export type DispatchStart =
   | { refused: 'full'; live: number }
   | { refused: 'review-limit'; open: number };
 
+export const dispatchStanding = (dispatch: Pick<DispatchRecord, 'state' | 'pullRequest'> | undefined): 'in-review' | 'failed' | null => {
+  if (dispatch?.state === 'failed') return 'failed';
+  if (dispatch?.state !== 'done') return null;
+  if (dispatch.pullRequest?.state === 'open') return 'in-review';
+  return dispatch.pullRequest?.state === 'closed' ? 'failed' : null;
+};
+
 export type DispatchOutcome =
   | { state: 'done'; pullRequest: PullRequestRef }
   | { state: 'failed'; reason: DispatchFailure; detail: string | null };

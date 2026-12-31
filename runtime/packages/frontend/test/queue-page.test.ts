@@ -385,6 +385,7 @@ test('given a queued ticket blocked by two numbered tickets in different reposit
   assert.deepEqual(chainsOf(await queuePage(store)), [
     ['1', 'Unblocks 1', '( dotfiles #4 Ticket 4 also needs dotfiles#3 and 1 ticket forge cannot read )'],
     ['2', 'Unblocks 1', '( #4 Ticket 4 also needs forge#1 and 1 ticket forge cannot read )'],
+    ['', 'Unblocks 1', '( dotfiles #4 Ticket 4 also needs forge#1, dotfiles#3 )'],
   ]);
 });
 
@@ -415,4 +416,83 @@ test('given a ticket in Held that a queued ticket waits on, when the Queue page 
   const body = await queuePage(store);
 
   assert.deepEqual(chainsOf(held(body)), [['', 'Unblocks 1', '( #2 Ticket 2 )']]);
+});
+
+const blockerGroups = (body: string) =>
+  (body.match(/<section data-queue-blockers=[\s\S]*?<\/section>/g) ?? []).map((section) => ({
+    title: textOf(section.match(/<h2[^>]*>[\s\S]*?<\/h2>/)![0]),
+    rows: entries(section).map((row) => ({
+      link: textOf(row.match(/<p data-queue-blocker[^>]*>[\s\S]*?<\/p>/)![0]),
+      title: textOf(row.match(/<p data-queue-title[^>]*>[\s\S]*?<\/p>/)?.[0] ?? '') || null,
+      clears: textOf(row.match(/<p data-queue-clears[^>]*>[\s\S]*?<\/p>/)![0]),
+      holds: [...row.matchAll(/<p data-queue-node[^>]*>[\s\S]*?<\/p>/g)].map(([node]) => textOf(node)).filter((node, index, all) => all.indexOf(node) === index),
+    })),
+  }));
+
+test('given queued tickets blocked by a ticket in review, a failed one, an assigned one, one not handed off and one forge cannot read, when the Queue page is opened, then each blocker is in its own group in order with the ticket it holds up behind it', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [
+    ticket(1, { forgeReady: false }),
+    ticket(2, { assignees: [{ login: 'octocat', avatarUrl: '' }] }),
+    ticket(3, { forgeReady: false }),
+    ticket(4, { forgeReady: false }),
+    ticket(11, waitsOn(['forge', 1])),
+    ticket(12, waitsOn(['forge', 2])),
+    ticket(13, waitsOn(['forge', 3])),
+    ticket(14, waitsOn(['forge', 4])),
+    ticket(15, { blocked: true, unreadableBlockers: 1 }),
+  ]);
+  const start = (number: number): number => {
+    const started = store.workloads.startDispatch({ repository: 'forge', number, url: ticket(number).url }, `run-${number}`, NOW.toISOString(), 10, null);
+    assert.ok('started' in started);
+    return started.started;
+  };
+  store.workloads.endDispatch(start(3), { state: 'failed', reason: 'errored', detail: 'boom' }, NOW.toISOString());
+  store.workloads.endDispatch(start(4), { state: 'done', pullRequest: { number: 40, url: pullUrl('forge', 40) } }, NOW.toISOString());
+
+  const body = await queuePage(store);
+
+  assert.deepEqual(blockerGroups(body), [
+    { title: 'In review', rows: [{ link: 'forge #4', title: 'Ticket 4', clears: 'Clears when its pull request is merged', holds: ['#14 Ticket 14'] }] },
+    { title: 'Failed', rows: [{ link: 'forge #3', title: 'Ticket 3', clears: 'Apply forge:ready to it to retry', holds: ['#13 Ticket 13'] }] },
+    { title: 'Waiting on a person', rows: [{ link: 'forge #2', title: 'Ticket 2', clears: 'Assigned to octocat; clears when it is closed or unassigned and handed off', holds: ['#12 Ticket 12'] }] },
+    { title: 'Not handed off', rows: [{ link: 'forge #1', title: 'Ticket 1', clears: 'Apply forge:ready to hand it off', holds: ['#11 Ticket 11'] }] },
+    { title: 'Outside forge', rows: [{ link: '1 ticket forge cannot read', title: null, clears: 'Forge cannot read its repository; clears when it is closed', holds: ['forge #15 Ticket 15'] }] },
+  ]);
+});
+
+test('given the only blocker outside the queue is a ready-for-human ticket, when the Queue page is opened, then Waiting on a person is the only blocker group, after the held group', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1, { forHuman: true, forgeReady: false }), ticket(2, waitsOn(['forge', 1]))]);
+  poll(store, 'dotfiles', [ticket(3)], ['no required checks']);
+
+  const body = await queuePage(store);
+
+  assert.deepEqual(blockerGroups(body).map(({ title }) => title), ['Waiting on a person']);
+  assert.ok(body.indexOf('data-queue-held') < body.indexOf('data-queue-blockers'));
+  assert.match(body, /Nothing to start\./);
+});
+
+test('given a queued ticket blocked by a numbered ticket and by one not handed off, when the Queue page is opened, then it is behind both, each time naming the other as also needed', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, { forgeReady: false }), ticket(3, waitsOn(['forge', 1], ['forge', 2]))]);
+
+  const body = await queuePage(store);
+
+  assert.match(entries(body)[0]!, /also needs #2/);
+  assert.deepEqual(blockerGroups(body).map(({ title, rows }) => [title, rows.map(({ holds }) => holds)]), [
+    ['Not handed off', [['#3 Ticket 3 also needs #1']]],
+  ]);
+});
+
+test('given a blocker in a repository forge does not manage, when the Queue page is opened, then it is under Outside forge, named by its repository and linked', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1, waitsOn(['elsewhere', 9]))]);
+
+  const body = await queuePage(store);
+
+  assert.deepEqual(blockerGroups(body).map(({ title, rows }) => [title, rows.map(({ link }) => link)]), [
+    ['Outside forge', ['rameezk/elsewhere #9']],
+  ]);
+  assert.match(body, /href="https:\/\/github\.com\/rameezk\/elsewhere\/issues\/9"/);
 });
