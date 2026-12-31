@@ -46,6 +46,7 @@ test('given the new UI, when /next is requested, then the menu bar lists the pag
     ['Box', '/insights?tab=box'],
   ]);
   assert.match(menu, /href="\/next" aria-current="page"/);
+  assert.match(menu, /<li><a href="\/insights"[^>]*>Insights<\/a><ul[^>]*aria-label="Insights views"/);
 });
 
 test('given a configured display time zone, when /next is requested, then the foot of the rail names it and switches to the current Board', async () => {

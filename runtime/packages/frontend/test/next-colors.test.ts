@@ -42,3 +42,18 @@ test("given the new UI's colours, when each text colour is set on each surface i
 test('given a colour is added to the new UI, when the contrast is checked, then it is either a surface, a line or a text colour', () => {
   assert.deepEqual([...colors.keys()].sort(), [...SURFACES, ...Object.keys(TEXT), 'problem-soft', 'line', 'line-strong'].sort());
 });
+
+const GRAPHICS: Record<string, string[]> = {
+  fg: ['bg', 'surface'],
+  problem: ['problem-soft'],
+  landed: ['surface'],
+  held: ['surface'],
+};
+
+test("given the new UI's colours, when each graphic colour is drawn on a surface it is used on, then the contrast is at least 3:1", () => {
+  for (const [graphic, surfaces] of Object.entries(GRAPHICS)) {
+    for (const surface of surfaces) {
+      assert.ok(contrast(graphic, surface) >= 3, `${graphic} on ${surface} is ${contrast(graphic, surface).toFixed(2)}:1`);
+    }
+  }
+});

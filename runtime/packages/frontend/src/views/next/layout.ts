@@ -1,6 +1,7 @@
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { Display } from '../../display.ts';
+import { INSIGHTS_TABS, TAB_LABELS } from '../../insights-tabs.ts';
 import { renderAttentionBand } from './attention-band.ts';
 import { renderForgeStatus } from './forge-status.ts';
 
@@ -16,15 +17,6 @@ const PAGES: { page: NextPage | null; href: string; label: string }[] = [
   { page: null, href: '/insights', label: 'Insights' },
 ];
 
-const INSIGHTS_VIEWS: { href: string; label: string }[] = [
-  { href: '/insights?tab=delivery', label: 'Delivery' },
-  { href: '/insights?tab=cost', label: 'Cost' },
-  { href: '/insights?tab=failures', label: 'Failures' },
-  { href: '/insights?tab=risk', label: 'Risk' },
-  { href: '/insights?tab=size', label: 'Size' },
-  { href: '/insights?tab=box', label: 'Box' },
-];
-
 const MENU_LINK = 'block rounded-md px-3 py-1.5 no-underline hover:bg-raised';
 
 const menuLink = (href: string, label: string, current: boolean): Html =>
@@ -32,13 +24,15 @@ const menuLink = (href: string, label: string, current: boolean): Html =>
     ? html`<a href="${href}" aria-current="page" class="${MENU_LINK} bg-raised font-semibold text-fg">${label}</a>`
     : html`<a href="${href}" class="${MENU_LINK} text-muted hover:text-fg">${label}</a>`;
 
+const renderInsightsViews = (): Html =>
+  html`<ul aria-label="Insights views" class="m-0 mt-0.5 ml-3 flex list-none flex-col gap-0.5 border-l border-line p-0 pl-1.5 text-[0.95em]">
+    ${INSIGHTS_TABS.map((tab) => html`<li>${menuLink(`/insights?tab=${tab}`, TAB_LABELS[tab], false)}</li>`)}
+  </ul>`;
+
 const renderMenuBar = (current: NextPage): Html =>
   html`<nav data-menu-bar aria-label="Main" class="min-h-0 flex-1 overflow-y-auto px-2.5 py-2">
     <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
-      ${PAGES.map(({ page, href, label }) => html`<li>${menuLink(href, label, page === current)}</li>`)}
-    </ul>
-    <ul aria-label="Insights views" class="m-0 ml-3 flex list-none flex-col gap-0.5 border-l border-line p-0 pl-1.5 text-[0.85rem]">
-      ${INSIGHTS_VIEWS.map(({ href, label }) => html`<li>${menuLink(href, label, false)}</li>`)}
+      ${PAGES.map(({ page, href, label }) => html`<li>${menuLink(href, label, page === current)}${href === '/insights' ? renderInsightsViews() : ''}</li>`)}
     </ul>
   </nav>`;
 

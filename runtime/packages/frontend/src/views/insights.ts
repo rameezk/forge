@@ -15,10 +15,9 @@ import { joinNames } from '../format.ts';
 import { cacheHitRate, formatCost, formatMinute, formatStarted, formatMeasure, formatElapsed, formatRate, formatBudget } from '../format.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { type Rendered, ROW, renderCohortLink, externalLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded, renderRangePresets } from './shared.ts';
+import { INSIGHTS_TABS, TAB_LABELS, type InsightsTab } from '../insights-tabs.ts';
 
-export const INSIGHTS_TABS = ['delivery', 'cost', 'failures', 'risk', 'size', 'box'] as const;
-
-export type InsightsTab = (typeof INSIGHTS_TABS)[number];
+export { INSIGHTS_TABS, type InsightsTab };
 
 export const DEFAULT_INSIGHTS_TAB: InsightsTab = 'delivery';
 
@@ -32,15 +31,6 @@ export interface InsightsQuery extends InsightsFilter {
   to?: string;
   cohort?: string;
 }
-
-const TAB_LABELS: Record<InsightsTab, string> = {
-  delivery: 'Delivery',
-  cost: 'Cost',
-  failures: 'Failures',
-  risk: 'Risk',
-  size: 'Size',
-  box: 'Box',
-};
 
 const FIELD = 'flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.05em] text-muted';
 

@@ -28,6 +28,6 @@ Each token is a Tailwind colour. Tailwind's default palette is switched off, so 
 
 - Colour carries a role: orange where a person acts, blue where forge acts, green for landed work, red for a problem, amber for held or low. No other use takes a role colour.
 - Colour is never the only cue.
-- Text keeps a contrast of at least 4.5:1 against its surface, and graphics at least 3:1. `runtime/packages/frontend/test/next-colors.test.ts` checks the text pairings.
+- Text keeps a contrast of at least 4.5:1 against its surface, and graphics at least 3:1. `runtime/packages/frontend/test/next-colors.test.ts` checks both.
 - Every focusable element shows a 2px `fg` outline when focused from the keyboard.
 - The logo is served in its dark form.
