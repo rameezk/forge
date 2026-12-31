@@ -28,7 +28,8 @@ import {
   type TicketView,
 } from '@forge/shared';
 import { openPullRequests } from './open-pull-requests.ts';
-import { reviewLimitView, type BoardSettings } from './views/board.ts';
+import { reviewLimitView } from './review-limit.ts';
+import type { BoardPageSettings } from './views/board.ts';
 
 const TICKET_NUMBER = /^[1-9]\d*$/;
 
@@ -146,7 +147,7 @@ export const repositoryView = ({ repository, github, polledAt, lastError, branch
   ruleFailures: branchRules ?? [],
 });
 
-export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: ManagedRepositoriesView, settings: BoardSettings, attention: () => AttentionView): void => {
+export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: ManagedRepositoriesView, settings: BoardPageSettings, attention: () => AttentionView): void => {
   app.get(`${BOX_API_PREFIX}/tickets/:repository/:number`, (c) => {
     const raw = c.req.param('number');
     const number = Number(raw);
