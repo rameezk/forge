@@ -20,6 +20,7 @@ import {
   type RepositoryView,
   type Ticket,
   type PullRequestWorkloadRecord,
+  type ReviewLimitView,
   type ManagedRepositoriesView,
   type RunningPullRequestWorkload,
   type RunningView,
@@ -28,7 +29,8 @@ import {
   type TicketView,
 } from '@forge/shared';
 import { openPullRequests } from './open-pull-requests.ts';
-import { reviewLimitView } from './review-limit.ts';
+import { readBoard } from './board.ts';
+import { reviewLimit } from './review-limit.ts';
 import type { BoardPageSettings } from './views/board.ts';
 
 const TICKET_NUMBER = /^[1-9]\d*$/;
@@ -146,6 +148,9 @@ export const repositoryView = ({ repository, github, polledAt, lastError, branch
   rulesPass: branchRules === null ? null : branchRules.length === 0,
   ruleFailures: branchRules ?? [],
 });
+
+const reviewLimitView = (store: Store, settings: BoardPageSettings, now: Date): ReviewLimitView =>
+  reviewLimit({ ...store.workloads.reviewSlotsTaken(now.toISOString()), limit: settings.maxOpenPullRequests }, readBoard(store, settings, now).lanes);
 
 export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: ManagedRepositoriesView, settings: BoardPageSettings, attention: () => AttentionView): void => {
   app.get(`${BOX_API_PREFIX}/tickets/:repository/:number`, (c) => {

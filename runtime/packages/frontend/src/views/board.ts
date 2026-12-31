@@ -1,7 +1,7 @@
 import { html, raw } from 'hono/html';
 import { GATE_LABELS, isGithubRepository, isGithubUrl, isInRepository, notGradedTitle, RETRIED_GRADING_FAILURES, type Assignee, type Blocker, type DispatchRecord, type FailingGate, type GradingAttempt, type PullRequestWorkloadRecord, type RiskLevel, type SpecRef, type Store, type Ticket, type UrgencyLevel } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { isUntracked, readBoard, type Board, type BoardCard, type BoardLane, type BoardSettings, type BoardStages, type CardUrgency, type SpecBand } from '../board.ts';
+import { isUntracked, readBoard, STAGES, type Board, type BoardCard, type BoardLane, type BoardSettings, type BoardStages, type CardUrgency, type SpecBand, type Stage } from '../board.ts';
 import { formatElapsed } from '../format.ts';
 import { laneId } from '../attention.ts';
 import { isHeldByReviewLimit, reviewFull, type ReviewSlots } from '../review-limit.ts';
@@ -11,17 +11,19 @@ import { detailSuffix, dispatchFailureText as failureText, repeatedStart } from 
 
 const HUMAN = 'Needs a human in the loop';
 
-const COLUMNS = [
-  { key: 'to-refine', title: 'To refine', subtitle: HUMAN, hint: null, person: true },
-  { key: 'blocked', title: 'Blocked', subtitle: 'Waiting on open blockers', hint: null, person: false },
-  { key: 'ready-for-human', title: 'Ready for human', subtitle: HUMAN, hint: null, person: true },
-  { key: 'ready-for-agent', title: 'Ready for agent', subtitle: 'Not handed off yet', hint: 'Add forge:ready to hand off', person: false },
-  { key: 'waiting-for-slot', title: 'Waiting for slot', subtitle: 'Handed off, waiting for a slot', hint: null, person: false },
-  { key: 'running', title: 'Running', subtitle: 'An agent is working on it', hint: null, person: false },
-  { key: 'in-review', title: 'In review', subtitle: HUMAN, hint: null, person: true },
-  { key: 'failed', title: 'Failed', subtitle: 'Agent run failed', hint: 'Set forge:ready to retry', person: false },
-  { key: 'done', title: 'Done', subtitle: 'Closed in the last 7 days', hint: null, person: false },
-] as const;
+const HEADINGS: Record<Stage, { title: string; subtitle: string; hint: string | null; person: boolean }> = {
+  'to-refine': { title: 'To refine', subtitle: HUMAN, hint: null, person: true },
+  blocked: { title: 'Blocked', subtitle: 'Waiting on open blockers', hint: null, person: false },
+  'ready-for-human': { title: 'Ready for human', subtitle: HUMAN, hint: null, person: true },
+  'ready-for-agent': { title: 'Ready for agent', subtitle: 'Not handed off yet', hint: 'Add forge:ready to hand off', person: false },
+  'waiting-for-slot': { title: 'Waiting for slot', subtitle: 'Handed off, waiting for a slot', hint: null, person: false },
+  running: { title: 'Running', subtitle: 'An agent is working on it', hint: null, person: false },
+  'in-review': { title: 'In review', subtitle: HUMAN, hint: null, person: true },
+  failed: { title: 'Failed', subtitle: 'Agent run failed', hint: 'Set forge:ready to retry', person: false },
+  done: { title: 'Done', subtitle: 'Closed in the last 7 days', hint: null, person: false },
+};
+
+const COLUMNS = STAGES.map((key) => ({ key, ...HEADINGS[key] }));
 
 const ROW_GRID = 'sm:grid sm:grid-cols-[repeat(9,minmax(8.5rem,1fr))]';
 

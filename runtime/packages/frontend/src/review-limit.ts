@@ -1,5 +1,4 @@
-import type { ReviewLimitView, Store, Ticket } from '@forge/shared';
-import { readBoard, type BoardSettings } from './board.ts';
+import type { ReviewLimitView, Ticket } from '@forge/shared';
 
 export interface ReviewSlots {
   pullRequests: number;
@@ -36,6 +35,3 @@ export const reviewLimit = (review: ReviewSlots, lanes: readonly HoldLane[]): Re
     heldBack: lanes.reduce((sum, { stages }) => sum + [...stages['waiting-for-slot'], ...stages.failed].filter((card) => isHeldByReviewLimit(card, full)).length, 0),
   };
 };
-
-export const reviewLimitView = (store: Store, settings: BoardSettings & { maxOpenPullRequests: number | null }, now: Date): ReviewLimitView =>
-  reviewLimit({ ...store.workloads.reviewSlotsTaken(now.toISOString()), limit: settings.maxOpenPullRequests }, readBoard(store, settings, now).lanes);
