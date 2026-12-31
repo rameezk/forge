@@ -85,6 +85,13 @@ const watch = (
 const summary = ({ entries }: Queue): string[] =>
   entries.map(({ kind, repository, number }) => `${kind} ${repository}#${number}`);
 
+const failPoll = (store: Store, repository: string): void => {
+  store.frontier.recordFrontierError({ repository, github: `rameezk/${repository}`, message: 'boom', failedAt: NOW });
+};
+
+const holds = ({ held }: Queue): [string, Queue['held'][number]['holds']][] =>
+  held.map(({ repository, number, holds: reasons }) => [`${repository}#${number}`, reasons]);
+
 test('given a due conflict resolution, a due revision and queued tickets of different urgency in several repositories, when the queue is read, then the conflict resolution is first, the revision second and the tickets follow in dispatch order', () => {
   const store = Store.open(':memory:');
   poll(store, 'forge', [ticket(1), ticket(2), ticket(3)]);
@@ -263,13 +270,6 @@ test('given a disabled review limit, or room for every queued ticket, when the q
     assert.equal(readQueue(store, settings({ maxOpenPullRequests }), NOW).reviewLimitAfter, null);
   }
 });
-
-const holds = ({ held }: Queue): [string, Queue['held'][number]['holds']][] =>
-  held.map(({ repository, number, holds: reasons }) => [`${repository}#${number}`, reasons]);
-
-const failPoll = (store: Store, repository: string): void => {
-  store.frontier.recordFrontierError({ repository, github: `rameezk/${repository}`, message: 'boom', failedAt: NOW });
-};
 
 test('given a repository whose last poll failed, with a due revision and a queued ticket, when the queue is read, then the ticket is held for that and the revision keeps its place', () => {
   const store = Store.open(':memory:');

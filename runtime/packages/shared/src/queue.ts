@@ -88,7 +88,7 @@ const readyTickets = (
       .filter(({ state }) => state === 'running')
       .map(({ repository, number }) => ticketKey(repository, number)),
   );
-  const stopped = new Set(
+  const ticketStopped = new Set(
     frontier.filter((state) => ticketHolds(settings, state).length > 0).map(({ repository }) => repository),
   );
   const ready = frontier
@@ -105,7 +105,7 @@ const readyTickets = (
     );
   return {
     tickets: ready.filter(({ assignees }) => assignees.length === 0).toSorted(byOrder),
-    assigned: ready.filter(({ repository, assignees }) => assignees.length > 0 && !stopped.has(repository)),
+    assigned: ready.filter(({ repository, assignees }) => assignees.length > 0 && !ticketStopped.has(repository)),
   };
 };
 
