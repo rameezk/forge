@@ -68,6 +68,20 @@ const dashboard = () => {
   return createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '' });
 };
 
+const unsettled = (status: RunStatus) => {
+  const store = Store.open(':memory:');
+  const now = new Date().toISOString();
+  store.runs.insertRun(sampleRun('dispatched', status, 1));
+  store.workloads.startDispatch({ repository: 'forge', number: 1, url: `${GITHUB}forge/issues/1` }, 'dispatched', now, 10, null);
+  store.runs.insertRun(sampleRun('revising', status, null));
+  store.workloads.startRevision({ repository: 'forge', number: 9, url: `${GITHUB}forge/pull/9` }, [], 'revising', now, 10);
+  store.runs.insertRun(sampleRun('resolving', status, null));
+  store.workloads.startConflictResolution({ repository: 'forge', number: 8, url: `${GITHUB}forge/pull/8` }, [], 'resolving', now, 10, { headSha: 'head', defaultSha: 'default' });
+  return { store, app: createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '' }) };
+};
+const UNSETTLED = ['dispatched', 'revising', 'resolving'];
+const summaryOf = (page: string): string => page.match(/<p[^>]*\sdata-summary[\s>][\s\S]*?<\/p>/)?.[0] ?? 'missing';
+
 const row = (page: string, id: string): string => page.match(new RegExp(`<tr[^>]*\\sdata-run="${id}"[\\s\\S]*?</tr>`))?.[0] ?? 'missing';
 const card = (page: string, id: string): string => page.match(new RegExp(`<article[^>]*\\sdata-run-card="${id}"[\\s\\S]*?</article>`))?.[0] ?? 'missing';
 const statusCell = (page: string, id: string): string => row(page, id).match(/<td[^>]*>(?:(?!<\/td>)[\s\S])*?data-(?:outcome|status)[\s\S]*?<\/td>/)?.[0] ?? 'missing';
@@ -149,4 +163,46 @@ test('given a ticket whose dispatch run ended success and whose revision run was
   const tags = [...page.matchAll(/<span[^>]*\sdata-(?:outcome|status)="[^"]*"[^>]*>/g)].map(([tag]) => tag);
   assert.ok(tags.length >= 3);
   for (const tag of tags) assert.match(tag, /\stitle="[^"]{10,}"/, tag);
+});
+
+test('given runs ending success whose dispatch, revision and conflict resolution are still running, when the list and run pages are requested, then every row, card and summary shows the single pill running', async () => {
+  const { app } = unsettled('success');
+  const list = await (await app.request('/workloads?range=any')).text();
+
+  for (const id of UNSETTLED) {
+    assert.deepEqual(pills(statusCell(list, id)), ['running'], `row ${id}`);
+    assert.deepEqual(pills(card(list, id)), ['running'], `card ${id}`);
+    assert.deepEqual(pills(summaryOf(await (await app.request(`/runs/${id}`)).text())), ['running'], `summary ${id}`);
+  }
+});
+
+test('given runs ending in a harness error while their work is unsettled, when the list and run pages are requested, then each leads with running beside harness error', async () => {
+  const { app } = unsettled('error');
+  const list = await (await app.request('/workloads?range=any')).text();
+
+  for (const id of UNSETTLED) {
+    assert.deepEqual(pills(statusCell(list, id)), ['running', 'harness error'], `row ${id}`);
+    assert.deepEqual(pills(card(list, id)), ['running', 'harness error'], `card ${id}`);
+    assert.deepEqual(pills(summaryOf(await (await app.request(`/runs/${id}`)).text())), ['running', 'harness error'], `summary ${id}`);
+  }
+});
+
+test('given runs ending success while their work is unsettled, when each status filter is picked, then they are counted and listed under running only', async () => {
+  const { app } = unsettled('success');
+
+  for (const [status, listed] of [['running', [...UNSETTLED].sort()], ['done', []], ['failed', []]] as const) {
+    const page = await (await app.request(`/workloads?range=any&status=${status}`)).text();
+    assert.deepEqual([...page.matchAll(/<tr[^>]*\sdata-run="([^"]+)"/g)].map(([, id]) => id).sort(), listed, status);
+    const chips = [...page.matchAll(/data-status-chip="([^"]+)"[^>]*>\s*(\w+)\s*<span[^>]*>(\d+)/g)].map(([, key, , count]) => `${key}:${count}`);
+    assert.deepEqual(chips, ['all:3', 'running:3', 'done:0', 'failed:0'], status);
+  }
+});
+
+test('given a revision and a conflict resolution still running, when their run pages are requested, then the Revises and Conflict resolution of links show running', async () => {
+  const { app } = unsettled('success');
+
+  for (const [id, attribute] of [['revising', 'data-revised-pull-request'], ['resolving', 'data-resolved-pull-request']] as const) {
+    const page = await (await app.request(`/runs/${id}`)).text();
+    assert.deepEqual(pills(page.match(new RegExp(`<dd[^>]*\\s${attribute}[\\s>][\\s\\S]*?</dd>`))?.[0] ?? 'missing'), ['running'], id);
+  }
 });

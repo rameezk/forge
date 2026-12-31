@@ -6,13 +6,16 @@ import { isCall, traceOf } from '../trace.ts';
 import { renderTrace } from './trace.ts';
 import { summarizeSkillLoads, type SkillSummary } from '../skills.ts';
 import type { CallEfforts, RequestRecordView, ToolDefinition, WorkloadContext } from '../request-record.ts';
-import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, configuredEffort, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, SHORT_SHA_LENGTH, type Display, PAGE_TITLE, renderRunLead, renderWorkloadOutcome, settledOutcome, runOutcomeOf, type RunOutcome, runReasonOf, type RunReason, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE } from './shared.ts';
+import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, configuredEffort, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, SHORT_SHA_LENGTH, type Display, PAGE_TITLE, renderRunLead, renderWorkloadOutcome, runOutcomeOf, type RunOutcome, runReasonOf, type RunReason, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE } from './shared.ts';
 import { renderWorkloadCell } from './workload-cell.ts';
 import { renderWidget } from './widget.ts';
 import { anchorId, toolCallAnchor } from './transcript.ts';
 
 export const isSettled = (run: Pick<RunRecord, 'endTime' | 'costStatus'>): boolean =>
   run.endTime !== null && run.costStatus !== 'pending';
+
+export const isRunPageSettled = (run: Pick<RunRecord, 'endTime' | 'costStatus'>, outcome: RunOutcome | null): boolean =>
+  isSettled(run) && outcome?.state !== 'running';
 
 const WARNING_CALLOUT = `${CALLOUT} bg-warning-soft text-warning`;
 
@@ -153,12 +156,11 @@ const renderPullRequestValue = (pullRequest: PullRequestRecord): Rendered =>
 const renderPullRequestWorkload = (runWorkload: RunPullRequestWorkload | null): Rendered => {
   if (runWorkload === null) return '';
   const { kind, workload } = runWorkload;
-  const settled = settledOutcome(workload);
   const [term, attribute] = kind === 'revision' ? ['Revises', 'data-revised-pull-request'] : ['Conflict resolution of', 'data-resolved-pull-request'];
   return html`<dt class="${META_TERM}">${term}</dt>
       <dd class="${META_VALUE} flex flex-wrap items-baseline gap-x-3 gap-y-1" ${raw(attribute)}><span class="text-muted">${workload.repository}</span>${isGithubUrl(workload.url)
         ? externalLink(workload.url, `#${workload.number}`)
-        : html`#${workload.number}`}${settled === null ? '' : renderWorkloadOutcome(settled)}</dd>`;
+        : html`#${workload.number}`}${renderWorkloadOutcome(workload)}</dd>`;
 };
 
 const skillWhere = ({ prompt, parent, subagents }: SkillSummary): string =>
@@ -339,10 +341,10 @@ export const renderDetail = (
   display: Display,
   now: number,
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {
-  const live = !isSettled(run);
   const running = run.endTime === null;
   const stopped = renderExceeded(run);
   const outcome = runOutcomeOf(workload?.workload, dispatch ?? undefined);
+  const live = !isRunPageSettled(run, outcome);
   const reason = withInFlightCall(run.id, runReasonOf(run, outcome), events);
   const subscription = run.costStatus === 'subscription';
   const trace = traceOf(events, generations, subscription, running ? now : null);

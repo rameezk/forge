@@ -99,17 +99,19 @@ test('given the same runs, when each run page is requested, then the summary lea
   }
 });
 
-test('given a conflict resolution that failed and one still running, when the list and run pages are requested, then the failed one shows its outcome and the running one shows none', async () => {
+test('given a conflict resolution that failed and one still running, when the list and run pages are requested, then each leads with its own outcome, failed or running', async () => {
   const app = dashboard();
   const list = await (await app.request('/workloads?range=any')).text();
   const row = (id: string): string => list.match(new RegExp(`<tr[^>]*\\sdata-run="${id}"[\\s\\S]*?</tr>`))?.[0] ?? '';
 
   assert.match(textOf(row('resolved')), /failed Not merged: abc1234 is missing/);
-  assert.doesNotMatch(row('resolving'), /data-outcome=/);
+  assert.match(row('resolving'), /data-outcome="running"/);
+  assert.doesNotMatch(row('resolving'), /data-status="success"/);
   const page = await (await app.request('/runs/resolved')).text();
   assert.match(textOf(page.match(/<p[^>]*\sdata-summary[\s>][\s\S]*?<\/p>/)?.[0] ?? ''), /^failed/);
   assert.match(textOf(page.match(/<details[^>]*\sdata-reason[\s>][\s\S]*?<\/details>/)?.[0] ?? ''), /Not merged\s*: abc1234 is missing/);
-  assert.doesNotMatch(await (await app.request('/runs/resolving')).text(), /data-outcome=/);
+  const resolving = await (await app.request('/runs/resolving')).text();
+  assert.match(textOf(resolving.match(/<p[^>]*\sdata-summary[\s>][\s\S]*?<\/p>/)?.[0] ?? ''), /^running/);
 });
 
 test('given a revision that failed as exceeded on its budget and one that failed as interrupted, when the list is requested, then both read failed and the reasons name the budget and the interruption', async () => {

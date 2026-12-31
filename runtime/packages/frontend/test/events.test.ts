@@ -290,6 +290,24 @@ for (const [state, reach] of unsettled) {
   });
 }
 
+test("given an open detail page of a finished and billed workload whose dispatch is unsettled, when the dispatch settles, then the stream stays open until then, signals the change and closes", async (t) => {
+  const { app, writer } = dashboard(t);
+  writer.runs.insertRun(sampleRun({ id: 'run-01', status: 'success', costStatus: 'billed' }));
+  const dispatch = writer.workloads.startDispatch({ repository: 'forge', number: 7, url: 'https://github.com/rameezk/forge/issues/7' }, 'run-01', new Date().toISOString(), 10, null);
+  assert.ok('started' in dispatch);
+  const version = await renderedVersion(app, '/runs/run-01');
+  assert.notEqual(version, undefined);
+  const stream = await streamEvents(t, app, '/runs/run-01', version);
+
+  const pending = stream.next();
+  assert.equal(await Promise.race([pending, sleep(40 * CHECK_INTERVAL_MS).then(() => 'quiet')]), 'quiet');
+  writer.workloads.endDispatch(dispatch.started, { state: 'failed', reason: 'draft', detail: null }, '2026-09-21T10:06:00.000Z');
+
+  assert.equal((await pending)?.event, 'change');
+  assert.equal((await stream.next())?.event, 'done');
+  assert.equal(await stream.next(), null);
+});
+
 test('given a client streaming events for a filtered insights page, when a workload in a shown cohort ends, then the stream emits a change signal', async (t) => {
   const { app, writer } = dashboard(t);
   const fingerprint = {

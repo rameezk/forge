@@ -79,9 +79,6 @@ export const pullRequestFailureText = (workload: PullRequestWorkloadRecord): str
 
 const NO_REASON_RECORDED = 'no reason recorded';
 
-export const settledOutcome = (workload: PullRequestWorkloadRecord | undefined): PullRequestWorkloadRecord | null =>
-  workload === undefined || workload.state === 'running' ? null : workload;
-
 export interface RunOutcome {
   state: DispatchState;
   tone: string;
@@ -89,9 +86,8 @@ export interface RunOutcome {
 }
 
 export const runOutcomeOf = (workload: PullRequestWorkloadRecord | undefined, dispatch: DispatchRecord | undefined): RunOutcome | null => {
-  const settled = settledOutcome(workload);
-  if (settled !== null) return { state: settled.state, tone: WORKLOAD_TONE[settled.state], reason: pullRequestFailureReason(settled) };
-  if (dispatch === undefined || dispatch.state === 'running') return null;
+  if (workload !== undefined) return { state: workload.state, tone: WORKLOAD_TONE[workload.state], reason: pullRequestFailureReason(workload) };
+  if (dispatch === undefined) return null;
   return { state: dispatch.state, tone: WORKLOAD_TONE[dispatch.state], reason: dispatchFailureReason(dispatch) };
 };
 
