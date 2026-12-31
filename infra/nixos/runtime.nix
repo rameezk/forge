@@ -1372,7 +1372,7 @@ in
 
     (lib.mkIf hasDashboard {
       systemd.services.forge-box-sample = {
-        description = "Forge box sample: record the memory workloads and Nix builds use";
+        description = "Forge box sample: record the box's CPU, memory and free disk";
         serviceConfig = {
           Type = "oneshot";
           User = cfg.user;

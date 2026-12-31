@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { lstatSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { errorMessage, type DispatchState, type Store, freeShareOf, type DiskReading } from '@forge/shared';
+import { errorMessage, type DispatchState, type Store, freeShareOf, FREE_EARLY_BELOW, type DiskReading } from '@forge/shared';
 
 export interface CleanUp {
   store: Store;
@@ -26,7 +26,6 @@ const removeWhole = (directory: string): void => {
   }
 };
 
-const LOW_DISK = 0.15;
 const ENOUGH_DISK = 0.2;
 const KEPT_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -79,7 +78,7 @@ export const cleanUpRunDirectories = ({ store, stateDir, disk, now, log, remove 
   for (const run of deletable) {
     if (due(run)) deleteUnlessDiagnosing(run.runId);
   }
-  if (freeShareOf(disk) >= LOW_DISK) return cleaned;
+  if (freeShareOf(disk) >= FREE_EARLY_BELOW) return cleaned;
   for (const run of deletable) {
     if (freeShareOf(disk) >= ENOUGH_DISK) break;
     if (!due(run)) deleteUnlessDiagnosing(run.runId);

@@ -292,11 +292,11 @@ testers.runNixOSTest {
         assert "oom_memcg=/forge.slice/forge-workloads.slice" in kill and "CONSTRAINT_NONE" not in kill, kill
         box.succeed("systemctl is-active forge-frontend.service sshd.service")
 
-    with subtest("the box is sampled every minute, and a sample holds at least the memory a workload holds, below the shared limit"):
+    with subtest("the box is sampled every minute, and a sample holds at least the memory a workload holds, below the shared limit, with the box's CPU, memory and free disk"):
         box.succeed("systemctl start --no-block forge-runner@hold")
         box.wait_until_succeeds("test -e /var/lib/forge/work/*/held.out", timeout=120)
         holding_since = box.succeed("date -u +%Y-%m-%dT%H:%M:%S.000Z").strip()
-        sampled = f"select count(*) from box_samples where sampled_at > '{holding_since}' and workload_memory_bytes >= 100000000 and workload_memory_bytes < workload_memory_limit_bytes"
+        sampled = f"select count(*) from box_samples where sampled_at > '{holding_since}' and workload_memory_bytes >= 100000000 and workload_memory_bytes < workload_memory_limit_bytes and cpu_busy_share > 0 and box_memory_bytes > 0 and box_memory_bytes < box_memory_total_bytes and disk_space_free > 0 and disk_inodes_free > 0"
         try:
             box.wait_until_succeeds(f"sqlite3 /var/lib/forge/forge.db \"{sampled}\" | grep -qvx 0", timeout=180)
         except Exception:
