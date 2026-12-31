@@ -163,7 +163,7 @@ test('given repositories whose default branch rules fail or were never checked, 
   ]);
 });
 
-test('given a queued ticket that is assigned, when the queue is read, then it has no entry and is named as assigned', () => {
+test('given a ticket labelled forge:ready that is assigned, when the queue is read, then it has no entry and is named as assigned', () => {
   const store = Store.open(':memory:');
   const octocat = { login: 'octocat', avatarUrl: 'https://avatars.githubusercontent.com/octocat' };
   poll(store, 'forge', [ticket(1, { assignees: [octocat] }), ticket(2)]);
