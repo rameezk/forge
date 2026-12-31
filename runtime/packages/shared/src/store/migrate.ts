@@ -1,6 +1,7 @@
 import type { Connection } from './connection.ts';
 import { migrateAutoMerge } from './migrations/auto-merge.ts';
 import { migrateDiagnoses } from './migrations/diagnoses.ts';
+import { migrateBox } from './migrations/box.ts';
 import { Frontier } from './frontier.ts';
 import { migrateGrades } from './migrations/grades.ts';
 import { migratePullRequestSizes } from './migrations/pr-sizes.ts';
@@ -22,6 +23,7 @@ export const CONCERNS: readonly ConcernMigration[] = [
   { name: 'autoMerge', migrate: migrateAutoMerge },
   { name: 'diagnoses', migrate: migrateDiagnoses },
   { name: 'pullRequestSizes', migrate: migratePullRequestSizes },
+  { name: 'box', migrate: migrateBox },
 ];
 
 const useWriteAheadLog = (connection: Connection): void => {

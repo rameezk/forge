@@ -705,7 +705,7 @@ in
       type = lib.types.package;
       default = pkgs.forge-runner;
       defaultText = lib.literalExpression "pkgs.forge-runner";
-      description = "Runtime package providing the forge-run, forge-dispatch, forge-revise, forge-resolve-conflicts, forge-dispatch-pass, forge-billing, forge-grading, forge-auto-merge, forge-pr-size, forge-clean-up, forge-migrate, forge-frontier and forge-frontend entry points.";
+      description = "Runtime package providing the forge-run, forge-dispatch, forge-revise, forge-resolve-conflicts, forge-dispatch-pass, forge-billing, forge-grading, forge-auto-merge, forge-pr-size, forge-clean-up, forge-box-sample, forge-migrate, forge-frontier and forge-frontend entry points.";
     };
 
     dashboard.timeZone = lib.mkOption {
@@ -951,7 +951,10 @@ in
         OOMPolicy = "continue";
       };
 
-      systemd.slices.forge-workloads.sliceConfig.MemoryMax = cfg.workload.sharedMemoryMax;
+      systemd.slices.forge-workloads = {
+        wantedBy = [ "slices.target" ];
+        sliceConfig.MemoryMax = cfg.workload.sharedMemoryMax;
+      };
 
       nix.gc = {
         automatic = true;
@@ -1368,6 +1371,34 @@ in
     ))
 
     (lib.mkIf hasDashboard {
+      systemd.services.forge-box-sample = {
+        description = "Forge box sample: record the memory workloads and Nix builds use";
+        serviceConfig = {
+          Type = "oneshot";
+          User = cfg.user;
+          Group = cfg.user;
+          WorkingDirectory = cfg.stateDir;
+          Environment = [ "FORGE_STATE_DIR=${cfg.stateDir}" ];
+          ExecStart = "${cfg.package}/bin/forge-box-sample";
+          PrivateNetwork = true;
+          IPAddressDeny = "any";
+          RestrictAddressFamilies = [ "AF_UNIX" ];
+          PrivateDevices = true;
+          CapabilityBoundingSet = "";
+        }
+        // hardening;
+      };
+
+      systemd.timers.forge-box-sample = {
+        description = "Sample the box every minute";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnBootSec = "1min";
+          OnUnitActiveSec = "1min";
+          AccuracySec = "1s";
+        };
+      };
+
       environment.systemPackages = [ pkgs.sqlite ];
 
       systemd.services.forge-migrate = {

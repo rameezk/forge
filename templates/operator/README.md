@@ -1216,6 +1216,14 @@ The Insights Risk tab shows `auto-merged` as a count of its own, outside the
 held up rate, and the Board's done column marks an auto-merged ticket with an
 `auto-merged` pill.
 
+## The box's memory
+
+The Insights Box tab shows how much memory running workloads and Nix builds are
+using against the limit they share,
+`forge.runtime.workload.sharedMemoryMax`. Cached files the kernel can drop are
+left out. `forge-box-sample` records it every minute, and samples older than 30
+days are deleted.
+
 ## The workload sandbox
 
 Every workload's harness, and every subagent it spawns, runs in a bubblewrap

@@ -59,6 +59,7 @@ let
       "forge-grading"
       "forge-auto-merge"
       "forge-clean-up"
+      "forge-box-sample"
       "forge-migrate"
       "forge-frontier"
       "forge-frontend"

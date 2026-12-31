@@ -25,6 +25,7 @@ let
         (writeShellScriptBin "forge-dispatch-pass" "exit 0")
         (writeShellScriptBin "forge-billing" "exit 0")
         (writeShellScriptBin "forge-clean-up" "exit 0")
+        (writeShellScriptBin "forge-box-sample" "exit 0")
         (writeShellScriptBin "forge-migrate" "exit 0")
         (writeShellScriptBin "forge-frontend" "exec sleep infinity")
       ];

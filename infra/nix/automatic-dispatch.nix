@@ -81,6 +81,9 @@ let
       (writeShellScriptBin "forge-clean-up" ''
         exit 0
       '')
+      (writeShellScriptBin "forge-box-sample" ''
+        exit 0
+      '')
       (writeShellScriptBin "forge-migrate" ''
         exit 0
       '')
