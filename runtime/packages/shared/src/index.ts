@@ -383,3 +383,4 @@ export {
 export type { OperatorTicket } from './operator-ticket.ts';
 export { diskReadingOf, freeShareOf, holdsNewWork, requireRoomForWork, LOW_DISK_HOLD, type DiskFree, type DiskReading } from './disk.ts';
 export { readQueue, DEFAULT_QUIET_PERIOD_SECONDS, type Queue, type RepositoryTicket, type QueueEntry, type QueuedPullRequest, type RunningWork, type QueueRepository, type QueueSettings, type QueueWait, type QueueHold } from './queue.ts';
+export type { Unblocked, UnblockedTicket } from './queue-chains.ts';

@@ -346,3 +346,73 @@ test('given a disabled review limit, or room for every queued ticket, when the Q
     assert.deepEqual(rowsAndLimit(await queuePage(store, { maxOpenPullRequests })), [`1 ${ticket(1).url}`, `2 ${ticket(2).url}`]);
   }
 });
+
+const waitsOn = (...blockers: [string, number][]): Partial<Ticket> => ({
+  blocked: true,
+  blockedBy: blockers.map(([repository, number]) => ({ github: `rameezk/${repository}`, number, url: `https://github.com/rameezk/${repository}/issues/${number}` })),
+});
+
+const chainsOf = (body: string) =>
+  body
+    .split(/(?=<li[^>]*\sdata-queue-entry)/)
+    .slice(1)
+    .map((entry) => {
+      const fold = entry.match(/<details[^>]*\sdata-queue-fold[\s\S]*?<\/details>/)?.[0] ?? '';
+      const tokens = fold.match(/<ul|<\/ul>|<p data-queue-node[\s\S]*?<\/p>/g) ?? [];
+      return [
+        read(entry).position,
+        textOf(fold.match(/<summary[\s\S]*?<\/summary>/)?.[0] ?? ''),
+        tokens.map((token) => (token === '<ul' ? '(' : token === '</ul>' ? ')' : textOf(token))).join(' '),
+      ];
+    });
+
+test('given a running ticket that blocks a queued ticket which blocks another, when the Queue page is opened, then both are shown in turn behind the running ticket without numbers', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, waitsOn(['forge', 1])), ticket(3, waitsOn(['forge', 2]))]);
+  store.workloads.startDispatch({ repository: 'forge', number: 1, url: ticket(1).url }, 'run-1', NOW.toISOString(), 10, null);
+
+  const body = await queuePage(store);
+
+  assert.deepEqual(chainsOf(body), [['Now', 'Unblocks 2', '( #2 Ticket 2 ( #3 Ticket 3 ) )']]);
+  assert.match(body, new RegExp(`<a href="${ticket(3).url}"`));
+});
+
+test('given a queued ticket blocked by two numbered tickets in different repositories and one forge cannot read, when the Queue page is opened, then it is behind both, each time naming the others as also needed', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+  poll(store, 'dotfiles', [ticket(3), ticket(4, { ...waitsOn(['forge', 1], ['dotfiles', 3]), unreadableBlockers: 1 })]);
+
+  assert.deepEqual(chainsOf(await queuePage(store)), [
+    ['1', 'Unblocks 1', '( dotfiles #4 Ticket 4 also needs dotfiles#3 and 1 ticket forge cannot read )'],
+    ['2', 'Unblocks 1', '( #4 Ticket 4 also needs forge#1 and 1 ticket forge cannot read )'],
+  ]);
+});
+
+test('given two queued tickets that block each other behind a numbered ticket, when the Queue page is opened, then it loads and each chain ends, counting each ticket once', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, waitsOn(['forge', 1], ['forge', 3])), ticket(3, waitsOn(['forge', 1], ['forge', 2])), ticket(4)]);
+
+  assert.deepEqual(chainsOf(await queuePage(store)), [
+    ['1', 'Unblocks 2', '( #2 Ticket 2 also needs #3 ( #3 Ticket 3 also needs #1 ) #3 Ticket 3 also needs #2 )'],
+    ['2', '', ''],
+  ]);
+});
+
+test('given a ticket reached through two blockers in one chain, when the Queue page is opened, then its later appearance says what it unblocks is listed above', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, waitsOn(['forge', 1])), ticket(3, waitsOn(['forge', 1])), ticket(4, waitsOn(['forge', 2], ['forge', 3])), ticket(5, waitsOn(['forge', 4]))]);
+
+  assert.deepEqual(chainsOf(await queuePage(store)), [
+    ['1', 'Unblocks 4', '( #2 Ticket 2 ( #4 Ticket 4 also needs #3 ( #5 Ticket 5 ) ) #3 Ticket 3 ( #4 Ticket 4 also needs #2 (what it unblocks is listed above) ) )'],
+  ]);
+});
+
+test('given a ticket in Held that a queued ticket waits on, when the Queue page is opened, then the chain is shown with the held entry', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, waitsOn(['forge', 1]))]);
+  failPoll(store, 'forge');
+
+  const body = await queuePage(store);
+
+  assert.deepEqual(chainsOf(held(body)), [['', 'Unblocks 1', '( #2 Ticket 2 )']]);
+});

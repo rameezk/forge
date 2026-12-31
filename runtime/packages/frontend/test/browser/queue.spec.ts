@@ -16,11 +16,13 @@ const ticket = (number: number): Ticket => ({
   assignees: [],
 });
 
-const seed = (store: Store) => {
+const poll = (store: Store, tickets: Ticket[]) => {
   const repository = { repository: 'forge', github: 'rameezk/forge' };
-  store.frontier.replaceFrontier({ ...repository, polledAt: new Date().toISOString(), closed: [], requests: [], tickets: [ticket(1), ticket(2), ticket(3)] });
+  store.frontier.replaceFrontier({ ...repository, polledAt: new Date().toISOString(), closed: [], requests: [], tickets });
   store.frontier.recordBranchRules({ ...repository, failures: [] });
 };
+
+const seed = (store: Store) => poll(store, [ticket(1), ticket(2), ticket(3)]);
 
 const rows = (page: Page) =>
   page.locator('[data-queue-entry]').evaluateAll((entries) =>
@@ -81,3 +83,53 @@ for (const [screen, viewport] of [['desktop', { width: 1280, height: 800 }], ['p
     });
   });
 }
+
+const issue = (number: number, repository = 'forge') => ({ github: `rameezk/${repository}`, number, url: `https://github.com/rameezk/${repository}/issues/${number}` });
+
+const titled = (number: number, title: string, ...blockers: ReturnType<typeof issue>[]): Ticket => ({ ...ticket(number), title, blocked: blockers.length > 0, blockedBy: blockers });
+
+const chainTitle = 'Group blockers outside the queue';
+
+const seedChain = (store: Store, first = 'Read the queue'): void => {
+  poll(store, [
+    titled(1, first),
+    titled(2, 'Show the chains behind each entry, with a title long enough to wrap on a narrow phone screen', issue(1), issue(123456, 'a-repository-with-a-very-long-name-that-cannot-break')),
+    titled(3, chainTitle, issue(2)),
+  ]);
+};
+
+test('given an entry that unblocks other tickets, when the page is opened on a phone, then the chain is folded under its entry, opens on a tap, stays open as the page updates and does not scroll sideways', async ({ page, dashboard }) => {
+  const { store } = dashboard;
+  seedChain(store);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/queue');
+
+  const entry = page.locator('[data-queue-entry]').first();
+  const chained = entry.locator('[data-queue-node]').filter({ hasText: chainTitle });
+  await expect(entry.getByText('Unblocks 2').filter({ visible: true })).toHaveCount(1);
+  await expect(chained.filter({ visible: true })).toHaveCount(0);
+
+  await entry.locator('summary').click();
+
+  await expect(chained.filter({ visible: true })).toHaveCount(1);
+  seedChain(store, 'Read the queue, retitled');
+  await expect(entry.locator('[data-queue-title]')).toHaveText('Read the queue, retitled');
+  await expect(chained.filter({ visible: true })).toHaveCount(1);
+
+  seedChain(store);
+  await expect(entry.locator('[data-queue-title]')).toHaveText('Read the queue');
+  expect(await sidewaysOverflow(page)).toBe(0);
+});
+
+test('given an entry that unblocks other tickets, when the page is opened on a desktop, then the chain is shown beside its entry with no fold', async ({ page, dashboard }) => {
+  seedChain(dashboard.store);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/queue');
+
+  const entry = page.locator('[data-queue-entry]').first();
+  await expect(entry.locator('summary')).toBeHidden();
+  const title = await entry.locator('[data-queue-title]').boundingBox();
+  const chain = await entry.locator('[data-queue-chain]').filter({ visible: true }).first().boundingBox();
+  expect(chain!.x).toBeGreaterThan(title!.x + title!.width - 1);
+  expect(await sidewaysOverflow(page)).toBe(0);
+});

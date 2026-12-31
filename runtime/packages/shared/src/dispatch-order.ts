@@ -57,7 +57,7 @@ export const certainUrgencies = (
   return urgencies;
 };
 
-const issueKey = (github: string, number: number): string => ticketKey(github.toLowerCase(), number);
+export const issueKey = (github: string, number: number): string => ticketKey(github.toLowerCase(), number);
 
 const tiersOf = (
   frontier: readonly RepositoryFrontier[],

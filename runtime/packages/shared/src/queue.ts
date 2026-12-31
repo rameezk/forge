@@ -1,5 +1,6 @@
 import { certainUrgencies, rankDispatches, type DispatchOrder, type DispatchRaises, type DispatchRanking, type DispatchRef } from './dispatch-order.ts';
 import { ticketKey } from './dispatch.ts';
+import { awaitsStart, unblockChains, type Unblocked } from './queue-chains.ts';
 import type { RepositoryFrontier, Ticket } from './frontier.ts';
 import type { ConflictResolutionRecord } from './conflict-resolution.ts';
 import type { RevisedPullRequest, RevisionRecord } from './revision.ts';
@@ -49,10 +50,10 @@ export type QueueHold =
   | { reason: 'branch-rules'; failures: string[] | null };
 
 export interface Queue {
-  running: RunningWork[];
-  entries: (QueueEntry & { reason: string; wait: QueueWait | null })[];
+  running: (RunningWork & Unblocked)[];
+  entries: (QueueEntry & { reason: string; wait: QueueWait | null } & Unblocked)[];
   reviewLimitAfter: number | null;
-  held: (QueueEntry & { holds: QueueHold[] })[];
+  held: (QueueEntry & { holds: QueueHold[] } & Unblocked)[];
   assigned: RepositoryTicket[];
 }
 
@@ -116,6 +117,14 @@ const declares = (
   trigger: 'ticket' | 'feedback' | 'conflict',
 ): boolean => Object.hasOwn(repositories, name) && repositories[name]?.on?.[trigger] !== undefined;
 
+const runningDispatches = (store: Store, now: string): Set<string> =>
+  new Set(
+    store.workloads
+      .listDispatches(now)
+      .filter(({ state }) => state === 'running')
+      .map(({ repository, number }) => ticketKey(repository, number)),
+  );
+
 const ticketHolds = (settings: QueueSettings, { repository, lastError }: RepositoryFrontier): QueueHold[] => {
   const holds: QueueHold[] = [];
   if (lastError !== null) holds.push({ reason: 'poll-failed' });
@@ -127,8 +136,8 @@ const readyTickets = (
   store: Store,
   settings: QueueSettings,
   frontier: readonly RepositoryFrontier[],
-  now: string,
-): { tickets: RepositoryTicket[]; assigned: RepositoryTicket[]; raisesOf: DispatchRanking['raisesOf'] } => {
+  running: ReadonlySet<string>,
+): { tickets: RepositoryTicket[]; assigned: RepositoryTicket[] } & DispatchRanking => {
   const { compare, raisesOf } = rankDispatches(frontier, {
     order: settings.order,
     priorities: new Map(
@@ -136,29 +145,18 @@ const readyTickets = (
     ),
     urgencies: certainUrgencies(store.urgency, frontier, settings.order),
   });
-  const running = new Set(
-    store.workloads
-      .listDispatches(now)
-      .filter(({ state }) => state === 'running')
-      .map(({ repository, number }) => ticketKey(repository, number)),
-  );
   const ticketStopped = new Set(
     frontier.filter((state) => ticketHolds(settings, state).length > 0).map(({ repository }) => repository),
   );
   const ready = frontier
     .flatMap(({ repository, tickets }) =>
       tickets
-        .filter(
-          (ticket) =>
-            ticket.forgeReady &&
-            !ticket.blocked &&
-            !ticket.forHuman &&
-            !running.has(ticketKey(repository, ticket.number)),
-        )
+        .filter((ticket) => !ticket.blocked && awaitsStart(repository, ticket, running))
         .map((ticket) => ({ ...ticket, repository })),
     );
   return {
     tickets: ready.filter(({ assignees }) => assignees.length === 0).toSorted(compare),
+    compare,
     raisesOf,
     assigned: ready.filter(({ repository, assignees }) => assignees.length > 0 && !ticketStopped.has(repository)),
   };
@@ -187,7 +185,8 @@ const runningWork = (
   titles: ReadonlyMap<string, string>,
   closes: ReadonlyMap<string, readonly number[]>,
   now: string,
-): RunningWork[] => {
+  unblocked: (work: Pick<QueueEntry, 'kind' | 'repository' | 'number'>) => Unblocked,
+): Queue['running'] => {
   const pullRequests = (
     kind: 'revision' | 'conflict-resolution',
     workloads: readonly (RevisionRecord | ConflictResolutionRecord)[],
@@ -215,7 +214,7 @@ const runningWork = (
   ]
     .filter(({ state }) => state === 'running')
     .toSorted((a, b) => a.startedAt.localeCompare(b.startedAt))
-    .map(({ work }) => work);
+    .map(({ work }) => ({ ...work, ...unblocked(work) }));
 };
 
 const withWaits = (
@@ -275,7 +274,8 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
         declares(settings, repository, 'feedback') && !resolving.has(ticketKey(repository, number)),
     );
   const frontier = store.frontier.listFrontier();
-  const { tickets, assigned, raisesOf } = readyTickets(store, settings, frontier, now);
+  const running = runningDispatches(store, now);
+  const { tickets, assigned, compare, raisesOf } = readyTickets(store, settings, frontier, running);
   const titles = knownTitles(store, frontier);
   const closes = store.workloads.closesByPullRequest();
   const queued = (pull: RevisedPullRequest): QueuedPullRequest => ({
@@ -289,16 +289,23 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
     ...tickets.map((ticket): QueueEntry => ({ kind: 'dispatch', ...ticket, urgency: store.urgency.currentGrade(ticket.repository, ticket.number) })),
   ];
   const holdsOf = holdsOn(settings, frontier);
+  const chainsBehind = unblockChains(frontier, running, compare);
+  const unblocked = ({ kind, repository, number }: Pick<QueueEntry, 'kind' | 'repository' | 'number'>) =>
+    chainsBehind(repository, kind === 'dispatch' ? [number] : (closes.get(ticketKey(repository, number)) ?? []));
   const startable: QueueEntry[] = [];
   const held: Queue['held'] = [];
   for (const entry of entries) {
     const holds = holdsOf(entry);
     if (holds.length === 0) startable.push(entry);
-    else held.push({ ...entry, holds });
+    else held.push({ ...entry, holds, ...unblocked(entry) });
   }
   return {
-    running: runningWork(store, titles, closes, now),
-    entries: withWaits(store, settings, now, startable).map((entry) => ({ ...entry, reason: reasonFor(entry, settings, raisesOf, now) })),
+    running: runningWork(store, titles, closes, now, unblocked),
+    entries: withWaits(store, settings, now, startable).map((entry) => ({
+      ...entry,
+      reason: reasonFor(entry, settings, raisesOf, now),
+      ...unblocked(entry),
+    })),
     reviewLimitAfter: reviewLimitAfter(store, settings, now, startable),
     held,
     assigned,
