@@ -172,6 +172,7 @@ test('given a long step and a new one covering the last few days of 26 weeks, wh
     ...onDay('long', 5, '2026-04-10'),
     ...onDay('middle', 5, second, { cost: 2, fingerprint: OPUS }),
     ...onDay('newest', 5, '2026-09-26', { cost: 3, fingerprint: GLM }),
+    ...onDay('beside', 5, '2026-04-10', { repository: 'site', cost: 0.1 }),
   ];
   for (const second of ['2026-09-15', '2026-07-20']) {
     const [long, middle, newest] = stepsOf(panelsOf(await open(seeds(second), '?per=week'))[0]!.body);
@@ -339,7 +340,7 @@ test('given new cohorts on neighbouring days of 90 and one a week before, when t
   ]);
 });
 
-test('given a new cohort on each of the last 30 days of 90, when the Cost tab is opened, then in the phone and wide charts each triangle sits on the day of the latest change it covers, clear of the others', async () => {
+test('given a new cohort on each of the last 30 days of 90, when the Cost tab is opened, then at every drawn width each triangle sits on the day of the latest change it covers, clear of the others', async () => {
   const dates = Array.from({ length: 30 }, (_, index) => new Date(Date.UTC(2026, 7, 30 + index)).toISOString().slice(0, 10));
   const versioned = (index: number) => ({ ...SONNET, harnessVersion: `2.${index}.0` });
   const page = await dashboard([
@@ -347,8 +348,10 @@ test('given a new cohort on each of the last 30 days of 90, when the Cost tab is
     ...dates.flatMap((date, index) => onDay(`release${index}-`, 1, date, { fingerprint: versioned(index) })),
   ]).costPage('?from=2026-07-01&to=2026-09-28');
 
-  const counts = (['wide', 'narrow'] as const).map((layout) => {
-    const chart = chartsIn(panelsOf(page)[0]!.body, layout)[0]!;
+  const { body } = panelsOf(page)[0]!;
+  const charts = [...chartsIn(body, 'wide'), ...chartsIn(body, 'narrow')];
+  const counts = charts.map((chart) => {
+    const layout = chart.match(/viewBox="0 0 (\d+) /)![1];
     const triangles = trianglesOf(chart);
     const dayCenters = new Map([...chart.matchAll(/data-median data-day="([^"]+)"[^>]*translate\(([\d.]+) /g)].map(([, day, x]) => [day!, Number(x)]));
 
@@ -358,12 +361,13 @@ test('given a new cohort on each of the last 30 days of 90, when the Cost tab is
     }
     for (const [index, { x }] of triangles.slice(1).entries()) assert.ok(x - triangles[index]!.x >= 8, `${layout} triangles overlap at ${x}`);
     assert.equal(triangles.at(-1)!.day, '2026-09-28');
-    assert.match(triangles.at(-1)!.title, /^Sep \d+ to Sep 28 - \d+ config changes: Harness version changed$/);
+    assert.match(triangles.at(-1)!.title, /^(Sep \d+ to Sep 28 - \d+ config changes: |Sep 28 - )Harness version changed$/);
     assert.equal(triangles.reduce((total, { title }) => total + Number(title.match(/(\d+) config changes/)?.[1] ?? 1), 0), dates.length);
     return triangles.length;
   });
 
-  assert.ok(counts[1]! < counts[0]!, `the phone chart has ${counts[1]} triangles and the wide one ${counts[0]}`);
+  assert.equal(counts.length, 6);
+  assert.ok(counts.at(-1)! < counts[0]!, `the phone chart has ${counts.at(-1)} triangles and the narrowest wide one ${counts[0]}`);
 });
 
 const marked = (page: string) => trianglesOf(panelsOf(page)[0]!.body).map(({ day, title }) => [day, title]);

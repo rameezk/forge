@@ -52,19 +52,51 @@ test('given billed and list-price spend that is merged, still open and not merge
   }
 });
 
-test('given merged spend, steps and a config change, when the Cost tab is opened with daily, weekly and monthly columns, then each narrow typical cost chart carries the same data as its wide one, triangles aside', async () => {
-  const { costPage } = dashboard(SEEDS, undefined, { clock: () => new Date(SPEND_NOW) });
-  const typicalIn = (page: string, layout: 'wide' | 'narrow'): string[][] =>
-    chartsIn(page, layout).filter((chart) => !chart.includes('data-spend-panel')).map(dataOf);
+const typicalPanelsIn = (page: string): string[][] =>
+  [...page.matchAll(/<figure[^>]*data-typical-panel[\s\S]*?<\/figure>/g)].map(([figure]) => figure.match(/<svg[\s\S]*?<\/svg>/g) ?? []);
+
+const PANELS: Seed[] = [...SEEDS, ...days('site', 6, { repository: 'site', cost: 4 }), ...days('site-bumped', 11, { repository: 'site', cost: 5, fingerprint: { ...SONNET, harnessVersion: '2.0.0' } })];
+
+const assertDrawnAt = async (seeds: Seed[], panels: number, widths: number[]): Promise<void> => {
+  const { costPage } = dashboard(seeds, undefined, { clock: () => new Date(SPEND_NOW) });
 
   for (const period of ['day', 'week', 'month']) {
-    const page = await costPage(`?per=${period}`);
-    const wide = typicalIn(page, 'wide');
+    const drawn = typicalPanelsIn(await costPage(`?per=${period}`));
 
-    assert.equal(wide.length, 1);
-    assert.deepEqual(typicalIn(page, 'narrow'), wide);
-    assert.notDeepEqual(wide[0], []);
+    assert.equal(drawn.length, panels);
+    for (const versions of drawn) {
+      const data = versions.map(dataOf);
+      assert.deepEqual(versions.map(widthOf), widths);
+      for (const mark of [/^data-step=/, /^data-median/, /^<title>/]) assert.ok(data[0]!.some((entry) => mark.test(entry)), `no ${mark}`);
+      for (const other of data) assert.deepEqual(other, data[0]);
+    }
   }
+};
+
+test('given two typical cost panels with several steps, when the Cost tab is opened with daily, weekly and monthly columns, then each is drawn at every width with the same steps, dots and hover text, triangles aside', async () => {
+  await assertDrawnAt(PANELS, 2, [595, 348, 470, 595, 723, 288]);
+});
+
+test('given one typical cost panel with several steps, when the Cost tab is opened with daily, weekly and monthly columns, then it is drawn at every lone width with the same steps, dots and hover text, triangles aside', async () => {
+  await assertDrawnAt(SEEDS, 1, [574, 720, 958, 1214, 1480, 288]);
+});
+
+test('given a lone panel with a short step between two others, when the Cost tab is opened, then wider versions carry more date labels and the step label that only fits there', async () => {
+  const opus = { ...SONNET, model: 'anthropic/claude-opus-5.5' };
+  const { costPage } = dashboard(
+    [...days('long', 1, { fingerprint: GLM }), ...days('short', 16, { fingerprint: opus }), ...days('newest', 26)].map((seed) => ({ ...seed, start: seed.start!.replace('2026-10', '2026-09') })),
+    undefined,
+    { clock: () => new Date(SPEND_NOW) },
+  );
+
+  const [versions] = typicalPanelsIn(await costPage('?from=2026-07-20&to=2026-10-17'));
+  const byWidth = [...versions!].sort((a, b) => widthOf(a) - widthOf(b)).filter((chart) => widthOf(chart) !== 288);
+
+  const dates = byWidth.map((chart) => chart.match(/data-day-label/g)!.length);
+  assert.deepEqual(dates, [...new Set(dates)].sort((a, b) => a - b));
+  const steps = byWidth.map((chart) => chart.match(/<tspan[^>]*>[^<]*·[^<]*<\/tspan>/g)!.length);
+  assert.deepEqual(steps, [...steps].sort((a, b) => a - b));
+  assert.ok(steps.at(-1)! > steps[0]!, `step labels ${steps}`);
 });
 
 test('given daily columns over three months, when the Cost tab is opened, then each wider version of the spend chart carries more date labels', async () => {

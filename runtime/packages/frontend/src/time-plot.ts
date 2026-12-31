@@ -35,6 +35,17 @@ export const chartLayouts = (wide: { width: number; labels: number }[], narrow: 
   { ...narrow, layout: 'narrow', width: NARROW_WIDTH, classes: 'mx-auto block max-w-72 sm:hidden' },
 ];
 
+export const FULL_CARD_LAYOUTS = chartLayouts(
+  [
+    { width: 574, labels: 6 },
+    { width: 720, labels: 8 },
+    { width: 958, labels: 11 },
+    { width: 1214, labels: 14 },
+    { width: 1480, labels: 17 },
+  ],
+  { labels: 3 },
+);
+
 interface TimePlot {
   width: number;
   height: number;
