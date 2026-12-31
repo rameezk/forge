@@ -1,4 +1,4 @@
-import { isDiagnosisCategory, UNKNOWN_COHORT, type DiagnosisCategory, type DispatchState, type RunRecord } from '@forge/shared';
+import { isDiagnosisCategory, UNKNOWN_COHORT, type DiagnosisCategory, type DispatchState, type RunRecord, type TicketTitle } from '@forge/shared';
 import { addDays, dayOf, dayRange, parseDay } from './days.ts';
 import { automaticRange, type Period } from './periods.ts';
 
@@ -88,9 +88,9 @@ export const parseWorkloadFilter = (query: Record<string, string>): WorkloadFilt
   return Object.keys(filter).length === 0 ? { range: DEFAULT_RANGE, byDefault: true } : filter;
 };
 
-const matchesSearch = (run: RunRecord, search: string): boolean => {
+const matchesSearch = (run: RunRecord, title: string, search: string): boolean => {
   const needle = search.toLowerCase();
-  return run.worker.toLowerCase().includes(needle) || String(run.ticket?.number ?? '') === search;
+  return run.worker.toLowerCase().includes(needle) || title.toLowerCase().includes(needle) || String(run.ticket?.number ?? '') === search;
 };
 
 export const filterWorkloads = (
@@ -101,6 +101,7 @@ export const filterWorkloads = (
   stateOf: (run: RunRecord) => DispatchState,
   categories: ReadonlyMap<string, DiagnosisCategory>,
   cohorts: ReadonlyMap<string, string>,
+  titles: ReadonlyMap<string, TicketTitle>,
   ignoreStatus = false,
 ): RunRecord[] => {
   const days = rangeDays(filter, now, timeZone);
@@ -109,7 +110,7 @@ export const filterWorkloads = (
   return runs.filter(
     (run) =>
       (ignoreStatus || filter.status === undefined || stateOf(run) === filter.status) &&
-      (filter.search === undefined || matchesSearch(run, filter.search)) &&
+      (filter.search === undefined || matchesSearch(run, titles.get(run.id)?.title ?? '', filter.search)) &&
       (filter.worker === undefined || run.worker === filter.worker) &&
       (filter.repository === undefined || run.ticket?.repository === filter.repository) &&
       (filter.model === undefined || run.model === filter.model) &&

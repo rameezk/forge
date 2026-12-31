@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Store } from '@forge/shared';
 import type { RunRecord } from '@forge/shared';
 import { appOver, runRecord } from './fixtures.ts';
-import { rowFor, textOf, tile } from './html.ts';
+import { cardFor, rowFor, textOf, tile } from './html.ts';
 
 const sampleRun = (overrides: Partial<RunRecord> = {}): RunRecord =>
   runRecord({ status: 'success', costStatus: 'billed', unconfirmedEstimateUsd: 0, ticket: null, maxCostUsd: null, ...overrides });
@@ -256,4 +256,48 @@ test('given a subscription workload carrying an unconfirmed estimate, when the l
 
   assert.equal(workloadsTile(body), 'Workloads 2 of 2');
   assert.equal(costTile(body), 'Cost $0.20');
+});
+
+const TITLE = 'Carry one name across a ticket';
+
+const titled = (store: Store, run: RunRecord, title: string, spec: { number: number; title: string; url: string } | null = null): number => {
+  store.runs.insertRun(run);
+  const start = store.workloads.startDispatch(run.ticket!, run.id, run.startTime, 100, null, { title, spec });
+  assert.ok('started' in start);
+  return start.started;
+};
+
+const opened = async (store: Store, path = '/workloads?range=any'): Promise<string> => (await appOver(store).request(path)).text();
+
+const shownTitle = (fragment: string): string => textOf(fragment.match(/<span[^>]*\sdata-ticket-title[^>]*>[\s\S]*?<\/span>/)?.[0] ?? '');
+
+test('given a dispatch and a revision that share a saved ticket title, when the list is opened, then both show it under their number in the table and on the cards, and a workload with none shows no title', async () => {
+  const store = Store.open(':memory:');
+  const dispatched = sampleRun({ id: 'dispatched', ticket: ticketIn('forge', 7) });
+  const dispatch = titled(store, dispatched, TITLE);
+  const url = 'https://github.com/rameezk/forge/pull/9';
+  store.workloads.endDispatch(dispatch, { state: 'done', pullRequest: { number: 9, url } }, dispatched.endTime!);
+  const revised = { repository: 'forge', number: 9, url };
+  store.runs.insertRun(sampleRun({ id: 'revised', ticket: null }));
+  store.workloads.startRevision(revised, [7], 'revised', dispatched.startTime, 100);
+  store.runs.insertRun(sampleRun({ id: 'diagnosis', ticket: ticketIn('forge', 7) }));
+  store.diagnoses.startDiagnosis('dispatched', 'diagnosis', dispatched.startTime);
+  store.runs.insertRun(sampleRun({ id: 'untitled', ticket: ticketIn('forge', 8) }));
+
+  const body = await opened(store);
+
+  for (const id of ['dispatched', 'revised', 'diagnosis']) {
+    assert.equal(shownTitle(rowFor(body, id)), TITLE);
+    assert.equal(shownTitle(cardFor(body, id)), TITLE);
+  }
+  assert.doesNotMatch(rowFor(body, 'untitled') + cardFor(body, 'untitled'), /data-ticket-title/);
+});
+
+test('given workloads with different saved ticket titles, when part of one title is searched in another case, then only the workloads with that title list, and spec titles do not match', async () => {
+  const store = Store.open(':memory:');
+  titled(store, sampleRun({ id: 'named', ticket: ticketIn('forge', 7) }), TITLE);
+  titled(store, sampleRun({ id: 'other', ticket: ticketIn('forge', 8) }), 'Reorder the board', { number: 3, title: 'One name everywhere', url: 'https://github.com/rameezk/forge/issues/3' });
+
+  assert.deepEqual(listed(await opened(store, '/workloads?search=ONE%20NAME')), ['named']);
+  assert.deepEqual(listed(await opened(store, '/workloads?search=the%20boa')), ['other']);
 });

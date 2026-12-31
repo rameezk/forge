@@ -186,7 +186,7 @@ export const createApp = ({
     ]);
     const diagnoses = store.diagnoses.listDiagnoses(now);
     const categories = store.diagnoses.latestDiagnosisCategories(now);
-    return c.html(renderList(store.runs.listRuns(), parseWorkloadFilter(c.req.query()), parsePage(c.req.query()), store.runs.listPriceEquivalents(), pullRequestWorkloads, store.workloads.mapRunDispatches(now), new Set(diagnoses.map(({ runId }) => runId)), categories, store.runs.runCohorts(), shown, at.getTime()));
+    return c.html(renderList(store.runs.listRuns(), parseWorkloadFilter(c.req.query()), parsePage(c.req.query()), store.runs.listPriceEquivalents(), pullRequestWorkloads, store.workloads.mapRunDispatches(now), new Set(diagnoses.map(({ runId }) => runId)), categories, store.runs.runCohorts(), store.workloads.mapRunTicketTitles(), shown, at.getTime()));
   });
 
   const queryOf = (query: Record<string, string>): InsightsQuery => {

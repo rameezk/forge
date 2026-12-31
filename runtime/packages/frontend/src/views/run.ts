@@ -236,7 +236,7 @@ const renderTiles = (
 
 const renderSummary = (run: RunRecord, effort: string, outcome: RunOutcome | null, workload: RunPullRequestWorkload | null, dispatch: DispatchRecord | null, diagnosis: boolean, worker: string | null, timeZone: string): Rendered => html`<p class="m-0 mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[0.9rem]" data-summary>
     ${renderRunLead(run.status, outcome)}
-    <span data-run-ticket>${renderWorkloadCell(run.ticket, workload ?? undefined, dispatch ?? undefined, diagnosis, run.ticket === null ? '' : html` ${renderAttemptsLink(run.ticket, 'All attempts')}`)}</span>
+    <span data-run-ticket>${renderWorkloadCell(run.ticket, workload ?? undefined, dispatch ?? undefined, diagnosis, { beside: run.ticket === null ? '' : html` ${renderAttemptsLink(run.ticket, 'All attempts')}` })}</span>
     ${worker === null ? '' : html`<span class="break-words"><span class="text-muted">worker</span> ${worker}</span>`}
     <span class="break-words">${run.model}</span>
     <span><span class="text-muted">effort</span> <span data-summary-effort>${effort}</span></span>

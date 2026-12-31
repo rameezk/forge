@@ -10,6 +10,23 @@ import type { AttemptConflictResolution, AttemptRevision, TicketAttempt } from '
 import type { RunFingerprint } from '../fingerprint.ts';
 import type { RunRecord } from '../run.ts';
 
+const DISPATCH_RUNS = `
+  SELECT id AS dispatch_id, run_id FROM dispatches
+  UNION ALL
+  SELECT dispatch_id, run_id FROM revisions
+  UNION ALL
+  SELECT dispatch_id, run_id FROM conflict_resolutions
+`;
+
+type TicketTitleRow = { run_id: string; ticket_title: string; spec_number: number | null; spec_title: string | null; spec_url: string | null };
+
+const toTicketTitle = (row: TicketTitleRow): TicketTitle => ({
+  title: row.ticket_title,
+  spec:
+    row.spec_number === null || row.spec_title === null || row.spec_url === null
+      ? null
+      : { number: row.spec_number, title: row.spec_title, url: row.spec_url },
+});
 
 type DispatchRow = {
   id: number;
@@ -300,31 +317,23 @@ export class Workloads {
   }
 
   ticketTitleOfRun(runId: string): TicketTitle | null {
-    const row = this.#db
+    return this.#selectTicketTitles('(SELECT $run_id AS id)', { run_id: runId }).get(runId) ?? null;
+  }
+
+  mapRunTicketTitles(): Map<string, TicketTitle> {
+    return this.#selectTicketTitles('runs', {});
+  }
+
+  #selectTicketTitles(runs: string, params: Record<string, string>): Map<string, TicketTitle> {
+    const rows = this.#db
       .prepare(
-        `SELECT ticket_title, spec_number, spec_title, spec_url FROM dispatches
-        WHERE ticket_title IS NOT NULL AND id IN (
-          SELECT dispatch_id FROM (
-            SELECT id AS dispatch_id, run_id FROM dispatches
-            UNION ALL
-            SELECT dispatch_id, run_id FROM revisions
-            UNION ALL
-            SELECT dispatch_id, run_id FROM conflict_resolutions
-          )
-          WHERE run_id = ${diagnosedRunOrSelf('$run_id')}
-        )`,
+        `SELECT target.id AS run_id, ticket_title, spec_number, spec_title, spec_url FROM ${runs} AS target
+        JOIN (${DISPATCH_RUNS}) AS linked ON linked.run_id = ${diagnosedRunOrSelf('target.id')}
+        JOIN dispatches ON dispatches.id = linked.dispatch_id
+        WHERE ticket_title IS NOT NULL`,
       )
-      .get({ run_id: runId }) as
-      | { ticket_title: string; spec_number: number | null; spec_title: string | null; spec_url: string | null }
-      | undefined;
-    if (row === undefined) return null;
-    return {
-      title: row.ticket_title,
-      spec:
-        row.spec_number === null || row.spec_title === null || row.spec_url === null
-          ? null
-          : { number: row.spec_number, title: row.spec_title, url: row.spec_url },
-    };
+      .all(params) as TicketTitleRow[];
+    return new Map(rows.map((row) => [row.run_id, toTicketTitle(row)]));
   }
 
   recordFailedStart(ticket: DispatchTicket, detail: string, at: string): void {

@@ -1,5 +1,5 @@
 import { html } from 'hono/html';
-import { DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, type DiagnosisCategory, type ListPriceEquivalent, type RunRecord, type DispatchState, type PullRequestWorkloadRecord, type RunPullRequestWorkload, type DispatchRecord } from '@forge/shared';
+import { DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, type DiagnosisCategory, type ListPriceEquivalent, type RunRecord, type DispatchState, type PullRequestWorkloadRecord, type RunPullRequestWorkload, type DispatchRecord, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { ANY_TIME, ANY_TIME_LABEL, currentRange, filterWorkloads, isFiltered, paginate, RANGE_PRESETS, STATUSES, type Page, workloadsHref, type WorkloadFilter } from '../workload-filter.ts';
 import { renderWorkloadCell } from './workload-cell.ts';
@@ -12,6 +12,9 @@ const renderReasonLine = (run: RunRecord, outcome: RunOutcome | null): Rendered 
   const line = reasonLine(reason);
   return html`<div class="mt-1 max-w-xs truncate text-[0.85rem] text-muted" title="${line}" data-reason>${line}</div>`;
 };
+
+const renderTicketTitle = (title: string | undefined, className: string): Rendered =>
+  title === undefined ? '' : html`<span class="block ${className}" data-ticket-title>${title}</span>`;
 
 const renderStatusCell = (run: RunRecord, pullRequestWorkload: PullRequestWorkloadRecord | undefined, dispatch: DispatchRecord | undefined): Rendered => {
   const outcome = runOutcomeOf(pullRequestWorkload, dispatch);
@@ -89,8 +92,8 @@ const unique = (values: (string | undefined)[]): string[] =>
 
 type StateOf = (run: RunRecord) => DispatchState;
 
-const renderChips = (all: RunRecord[], filter: WorkloadFilter, timeZone: string, now: number, stateOf: StateOf, categories: ReadonlyMap<string, DiagnosisCategory>, cohorts: ReadonlyMap<string, string>): Rendered => {
-  const scoped = filterWorkloads(all, filter, timeZone, now, stateOf, categories, cohorts, true);
+const renderChips = (all: RunRecord[], filter: WorkloadFilter, timeZone: string, now: number, stateOf: StateOf, categories: ReadonlyMap<string, DiagnosisCategory>, cohorts: ReadonlyMap<string, string>, titles: ReadonlyMap<string, TicketTitle>): Rendered => {
+  const scoped = filterWorkloads(all, filter, timeZone, now, stateOf, categories, cohorts, titles, true);
   const chips: { key: string; label: string; status: DispatchState | undefined; count: number }[] = [
     { key: 'all', label: 'All', status: undefined, count: scoped.length },
     ...STATUSES.map((status) => ({
@@ -129,7 +132,7 @@ const renderFilters = (all: RunRecord[], filter: WorkloadFilter): Rendered => {
     ${filter.cohort === undefined ? '' : html`<input type="hidden" name="cohort" value="${filter.cohort}" />`}
     ${filter.range === undefined ? '' : html`<input type="hidden" name="range" value="${filter.range}" />`}
     <label class="${FIELD}">Search
-      <input type="search" name="search" value="${filter.search ?? ''}" placeholder="Worker or ticket number" class="${CONTROL} w-full sm:w-52" />
+      <input type="search" name="search" value="${filter.search ?? ''}" placeholder="Worker, ticket or title" class="${CONTROL} w-full sm:w-52" />
     </label>
     ${renderSelect('Worker', 'worker', unique(all.map((run) => run.worker)), filter.worker)}
     ${renderSelect('Repository', 'repository', unique(all.map((run) => run.ticket?.repository)), filter.repository)}
@@ -161,14 +164,21 @@ const renderPager = (paged: Page<RunRecord>, filter: WorkloadFilter): Rendered =
     ${renderPageLink('older', 'Older', paged.hasOlder ? workloadsHref(filter, paged.page + 1) : undefined)}
   </nav>`;
 
-const renderRunCard = (run: RunRecord, runWorkload: RunPullRequestWorkload | undefined, dispatch: DispatchRecord | undefined, diagnosis: boolean, equivalents: Map<string, ListPriceEquivalent>, timeZone: string): Rendered => {
+const renderCardSubject = (run: RunRecord, runWorkload: RunPullRequestWorkload | undefined, dispatch: DispatchRecord | undefined, diagnosis: boolean, title: string | undefined): Rendered => {
+  const cell = renderWorkloadCell(run.ticket, runWorkload, dispatch, diagnosis, { title: renderTicketTitle(title, 'wrap-anywhere') });
+  return title === undefined
+    ? html`<div class="flex flex-wrap items-baseline justify-between gap-x-3"><div class="relative" data-run-ticket>${cell}</div><span class="font-semibold">${run.worker}</span></div>`
+    : html`<div class="flow-root"><span class="float-right ml-3 font-semibold">${run.worker}</span><div class="[&_a]:relative" data-run-ticket>${cell}</div></div>`;
+};
+
+const renderRunCard = (run: RunRecord, runWorkload: RunPullRequestWorkload | undefined, dispatch: DispatchRecord | undefined, diagnosis: boolean, title: string | undefined, equivalents: Map<string, ListPriceEquivalent>, timeZone: string): Rendered => {
   const pullRequestWorkload = runWorkload?.workload;
   const outcome = runOutcomeOf(pullRequestWorkload, dispatch);
   return html`<article class="relative flex flex-col gap-2 rounded-lg border border-line bg-surface p-3.5 text-[0.9rem]" data-run-card="${run.id}">
     <a href="/runs/${run.id}" class="absolute -inset-px rounded-lg" aria-label="Open ${run.worker} workload" data-card-link></a>
     <div class="flex items-center justify-between gap-3">${renderTimestamp(run.startTime, timeZone)}<div class="flex flex-wrap items-center justify-end gap-1.5">${renderRunLead(run.status, outcome)}</div></div>
     ${renderReasonLine(run, outcome)}
-    <div class="flex flex-wrap items-baseline justify-between gap-x-3"><div class="relative" data-run-ticket>${renderWorkloadCell(run.ticket, runWorkload, dispatch, diagnosis)}</div><span class="font-semibold">${run.worker}</span></div>
+    ${renderCardSubject(run, runWorkload, dispatch, diagnosis, title)}
     <div class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="wrap-anywhere text-muted">${run.model}</span><span data-effort>${configuredEffort(run)}</span></div>
     <dl class="m-0 grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-5 gap-y-1 border-t border-line pt-2">
       <div class="flex flex-col gap-0.5"><dt class="${LABEL}">Duration</dt><dd class="m-0 tabular-nums" data-duration>${renderDuration(run)}</dd></div>
@@ -188,11 +198,12 @@ export const renderList = (
   diagnoses: ReadonlySet<string>,
   categories: ReadonlyMap<string, DiagnosisCategory>,
   cohorts: ReadonlyMap<string, string>,
+  titles: ReadonlyMap<string, TicketTitle>,
   display: Display,
   now: number,
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {
   const stateOf: StateOf = (run) => runStateOf(run.status, runOutcomeOf(pullRequestWorkloads.get(run.id)?.workload, dispatches.get(run.id)));
-  const runs = filterWorkloads(all, filter, display.timeZone, now, stateOf, categories, cohorts);
+  const runs = filterWorkloads(all, filter, display.timeZone, now, stateOf, categories, cohorts, titles);
   const paged = paginate(runs, requestedPage);
   const body =
     all.length === 0
@@ -200,12 +211,12 @@ export const renderList = (
           <p class="${EMPTY}">No workloads have run yet.</p>`
       : html`<h1 class="${PAGE_TITLE}">Workloads</h1>
           ${renderTotals(runs, all, filter, equivalents)}
-          ${renderChips(all, filter, display.timeZone, now, stateOf, categories, cohorts)}
+          ${renderChips(all, filter, display.timeZone, now, stateOf, categories, cohorts, titles)}
           ${renderFilters(all, filter)}
           ${runs.length === 0
             ? html`<p class="${EMPTY}" data-empty>No workloads match.</p>`
             : html`<div class="flex flex-col gap-3 sm:hidden" data-run-cards>
-            ${runs.map((run) => renderRunCard(run, pullRequestWorkloads.get(run.id), dispatches.get(run.id), diagnoses.has(run.id), equivalents, display.timeZone))}
+            ${runs.map((run) => renderRunCard(run, pullRequestWorkloads.get(run.id), dispatches.get(run.id), diagnoses.has(run.id), titles.get(run.id)?.title, equivalents, display.timeZone))}
           </div>
           <div class="${CARD} hidden sm:block">
             <table class="${TABLE}">
@@ -226,7 +237,7 @@ export const renderList = (
                 ${paged.items.map(
                   (run) => html`<tr class="${CLICKABLE_ROW}" data-run="${run.id}">
                     <td class="${TD}">${renderTimestamp(run.startTime, display.timeZone)}</td>
-                    <td class="${TD} whitespace-nowrap tabular-nums" data-run-ticket>${renderWorkloadCell(run.ticket, pullRequestWorkloads.get(run.id), dispatches.get(run.id), diagnoses.has(run.id))}</td>
+                    <td class="${TD} whitespace-nowrap tabular-nums" data-run-ticket>${renderWorkloadCell(run.ticket, pullRequestWorkloads.get(run.id), dispatches.get(run.id), diagnoses.has(run.id), { title: renderTicketTitle(titles.get(run.id)?.title, 'max-w-72 truncate') })}</td>
                     <td class="${TD}">${renderStatusCell(run, pullRequestWorkloads.get(run.id)?.workload, dispatches.get(run.id))}</td>
                     <td class="${TD} whitespace-nowrap"><a href="/runs/${run.id}" class="${LINK} ${STRETCHED_LINK}" data-row-link>${run.worker}</a></td>
                     <td class="${TD} wrap-anywhere text-muted">${run.model}</td>
