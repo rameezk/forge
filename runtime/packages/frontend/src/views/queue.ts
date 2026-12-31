@@ -23,11 +23,12 @@ const renderEntry = (position: number | 'Now', { kind, repository, number, url, 
   </li>`;
 };
 
-export const queuePage = ({ running, entries }: Queue, display: Display): HtmlEscapedString | Promise<HtmlEscapedString> => {
-  const rows = [
-    ...running.map((work) => renderEntry('Now', work)),
-    ...entries.map((entry, index) => renderEntry(index + 1, entry)),
-  ];
+const reviewLimitLine = html`<li data-queue-review-limit class="bg-warning-soft px-3 py-2 text-[0.8125rem] font-semibold text-warning sm:px-4">Review limit: tickets below wait until a pull request merges or closes</li>`;
+
+export const queuePage = ({ running, entries, reviewLimitAfter }: Queue, display: Display): HtmlEscapedString | Promise<HtmlEscapedString> => {
+  const numbered = entries.map((entry, index) => renderEntry(index + 1, entry));
+  if (reviewLimitAfter !== null) numbered.splice(reviewLimitAfter, 0, reviewLimitLine);
+  const rows = [...running.map((work) => renderEntry('Now', work)), ...numbered];
   const body = html`<h1 class="${PAGE_TITLE}">Queue</h1>
     ${rows.length === 0 ? '' : html`<ol data-queue class="m-0 list-none divide-y divide-line rounded-lg border border-line bg-surface p-0">${rows}</ol>`}
     ${entries.length === 0 ? html`<p class="${EMPTY}${rows.length === 0 ? '' : ' mt-3'}">Nothing to start.</p>` : ''}`;

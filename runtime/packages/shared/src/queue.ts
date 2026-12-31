@@ -46,6 +46,7 @@ export type QueueWait =
 export interface Queue {
   running: RunningWork[];
   entries: (QueueEntry & { reason: string; wait: QueueWait | null })[];
+  reviewLimitAfter: number | null;
   held: (QueueEntry & { failures: string[] | null })[];
   assigned: RepositoryTicket[];
 }
@@ -222,6 +223,18 @@ const withWaits = (
   });
 };
 
+const reviewLimitAfter = (
+  store: Store,
+  { maxOpenPullRequests }: QueueSettings,
+  now: string,
+  entries: readonly QueueEntry[],
+): number | null => {
+  if (maxOpenPullRequests === null) return null;
+  const places = Math.max(0, maxOpenPullRequests - store.workloads.dispatchesInReview(now));
+  const dispatches = entries.flatMap(({ kind }, index) => (kind === 'dispatch' ? [index] : []));
+  return dispatches[places] ?? null;
+};
+
 export const readQueue = (store: Store, settings: QueueSettings, now: string): Queue => {
   const conflicts = store.workloads
     .conflictsDue(now)
@@ -258,6 +271,7 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
   return {
     running: runningWork(store, titles, closes, now),
     entries: withWaits(store, settings, now, startable).map((entry) => ({ ...entry, reason: reasonFor(entry, settings, raisesOf, now) })),
+    reviewLimitAfter: reviewLimitAfter(store, settings, now, startable),
     held,
     assigned,
   };
