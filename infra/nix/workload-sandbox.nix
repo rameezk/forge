@@ -86,6 +86,9 @@ let
         echo "$?" > fanout.out
         echo "''${#ballast}" > harness-alive.out
         ;;
+      hold)
+        python3 -c 'import time; held = b"a" * 100000000; open("held.out", "w").close(); time.sleep(600)'
+        ;;
       pair*)
         bash -c 'x=$(head -c 160000000 /dev/zero | tr "\\0" a); sleep 600'
         echo "$?" > pair.out
@@ -200,7 +203,7 @@ let
     forge.runtime.harnesses.pi.command = lib.getExe stubHarness;
     forge.runtime.workload.maxCost = null;
     forge.runtime.workers =
-      lib.genAttrs [ "plant" "linger" "hog" "fanout" "build" "pair1" "pair2" ] (name: {
+      lib.genAttrs [ "plant" "linger" "hog" "fanout" "build" "pair1" "pair2" "hold" ] (name: {
         harness = "pi";
         model = "stub/sandbox";
         prompt = name;
@@ -288,6 +291,18 @@ testers.runNixOSTest {
         kill = box.succeed("dmesg | grep oom-kill:")
         assert "oom_memcg=/forge.slice/forge-workloads.slice" in kill and "CONSTRAINT_NONE" not in kill, kill
         box.succeed("systemctl is-active forge-frontend.service sshd.service")
+
+    with subtest("the box is sampled every minute, and a sample holds at least the memory a workload holds, below the shared limit"):
+        box.succeed("systemctl start --no-block forge-runner@hold")
+        box.wait_until_succeeds("test -e /var/lib/forge/work/*/held.out", timeout=120)
+        holding_since = box.succeed("date -u +%Y-%m-%dT%H:%M:%S.000Z").strip()
+        sampled = f"select count(*) from box_samples where sampled_at > '{holding_since}' and workload_memory_bytes >= 100000000 and workload_memory_bytes < workload_memory_limit_bytes"
+        try:
+            box.wait_until_succeeds(f"sqlite3 /var/lib/forge/forge.db \"{sampled}\" | grep -qvx 0", timeout=180)
+        except Exception:
+            print(box.execute("sqlite3 -header /var/lib/forge/forge.db 'select * from box_samples' 2>&1; systemctl list-timers forge-box-sample.timer 2>&1; journalctl -u forge-box-sample --no-pager 2>&1 | tail -30; grep . /sys/fs/cgroup/forge.slice/forge-workloads.slice/memory.* 2>&1")[1])
+            raise
+        box.succeed("systemctl stop forge-runner@hold")
 
     box.succeed("install -d -o forge-runtime -g forge-runtime /var/lib/forge/work/other-run")
     box.succeed("runuser -u forge-runtime -- sh -c 'echo report > /var/lib/forge/work/other-run/report.md'")

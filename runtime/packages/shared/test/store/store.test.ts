@@ -259,6 +259,7 @@ const OWNER_OF_TABLE: Record<string, string> = {
   diagnosis_start: 'diagnoses',
   pull_request_sizes: 'pullRequestSizes',
   pull_request_size_starts: 'pullRequestSizes',
+  box_samples: 'box',
 };
 
 const TABLE_WRITTEN_BY = /\b(?:CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|ALTER\s+TABLE|DROP\s+TABLE|CREATE\s+(?:UNIQUE\s+)?INDEX(?:\s+IF\s+NOT\s+EXISTS)?\s+\w+\s+ON)\s+(\w+)/gi;
@@ -285,11 +286,11 @@ test('given the store migrations, when they run on a fresh database, then every 
 
   assert.deepEqual(
     written.filter((concern, index) => concern !== written[index - 1]),
-    ['runs', 'frontier', 'workloads', 'grades', 'urgency', 'autoMerge', 'diagnoses', 'pullRequestSizes'],
+    ['runs', 'frontier', 'workloads', 'grades', 'urgency', 'autoMerge', 'diagnoses', 'pullRequestSizes', 'box'],
   );
   assert.deepEqual(
     CONCERNS.map(({ name }) => name),
-    ['runs', 'frontier', 'workloads', 'grades', 'urgency', 'autoMerge', 'diagnoses', 'pullRequestSizes'],
+    ['runs', 'frontier', 'workloads', 'grades', 'urgency', 'autoMerge', 'diagnoses', 'pullRequestSizes', 'box'],
   );
 });
 

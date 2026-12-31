@@ -6,16 +6,17 @@ import { renderSpendChart, spendPanels } from '../spend-chart.ts';
 import { dayOf, formatDayRange, type CoveredDays } from '../days.ts';
 import type { Period } from '../periods.ts';
 import { GROUP_HEADER, renderCollapsedGroup } from '../cohort-group.ts';
-import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, type CohortInsight, type RunSpend, type RanPair, type InsightPoint, type ConfigRun, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
+import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, type BoxSample, type CohortInsight, type RunSpend, type RanPair, type InsightPoint, type ConfigRun, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { ANY_TIME, AUTOMATIC, AUTOMATIC_LABEL, currentRange, isAutomatic, workloadsHref } from '../workload-filter.ts';
+import { renderBoxReadings } from './box.ts';
 import { FINGERPRINT_FIELDS } from '../fingerprint-fields.ts';
 import { joinNames } from '../format.ts';
 import { cacheHitRate, formatCost, formatMinute, formatStarted, formatMeasure, formatElapsed, formatRate, formatBudget } from '../format.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { type Rendered, ROW, renderCohortLink, externalLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded, renderRangePresets } from './shared.ts';
 
-export const INSIGHTS_TABS = ['delivery', 'cost', 'failures', 'risk', 'size'] as const;
+export const INSIGHTS_TABS = ['delivery', 'cost', 'failures', 'risk', 'size', 'box'] as const;
 
 export type InsightsTab = (typeof INSIGHTS_TABS)[number];
 
@@ -38,6 +39,7 @@ const TAB_LABELS: Record<InsightsTab, string> = {
   failures: 'Failures',
   risk: 'Risk',
   size: 'Size',
+  box: 'Box',
 };
 
 const FIELD = 'flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.05em] text-muted';
@@ -93,10 +95,10 @@ const columnHref = ({ worker, repository }: InsightsQuery, from: string, to: str
   workloadsHref({ ...(worker === undefined ? {} : { worker }), ...(repository === undefined ? {} : { repository }), from, to });
 
 const renderTabs = (filter: InsightsQuery): Rendered =>
-  html`<nav class="mb-4 flex gap-1 border-b border-line" aria-label="Insights views" data-tabs>
+  html`<nav class="mb-4 flex flex-wrap gap-x-0 border-b border-line sm:gap-x-1" aria-label="Insights views" data-tabs>
     ${INSIGHTS_TABS.map(
       (tab) =>
-        html`<a href="${tabHref(filter, tab)}" data-tab="${tab}"${tab === filter.tab ? html` aria-current="page"` : ''} class="-mb-px border-b-2 px-3 py-2 text-[0.9rem] font-semibold no-underline ${tab === filter.tab ? 'border-fg text-fg' : 'border-transparent text-muted hover:text-fg'}">${TAB_LABELS[tab]}</a>`,
+        html`<a href="${tabHref(filter, tab)}" data-tab="${tab}"${tab === filter.tab ? html` aria-current="page"` : ''} class="-mb-px border-b-2 px-2 py-2 text-[0.9rem] sm:px-3 font-semibold no-underline ${tab === filter.tab ? 'border-fg text-fg' : 'border-transparent text-muted hover:text-fg'}">${TAB_LABELS[tab]}</a>`,
     )}
   </nav>`;
 
@@ -261,6 +263,7 @@ const TAB_COLUMNS: Record<InsightsTab, Column[]> = {
   failures: FAILURE_COLUMNS,
   risk: [],
   size: [],
+  box: [],
 };
 
 const PINNED = 'sticky left-0 z-10 shadow-[1px_0_0_var(--color-line)]';
@@ -331,6 +334,11 @@ const renderCohortTable = (cohorts: CohortInsight[], tab: InsightsTab, timeZone:
     </table>
   </div>`;
 };
+
+export const renderBox = (sample: BoxSample | null, filter: InsightsQuery, display: Display): HtmlEscapedString | Promise<HtmlEscapedString> =>
+  layout('Insights', 'insights', true, display, html`<h1 class="${PAGE_TITLE}">Insights</h1>
+    ${renderTabs(filter)}
+    ${renderBoxReadings(sample)}`);
 
 export const renderInsights = (
   cohorts: CohortInsight[],
