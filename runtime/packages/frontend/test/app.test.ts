@@ -5,59 +5,30 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '@forge/shared';
 import type { DispatchOutcome, HarnessEvent, LookupResult, RunRecord } from '@forge/shared';
-import { createApp, FileTranscriptSource } from '../src/index.ts';
-import { openingTag, textOf, tile, tileValue } from './html.ts';
+import { appOver, runRecord } from './fixtures.ts';
+import { openingTag, rowFor, textOf, tile, tileValue } from './html.ts';
 
-const sampleRun = (overrides: Partial<RunRecord> = {}): RunRecord => ({
-  id: 'run-01',
-  worker: 'refiner',
-  harness: 'pi',
-  model: 'anthropic/claude-opus-4',
-  reasoningEffort: null,
-  startTime: '2026-09-21T10:00:00.000Z',
-  endTime: '2026-09-21T10:03:20.000Z',
-  status: 'success',
-  costStatus: 'billed',
-  costUsd: 0.1234,
-  costEstimated: false,
-  unconfirmedEstimateUsd: 0,
-  listPrice: null,
-  inputTokens: 4200,
-  outputTokens: 850,
-  cacheReadTokens: 0,
-  cacheWriteTokens: 0,
-  transcriptRef: 'run-01.jsonl',
-  sessionId: 'sess-abc',
-  error: null,
-  ticket: null,
-  aliveAt: null,
-  harnessStartTime: null,
-  timeoutSeconds: null,
-  maxCostUsd: null,
-  exceededLimit: null,
-  unrecognizedModel: null,
-  counters: null,
-  ...overrides,
-});
+const sampleRun = (overrides: Partial<RunRecord> = {}): RunRecord =>
+  runRecord({ status: 'success', costStatus: 'billed', costEstimated: false, unconfirmedEstimateUsd: 0, ticket: null, maxCostUsd: null, error: null, ...overrides });
 
 const usage = { inputTokens: 5, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
 const appWith = (
   runs: RunRecord[],
-  dir: string = mkdtempSync(join(tmpdir(), 'forge-transcripts-')),
+  dir?: string,
   seed: (store: Store) => void = () => {},
 ) => {
   const store = Store.open(':memory:');
   for (const run of runs) store.runs.insertRun(run);
   seed(store);
-  return createApp({ store, transcripts: new FileTranscriptSource(dir), css: '', logo: '', idiomorph: '', client: '' });
+  return appOver(store, dir);
 };
 
 test('given several finished runs, when the list is requested, then they render newest-first with a total cost', async () => {
   const app = appWith([
-    sampleRun({ id: 'mid', worker: 'mid-worker', startTime: '2026-09-21T10:00:00.000Z', costUsd: 0.2 }),
-    sampleRun({ id: 'newest', worker: 'newest-worker', startTime: '2026-09-21T11:00:00.000Z', costUsd: 0.1 }),
-    sampleRun({ id: 'oldest', worker: 'oldest-worker', startTime: '2026-09-21T09:00:00.000Z', costUsd: 0.3 }),
+    sampleRun({ id: 'mid', worker: 'mid-worker', model: 'anthropic/claude-opus-4', startTime: '2026-09-21T10:00:00.000Z', costUsd: 0.2 }),
+    sampleRun({ id: 'newest', worker: 'newest-worker', model: 'anthropic/claude-opus-4', startTime: '2026-09-21T11:00:00.000Z', costUsd: 0.1 }),
+    sampleRun({ id: 'oldest', worker: 'oldest-worker', model: 'anthropic/claude-opus-4', startTime: '2026-09-21T09:00:00.000Z', costUsd: 0.3 }),
   ]);
 
   const res = await app.request('/workloads?range=any');
@@ -72,9 +43,6 @@ test('given several finished runs, when the list is requested, then they render 
 });
 
 const PENDING_BADGE = /<span[^>]*\sdata-badge="pending"[^>]*\stitle="Billed by OpenRouter so far[^"]*trailing them by a minute or two[^"]*"[^>]*>pending<\/span>/;
-
-const rowFor = (body: string, id: string): string =>
-  body.match(new RegExp(`<tr[^>]*\\sdata-run="${id}"[\\s\\S]*?</tr>`))?.[0] ?? '';
 
 const statusIn = (fragment: string): string =>
   fragment.match(/<span[^>]*\sdata-status="[^"]*"[^>]*>[^<]*<\/span>/)?.[0] ?? 'missing';
@@ -530,7 +498,7 @@ test('given a run with 44991 input, 3480 output, 120000 cache-read and 5009 cach
 
 test('given a run recorded before the cache split was kept, and a running run with no prompt tokens yet, when their run pages are requested, then neither shows a cache figure it does not have', async () => {
   const app = appWith([
-    sampleRun({ id: 'legacy', cacheReadTokens: null, cacheWriteTokens: null, transcriptRef: null }),
+    sampleRun({ id: 'legacy', inputTokens: 4200, cacheReadTokens: null, cacheWriteTokens: null, transcriptRef: null }),
     sampleRun({ id: 'fresh', status: 'running', endTime: null, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, transcriptRef: null }),
   ]);
 
@@ -626,8 +594,8 @@ test('given a successful run and a failed run, when each run page is requested, 
   writeFileSync(join(dir, 'ok.jsonl'), transcript('success', null));
   writeFileSync(join(dir, 'failed.jsonl'), transcript('error', 'provider exploded'));
   const app = appWith([
-    sampleRun({ id: 'ok', worker: 'ok-worker', status: 'success', transcriptRef: 'ok.jsonl' }),
-    sampleRun({ id: 'failed', worker: 'failed-worker', status: 'error', error: 'provider exploded', transcriptRef: 'failed.jsonl' }),
+    sampleRun({ id: 'ok', worker: 'ok-worker', status: 'success', endTime: '2026-09-21T10:03:20.000Z', transcriptRef: 'ok.jsonl' }),
+    sampleRun({ id: 'failed', worker: 'failed-worker', status: 'error', endTime: '2026-09-21T10:03:20.000Z', error: 'provider exploded', transcriptRef: 'failed.jsonl' }),
   ], dir);
   const list = await (await app.request('/workloads?range=any')).text();
   const listBadge = (id: string): string => statusIn(rowFor(list, id));
@@ -1208,7 +1176,7 @@ const viewWithGenerations = async (
     if (generation.outcome === 'given-up') lookups.push({ id, error: 'not found', givenUp: true });
   }
   store.runs.recordLookups(lookups, '2026-09-21T10:02:00.000Z');
-  const app = createApp({ store, transcripts: new FileTranscriptSource(dir), css: '', logo: '', idiomorph: '', client: '' });
+  const app = appOver(store, dir);
   return (await app.request(page)).text();
 };
 
