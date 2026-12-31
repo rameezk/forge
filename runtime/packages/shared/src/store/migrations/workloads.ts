@@ -1,4 +1,5 @@
 import type { Connection } from '../connection.ts';
+import { SNAPSHOT_TICKETS } from './frontier.ts';
 import { addColumnsOnce, migrateWhenNeeded } from './steps.ts';
 
 const HAS_DISPATCH_PULL_REQUEST = `
@@ -45,11 +46,7 @@ const FILL_DISPATCH_TITLES = `
     spec_number = snapshot.parent_number,
     spec_title = snapshot.parent_title,
     spec_url = snapshot.parent_url
-  FROM (
-    SELECT repository, number, title, parent_number, parent_title, parent_url FROM frontier_tickets
-    UNION ALL
-    SELECT repository, number, title, parent_number, parent_title, parent_url FROM frontier_closed
-  ) AS snapshot
+  FROM (${SNAPSHOT_TICKETS}) AS snapshot
   WHERE dispatches.ticket_title IS NULL
     AND snapshot.repository = dispatches.repository AND snapshot.number = dispatches.number;
 `;
