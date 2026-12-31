@@ -46,9 +46,6 @@ export interface DispatchConfig {
 
 export const dispatchOrderOf = (config: RuntimeConfig): DispatchOrder => config.dispatch?.order ?? 'oldest';
 
-export const repositoryPrioritiesOf = ({ repositories = {} }: RuntimeConfig): Map<string, number> =>
-  new Map(Object.entries(repositories).map(([name, { priority }]) => [name, priority ?? 0]));
-
 export const DEFAULT_MAX_CONCURRENT = 1;
 
 export const DEFAULT_MAX_OPEN_PULL_REQUESTS = 5;
