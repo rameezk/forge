@@ -10,6 +10,10 @@ The software factory itself: the declarative control plane and the runtime that 
 **Control plane**:
 The declarative layer that defines what infrastructure exists and what workloads may run, as opposed to the execution of any individual workload.
 
+**Box**:
+The one machine a forge installation runs on, where its services, store and workloads all live.
+_Avoid_: host, server, node
+
 **Workload**:
 A single isolated agent run: one execution of a worker - its harness invoked with the worker's model and prompt - produced and torn down as a unit. Later slices run a workload against a managed repository; the first runtime slice runs the harness with the prompt alone.
 _Avoid_: job, task (reserve "task" for the work a workload performs).
