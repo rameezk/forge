@@ -4,7 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { Store } from '../../src/index.ts';
+import { Store, type PolledFrontier, type TicketTitle } from '../../src/index.ts';
 
 test('given a store file whose dispatches predate pull request tracking, when the store is opened twice, then the old dispatch reads back with no pull request and a new one records its pull request', () => {
   const path = join(mkdtempSync(join(tmpdir(), 'forge-store-')), 'forge.db');
@@ -488,5 +488,106 @@ test('given feedback watches of a repository that is no longer declared, when th
   }
   store.frontier.pruneFrontier(['forge']);
   assert.deepEqual([...store.workloads.closesByPullRequest().keys()], ['forge#7']);
+  store.close();
+});
+
+const POLLED_AT = '2026-09-22T09:00:00.000Z';
+
+const issueUrl = (number: number): string => `https://github.com/rameezk/forge/issues/${number}`;
+
+const SPEC = { number: 100, title: 'Runs show their titles', url: issueUrl(100) };
+
+const snapshotOf = (openTitle: string, closedTitle: string): PolledFrontier => ({
+  repository: 'forge',
+  github: 'rameezk/forge',
+  polledAt: POLLED_AT,
+  tickets: [
+    {
+      number: 112,
+      title: openTitle,
+      url: issueUrl(112),
+      parent: SPEC,
+      createdAt: POLLED_AT,
+      forgeReady: true,
+      forHuman: false,
+      blocked: false,
+      blockedBy: [],
+      unreadableBlockers: 0,
+      assignees: [],
+    },
+  ],
+  closed: [
+    { number: 113, title: closedTitle, url: issueUrl(113), parent: null, createdAt: POLLED_AT, closedAt: POLLED_AT, forHuman: false },
+  ],
+  requests: [],
+});
+
+const dispatched = (store: Store, number: number, ticketTitle: TicketTitle | null = null): void => {
+  const at = '2026-09-21T10:00:00.000Z';
+  const start = store.workloads.startDispatch({ repository: 'forge', number, url: issueUrl(number) }, `run-${number}`, at, 10, null, ticketTitle);
+  assert.ok('started' in start);
+  store.workloads.endDispatch(start.started, { state: 'done', pullRequest: { number, url: issueUrl(number) } }, at);
+};
+
+const predateTitleFill = (path: string, statements = ''): void => {
+  const raw = new DatabaseSync(path);
+  raw.exec(`DROP TABLE IF EXISTS dispatch_title_fill; ${statements}`);
+  raw.close();
+};
+
+const DROP_TITLE_COLUMNS = ['ticket_title', 'spec_number', 'spec_title', 'spec_url']
+  .map((column) => `ALTER TABLE dispatches DROP COLUMN ${column};`)
+  .join(' ');
+
+const titlesOf = (store: Store, numbers: number[]): (TicketTitle | null)[] =>
+  numbers.map((number) => store.workloads.ticketTitleOfRun(`run-${number}`));
+
+test('given an older database with dispatches of tickets in and out of the frontier snapshot, when the store is opened, then those in it hold its ticket title and spec and the other has none', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'forge-store-')), 'forge.db');
+  const before = Store.open(path);
+  for (const number of [112, 113, 114]) dispatched(before, number);
+  before.frontier.replaceFrontier(snapshotOf('Fill existing runs', 'Save titles'));
+  before.close();
+  predateTitleFill(path, DROP_TITLE_COLUMNS);
+
+  const store = Store.open(path);
+
+  assert.deepEqual(titlesOf(store, [112, 113, 114]), [
+    { title: 'Fill existing runs', spec: SPEC },
+    { title: 'Save titles', spec: null },
+    null,
+  ]);
+  store.close();
+});
+
+test('given an older database with a title saved when a dispatch started, when the store is opened, then the fill leaves it unchanged', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'forge-store-')), 'forge.db');
+  const before = Store.open(path);
+  dispatched(before, 112, { title: 'As it started', spec: null });
+  before.frontier.replaceFrontier(snapshotOf('Renamed since', 'Save titles'));
+  before.close();
+  predateTitleFill(path);
+
+  const store = Store.open(path);
+
+  assert.deepEqual(titlesOf(store, [112]), [{ title: 'As it started', spec: null }]);
+  store.close();
+});
+
+test('given a database that has been filled in, when the snapshot changes and the store is opened again, then the titles are as the first fill left them', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'forge-store-')), 'forge.db');
+  const before = Store.open(path);
+  for (const number of [112, 115]) dispatched(before, number);
+  before.frontier.replaceFrontier(snapshotOf('Fill existing runs', 'Save titles'));
+  before.close();
+  predateTitleFill(path);
+  const filled = Store.open(path);
+  const later = snapshotOf('Renamed since', 'Save titles');
+  filled.frontier.replaceFrontier({ ...later, closed: [{ ...later.closed[0]!, number: 115, url: issueUrl(115) }] });
+  filled.close();
+
+  const store = Store.open(path);
+
+  assert.deepEqual(titlesOf(store, [112, 115]), [{ title: 'Fill existing runs', spec: SPEC }, null]);
   store.close();
 });

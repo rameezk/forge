@@ -32,6 +32,28 @@ const ADD_DISPATCH_TICKET_TITLE = `
   ALTER TABLE dispatches ADD COLUMN spec_url TEXT;
 `;
 
+const HAS_DISPATCH_TITLE_FILL = `
+  SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'dispatch_title_fill'
+`;
+
+const FILL_DISPATCH_TITLES = `
+  CREATE TABLE dispatch_title_fill (filled_at TEXT NOT NULL) STRICT;
+  INSERT INTO dispatch_title_fill VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+
+  UPDATE dispatches SET
+    ticket_title = snapshot.title,
+    spec_number = snapshot.parent_number,
+    spec_title = snapshot.parent_title,
+    spec_url = snapshot.parent_url
+  FROM (
+    SELECT repository, number, title, parent_number, parent_title, parent_url FROM frontier_tickets
+    UNION ALL
+    SELECT repository, number, title, parent_number, parent_title, parent_url FROM frontier_closed
+  ) AS snapshot
+  WHERE dispatches.ticket_title IS NULL
+    AND snapshot.repository = dispatches.repository AND snapshot.number = dispatches.number;
+`;
+
 const CREATE_DISPATCHES = `
   CREATE TABLE IF NOT EXISTS dispatches (
     id         INTEGER PRIMARY KEY,
@@ -293,4 +315,5 @@ export const migrateWorkloads = (connection: Connection): void => {
   addColumnsOnce(connection, HAS_CONFLICT_RESOLUTION_PUSHED_SHA, ADD_CONFLICT_RESOLUTION_PUSHED_SHA);
   addColumnsOnce(connection, HAS_DISPATCH_TICKET_TITLE, ADD_DISPATCH_TICKET_TITLE);
   migrateWhenNeeded(connection, HAS_OLD_WORKLOAD_STATES, MIGRATE_WORKLOAD_STATES);
+  addColumnsOnce(connection, HAS_DISPATCH_TITLE_FILL, FILL_DISPATCH_TITLES);
 };

@@ -246,6 +246,7 @@ const OWNER_OF_TABLE: Record<string, string> = {
   conflict_resolutions: 'workloads',
   conflict_resolutions_required_run: 'workloads',
   feedback_watches: 'workloads',
+  dispatch_title_fill: 'workloads',
   risk_grades: 'grades',
   grading_attempts: 'grades',
   urgency_grades: 'urgency',
