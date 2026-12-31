@@ -19,3 +19,9 @@ const REFERENCE_VIEWBOX = /viewBox="0 0 (?:720|348) /;
 
 export const oneWidthPerChart = (page: string): string =>
   page.replace(chartPattern('narrow'), '').replace(chartPattern('wide'), (chart) => (REFERENCE_VIEWBOX.test(chart) ? chart : ''));
+
+export const rowFor = (body: string, id: string): string =>
+  body.match(new RegExp(`<tr[^>]*\\sdata-run="${id}"[\\s\\S]*?</tr>`))?.[0] ?? 'missing';
+
+export const cardFor = (body: string, id: string): string =>
+  body.match(new RegExp(`<article[^>]*\\sdata-run-card="${id}"[\\s\\S]*?</article>`))?.[0] ?? 'missing';

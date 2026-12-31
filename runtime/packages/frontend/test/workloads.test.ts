@@ -1,44 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { Store } from '@forge/shared';
 import type { RunRecord } from '@forge/shared';
-import { createApp, FileTranscriptSource } from '../src/index.ts';
-import { textOf, tile } from './html.ts';
+import { appOver, runRecord } from './fixtures.ts';
+import { rowFor, textOf, tile } from './html.ts';
 
-const sampleRun = (overrides: Partial<RunRecord> = {}): RunRecord => ({
-  id: 'run-01',
-  worker: 'refiner',
-  harness: 'pi',
-  model: 'anthropic/claude-opus-4',
-  reasoningEffort: null,
-  startTime: '2026-09-21T10:00:00.000Z',
-  endTime: '2026-09-21T10:03:20.000Z',
-  status: 'success',
-  costStatus: 'billed',
-  costUsd: 0.1,
-  costEstimated: false,
-  unconfirmedEstimateUsd: 0,
-  listPrice: null,
-  inputTokens: 4200,
-  outputTokens: 850,
-  cacheReadTokens: 0,
-  cacheWriteTokens: 0,
-  transcriptRef: null,
-  sessionId: null,
-  error: null,
-  ticket: null,
-  aliveAt: null,
-  harnessStartTime: null,
-  timeoutSeconds: null,
-  maxCostUsd: null,
-  exceededLimit: null,
-  unrecognizedModel: null,
-  counters: null,
-  ...overrides,
-});
+const sampleRun = (overrides: Partial<RunRecord> = {}): RunRecord =>
+  runRecord({ status: 'success', costStatus: 'billed', costEstimated: false, unconfirmedEstimateUsd: 0, ticket: null, maxCostUsd: null, exceededLimit: null, ...overrides });
 
 const ticketIn = (repository: string, number: number) => ({
   repository,
@@ -49,14 +17,7 @@ const ticketIn = (repository: string, number: number) => ({
 const open = async (runs: RunRecord[], path = '/workloads?range=any'): Promise<string> => {
   const store = Store.open(':memory:');
   for (const run of runs) store.runs.insertRun(run);
-  const app = createApp({
-    store,
-    transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))),
-    css: '',
-    logo: '',
-    idiomorph: '',
-    client: '',
-  });
+  const app = appOver(store);
   return (await app.request(path)).text();
 };
 
@@ -136,7 +97,7 @@ test('given billed and subscription workloads, when filtered to the subscription
     listPriceEquivalentUsd: 0.03,
     createdAt: '2026-09-21T10:00:01.000Z',
   });
-  const app = createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '' });
+  const app = appOver(store);
 
   const body = await (await app.request('/workloads?model=x%2Fsub')).text();
 
@@ -190,7 +151,7 @@ test('given a ticketed and a manual workload, when opened, then the columns foll
   const headings = [...body.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((match) => match[1]);
   assert.deepEqual(headings, ['Started', 'Ticket', 'Status', 'Worker', 'Model', 'Effort', 'Duration', 'Cache hit', 'Cost']);
   const cell = (id: string): string =>
-    body.match(new RegExp(`data-run="${id}"[\\s\\S]*?(<td[^>]*data-run-ticket[\\s\\S]*?</td>)`))?.[1] ?? '';
+    rowFor(body, id).match(/<td[^>]*data-run-ticket[\s\S]*?<\/td>/)?.[0] ?? '';
   assert.equal(textOf(cell('ticketed')), 'forge #5');
   assert.match(cell('by-hand'), /<span class="text-muted">manual<\/span>/);
 });

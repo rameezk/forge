@@ -1,43 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { Store } from '@forge/shared';
 import type { RunRecord } from '@forge/shared';
-import { createApp, FileTranscriptSource } from '../src/index.ts';
+import { appOver, runRecord } from './fixtures.ts';
 import { textOf } from './html.ts';
 
-const sampleRun = (id: string, ticketNumber: number | null = null): RunRecord => ({
-  id,
-  worker: 'builder',
-  harness: 'pi',
-  model: 'z-ai/glm-5',
-  reasoningEffort: 'high',
-  startTime: '2026-09-21T10:00:00.000Z',
-  endTime: '2026-09-21T10:03:20.000Z',
-  status: 'success',
-  costStatus: 'billed',
-  costUsd: 0.1234,
-  costEstimated: false,
-  unconfirmedEstimateUsd: 0,
-  listPrice: null,
-  inputTokens: 4200,
-  outputTokens: 850,
-  cacheReadTokens: 800,
-  cacheWriteTokens: 200,
-  transcriptRef: null,
-  sessionId: null,
-  error: null,
-  ticket: ticketNumber === null ? null : { repository: 'forge', number: ticketNumber, url: `https://github.com/rameezk/forge/issues/${ticketNumber}` },
-  aliveAt: null,
-  harnessStartTime: null,
-  timeoutSeconds: 7200,
-  maxCostUsd: null,
-  exceededLimit: null,
-  unrecognizedModel: null,
-  counters: { toolCalls: 12, failedToolResults: 2, retries: 1, compactions: 0 },
-});
+const sampleRun = (id: string, ticketNumber: number | null = null): RunRecord =>
+  runRecord({
+    id,
+    status: 'success',
+    ticket: ticketNumber === null ? null : { repository: 'forge', number: ticketNumber, url: `https://github.com/rameezk/forge/issues/${ticketNumber}` },
+  });
 
 const PULL_REQUEST = 'https://github.com/rameezk/forge/pull/489';
 const AT = '2026-09-21T10:00:00.000Z';
@@ -56,7 +29,7 @@ const dashboard = () => {
   store.runs.insertRun(sampleRun('diagnosis', 7));
   store.diagnoses.startDiagnosis('dispatch', 'diagnosis', AT);
   store.runs.insertRun(sampleRun('manual'));
-  return createApp({ store, transcripts: new FileTranscriptSource(mkdtempSync(join(tmpdir(), 'forge-transcripts-'))), css: '', logo: '', idiomorph: '', client: '' });
+  return appOver(store);
 };
 
 const summaryOf = async (id: string): Promise<string> =>
