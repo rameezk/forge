@@ -334,11 +334,11 @@ const URGENCY_TONE: Record<UrgencyLevel, string> = {
   low: QUEUED_TONE,
 };
 
-export const renderUrgency = (urgency: CardUrgency): Rendered => {
+export const renderUrgency = (urgency: CardUrgency, orderingNote = ', ordered as normal'): Rendered => {
   if (urgency === null) return '';
   if ('category' in urgency) return renderNotGraded(urgency, 'data-urgency');
-  const title = `Urgency ${urgency.level}, confidence ${percent(urgency.confidence)}${urgency.uncertain ? ', uncertain, ordered as normal' : ''}`;
-  return html`<p class="${MUTED_LINE} flex flex-wrap items-center gap-x-2 gap-y-0.5"><span data-urgency="${urgency.level}"${urgency.uncertain ? raw(' data-urgency-uncertain') : ''} title="${title}" class="${PILL} ${URGENCY_TONE[urgency.level]}${urgency.uncertain ? ' outline-1 outline-dashed outline-offset-1 outline-current' : ''} whitespace-nowrap">${urgency.level}</span>${urgency.uncertain ? html`<span data-urgency-note class="text-xs text-muted">uncertain, ordered as normal</span>` : ''}</p>`;
+  const title = `Urgency ${urgency.level}, confidence ${percent(urgency.confidence)}${urgency.uncertain ? `, uncertain${orderingNote}` : ''}`;
+  return html`<p class="${MUTED_LINE} flex flex-wrap items-center gap-x-2 gap-y-0.5"><span data-urgency="${urgency.level}"${urgency.uncertain ? raw(' data-urgency-uncertain') : ''} title="${title}" class="${PILL} ${URGENCY_TONE[urgency.level]}${urgency.uncertain ? ' outline-1 outline-dashed outline-offset-1 outline-current' : ''} whitespace-nowrap">${urgency.level}</span>${urgency.uncertain ? html`<span data-urgency-note class="text-xs text-muted">uncertain${orderingNote}</span>` : ''}</p>`;
 };
 
 const renderRisk = (risk: PullRequestRisk): Rendered => {

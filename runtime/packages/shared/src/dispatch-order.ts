@@ -17,6 +17,22 @@ interface Tier {
   priority: number;
 }
 
+export interface Raise {
+  by: DispatchRef;
+}
+
+export interface DispatchRaises {
+  urgency: (Raise & { level: UrgencyLevel }) | null;
+  priority: (Raise & { value: number }) | null;
+}
+
+export interface DispatchRanking {
+  compare: (a: DispatchRef, b: DispatchRef) => number;
+  raisesOf: (ref: DispatchRef) => DispatchRaises;
+}
+
+const NO_RAISES: DispatchRaises = { urgency: null, priority: null };
+
 const NORMAL = URGENCY_LEVELS.indexOf('normal');
 
 export const OLDEST_FIRST: DispatchOrdering = {
@@ -46,12 +62,13 @@ const issueKey = (github: string, number: number): string => ticketKey(github.to
 const tiersOf = (
   frontier: readonly RepositoryFrontier[],
   { priorities, urgencies }: DispatchOrdering,
-): Map<string, Tier> => {
+): Map<string, Tier & { raises: DispatchRaises }> => {
   const entries = frontier.flatMap(({ repository, github, tickets }) =>
     tickets.map((ticket) => {
       const key = ticketKey(repository, ticket.number);
       return {
         ticket,
+        ref: dispatchRefOf(repository, ticket),
         key,
         issue: issueKey(github, ticket.number),
         own: {
@@ -68,20 +85,30 @@ const tiersOf = (
       blocking.set(blocker, [...(blocking.get(blocker) ?? []), entry]);
     }
   }
-  const tiers = new Map<string, Tier>();
+  const tiers = new Map<string, Tier & { raises: DispatchRaises }>();
   for (const { key, issue, own } of entries) {
-    let best = own;
+    const queued: typeof entries = [];
     const seen = new Set([issue]);
     const pending = [...(blocking.get(issue) ?? [])];
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
       if (seen.has(next.issue)) continue;
       seen.add(next.issue);
-      if (next.ticket.forgeReady) {
-        best = { urgency: Math.min(best.urgency, next.own.urgency), priority: Math.max(best.priority, next.own.priority) };
-      }
+      if (next.ticket.forgeReady) queued.push(next);
       pending.push(...(blocking.get(next.issue) ?? []));
     }
-    tiers.set(key, best);
+    const urgency = Math.min(own.urgency, ...queued.map((blocked) => blocked.own.urgency));
+    const priority = Math.max(own.priority, ...queued.map((blocked) => blocked.own.priority));
+    const oldest = queued.toSorted((a, b) => oldestFirst(a.ref, b.ref));
+    const raisedUrgency = urgency < own.urgency ? oldest.find((blocked) => blocked.own.urgency === urgency) : undefined;
+    const raisedPriority = priority > own.priority ? oldest.find((blocked) => blocked.own.priority === priority) : undefined;
+    tiers.set(key, {
+      urgency,
+      priority,
+      raises: {
+        urgency: raisedUrgency === undefined ? null : { level: URGENCY_LEVELS[urgency]!, by: raisedUrgency.ref },
+        priority: raisedPriority === undefined ? null : { value: priority, by: raisedPriority.ref },
+      },
+    });
   }
   return tiers;
 };
@@ -92,16 +119,24 @@ export const dispatchRefOf = (repository: string, ticket: Pick<Ticket, 'createdA
   number: ticket.number,
 });
 
-export const dispatchOrder = (
+export const rankDispatches = (
   frontier: readonly RepositoryFrontier[],
   ordering: DispatchOrdering = OLDEST_FIRST,
-): ((a: DispatchRef, b: DispatchRef) => number) => {
-  if (ordering.order === 'oldest') return oldestFirst;
+): DispatchRanking => {
+  if (ordering.order === 'oldest') return { compare: oldestFirst, raisesOf: () => NO_RAISES };
   const tiers = tiersOf(frontier, ordering);
   const tierOf = ({ repository, number }: DispatchRef): Tier =>
     tiers.get(ticketKey(repository, number)) ?? { urgency: NORMAL, priority: ordering.priorities.get(repository) ?? 0 };
-  return (a, b) => {
-    const [left, right] = [tierOf(a), tierOf(b)];
-    return left.urgency - right.urgency || right.priority - left.priority || oldestFirst(a, b);
+  return {
+    compare: (a, b) => {
+      const [left, right] = [tierOf(a), tierOf(b)];
+      return left.urgency - right.urgency || right.priority - left.priority || oldestFirst(a, b);
+    },
+    raisesOf: ({ repository, number }) => tiers.get(ticketKey(repository, number))?.raises ?? NO_RAISES,
   };
 };
+
+export const dispatchOrder = (
+  frontier: readonly RepositoryFrontier[],
+  ordering: DispatchOrdering = OLDEST_FIRST,
+): DispatchRanking['compare'] => rankDispatches(frontier, ordering).compare;

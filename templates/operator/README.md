@@ -462,7 +462,8 @@ Browse to `https://<hostname>.<tailnet>.ts.net` from a machine on your tailnet,
 as [Tailnet setup](#tailnet-setup) describes.
 
 Its Queue page lists what forge is running, marked Now, and the order in which
-it will start what is waiting across your repositories.
+it will start what is waiting across your repositories, with a line on each
+saying why it is in that place.
 
 ## Rotating a runtime secret
 

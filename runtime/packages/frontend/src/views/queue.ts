@@ -10,14 +10,15 @@ const KIND_LABELS: Record<QueueEntry['kind'], string> = {
   'conflict-resolution': 'conflict resolution',
 };
 
-const renderEntry = (position: number | 'Now', { kind, repository, number, url, title, urgency }: RunningWork) => {
+const renderEntry = (position: number | 'Now', { kind, repository, number, url, title, urgency, reason }: RunningWork & { reason?: string }) => {
   const label = `#${number}`;
   return html`<li id="queue-${kind}-${repository}-${number}" data-queue-entry class="flex items-start gap-3 px-3 py-3 sm:px-4">
     <span data-queue-position class="w-9 shrink-0 text-right font-bold tabular-nums ${position === 'Now' ? 'text-accent-text' : 'text-muted'}">${position}</span>
     <div class="min-w-0 flex-1">
       <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1"><span data-queue-kind class="${PILL} text-muted ring-1 ring-line ring-inset">${KIND_LABELS[kind]}</span><span class="min-w-0 break-words text-[0.85rem] text-muted">${repository}</span><span class="tabular-nums">${isGithubUrl(url) ? externalLink(url, label) : label}</span></p>
       ${title === null ? '' : html`<p data-queue-title class="m-0 mt-1 break-words font-medium">${title}</p>`}
-      ${renderUrgency(urgency)}
+      ${renderUrgency(urgency, '')}
+      ${reason === undefined ? '' : html`<p data-queue-reason class="m-0 mt-1 break-words text-[0.85rem] text-muted">${reason}</p>`}
     </div>
   </li>`;
 };

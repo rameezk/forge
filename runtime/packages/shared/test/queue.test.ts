@@ -232,3 +232,56 @@ test('given due revisions of pull requests closing a ticket forge dispatched and
     ],
   );
 });
+
+const reasons = ({ entries }: Queue): [string, string][] =>
+  entries.map(({ repository, number, reason }) => [`${repository}#${number}`, reason]);
+
+test('given queued tickets with a certain, an uncertain and no urgency grade in repositories of different priority, when the queue is read, then each reason gives its urgency, its repository priority and its age', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, { createdAt: '2026-09-29T07:00:00Z' }), ticket(3, { createdAt: '2026-09-29T11:30:00Z' })]);
+  poll(store, 'dotfiles', [ticket(4, { createdAt: '2026-09-27T11:00:00Z' })]);
+  grade(store, 'forge', 1, 'high');
+  grade(store, 'dotfiles', 4, 'high');
+
+  const queue = readQueue(store, settings({ repositories: { forge: { on: WORKERS }, dotfiles: { on: WORKERS, priority: 2 } } }), NOW);
+
+  assert.deepEqual(reasons(queue), [
+    ['dotfiles#4', 'High urgency; repository priority 2; open 2 days'],
+    ['forge#1', 'High urgency; open 1 day'],
+    ['forge#2', 'No urgency grade, so ordered as normal; open 5 hours'],
+    ['forge#3', 'No urgency grade, so ordered as normal; open under an hour'],
+  ]);
+});
+
+const blockedBy = (number: number): Partial<Ticket> => ({
+  blocked: true,
+  blockedBy: [{ github: 'rameezk/forge', number, url: ticket(number).url }],
+});
+
+test('given queued tickets raised by the tickets they block, when the queue is read, then each reason names the ticket that raised its urgency, its repository priority or both', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2), ticket(3), ticket(4, blockedBy(1)), ticket(5, blockedBy(3))]);
+  poll(store, 'dotfiles', [ticket(6, blockedBy(1)), ticket(7, blockedBy(2)), ticket(8, blockedBy(3))]);
+  poll(store, 'vault', [ticket(9, blockedBy(3))]);
+  grade(store, 'forge', 4, 'critical');
+  grade(store, 'forge', 5, 'high');
+  grade(store, 'dotfiles', 8, 'high');
+  const repositories = { forge: { on: WORKERS }, dotfiles: { on: WORKERS, priority: 3 }, vault: { priority: 5 } };
+
+  assert.deepEqual(reasons(readQueue(store, settings({ repositories }), NOW)), [
+    ['forge#1', 'Raised to critical urgency by forge#4, which it blocks; raised to repository priority 3 by dotfiles#6, which it blocks; open 1 day'],
+    ['forge#3', 'Raised to high urgency by forge#5, which it blocks; raised to repository priority 5 by vault#9, which it blocks; open 1 day'],
+    ['forge#2', 'No urgency grade, so ordered as normal; raised to repository priority 3 by dotfiles#7, which it blocks; open 1 day'],
+  ]);
+});
+
+test('given a queued ticket raised in both urgency and repository priority by one ticket it blocks, when the queue is read, then its reason names that ticket once', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+  poll(store, 'dotfiles', [ticket(2, blockedBy(1))]);
+  grade(store, 'dotfiles', 2, 'high');
+
+  const queue = readQueue(store, settings({ repositories: { forge: { on: WORKERS }, dotfiles: { priority: 3 } } }), NOW);
+
+  assert.deepEqual(reasons(queue), [['forge#1', 'Raised to high urgency and repository priority 3 by dotfiles#2, which it blocks; open 1 day']]);
+});
