@@ -17,12 +17,12 @@ export interface QueueSettings {
   quietPeriodSeconds: number;
 }
 
-export type QueuedTicket = Ticket & { repository: string };
+export type RepositoryTicket = Ticket & { repository: string };
 
 export type QueueEntry =
   | ({ kind: 'conflict-resolution' } & RevisedPullRequest)
   | ({ kind: 'revision' } & RevisedPullRequest)
-  | ({ kind: 'dispatch' } & QueuedTicket);
+  | ({ kind: 'dispatch' } & RepositoryTicket);
 
 export type QueueWait =
   | { reason: 'branch-rules'; failures: string[] | null }
@@ -31,7 +31,7 @@ export type QueueWait =
 
 export interface Queue {
   entries: (QueueEntry & { wait: QueueWait | null })[];
-  assigned: QueuedTicket[];
+  assigned: RepositoryTicket[];
 }
 
 const declares = (
@@ -45,7 +45,7 @@ const queuedTickets = (
   settings: QueueSettings,
   frontier: readonly RepositoryFrontier[],
   now: string,
-): { tickets: QueuedTicket[]; assigned: QueuedTicket[] } => {
+): { tickets: RepositoryTicket[]; assigned: RepositoryTicket[] } => {
   const byOrder = dispatchOrder(frontier, {
     order: settings.order,
     priorities: new Map(

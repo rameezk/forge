@@ -1,4 +1,4 @@
-import type { DispatchOrder } from '@forge/shared';
+import type { DispatchOrder, QueueRepository } from '@forge/shared';
 import { withEffort, type Worker } from './harness.ts';
 import REASONING_EFFORTS from './reasoning-efforts.json' with { type: 'json' };
 import HARNESS_PROVIDERS from './harness-providers.json' with { type: 'json' };
@@ -23,9 +23,8 @@ export interface WorkerConfig {
   maxCostUsd?: number | null;
 }
 
-export interface RepositoryConfig {
+export interface RepositoryConfig extends QueueRepository {
   github: string;
-  on?: { ticket?: string; feedback?: string; conflict?: string };
   grading?: boolean;
   autoMerge?: boolean;
   trackReviewableSize?: boolean;
@@ -34,7 +33,6 @@ export interface RepositoryConfig {
   autoMergeSizeCap?: number;
   description?: string;
   autoApprove?: boolean;
-  priority?: number;
   workflows?: boolean;
 }
 
