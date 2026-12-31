@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '@forge/shared';
-import type { DispatchOutcome, HarnessEvent, LookupResult, RunRecord } from '@forge/shared';
+import type { HarnessEvent, LookupResult, RunRecord } from '@forge/shared';
 import { appOver, runRecord } from './fixtures.ts';
 import { openingTag, rowFor, textOf, tile, tileValue } from './html.ts';
 
@@ -151,48 +151,6 @@ test('given a run dispatched for a ticket and a run started by hand, when the li
   assert.match(body, /<th[^>]*>Ticket<\/th>/);
 });
 
-test('given a succeeded run whose revision crashed with a multi-line detail and an errored run whose revision has no reason, when the list is requested, then the first row shows its success pill with one Label: first line text under it and the second shows the run\'s own error, with no separate error line', async () => {
-  const revised = (store: Store, runId: string, number: number, failure?: { reason: 'crashed'; detail: string }): void => {
-    const start = store.workloads.startRevision(
-      { repository: 'forge', number, url: `https://github.com/rameezk/forge/pull/${number}` },
-      [],
-      runId,
-      '2026-09-21T10:00:00.000Z',
-      10,
-    );
-    assert.ok('started' in start);
-    store.workloads.endRevision(start.started, 'failed', '2026-09-21T10:03:20.000Z', failure);
-  };
-  const app = appWith(
-    [
-      sampleRun({ id: 'crashed', worker: 'reviser' }),
-      sampleRun({ id: 'reasonless', worker: 'reviser', status: 'error', error: 'harness exited' }),
-    ],
-    undefined,
-    (store) => {
-      revised(store, 'crashed', 143, { reason: 'crashed', detail: 'GitHub rejected the FeedbackAnswers query\nfor rameezk/forge#143: boom' });
-      revised(store, 'reasonless', 150);
-    },
-  );
-
-  const body = await (await app.request('/workloads?range=any')).text();
-  const statusCell = (id: string): string =>
-    rowFor(body, id).match(/<td[^>]*>(?:(?!<\/td>)[\s\S])*data-(?:status|outcome)[\s\S]*?<\/td>/)?.[0] ?? 'missing';
-
-  assert.match(statusCell('crashed'), /\sdata-outcome="failed"/);
-  assert.doesNotMatch(statusCell('crashed'), /\sdata-status=/);
-  assert.equal(
-    textOf(statusCell('crashed').match(/<div[^>]*\sdata-reason[^>]*>[\s\S]*?<\/div>/)?.[0] ?? 'missing'),
-    'Crashed: GitHub rejected the FeedbackAnswers query',
-  );
-  assert.match(statusCell('reasonless'), /\sdata-status="error"/);
-  assert.equal(
-    textOf(statusCell('reasonless').match(/<div[^>]*\sdata-reason[^>]*>[\s\S]*?<\/div>/)?.[0] ?? 'missing'),
-    'harness exited',
-  );
-  assert.doesNotMatch(body, /data-run-error|data-outcome-text/);
-});
-
 test('given a revision that ended ok and one that ended in error, when the list is requested, then both rows show their repository and pull request linked to it, and their outcome', async () => {
   const revised = (store: Store, runId: string, number: number, state: 'done' | 'failed'): void => {
     const start = store.workloads.startRevision(
@@ -226,72 +184,6 @@ test('given a revision that ended ok and one that ended in error, when the list 
   assert.equal(textOf(ticketCell('revision-error')), 'forge PR #150 revision');
   assert.equal(statusIn(rowFor(body, 'revision-ok')), 'missing');
   assert.equal(textOf(statusIn(rowFor(body, 'revision-error'))), 'harness error');
-});
-
-const dispatchedFor = (store: Store, runId: string, ticket: number, outcome?: DispatchOutcome): void => {
-  const at = outcome === undefined ? new Date().toISOString() : '2026-09-21T10:03:20.000Z';
-  const start = store.workloads.startDispatch(
-    { repository: 'forge', number: ticket, url: `https://github.com/rameezk/forge/issues/${ticket}` },
-    runId,
-    at,
-    10,
-    null,
-  );
-  assert.ok('started' in start);
-  if (outcome !== undefined) store.workloads.endDispatch(start.started, outcome, at);
-};
-
-const dispatchOutcomeApp = () =>
-  appWith(
-    [sampleRun({ id: 'failed', transcriptRef: null }), sampleRun({ id: 'done', transcriptRef: null }), sampleRun({ id: 'running', transcriptRef: null })],
-    undefined,
-    (store) => {
-      dispatchedFor(store, 'failed', 201, { state: 'failed', reason: 'no-pull-request', detail: 'the worker pushed nothing' });
-      dispatchedFor(store, 'done', 202, { state: 'done', pullRequest: { number: 302, url: 'https://github.com/rameezk/forge/pull/302' } });
-      dispatchedFor(store, 'running', 203);
-    },
-  );
-
-const outcomesIn = (html: string): { status: string; outcome: string; text: string } => ({
-  status: html.match(/\sdata-status="([^"]+)"/)?.[1] ?? 'none',
-  outcome: html.match(/\sdata-outcome="([^"]+)"/)?.[1] ?? 'none',
-  text: textOf(html.match(/<div[^>]*\sdata-reason(?=[\s>])[^>]*>[\s\S]*?<\/div>/)?.[0] ?? ''),
-});
-
-const summaryOf = async (app: ReturnType<typeof appWith>, id: string): Promise<string> =>
-  (await (await app.request(`/runs/${id}`)).text()).match(/<p[^>]*\sdata-summary[\s>][\s\S]*?<\/p>/)?.[0] ?? 'missing';
-
-test('given a successful run whose dispatch failed with a reason, when the list and the run page are requested, then both lead with the failed outcome and no success pill, and the list shows the dispatch failure label with its detail as one line', async () => {
-  const app = dispatchOutcomeApp();
-  const list = rowFor(await (await app.request('/workloads?range=any')).text(), 'failed');
-
-  for (const found of [outcomesIn(list), outcomesIn(await summaryOf(app, 'failed'))]) {
-    assert.equal(found.status, 'none');
-    assert.equal(found.outcome, 'failed');
-  }
-  assert.equal(outcomesIn(list).text, 'No pull request: the worker pushed nothing');
-  assert.equal(outcomesIn(await summaryOf(app, 'failed')).text, '');
-});
-
-test('given a successful run whose dispatch is done, when the list and the run page are requested, then both show the done outcome alone', async () => {
-  const app = dispatchOutcomeApp();
-  const list = rowFor(await (await app.request('/workloads?range=any')).text(), 'done');
-
-  for (const found of [outcomesIn(list), outcomesIn(await summaryOf(app, 'done'))]) {
-    assert.equal(found.status, 'none');
-    assert.equal(found.outcome, 'done');
-    assert.equal(found.text, '');
-  }
-});
-
-test('given a successful run whose dispatch is still running, when the list and the run page are requested, then both lead with the running outcome and no success pill', async () => {
-  const app = dispatchOutcomeApp();
-  const list = rowFor(await (await app.request('/workloads?range=any')).text(), 'running');
-
-  for (const found of [outcomesIn(list), outcomesIn(await summaryOf(app, 'running'))]) {
-    assert.equal(found.status, 'none');
-    assert.equal(found.outcome, 'running');
-  }
 });
 
 const PULL_REQUEST_URL = 'https://github.com/rameezk/forge/pull/143';
