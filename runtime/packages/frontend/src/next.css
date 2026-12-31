@@ -1,0 +1,24 @@
+@import "tailwindcss" source(none);
+@source "./views/next";
+@theme static {
+  --color-*: initial;
+  --color-bg: #0F1115;
+  --color-surface: #171A20;
+  --color-raised: #20242C;
+  --color-line: #2A2F39;
+  --color-line-strong: #444C5B;
+  --color-fg: #ECEEF2;
+  --color-muted: #A6ADBA;
+  --color-person: #FF9A5C;
+  --color-forge: #93A6FF;
+  --color-landed: #7AD3A2;
+  --color-problem: #FF8D85;
+  --color-problem-soft: #3A1917;
+  --color-held: #EBC46A;
+}
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
+  }
+}

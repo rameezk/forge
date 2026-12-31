@@ -1,14 +1,17 @@
 import { html, raw } from 'hono/html';
 import { cohortHref, cohortLabel, isGithubUrl, ticketPath, type AttentionItemView, type AutoMergeStatus, type ConfigFingerprint, type DispatchState, type PullRequestState, type RepositoryProblems, type RevisionState, type RunRecord, type RunStatus, type RunTicket, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import type { DeployStatus } from '../deploy-status.ts';
+import { forgeCommitHref, isLatest, shortCommit, type DeployStatus } from '../deploy-status.ts';
 import { formatTotal, cacheHitRate, formatBudget, formatCost, formatDate, formatDuration, formatElapsed, firstLine, formatSpan, formatSpend, formatStarted, formatTokens } from '../format.ts';
 import { attentionItems, type AttentionInput } from '../attention.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { renderMarkdown } from '../markdown.ts';
+import type { AssetHrefs, Display } from '../display.ts';
 import type { RunOutcome, RunReason } from '../outcome.ts';
 import { DEFAULT_EFFORT } from '../request-record.ts';
 import { ANY_TIME, ANY_TIME_LABEL, RANGE_PRESETS } from '../workload-filter.ts';
+
+export type { AssetHrefs, Display };
 
 export type Rendered = HtmlEscapedString | Promise<HtmlEscapedString> | '';
 
@@ -22,24 +25,6 @@ const NAV: { page: Page; href: string; label: string }[] = [
 ];
 
 export const NAV_PAGES: ReadonlySet<string> = new Set(NAV.map(({ href }) => href));
-
-export interface AssetHrefs {
-  stylesheet: string;
-  logo: string;
-  idiomorph: string;
-  client: string;
-}
-
-export interface Display {
-  assets: AssetHrefs;
-  timeZone: string;
-  version?: string;
-  deploy?: DeployStatus | null;
-  grading?: GradingAttention | null;
-  autoMergePause?: AutoMergeStatus | null;
-  repositories?: readonly RepositoryProblems[];
-  lowDisk?: boolean;
-}
 
 const FOCUS_RINGS = '[&_:where(:focus-visible)]:outline-2 [&_:where(:focus-visible)]:outline-offset-2 [&_:where(:focus-visible)]:outline-accent';
 
@@ -87,7 +72,7 @@ export const PENDING = 'font-normal italic text-muted';
 
 const NAV_LINK = 'border-b-2 py-1.5 text-[0.9rem] no-underline';
 
-const LIVE_INDICATOR = "ml-auto inline-flex items-center gap-1.5 text-xs text-muted before:size-1.5 before:rounded-full before:bg-current before:content-[''] data-[state=live]:before:bg-success data-[state=reconnecting]:before:bg-warning";
+const LIVE_INDICATOR = "inline-flex items-center gap-1.5 text-xs text-muted before:size-1.5 before:rounded-full before:bg-current before:content-[''] data-[state=live]:before:bg-success data-[state=reconnecting]:before:bg-warning";
 
 export const externalLink = (href: string, label: string | Rendered): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<a href="${href}" target="_blank" rel="noopener noreferrer" class="${LINK}">${label}</a>`;
@@ -113,6 +98,7 @@ const renderHeader = (
       <nav class="order-last flex w-full gap-4 sm:order-none sm:w-auto">
         ${NAV.map(({ page, href, label }) => navLink(href, label, page === current))}
       </nav>
+      <a href="/next" data-ui-switch class="ml-auto rounded-sm text-xs text-muted no-underline hover:text-fg hover:underline">Try the new UI</a>
       ${live ? html`<span id="live" role="status" data-live${version === undefined ? '' : html` data-version="${version}"`} hidden class="${LIVE_INDICATOR}"></span>` : ''}
     </div>
   </header>`;
@@ -163,17 +149,6 @@ const FIT_MAIN = {
   desktop: 'py-8 lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:py-4',
   always: 'flex min-h-0 flex-1 flex-col overflow-hidden py-8 lg:pt-6 lg:pb-4',
 } as const;
-
-export const shortCommit = (commit: string): string => commit.slice(0, 7);
-
-const isLatest = ({ forge, upstreamHead, behind }: DeployStatus): boolean => behind === 0 || (forge !== null && forge === upstreamHead);
-
-const forgeCommitHref = (deploy: DeployStatus): string | null => {
-  const { forge, upstream, upstreamHead, behind } = deploy;
-  if (forge === null || upstream === null) return null;
-  if (isLatest(deploy)) return `https://github.com/${upstream}/commit/${forge}`;
-  return upstreamHead === null || behind === null ? null : `https://github.com/${upstream}/compare/${forge}...${upstreamHead}`;
-};
 
 const forgeStatusPill = (deploy: DeployStatus): Rendered => {
   const { forge, upstreamHead, behind } = deploy;

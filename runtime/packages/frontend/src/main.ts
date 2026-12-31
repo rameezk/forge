@@ -18,6 +18,7 @@ export const createDashboard = (
     store,
     transcripts: new FileTranscriptSource(join(stateDir, 'transcripts')),
     css: readStylesheet(fileURLToPath(new URL('../dist/dashboard.css', import.meta.url))),
+    nextCss: readStylesheet(fileURLToPath(new URL('../dist/next.css', import.meta.url))),
     logo: readFileSync(new URL('../assets/logo.svg', import.meta.url), 'utf8'),
     idiomorph: readFileSync(new URL(import.meta.resolve('idiomorph/dist/idiomorph.min.js')), 'utf8'),
     client: readFileSync(new URL('../assets/live.js', import.meta.url), 'utf8'),

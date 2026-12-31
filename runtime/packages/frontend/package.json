@@ -15,8 +15,8 @@
     "markdown-it": "14.3.2"
   },
   "scripts": {
-    "build": "tailwindcss -i src/styles.css -o dist/dashboard.css --minify",
-    "watch": "tailwindcss -i src/styles.css -o dist/dashboard.css --watch",
+    "build": "tailwindcss -i src/styles.css -o dist/dashboard.css --minify && tailwindcss -i src/next.css -o dist/next.css --minify",
+    "watch": "tailwindcss -i src/styles.css -o dist/dashboard.css --watch & tailwindcss -i src/next.css -o dist/next.css --watch",
     "test": "node --test 'test/**/*.test.ts'",
     "test:browser": "npm run build && playwright test"
   },
