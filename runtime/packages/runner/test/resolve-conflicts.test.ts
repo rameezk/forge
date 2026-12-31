@@ -304,10 +304,10 @@ test('given a branch that conflicts with the default branch, when forge-resolve-
   assert.doesNotMatch(DEFAULT_RESOURCE_NOTE, /budget/i);
 });
 
-test('given under 10% of the disk free, when forge-resolve-conflicts is started by hand, then it is refused because the disk is low, and no harness runs, no run directory is created and nothing is recorded', async () => {
+test('given under 10% of the disk free, when forge-resolve-conflicts is started by hand, then it is refused because disk storage is low, and no harness runs, no run directory is created and nothing is recorded', async () => {
   const { thrown, pi, workDirectoryCreated, runs, resolutions } = await resolve({ disk: diskWith(0.5, 0.099) });
 
-  assert.match(thrown ?? '', /the disk is low/);
+  assert.match(thrown ?? '', /disk storage is low/);
   assert.equal(pi, null);
   assert.equal(workDirectoryCreated, false);
   assert.deepEqual([runs, resolutions], [[], []]);

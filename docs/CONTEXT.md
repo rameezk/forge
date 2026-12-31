@@ -29,7 +29,7 @@ The generic command-line tools forge puts on every workload's `PATH`, after its 
 _Avoid_: base image, tool path
 
 **Run directory**:
-The per-workload working directory a harness runs in, deleted once the workload's outcome is `done` and otherwise kept as an artifact until it ages out (ADR-0138), or goes sooner because the disk is low (ADR-0139).
+The per-workload working directory a harness runs in, deleted once the workload's outcome is `done` and otherwise kept as an artifact until it ages out (ADR-0138), or goes sooner because disk storage is low (ADR-0139).
 _Avoid_: workdir, sandbox
 
 **Workload sandbox**:
@@ -331,7 +331,7 @@ A request or ticket as the Board shows it, standing for wherever that work is no
 _Avoid_: tile, item
 
 **Attention band**:
-The strip under the dashboard's menu bar, on every page, that lists each problem forge cannot fix by itself and that degrades what it puts out until the operator acts: a failed deploy or forge bump, a grading setup or bug failure, a temporary grading failure once grading has gone two hours without succeeding, an auto-merge pause, and a managed repository whose poll failed or whose default branch rules are not passing. A per-pull-request state such as a too-large or declined risk grade, and a healthy status or cost, never belong in it.
+The strip under the dashboard's menu bar, on every page, that lists each problem forge cannot fix by itself and that degrades what it puts out until the operator acts: a failed deploy or forge bump, a grading setup or bug failure, a temporary grading failure once grading has gone two hours without succeeding, an auto-merge pause, and a managed repository whose poll failed or whose default branch rules are not passing. It also says when low disk storage is holding new workloads (ADR-0139), even though that may clear by itself. A per-pull-request state such as a too-large or declined risk grade, and a healthy status or cost, never belong in it.
 _Avoid_: alert bar, error banner, status line
 
 **Operator**:

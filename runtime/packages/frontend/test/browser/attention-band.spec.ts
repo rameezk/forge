@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { GradingFailure, RiskGrade, RunRecord, Store } from '@forge/shared';
+import { sampleRun } from '../../../shared/test/store/support.ts';
 import { expect, test } from './dashboard.ts';
 
 const LONG_ERROR = `error: builder for '/nix/store/${'a'.repeat(32)}-forge-system.drv' failed with exit code 1\n${'last 20 lines of the log '.repeat(12)}/nix/store/${'b'.repeat(120)}`;
@@ -14,6 +15,26 @@ const fail = (store: Store, category: GradingFailure, message: string, number = 
 
 const grade = (store: Store, number: number, gradedAt: string): void =>
   store.grades.recordRiskGrade({ repository: 'forge', number, headSha: `head-${number}`, fingerprint: 'm:abc', model: 'm', probabilities: { trivial: 0.1, low: 0.7, moderate: 0.15, high: 0.05 }, score: 0.4, confidence: 0.9, level: 'low', uncertain: false, costUsd: 0.01, gradedAt } satisfies RiskGrade);
+
+const settledRun = sampleRun({ id: 'run-settled', transcriptRef: null });
+
+for (const path of ['/workloads?range=any', '/runs/run-settled', '/runs/run-settled/transcript']) {
+  test(`given ${path} showing that a low disk holds new work, when 10% is free again, then the row goes without a reload`, async ({ dashboard, page }) => {
+    dashboard.store.runs.insertRun(settledRun);
+    dashboard.setDiskFree(0.09);
+    await page.goto(path);
+    await expect(page.locator('#low-disk')).toHaveText('New work is held because disk storage is low.');
+    await expect(page.getByRole('status')).toHaveText('Live');
+    await page.evaluate(() => {
+      (globalThis as unknown as { unreloaded: boolean }).unreloaded = true;
+    });
+
+    dashboard.setDiskFree(0.1);
+
+    await expect(page.locator('[data-attention-band]')).toHaveCount(0);
+    expect(await page.evaluate(() => (globalThis as unknown as { unreloaded?: boolean }).unreloaded)).toBe(true);
+  });
+}
 
 const sideways = (page: Page): Promise<number> => page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth);
 

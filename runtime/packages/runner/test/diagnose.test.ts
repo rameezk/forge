@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Store, type DiagnosisRecord, type RunRecord } from '@forge/shared';
+import { Store, type DiagnosisRecord, type RunRecord, type DiskReading } from '@forge/shared';
 import { main } from '../src/diagnose-main.ts';
 import { APP_ID, fakeGithubApp, routedThrough, tokenFor } from '../../shared/test/fixtures/fake-github-app.ts';
 import {
@@ -18,7 +18,6 @@ import {
   writeFakePi,
   DEFAULT_RESOURCE_NOTE,
 } from './helpers.ts';
-import type { DiskReading } from '../src/disk.ts';
 
 const PI_OUTPUT = join(import.meta.dirname, 'fixtures', 'pi', 'success.jsonl');
 
@@ -374,14 +373,14 @@ test('given a failed run, when forge-diagnose runs, then the prompt ends with th
   assert.ok(prompt.endsWith(`\n\n${DEFAULT_RESOURCE_NOTE}`));
 });
 
-test('given under 10% of the disk free, when a diagnosis is started by hand, then it is refused because the disk is low, and no harness runs, no run directory is created and nothing is recorded', async () => {
+test('given under 10% of the disk free, when a diagnosis is started by hand, then it is refused because disk storage is low, and no harness runs, no run directory is created and nothing is recorded', async () => {
   const { thrown, pi, diagnoses, stateDir } = await diagnose({
     argv: ['--rerun', 'failed-run'],
     earlier: 'none',
     disk: diskWith(0.099, 0.5),
   });
 
-  assert.match(thrown ?? '', /the disk is low/);
+  assert.match(thrown ?? '', /disk storage is low/);
   assert.equal(pi, null);
   assert.deepEqual(diagnoses, []);
   assert.deepEqual(readdirSync(join(stateDir, 'work')), ['failed-run']);
@@ -390,7 +389,7 @@ test('given under 10% of the disk free, when a diagnosis is started by hand, the
 test('given under 10% of the disk free, when a diagnosis the pass started reaches its unit, then no harness runs and the failure stays due to be diagnosed', async () => {
   const { thrown, pi, run, diagnoses } = await diagnose({ disk: diskWith(0.099, 0.5) });
 
-  assert.match(thrown ?? '', /the disk is low/);
+  assert.match(thrown ?? '', /disk storage is low/);
   assert.equal(pi, null);
   assert.equal(run, undefined);
   assert.deepEqual(diagnoses, []);

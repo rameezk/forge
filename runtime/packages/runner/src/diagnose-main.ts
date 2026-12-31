@@ -15,9 +15,13 @@ import {
   type DiagnosisVerdict,
   type Fetch,
   type RunRecord,
+  diskReadingOf,
+  holdsNewWork,
+  LOW_DISK_HOLD,
+  requireRoomForWork,
+  type DiskReading,
 } from '@forge/shared';
 import { diagnosisWorkerOf, resolveWorker, type RuntimeConfig } from './config.ts';
-import { diskReadingOf, holdsNewWork, LOW_DISK_HOLD, requireRoomForWork, type DiskReading } from './disk.ts';
 import { DIAGNOSIS_INSTRUCTION, diagnosisContext, withContext, type DiagnosisBrief } from './prompts.ts';
 import { GithubTokenFile, keepFresh, revokingQuietly } from './github-token-file.ts';
 import { launchWorkload, readRuntimeConfig, stateDirOf, type LaunchResult } from './workload.ts';

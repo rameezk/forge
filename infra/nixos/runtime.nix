@@ -1046,7 +1046,7 @@ in
 
     (lib.mkIf hasWorkers {
       systemd.services.forge-clean-up = {
-        description = "Forge clean-up: delete the run directories of landed work and those that ended over 14 days ago, and the oldest ended ones when the disk is low";
+        description = "Forge clean-up: delete the run directories of landed work and those that ended over 14 days ago, and the oldest ended ones when disk storage is low";
         serviceConfig = {
           Type = "oneshot";
           User = cfg.user;
@@ -1064,7 +1064,7 @@ in
       };
 
       systemd.timers.forge-clean-up = {
-        description = "Delete the run directories of landed work and those that ended over 14 days ago, and the oldest ended ones when the disk is low";
+        description = "Delete the run directories of landed work and those that ended over 14 days ago, and the oldest ended ones when disk storage is low";
         wantedBy = [ "timers.target" ];
         timerConfig = {
           OnBootSec = "1min";

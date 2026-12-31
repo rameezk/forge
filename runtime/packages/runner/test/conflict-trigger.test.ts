@@ -4,7 +4,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { Store, type ConflictResolutionState } from '@forge/shared';
+import { Store, type ConflictResolutionState, type DiskReading } from '@forge/shared';
 import { main as sync } from '../../frontier/src/main.ts';
 import { main as pass } from '../src/pass-main.ts';
 import {
@@ -14,7 +14,6 @@ import {
   routedThrough,
 } from '../../shared/test/fixtures/fake-github-app.ts';
 import { actionsApproving, withProtectedRepositories, type RepositoryRules } from '../../shared/test/fixtures/branch-rules.ts';
-import type { DiskReading } from '../src/disk.ts';
 import { diskWith, journaled, leaveOpenPullRequests, startedDispatch } from './helpers.ts';
 
 const MINUTE = 60_000;
@@ -414,13 +413,13 @@ const workOfEveryKindDue = (store: Store): void => {
   store.workloads.endDispatch(id, { state: 'failed', reason: 'check-failed', detail: null }, ago(20));
 };
 
-test('given under 10% of space or inodes free and a dispatch, a revision, a conflict resolution and a diagnosis due, when the pass runs, then it starts nothing and logs that the disk is low, and once 10% is free a later pass starts them all', async () => {
+test('given under 10% of space or inodes free and a dispatch, a revision, a conflict resolution and a diagnosis due, when the pass runs, then it starts nothing and logs that disk storage is low, and once 10% is free a later pass starts them all', async () => {
   const setup = forge({ everyKind: true, maxConcurrent: 4 });
   const pulls = [pullRequest(143), pullRequest(144, { mergeable: 'MERGEABLE', feedbackAt: ago(60) })];
 
   for (const disk of [diskWith(0.099, 0.5), diskWith(0.5, 0.099)]) {
     assert.deepEqual(await setup.syncAndPass(pulls, { disk, seed: workOfEveryKindDue }), []);
-    assert.match(setup.world.passJournal, /the disk is low/);
+    assert.match(setup.world.passJournal, /disk storage is low/);
   }
 
   const units = await setup.syncAndPass(pulls, { disk: diskWith(0.1, 0.1), seed: workOfEveryKindDue });

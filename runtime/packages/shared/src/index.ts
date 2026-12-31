@@ -379,3 +379,4 @@ export {
   unassign,
 } from './operator-ticket.ts';
 export type { OperatorTicket } from './operator-ticket.ts';
+export { diskReadingOf, freeShareOf, holdsNewWork, requireRoomForWork, LOW_DISK_HOLD, type DiskFree, type DiskReading } from './disk.ts';

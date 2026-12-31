@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { resolveWorker } from './config.ts';
-import { diskReadingOf, requireRoomForWork, type DiskReading } from './disk.ts';
+import { diskReadingOf, requireRoomForWork, type DiskReading } from '@forge/shared';
 import { MANUAL_INSTRUCTION } from './prompts.ts';
 import { launchWorkload, readRuntimeConfig, stateDirOf } from './workload.ts';
 

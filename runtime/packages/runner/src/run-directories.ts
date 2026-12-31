@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { lstatSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { errorMessage, type DispatchState, type Store } from '@forge/shared';
-import { freeShareOf, type DiskReading } from './disk.ts';
+import { errorMessage, type DispatchState, type Store, freeShareOf, type DiskReading } from '@forge/shared';
 
 export interface CleanUp {
   store: Store;

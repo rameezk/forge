@@ -6,12 +6,11 @@ import { tmpdir } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { Store, type ConflictResolutionRecord, type RunRecord } from '@forge/shared';
+import { Store, type ConflictResolutionRecord, type RunRecord, type DiskReading } from '@forge/shared';
 import { createApp, FileTranscriptSource } from '@forge/frontend';
 import { main } from '../src/resolve-conflicts-main.ts';
 import { APP_ID, fakeGithubApp, type FakeGithubApp, routedThrough } from '../../shared/test/fixtures/fake-github-app.ts';
 import { billedAt, fakeOpenRouter, git, gitConfigOf, lockedPiPackage, PI_EXTENSIONS, writeFakeBwrap, writeFakePi, brokerEnv } from './helpers.ts';
-import type { DiskReading } from '../src/disk.ts';
 
 export const PI_OUTPUT = join(import.meta.dirname, 'fixtures', 'pi', 'success.jsonl');
 

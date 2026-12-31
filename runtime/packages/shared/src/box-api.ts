@@ -225,7 +225,7 @@ export interface FailedTicketsView {
   tickets: FailedTicketView[];
 }
 
-export type AttentionKind = 'deploy-failed' | 'forge-bump-failed' | 'grading-failing' | 'auto-merge-paused' | 'poll-failed' | 'branch-rules-failing';
+export type AttentionKind = 'low-disk' | 'deploy-failed' | 'forge-bump-failed' | 'grading-failing' | 'auto-merge-paused' | 'poll-failed' | 'branch-rules-failing';
 
 export interface AttentionItemView {
   kind: AttentionKind;
