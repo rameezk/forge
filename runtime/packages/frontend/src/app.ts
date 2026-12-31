@@ -7,7 +7,7 @@ import { assetPath } from './assets.ts';
 import { readRequestRecord } from './request-record.ts';
 import type { TranscriptSource } from './transcript.ts';
 import { renderTicketAttempts } from './views/attempts.ts';
-import { boardPage, type BoardSettings } from './views/board.ts';
+import { boardPage, type BoardPageSettings } from './views/board.ts';
 import { parseTranscriptShow, renderFullTranscript } from './views/full-transcript.ts';
 import { parsePeriod } from './periods.ts';
 import { queuePage } from './views/queue.ts';
@@ -196,7 +196,7 @@ export const createApp = ({
   serveImmutable(assets.idiomorph, idiomorph, 'text/javascript; charset=utf-8');
   serveImmutable(assets.client, client, 'text/javascript; charset=utf-8');
 
-  const boardSettings: BoardSettings = { maxConcurrent, maxOpenPullRequests, gradingRepositories, autoMergeRepositories, feedbackRepositories, dispatchOrder, repositoryPriorities };
+  const boardSettings: BoardPageSettings = { maxConcurrent, maxOpenPullRequests, gradingRepositories, autoMergeRepositories, feedbackRepositories, dispatchOrder, repositoryPriorities };
 
   app.get('/', (c) => c.html(boardPage({ store, settings: boardSettings, now: clock(), group: c.req.query('group'), display: displayOf(c) })));
 

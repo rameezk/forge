@@ -7,12 +7,12 @@ export interface ReviewSlots {
 }
 
 export interface HoldCandidate {
-  column: string;
+  stage: string;
   ticket: object;
 }
 
 export interface HoldLane {
-  columns: { 'waiting-for-slot': readonly HoldCandidate[]; failed: readonly HoldCandidate[] };
+  stages: { 'waiting-for-slot': readonly HoldCandidate[]; failed: readonly HoldCandidate[] };
 }
 
 export const reviewTaken = ({ pullRequests, running }: ReviewSlots): number => pullRequests + running;
@@ -21,8 +21,8 @@ export const reviewFull = (review: ReviewSlots): boolean => review.limit !== nul
 
 const isTicket = (ticket: object): ticket is Ticket => 'forgeReady' in ticket;
 
-export const isHeldByReviewLimit = ({ column, ticket }: HoldCandidate, full: boolean): boolean =>
-  full && (column === 'waiting-for-slot' || column === 'failed') && isTicket(ticket) && ticket.forgeReady && !ticket.blocked && !ticket.forHuman;
+export const isHeldByReviewLimit = ({ stage, ticket }: HoldCandidate, full: boolean): boolean =>
+  full && (stage === 'waiting-for-slot' || stage === 'failed') && isTicket(ticket) && ticket.forgeReady && !ticket.blocked && !ticket.forHuman;
 
 export const reviewLimit = (review: ReviewSlots, lanes: readonly HoldLane[]): ReviewLimitView => {
   const full = reviewFull(review);
@@ -32,6 +32,6 @@ export const reviewLimit = (review: ReviewSlots, lanes: readonly HoldLane[]): Re
     openPullRequests: review.pullRequests,
     onTheWay: review.running,
     full,
-    heldBack: lanes.reduce((sum, { columns }) => sum + [...columns['waiting-for-slot'], ...columns.failed].filter((card) => isHeldByReviewLimit(card, full)).length, 0),
+    heldBack: lanes.reduce((sum, { stages }) => sum + [...stages['waiting-for-slot'], ...stages.failed].filter((card) => isHeldByReviewLimit(card, full)).length, 0),
   };
 };
