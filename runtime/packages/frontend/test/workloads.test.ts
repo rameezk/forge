@@ -260,9 +260,9 @@ test('given a subscription workload carrying an unconfirmed estimate, when the l
 
 const TITLE = 'Carry one name across a ticket';
 
-const titled = (store: Store, run: RunRecord, title: string): number => {
+const titled = (store: Store, run: RunRecord, title: string, spec: { number: number; title: string; url: string } | null = null): number => {
   store.runs.insertRun(run);
-  const start = store.workloads.startDispatch(run.ticket!, run.id, run.startTime, 100, null, { title, spec: null });
+  const start = store.workloads.startDispatch(run.ticket!, run.id, run.startTime, 100, null, { title, spec });
   assert.ok('started' in start);
   return start.started;
 };
@@ -296,12 +296,7 @@ test('given a dispatch and a revision that share a saved ticket title, when the 
 test('given workloads with different saved ticket titles, when part of one title is searched in another case, then only the workloads with that title list, and spec titles do not match', async () => {
   const store = Store.open(':memory:');
   titled(store, sampleRun({ id: 'named', ticket: ticketIn('forge', 7) }), TITLE);
-  const other = sampleRun({ id: 'other', ticket: ticketIn('forge', 8) });
-  store.runs.insertRun(other);
-  store.workloads.startDispatch(other.ticket!, other.id, other.startTime, 100, null, {
-    title: 'Reorder the board',
-    spec: { number: 3, title: 'One name everywhere', url: 'https://github.com/rameezk/forge/issues/3' },
-  });
+  titled(store, sampleRun({ id: 'other', ticket: ticketIn('forge', 8) }), 'Reorder the board', { number: 3, title: 'One name everywhere', url: 'https://github.com/rameezk/forge/issues/3' });
 
   assert.deepEqual(listed(await opened(store, '/workloads?search=ONE%20NAME')), ['named']);
   assert.deepEqual(listed(await opened(store, '/workloads?search=the%20boa')), ['other']);
