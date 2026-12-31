@@ -538,7 +538,7 @@ test('given a held ticket and a held revision that others wait on, when the queu
 });
 
 const groups = ({ blockers }: Queue): [string, string, Chain][] =>
-  blockers.map(({ state, repository, number, unblocks }) => [state, number === null ? 'unreadable' : `${repository}#${number}`, chain(unblocks)]);
+  blockers.map(({ state, ticket: blocker, unblocks }) => [state, blocker === null ? 'unreadable' : `${blocker.repository}#${blocker.number}`, chain(unblocks)]);
 
 test('given queued tickets blocked by a ticket in review, a failed one, an assigned one, one not handed off and ones forge cannot read, when the queue is read, then each blocker is in its own group in that order with what it holds up behind it', () => {
   const store = Store.open(':memory:');
@@ -605,7 +605,7 @@ test('given blockers for a person, not handed off, awaiting approval again and u
   ]);
 
   assert.deepEqual(
-    readQueue(store, settings(), NOW).blockers.map(({ number, state, clears }) => [number, state, clears]),
+    readQueue(store, settings(), NOW).blockers.map(({ ticket: blocker, state, clears }) => [blocker?.number, state, clears]),
     [
       [1, 'person', 'Clears when a person finishes it and closes it'],
       [2, 'person', 'Assigned to octocat; clears when it is closed or unassigned and handed off'],
@@ -613,5 +613,17 @@ test('given blockers for a person, not handed off, awaiting approval again and u
       [4, 'not-handed-off', 'Needs approving again: apply ready-for-agent to it'],
       [5, 'not-handed-off', 'Label it ready-for-agent, then apply forge:ready'],
     ],
+  );
+});
+
+test('given a failed blocker that is no longer labelled ready-for-agent, when the queue is read, then it is Failed and says to label it again before retrying', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(2, waitsOn(1))]);
+  start(store, 1);
+  store.workloads.endDispatch(store.workloads.listDispatches(NOW)[0]!.id, { state: 'failed', reason: 'errored', detail: 'boom' }, NOW);
+
+  assert.deepEqual(
+    readQueue(store, settings(), NOW).blockers.map(({ state, clears }) => [state, clears]),
+    [['failed', 'Label it ready-for-agent, then apply forge:ready to retry']],
   );
 });

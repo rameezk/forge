@@ -83,16 +83,17 @@ const BLOCKER_GROUPS: Record<BlockerState, string> = {
 };
 
 const renderBlocker = (blocker: QueueBlocker) => {
-  const { repository, number, url, title, unreadable, clears, unblocks } = blocker;
-  const [held] = unblocks;
-  const id = number === null ? `queue-unreadable-${held!.repository}-${held!.number}` : `queue-blocker-${repository}-${number}`;
-  const name = number === null
-    ? html`<span class="font-medium">${unreadable} ${unreadable === 1 ? 'ticket' : 'tickets'} forge cannot read</span>`
-    : html`${renderRepository(repository!)}<span class="tabular-nums">${ticketLink(url!, number)}</span>`;
-  const content = html`<p data-queue-blocker class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1">${name}</p>
-      ${renderTitle(title)}
-      <p data-queue-clears class="m-0 mt-1 break-words text-[0.85rem] text-muted">${clears}</p>`;
-  return renderRow(id, null, content, blocker, repository ?? '');
+  const clears = html`<p data-queue-clears class="m-0 mt-1 break-words text-[0.85rem] text-muted">${blocker.clears}</p>`;
+  const named = (name: unknown) => html`<p data-queue-blocker class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1">${name}</p>`;
+  if (blocker.ticket === null) {
+    const { unreadable, waiting } = blocker;
+    const content = html`${named(html`<span class="font-medium">${unreadable} ${unreadable === 1 ? 'ticket' : 'tickets'} forge cannot read</span>`)}${clears}`;
+    return renderRow(`queue-unreadable-${waiting.repository}-${waiting.number}`, null, content, blocker, '');
+  }
+  const { repository, number, url, title } = blocker.ticket;
+  const content = html`${named(html`${renderRepository(repository)}<span class="tabular-nums">${ticketLink(url, number)}</span>`)}
+      ${renderTitle(title)}${clears}`;
+  return renderRow(`queue-blocker-${repository}-${number}`, null, content, blocker, repository);
 };
 
 const renderBlockers = (blockers: readonly QueueBlocker[]) =>
