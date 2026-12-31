@@ -1,14 +1,41 @@
 import { expect, test } from './dashboard.ts';
+import type { Store } from '@forge/shared';
 
 const GIB = 1024 ** 3;
+const MINUTE = 60_000;
+const WARNING = { light: 'rgb(138, 101, 18)', dark: 'rgb(235, 203, 139)' };
+
+const sampled = (store: Store, minutesAgo: number, cpu: number, inodes = 0.13): void =>
+  store.box.recordSample({
+    sampledAt: new Date(Date.now() - minutesAgo * MINUTE).toISOString(),
+    workloadMemory: { usedBytes: 4.7 * GIB, limitBytes: 6.1 * GIB },
+    memory: { usedBytes: 9.2 * GIB, totalBytes: 15.6 * GIB },
+    cpuTotals: { busy: 0, total: 0 },
+    cpu,
+    disk: { space: 0.42, inodes },
+  });
 
 for (const width of [320, 390]) {
-  test(`given a sample, when the Box tab is opened ${width}px wide, then the meter fills its share and nothing widens the page`, async ({ dashboard, page }) => {
-    dashboard.store.box.recordSample({ sampledAt: '2026-10-17T12:00:00.000Z', workloadMemory: { usedBytes: 4.7 * GIB, limitBytes: 6.1 * GIB } });
-    await page.setViewportSize({ width, height: 700 });
+  test(`given old samples, when the Box tab is opened ${width}px wide, then the four readings sit two by two, marked as old, and nothing widens the page`, async ({ dashboard, page }) => {
+    for (const minutesAgo of [30, 29, 28, 8, 7, 6]) sampled(dashboard.store, minutesAgo, minutesAgo / 40);
+    await page.setViewportSize({ width, height: 800 });
 
     await page.goto('/insights?tab=box');
 
+    const tiles = page.locator('[data-reading]');
+    const boxes = await Promise.all((await tiles.all()).map(async (tile) => (await tile.boundingBox())!));
+    expect(boxes).toHaveLength(4);
+    const [cpu, memory, space, inodes] = boxes as [(typeof boxes)[0], (typeof boxes)[0], (typeof boxes)[0], (typeof boxes)[0]];
+    expect(memory.y).toBe(cpu.y);
+    expect(inodes.y).toBe(space.y);
+    expect(space.y).toBeGreaterThan(cpu.y);
+    expect(space.x).toBe(cpu.x);
+    expect(inodes.x).toBe(memory.x);
+    for (const tile of await tiles.all()) {
+      await expect(tile.getByText('Old', { exact: true })).toBeVisible();
+      await expect(tile.getByRole('img', { name: /over the last hour/ })).toBeVisible();
+      expect(await tile.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    }
     const track = (await page.getByRole('meter', { name: 'Workload memory' }).boundingBox())!;
     const fill = (await page.getByRole('meter').locator('div').boundingBox())!;
     expect(fill.width / track.width).toBeCloseTo(4.7 / 6.1, 1);
@@ -16,3 +43,15 @@ for (const width of [320, 390]) {
     expect(await page.locator('html').evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+test('given 13% of inodes free, when the Box tab is opened on a wide window, then the four readings sit in one row and the inodes are amber', async ({ dashboard, page }) => {
+  sampled(dashboard.store, 0, 0.37);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ colorScheme: 'light' });
+
+  await page.goto('/insights?tab=box');
+
+  const tops = await page.locator('[data-reading]').evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect().top));
+  expect(new Set(tops).size).toBe(1);
+  await expect(page.locator('[data-reading="inodes"] [data-value]')).toHaveCSS('color', WARNING.light);
+});

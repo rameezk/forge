@@ -12,6 +12,7 @@ import { parseTranscriptShow, renderFullTranscript } from './views/full-transcri
 import { parsePeriod } from './periods.ts';
 import { queuePage } from './views/queue.ts';
 import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderBox, renderCohortPage, renderInsights, renderReviewableSize, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
+import { BOX_HISTORY_MS, isOldSample } from './views/box.ts';
 import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES, type AssetHrefs, type Display } from './views/shared.ts';
 import { runOutcomeOf, type RunOutcome } from './outcome.ts';
@@ -140,6 +141,9 @@ export const createApp = ({
     if (page === undefined) return undefined;
     const path = page.split('?')[0]!;
     if (path === '/queue') return () => ({ version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding(), queueDigest()]), finished: false });
+    if (path === '/insights' && new URL(page, 'http://dashboard').searchParams.get('tab') === 'box') {
+      return () => ({ version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding(), isOldSample(store.box.latestSample(), clock().getTime())]), finished: false });
+    }
     if (NAV_PAGES.has(path) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return () => ({ version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding()]), finished: false });
     const runId = runOfDetailPage(page);
     if (runId === undefined || store.runs.getRun(runId) === undefined) return undefined;
@@ -269,7 +273,11 @@ export const createApp = ({
   app.get('/insights', (c) => {
     const shown = displayOf(c);
     const query = queryOf(c.req.query());
-    if (query.tab === 'box') return c.html(renderBox(store.box.latestSample(), query, shown));
+    if (query.tab === 'box') {
+      const now = clock().getTime();
+      const recent = store.box.samplesSince(new Date(now - BOX_HISTORY_MS).toISOString());
+      return c.html(renderBox({ latest: store.box.latestSample(), recent, now }, query, shown));
+    }
     if (query.tab === 'risk') {
       const options = store.grades.riskOptions();
       const fingerprint = query.cohort ?? options.cohorts[0];

@@ -1220,13 +1220,18 @@ The Insights Risk tab shows `auto-merged` as a count of its own, outside the
 held up rate, and the Board's done column marks an auto-merged ticket with an
 `auto-merged` pill.
 
-## The box's memory
+## The box's readings
 
-The Insights Box tab shows how much memory running workloads and Nix builds are
-using against the limit they share,
-`forge.runtime.workload.sharedMemoryMax`. Cached files the kernel can drop are
-left out. `forge-box-sample` records it every minute, and samples older than 30
-days are deleted.
+The Insights Box tab shows four readings, each with its last hour: CPU,
+workload memory, disk space and inodes. Workload memory is what running
+workloads and Nix builds are using against the limit they share,
+`forge.runtime.workload.sharedMemoryMax`, and the reading also says how much the
+whole box uses. Cached files the kernel can drop are left out of both. CPU is
+the average since the sample before. The disk readings give the share free on
+the state directory's file system, amber below 15% and red below 10%.
+`forge-box-sample` records them every minute, and samples older than 30 days are
+deleted. The readings are marked as old when the last sample is more than 5
+minutes old.
 
 ## The workload sandbox
 
