@@ -37,7 +37,7 @@ export const test = base.extend<{ dashboard: Dashboard }>({
     const setDiskFree = (share: number) => {
       diskFree = share;
     };
-    const app = createDashboard(stateDir, served, { checkIntervalMs: 50, deployStatus: () => deploy, disk: () => ({ space: diskFree, inodes: 1 }), gradingRepositories: ['forge'], autoMergeRepositories: ['forge'] });
+    const app = createDashboard(stateDir, served, { checkIntervalMs: 50, deployStatus: () => deploy, disk: () => ({ space: diskFree, inodes: 1 }), gradingRepositories: ['forge'], autoMergeRepositories: ['forge'], ticketRepositories: ['forge'] });
     const server = await new Promise<Server>((resolve) => {
       const started = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: 0 }, () => resolve(started as Server));
     });

@@ -59,7 +59,7 @@ const sections = (body: string): string[] =>
 const ticketRows = (section: string): string[] =>
   section.match(/<tr[^>]*\sdata-ticket="[^"]*"[\s\S]*?<\/tr>/g) ?? [];
 
-test('given the dashboard, when / and /work are requested, then / serves the Board, /work redirects to /, and the nav reads Board, Runs, Insights with Board current and the logo linking to /', async () => {
+test('given the dashboard, when / and /work are requested, then / serves the Board, /work redirects to /, and the nav reads Board, Queue, Workloads, Insights with Board current and the logo linking to /', async () => {
   const app = appWith([]);
 
   const home = await app.request('/');
@@ -71,7 +71,7 @@ test('given the dashboard, when / and /work are requested, then / serves the Boa
   const nav = body.match(/<nav[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? '';
   assert.deepEqual(
     [...nav.matchAll(/<a href="([^"]*)"([^>]*)>([^<]*)<\/a>/g)].map(([, href, attributes, label]) => [href, label, /aria-current="page"/.test(attributes ?? '')]),
-    [['/', 'Board', true], ['/workloads', 'Workloads', false], ['/insights', 'Insights', false]],
+    [['/', 'Board', true], ['/queue', 'Queue', false], ['/workloads', 'Workloads', false], ['/insights', 'Insights', false]],
   );
 
   const work = await app.request('/work');

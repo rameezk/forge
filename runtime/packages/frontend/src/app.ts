@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { aggregateRisk, autoMergeStatus, holdsNewWork, type DiskReading, summarizeRisk, type DispatchOrder, type ManagedRepositoriesView, INSIGHT_KIND_FILTERS, noFailures, rawEventsRef, requestRecordRef, UNKNOWN_COHORT, type InsightsFilter, type RunPullRequestWorkload, type AutoMergeStatus, type RunRecord, type Store } from '@forge/shared';
+import { aggregateRisk, autoMergeStatus, holdsNewWork, type DiskReading, summarizeRisk, type DispatchOrder, type ManagedRepositoriesView, type QueueSettings, INSIGHT_KIND_FILTERS, noFailures, rawEventsRef, readQueue, DEFAULT_QUIET_PERIOD_SECONDS, requestRecordRef, UNKNOWN_COHORT, type InsightsFilter, type RunPullRequestWorkload, type AutoMergeStatus, type RunRecord, type Store } from '@forge/shared';
 import { mountApi } from './api.ts';
 import { assetPath } from './assets.ts';
 import { readRequestRecord } from './request-record.ts';
@@ -10,6 +10,7 @@ import { renderTicketAttempts } from './views/attempts.ts';
 import { boardPage, type BoardSettings } from './views/board.ts';
 import { parseTranscriptShow, renderFullTranscript } from './views/full-transcript.ts';
 import { parsePeriod } from './periods.ts';
+import { queuePage } from './views/queue.ts';
 import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderCohortPage, renderInsights, renderReviewableSize, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
 import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES, runOutcomeOf, type AssetHrefs, type Display, type RunOutcome } from './views/shared.ts';
@@ -60,6 +61,9 @@ export interface AppOptions {
   gradingRepositories?: readonly string[];
   autoMergeRepositories?: readonly string[];
   feedbackRepositories?: readonly string[];
+  ticketRepositories?: readonly string[];
+  conflictRepositories?: readonly string[];
+  quietPeriodSeconds?: number;
   dispatchOrder?: DispatchOrder;
   repositoryPriorities?: Readonly<Record<string, number>>;
   deployStatus?: () => DeployStatus | null;
@@ -82,6 +86,9 @@ export const createApp = ({
   gradingRepositories = [],
   autoMergeRepositories = [],
   feedbackRepositories = [],
+  ticketRepositories = [],
+  conflictRepositories = [],
+  quietPeriodSeconds = DEFAULT_QUIET_PERIOD_SECONDS,
   dispatchOrder = 'oldest',
   repositoryPriorities = {},
   deployStatus = () => null,
@@ -104,9 +111,35 @@ export const createApp = ({
     return runOutcomeOf(store.workloads.pullRequestWorkloadOfRun(runId, now)?.workload, store.workloads.dispatchOfRun(runId, now) ?? undefined);
   };
 
+  const queueSettings: QueueSettings = {
+    repositories: Object.fromEntries(
+      [...new Set([...ticketRepositories, ...feedbackRepositories, ...conflictRepositories, ...Object.keys(repositoryPriorities)])].map((name) => [
+        name,
+        {
+          on: {
+            ...(ticketRepositories.includes(name) ? { ticket: true } : {}),
+            ...(feedbackRepositories.includes(name) ? { feedback: true } : {}),
+            ...(conflictRepositories.includes(name) ? { conflict: true } : {}),
+          },
+          priority: repositoryPriorities[name] ?? 0,
+        },
+      ]),
+    ),
+    maxConcurrent,
+    maxOpenPullRequests,
+    order: dispatchOrder,
+    quietPeriodSeconds,
+  };
+
+  const queue = () => readQueue(store, queueSettings, clock().toISOString());
+
+  const queueDigest = (): string => createHash('sha256').update(JSON.stringify(queue())).digest('hex');
+
   const watch = (page: string | undefined): (() => Check) | undefined => {
     if (page === undefined) return undefined;
-    if (NAV_PAGES.has(page.split('?')[0]!) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return () => ({ version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding()]), finished: false });
+    const path = page.split('?')[0]!;
+    if (path === '/queue') return () => ({ version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding(), queueDigest()]), finished: false });
+    if (NAV_PAGES.has(path) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return () => ({ version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding()]), finished: false });
     const runId = runOfDetailPage(page);
     if (runId === undefined || store.runs.getRun(runId) === undefined) return undefined;
     return () => {
@@ -167,6 +200,11 @@ export const createApp = ({
   app.get('/', (c) => c.html(boardPage({ store, settings: boardSettings, now: clock(), group: c.req.query('group'), display: displayOf(c) })));
 
   mountApi(app, store, clock, repositories, boardSettings, () => attentionItems(attentionInput()));
+
+  app.get('/queue', (c) => {
+    const shown = displayOf(c);
+    return c.html(queuePage(queue(), shown));
+  });
 
   app.get('/work', (c) => c.redirect('/'));
 

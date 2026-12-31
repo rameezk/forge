@@ -4,7 +4,7 @@ import { expect, test } from './dashboard.ts';
 
 const ticket = { repository: 'forge', number: 42, url: 'https://github.com/rameezk/forge/issues/42' };
 
-const PAGES = ['/', '/workloads?range=any', '/insights', '/tickets/forge/42', '/runs/run-01'] as const;
+const PAGES = ['/', '/queue', '/workloads?range=any', '/insights', '/tickets/forge/42', '/runs/run-01'] as const;
 
 const seedRun = (store: Store): void => {
   const run: RunRecord = {
@@ -121,3 +121,22 @@ test.describe('on a screen narrower than 100rem', () => {
     }
   });
 });
+
+for (const width of [320, 390]) {
+  test.describe(`on a ${width}px wide screen`, () => {
+    test.use({ viewport: { width, height: 800 } });
+
+    test('given each page in turn, when it is opened, then the whole header fits on the screen', async ({ dashboard, page }) => {
+      seedRun(dashboard.store);
+
+      for (const path of PAGES) {
+        await page.goto(path);
+        if ((await page.locator('#live').count()) > 0) await expect(page.locator('#live')).toBeVisible();
+        const outside = await page.locator('header [data-brand], header nav a, header #live').evaluateAll((elements) =>
+          elements.filter((element) => element.getBoundingClientRect().right > element.ownerDocument.documentElement.clientWidth).map((element) => element.textContent),
+        );
+        expect(outside, path).toEqual([]);
+      }
+    });
+  });
+}

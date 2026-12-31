@@ -66,13 +66,13 @@ const watch = (
   store: Store,
   repository: string,
   number: number,
-  { mergeable = 'MERGEABLE', feedbackAt = null }: { mergeable?: Mergeable; feedbackAt?: string | null },
+  { mergeable = 'MERGEABLE', feedbackAt = null, closes = [] }: { mergeable?: Mergeable; feedbackAt?: string | null; closes?: number[] },
 ): void => {
   store.workloads.recordWatchedPullRequests(repository, [
     {
       number,
       url: `https://github.com/rameezk/${repository}/pull/${number}`,
-      closes: [],
+      closes,
       newestFeedbackAt: feedbackAt,
       mergeable,
       headSha: 'head',
@@ -146,21 +146,25 @@ test('given one review slot, three free running slots and a due revision, when t
   ]);
 });
 
-test('given repositories whose default branch rules fail or were never checked, when the queue is read, then their due work waits for that reason and takes no slot', () => {
+test('given repositories whose default branch rules fail or were never checked, when the queue is read, then their due work is held for those failures, apart from the start order, and takes no slot', () => {
   const store = Store.open(':memory:');
   poll(store, 'forge', [ticket(1)], ['GitHub Actions can approve pull requests']);
   poll(store, 'dotfiles', [ticket(2)]);
   watch(store, 'forge', 50, { feedbackAt: '2026-09-29T11:00:00.000Z' });
   watch(store, 'notes', 60, { mergeable: 'CONFLICTING' });
   const repositories = { forge: { on: WORKERS }, dotfiles: { on: WORKERS }, notes: { on: WORKERS } };
-  const failing = { reason: 'branch-rules', failures: ['GitHub Actions can approve pull requests'] };
 
-  assert.deepEqual(waits(readQueue(store, settings({ repositories, maxConcurrent: 1 }), NOW)), [
-    ['notes#60', { reason: 'branch-rules', failures: null }],
-    ['forge#50', failing],
-    ['forge#1', failing],
-    ['dotfiles#2', null],
-  ]);
+  const queue = readQueue(store, settings({ repositories, maxConcurrent: 1 }), NOW);
+
+  assert.deepEqual(
+    queue.held.map(({ repository, number, failures }) => [`${repository}#${number}`, failures]),
+    [
+      ['notes#60', null],
+      ['forge#50', ['GitHub Actions can approve pull requests']],
+      ['forge#1', ['GitHub Actions can approve pull requests']],
+    ],
+  );
+  assert.deepEqual(waits(queue), [['dotfiles#2', null]]);
 });
 
 test('given a ticket labelled forge:ready that is assigned, when the queue is read, then it has no entry and is named as assigned', () => {
@@ -174,4 +178,57 @@ test('given a ticket labelled forge:ready that is assigned, when the queue is re
   assert.deepEqual(queue.assigned.map(({ repository, number, assignees }) => [repository, number, assignees]), [
     ['forge', 1, [octocat]],
   ]);
+});
+
+test('given a running dispatch, revision and conflict resolution, when the queue is read, then each is named as running with the title of its ticket and a ticket with its urgency grade, and none keeps a place in the start order', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2), ticket(3), ticket(4)]);
+  grade(store, 'forge', 1, 'high');
+  grade(store, 'forge', 4, 'low');
+  watch(store, 'forge', 50, { feedbackAt: '2026-09-29T11:00:00.000Z', closes: [2] });
+  watch(store, 'forge', 60, { mergeable: 'CONFLICTING', closes: [3] });
+  const pull = (number: number) => ({ repository: 'forge', number, url: `https://github.com/rameezk/forge/pull/${number}` });
+  store.workloads.startDispatch({ repository: 'forge', number: 1, url: ticket(1).url }, 'run-1', '2026-09-29T11:59:57.000Z', 10, null);
+  store.workloads.startRevision(pull(50), [2], 'run-2', '2026-09-29T11:59:58.000Z', 10);
+  store.workloads.startConflictResolution(pull(60), [3], 'run-3', '2026-09-29T11:59:59.000Z', 10, { headSha: 'head', defaultSha: 'default' });
+
+  const { running, entries } = readQueue(store, settings(), NOW);
+
+  assert.deepEqual(
+    running.map(({ kind, number, url, title, urgency }) => [kind, number, url, title, urgency?.level ?? null]),
+    [
+      ['dispatch', 1, ticket(1).url, 'Ticket 1', 'high'],
+      ['revision', 50, pull(50).url, 'Ticket 2', null],
+      ['conflict-resolution', 60, pull(60).url, 'Ticket 3', null],
+    ],
+  );
+  assert.deepEqual(entries.filter(({ kind }) => kind !== 'dispatch'), []);
+  assert.deepEqual(
+    entries.map(({ number, title, urgency }) => [number, title, urgency?.level ?? null]),
+    [
+      [2, 'Ticket 2', null],
+      [3, 'Ticket 3', null],
+      [4, 'Ticket 4', 'low'],
+    ],
+  );
+});
+
+test('given due revisions of pull requests closing a ticket forge dispatched and no ticket forge knows, when the queue is read, then only the first carries a title', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', []);
+  poll(store, 'dotfiles', []);
+  const dispatched = { repository: 'forge', number: 7, url: ticket(7).url };
+  const start = store.workloads.startDispatch(dispatched, 'run-7', NOW, 10, null, { title: 'Ticket 7', spec: null });
+  assert.ok('started' in start);
+  store.workloads.endDispatch(start.started, { state: 'failed', reason: 'errored', detail: null }, NOW);
+  watch(store, 'forge', 50, { feedbackAt: '2026-09-29T11:00:00.000Z', closes: [7] });
+  watch(store, 'dotfiles', 51, { feedbackAt: '2026-09-29T11:00:01.000Z', closes: [99] });
+
+  assert.deepEqual(
+    readQueue(store, settings(), NOW).entries.map(({ number, title }) => [number, title]),
+    [
+      [50, 'Ticket 7'],
+      [51, null],
+    ],
+  );
 });

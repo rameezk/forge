@@ -324,6 +324,13 @@ export class Workloads {
     return this.#selectTicketTitles('runs', {});
   }
 
+  mapTicketTitles(): Map<string, string> {
+    const rows = this.#db
+      .prepare(`SELECT repository, number, ticket_title AS title FROM dispatches WHERE ticket_title IS NOT NULL ORDER BY id`)
+      .all() as { repository: string; number: number; title: string }[];
+    return new Map(rows.map(({ repository, number, title }) => [ticketKey(repository, number), title]));
+  }
+
   #selectTicketTitles(runs: string, params: Record<string, string>): Map<string, TicketTitle> {
     const rows = this.#db
       .prepare(

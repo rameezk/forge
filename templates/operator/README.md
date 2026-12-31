@@ -461,6 +461,9 @@ reachable until it recovers, and the only way in is the Hetzner console.
 Browse to `https://<hostname>.<tailnet>.ts.net` from a machine on your tailnet,
 as [Tailnet setup](#tailnet-setup) describes.
 
+Its Queue page lists what forge is running, marked Now, and the order in which
+it will start what is waiting across your repositories.
+
 ## Rotating a runtime secret
 
 Edit the OpenRouter key, the Anthropic token or the GitHub App's private key with sops, commit, and deploy. The

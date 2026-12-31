@@ -1,3 +1,4 @@
+import { DEFAULT_QUIET_PERIOD_SECONDS } from '@forge/shared';
 import type { DispatchOrder, QueueRepository } from '@forge/shared';
 import { withEffort, type Worker } from './harness.ts';
 import REASONING_EFFORTS from './reasoning-efforts.json' with { type: 'json' };
@@ -24,6 +25,7 @@ export interface WorkerConfig {
 }
 
 export interface RepositoryConfig extends QueueRepository {
+  on?: { ticket?: string; feedback?: string; conflict?: string };
   github: string;
   grading?: boolean;
   autoMerge?: boolean;
@@ -59,8 +61,6 @@ export const maxOpenPullRequestsOf = (config: RuntimeConfig): number | null =>
 export interface FeedbackConfig {
   quietPeriodSeconds?: number;
 }
-
-export const DEFAULT_QUIET_PERIOD_SECONDS = 600;
 
 export const quietPeriodOf = (config: RuntimeConfig): number =>
   config.feedback?.quietPeriodSeconds ?? DEFAULT_QUIET_PERIOD_SECONDS;

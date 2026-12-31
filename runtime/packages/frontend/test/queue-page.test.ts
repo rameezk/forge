@@ -1,0 +1,177 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { Store, type Mergeable, type Ticket, type UrgencyLevel } from '@forge/shared';
+import type { AppOptions } from '../src/index.ts';
+import { appOver } from './fixtures.ts';
+import { textOf } from './html.ts';
+
+const NOW = new Date('2026-09-29T12:00:00.000Z');
+
+const ticket = (number: number, overrides: Partial<Ticket> = {}): Ticket => ({
+  number,
+  title: `Ticket ${number}`,
+  url: `https://github.com/rameezk/forge/issues/${number}`,
+  parent: null,
+  createdAt: `2026-09-28T10:00:${String(number % 60).padStart(2, '0')}Z`,
+  forgeReady: true,
+  forHuman: false,
+  blocked: false,
+  blockedBy: [],
+  unreadableBlockers: 0,
+  assignees: [],
+  version: `v${number}`,
+  ...overrides,
+});
+
+const poll = (store: Store, repository: string, tickets: Ticket[], failures: string[] = []): void => {
+  const github = `rameezk/${repository}`;
+  store.frontier.replaceFrontier({ repository, github, polledAt: NOW.toISOString(), tickets, closed: [], requests: [] });
+  store.frontier.recordBranchRules({ repository, github, failures });
+};
+
+const grade = (store: Store, repository: string, number: number, level: UrgencyLevel): void => {
+  store.urgency.recordGrade({
+    repository,
+    number,
+    version: `v${number}`,
+    fingerprint: 'fingerprint',
+    model: 'typesafe/jev-1.13',
+    probabilities: { critical: 0.25, high: 0.25, normal: 0.25, low: 0.25 },
+    score: 0.5,
+    confidence: 0.9,
+    level,
+    uncertain: false,
+    costUsd: 0,
+    gradedAt: NOW.toISOString(),
+  });
+};
+
+const pullUrl = (repository: string, number: number): string => `https://github.com/rameezk/${repository}/pull/${number}`;
+
+const watch = (
+  store: Store,
+  repository: string,
+  pulls: { number: number; closes?: number[]; mergeable?: Mergeable; feedbackAt?: string }[],
+): void => {
+  store.workloads.recordWatchedPullRequests(
+    repository,
+    pulls.map(({ number, closes = [], mergeable = 'MERGEABLE', feedbackAt = null }) => ({
+      number,
+      url: pullUrl(repository, number),
+      closes,
+      newestFeedbackAt: feedbackAt,
+      mergeable,
+      headSha: 'head',
+      defaultSha: 'default',
+      draft: false,
+    })),
+  );
+};
+
+const EVERY_WORKER: Partial<AppOptions> = {
+  ticketRepositories: ['forge', 'dotfiles', 'notes'],
+  feedbackRepositories: ['forge', 'dotfiles', 'notes'],
+  conflictRepositories: ['forge', 'dotfiles', 'notes'],
+  quietPeriodSeconds: 600,
+  dispatchOrder: 'urgency',
+  clock: () => NOW,
+};
+
+const queuePage = async (store: Store, options: Partial<AppOptions> = {}): Promise<string> => {
+  const res = await appOver(store, undefined, { ...EVERY_WORKER, ...options }).request('/queue');
+  assert.equal(res.status, 200);
+  return res.text();
+};
+
+const entries = (body: string): string[] => body.match(/<li[^>]*\sdata-queue-entry[\s\S]*?<\/li>/g) ?? [];
+
+const read = (entry: string) => ({
+  position: textOf(entry.match(/<span data-queue-position[^>]*>[\s\S]*?<\/span>/)?.[0] ?? ''),
+  kind: textOf(entry.match(/<span data-queue-kind[^>]*>[\s\S]*?<\/span>/)?.[0] ?? ''),
+  link: entry.match(/<a href="([^"]*)"/)?.[1] ?? null,
+  title: textOf(entry.match(/<p data-queue-title[^>]*>[\s\S]*?<\/p>/)?.[0] ?? '') || null,
+  urgency: entry.match(/data-urgency="([^"]*)"/)?.[1] ?? null,
+});
+
+test('given a running dispatch, a due conflict resolution, a due revision and queued tickets in several repositories, when the Queue page is opened, then the dispatch is marked Now and the rest are numbered in start order with their kind, title, link and urgency grade', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2), ticket(3), ticket(4)]);
+  poll(store, 'dotfiles', [ticket(5), ticket(6, { assignees: [{ login: 'rameezk', avatarUrl: '' }] })]);
+  grade(store, 'forge', 1, 'normal');
+  grade(store, 'forge', 2, 'low');
+  grade(store, 'dotfiles', 5, 'critical');
+  watch(store, 'forge', [{ number: 50, closes: [3], feedbackAt: '2026-09-29T11:00:00.000Z' }]);
+  watch(store, 'dotfiles', [{ number: 60, closes: [5], mergeable: 'CONFLICTING' }]);
+  store.workloads.startDispatch({ repository: 'forge', number: 4, url: ticket(4).url }, 'run-4', NOW.toISOString(), 10, null);
+
+  const body = await queuePage(store);
+
+  assert.match(body, /<h1[^>]*>Queue<\/h1>/);
+  assert.match(body, /<a href="\/queue" aria-current="page"/);
+  assert.deepEqual(entries(body).map(read), [
+    { position: 'Now', kind: 'dispatch', link: ticket(4).url, title: 'Ticket 4', urgency: null },
+    { position: '1', kind: 'conflict resolution', link: pullUrl('dotfiles', 60), title: 'Ticket 5', urgency: null },
+    { position: '2', kind: 'revision', link: pullUrl('forge', 50), title: 'Ticket 3', urgency: null },
+    { position: '3', kind: 'dispatch', link: ticket(5).url, title: 'Ticket 5', urgency: 'critical' },
+    { position: '4', kind: 'dispatch', link: ticket(1).url, title: 'Ticket 1', urgency: 'normal' },
+    { position: '5', kind: 'dispatch', link: ticket(3).url, title: 'Ticket 3', urgency: null },
+    { position: '6', kind: 'dispatch', link: ticket(2).url, title: 'Ticket 2', urgency: 'low' },
+  ]);
+  assert.doesNotMatch(body, /Nothing to start/);
+});
+
+test('given a due revision on a pull request that closes no ticket forge knows, when the Queue page is opened, then its entry shows the pull request number and no title', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', []);
+  watch(store, 'forge', [{ number: 50, closes: [99], feedbackAt: '2026-09-29T11:00:00.000Z' }]);
+
+  const [entry] = entries(await queuePage(store));
+
+  assert.match(textOf(entry!), /#50/);
+  assert.deepEqual(read(entry!), { position: '1', kind: 'revision', link: pullUrl('forge', 50), title: null, urgency: null });
+});
+
+test('given blocked tickets and work in a stopped repository, when the Queue page is opened, then they are left out and it says there is nothing to start', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1, { blocked: true })]);
+  poll(store, 'dotfiles', [ticket(2)], ['GitHub Actions can approve pull requests']);
+  poll(store, 'notes', [ticket(3)]);
+  store.frontier.recordFrontierError({ repository: 'notes', github: 'rameezk/notes', message: 'boom', failedAt: NOW.toISOString() });
+  watch(store, 'dotfiles', [{ number: 60, mergeable: 'CONFLICTING' }]);
+
+  const body = await queuePage(store);
+
+  assert.deepEqual(entries(body), []);
+  assert.match(body, /Nothing to start/);
+});
+
+test('given an open Queue page and feedback still inside its quiet period, when the quiet period elapses with nothing written to the store, then the page is told to reload', async (t) => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', []);
+  watch(store, 'forge', [{ number: 50, feedbackAt: '2026-09-29T11:55:00.000Z' }]);
+  let now = NOW;
+  const app = appOver(store, undefined, { ...EVERY_WORKER, clock: () => now, checkIntervalMs: 5 });
+  const version = (await (await app.request('/queue')).text()).match(/data-version="([^"]*)"/)![1]!;
+
+  const res = await app.request(`/events?page=${encodeURIComponent('/queue')}&version=${encodeURIComponent(version.replaceAll('&quot;', '"'))}`);
+  const reader = res.body!.getReader();
+  t.after(() => reader.cancel());
+  const event = reader.read();
+  assert.equal(await Promise.race([event, sleep(100, 'quiet')]), 'quiet');
+  now = new Date('2026-09-29T12:06:00.000Z');
+
+  const received = await Promise.race([event, sleep(2000, 'silent')]);
+  assert.notEqual(received, 'silent');
+  assert.match(new TextDecoder().decode((received as { value: Uint8Array }).value), /event: change/);
+});
+
+test('given a prioritised repository with no workers whose queued ticket is blocked by another ticket, when the Queue page is opened, then the blocker is ranked at that priority as the dispatch pass would rank it', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2)]);
+  poll(store, 'vault', [ticket(3, { blocked: true, blockedBy: [{ github: 'rameezk/forge', number: 2, url: ticket(2).url }] })]);
+
+  const body = await queuePage(store, { repositoryPriorities: { vault: 5 } });
+
+  assert.deepEqual(entries(body).map((entry) => read(entry).link), [ticket(2).url, ticket(1).url]);
+});

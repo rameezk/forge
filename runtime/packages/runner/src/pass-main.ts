@@ -32,7 +32,7 @@ const settingsOf = (config: RuntimeConfig): QueueSettings => ({
   quietPeriodSeconds: quietPeriodOf(config),
 });
 
-const waitLine = (wait: Exclude<QueueWait, { reason: 'branch-rules' }>): string => {
+const waitLine = (wait: QueueWait): string => {
   switch (wait.reason) {
     case 'full':
       return `${wait.maxConcurrent} of ${wait.maxConcurrent} workloads would be running`;
@@ -95,11 +95,7 @@ export const main = async (
       `${repository}#${number}: passed over, it is assigned to ${assignees.map(({ login }) => login).join(', ')}`,
     );
   }
-  const stopped = new Map(
-    queue.entries.flatMap(({ repository, wait }) =>
-      wait?.reason === 'branch-rules' ? [[repository, wait.failures] as const] : [],
-    ),
-  );
+  const stopped = new Map(queue.held.map(({ repository, failures }) => [repository, failures]));
   for (const [repository, failures] of stopped) {
     console.error(`${repository}: no new work, ${failures?.join('; ') ?? NOT_CHECKED}`);
   }
@@ -110,7 +106,7 @@ export const main = async (
   const starting: QueueEntry[] = [];
   for (const entry of held ? [] : queue.entries) {
     if (entry.wait === null) starting.push(entry);
-    else if (entry.wait.reason !== 'branch-rules') {
+    else {
       console.error(`${entry.repository}#${entry.number}: waits, ${waitLine(entry.wait)}`);
     }
   }

@@ -1,0 +1,50 @@
+import type { Page } from '@playwright/test';
+import type { Store, Ticket } from '@forge/shared';
+import { expect, test } from './dashboard.ts';
+
+const ticket = (number: number): Ticket => ({
+  number,
+  title: `Show the queue of work forge will start next across every managed repository, ticket ${number}`,
+  url: `https://github.com/rameezk/forge/issues/${number}`,
+  parent: null,
+  createdAt: `2026-09-20T10:00:0${number}Z`,
+  forgeReady: true,
+  blocked: false,
+  forHuman: false,
+  unreadableBlockers: 0,
+  blockedBy: [],
+  assignees: [],
+});
+
+const seed = (store: Store) => {
+  const repository = { repository: 'forge', github: 'rameezk/forge' };
+  store.frontier.replaceFrontier({ ...repository, polledAt: new Date().toISOString(), closed: [], requests: [], tickets: [ticket(1), ticket(2), ticket(3)] });
+  store.frontier.recordBranchRules({ ...repository, failures: [] });
+};
+
+const rows = (page: Page) =>
+  page.locator('[data-queue-entry]').evaluateAll((entries) =>
+    entries.map((entry) => `${entry.querySelector('[data-queue-position]')!.textContent} ${entry.querySelector('a')!.textContent}`),
+  );
+
+const sidewaysOverflow = (page: Page) => page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth);
+
+for (const [screen, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 800 }]] as const) {
+  test.describe(`on a ${screen}`, () => {
+    test.use({ viewport });
+
+    test('given the Queue page is open, when the first entry starts running, then it moves to Now and the rest renumber without a reload', async ({ dashboard, page }) => {
+      seed(dashboard.store);
+      await page.goto('/queue');
+      await expect(page.locator('#live')).toHaveAttribute('data-state', 'live');
+      expect(await rows(page)).toEqual(['1 #1', '2 #2', '3 #3']);
+      await page.locator('body').evaluate((element) => element.setAttribute('data-not-reloaded', ''));
+
+      dashboard.store.workloads.startDispatch({ repository: 'forge', number: 1, url: ticket(1).url }, 'run-1', new Date().toISOString(), 10, null);
+
+      await expect.poll(() => rows(page)).toEqual(['Now #1', '1 #2', '2 #3']);
+      await expect(page.locator('body[data-not-reloaded]')).toHaveCount(1);
+      expect(await sidewaysOverflow(page)).toBe(0);
+    });
+  });
+}
