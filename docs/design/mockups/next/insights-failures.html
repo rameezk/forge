@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Failures | Forge</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body class="page-insights has-views">
+<header class="masthead"><a class="brand" href="overview.html"><svg class="logo" viewBox="0 0 128 128" width="26" height="26" aria-hidden="true"><g class="logo-line"><path d="M74 34 V14"/><path d="M78 34.5 L86 21"/><path d="M70 34.5 L62 21"/><path d="M81 37.5 L92 31"/><path d="M67 37.5 L56 31"/><path d="M52 90 V102 H30"/><path d="M71 90 V114"/><path d="M90 90 V102 H104"/></g><g class="logo-ember"><circle cx="95" cy="19" r="2.5"/><circle cx="52" cy="18" r="2"/><circle cx="84" cy="9" r="2"/><circle cx="26" cy="102" r="5"/><circle cx="71" cy="118" r="5"/><circle cx="108" cy="102" r="5"/></g><g class="logo-body"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></g></svg>Forge</a>
+<div class="counts"><a class="count count-person" href="overview.html#needs-you" title="Requests, tickets and pull requests where a person is the next to act" aria-label="14 need you"><span class="badge badge-person badge-md" aria-hidden="true"><svg class="icon icon-person" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z"/></svg></span><span class="count-value">14</span><span class="count-label">need you</span></a><a class="count count-forge" href="overview.html#with-forge" title="Running, queued, and pull requests forge is merging or working on" aria-label="39 with forge"><span class="badge badge-forge badge-md" aria-hidden="true"><svg class="icon icon-anvil" viewBox="4 12 108 108" width="16" height="16" aria-hidden="true"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></svg></span><span class="count-value">39</span><span class="count-label">with forge</span></a><a class="count count-problem" href="overview.html#failed" title="Tickets whose last run failed" aria-label="1 failed"><span class="badge badge-problem badge-md" aria-hidden="true"><svg class="icon icon-cross" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4 L12 12"/><path d="M12 4 L4 12"/></svg></span><span class="count-value">1</span><span class="count-label">failed</span></a></div></header>
+<section class="strip" aria-label="What forge is doing now">
+<div class="strip-limit strip-running is-full" title="Every running slot is in use"><span class="label">Running</span><span class="strip-value">2 of 2<span class="strip-unit"> running</span></span></div><a class="strip-workload" href="run.html" title="Queue page lists running work and the start order"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Queue page lists running work and the start order</span></span><span class="strip-workload-meta"><span class="tone-forge">forge #1161</span><span>dispatch</span><span>running 29m</span></span></a><a class="strip-workload" href="run.html" title="Recurring transfers skip public holidays"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Recurring transfers skip public holidays</span></span><span class="strip-workload-meta"><span class="tone-forge">ledger PR #217</span><span>revision</span><span>running 4m</span></span></a><a class="strip-limit strip-review" href="queue.html" title="Forge keeps at most 7 pull requests open or on the way. Now: 5 open, 1 dispatch that will open one."><span class="strip-review-text"><span class="label">Review</span><span class="strip-value">6 of 7<span class="strip-unit"> places</span></span></span><span class="places" role="img" aria-label="5 open, 1 on the way, 1 free"><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-coming"></i><i class="place place-free"></i></span></a><span class="live" role="status"><i class="dot dot-landed"></i><span class="live-text">Live</span></span></section>
+<nav class="pages" aria-label="Main"><a href="overview.html"><span>Overview</span></a><a href="board.html"><span>Board</span></a><a href="queue.html"><span>Queue</span><span class="pages-count" title="Entries in the start order">14</span></a><a href="workloads.html"><span>Workloads</span></a><a href="insights-delivery.html" aria-current="true"><span>Insights</span></a></nav>
+<nav class="views" aria-label="Insights views"><a href="insights-delivery.html">Delivery</a><a href="insights-cost.html">Cost</a><a href="insights-failures.html" aria-current="page">Failures</a><a href="insights-risk.html">Risk</a><a href="insights-size.html">Size</a><a href="insights-box.html">Box</a></nav>
+<main class="scroll">
+<section class="attention" aria-label="Needs attention">
+<p><svg class="icon icon-alert" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5 L14 13 H2 Z"/><path d="M8 6.5 V9.5"/><circle cx="8" cy="11.3" r="0.6"/></svg><span>sample/almanac: no new work starts until a sync finds its default branch rules passing: its default branch does not require an approving review</span></p></section>
+<div class="page insights insights-failures">
+<div class="insights-head">
+<h1>Failures</h1>
+<nav class="range" aria-label="Range"><span class="label">Range</span>
+<div class="range-options"><a href="insights-failures.html?range=any" aria-current="true">Any time</a><a href="insights-failures.html?range=today">Today</a><a href="insights-failures.html?range=yesterday">Yesterday</a><a href="insights-failures.html?range=7d">Last 7 days</a><a href="insights-failures.html?range=30d">Last 30 days</a><a href="insights-failures.html?range=month">This month</a></div></nav>
+<form class="filters" method="get" action="insights-failures.html"><label class="field"><span class="label">Worker</span><select name="worker"><option selected>All</option><option>builder</option><option>reviser</option><option>resolver</option></select></label><label class="field"><span class="label">Repository</span><select name="repository"><option selected>All</option><option>forge</option><option>ledger</option><option>trailhead</option><option>almanac</option></select></label><label class="field"><span class="label">Kind</span><select name="kind"><option>Dispatch</option><option>Revision</option><option>Conflict resolution</option><option selected>All</option></select></label><label class="field"><span class="label">From</span><input type="date" name="from"></label><label class="field"><span class="label">To</span><input type="date" name="to"></label><button type="submit" class="button button-secondary">Apply</button></form></div>
+<div class="insights-trio">
+<section class="card causes" aria-label="Causes">
+<header class="card-head">
+<h2>Causes</h2></header>
+<div class="causes-body">
+<ul class="causes-tiles">
+<li class="tile"><span class="tile-label">Failed</span><a class="tile-value" href="workloads.html?cohort=4be09a12,91d3f7a0,c07a55e3&amp;status=failed">8</a></li>
+<li class="tile"><span class="tile-label">Diagnosed</span><span class="tile-value">6</span></li>
+<li class="tile"><span class="tile-label">Not diagnosed</span><span class="tile-value">2</span></li></ul>
+<ul class="causes-bars">
+<li><span class="causes-name">Worker</span><span class="meter meter-problem" style="--share: 100.0%" aria-hidden="true"><span></span></span><a class="count-link" href="workloads.html?cohort=4be09a12,91d3f7a0,c07a55e3&amp;category=worker">2</a></li>
+<li><span class="causes-name">Skill</span><span class="meter meter-problem is-empty" style="--share: 1.5%" aria-hidden="true"><span></span></span><a class="count-link is-dim" href="workloads.html?cohort=4be09a12,91d3f7a0,c07a55e3&amp;category=skill">0</a></li>
+<li><span class="causes-name">Ticket or spec</span><span class="meter meter-problem" style="--share: 50.0%" aria-hidden="true"><span></span></span><a class="count-link" href="workloads.html?cohort=4be09a12,91d3f7a0,c07a55e3&amp;category=ticket-or-spec">1</a></li>
+<li><span class="causes-name">Repository environment</span><span class="meter meter-problem" style="--share: 50.0%" aria-hidden="true"><span></span></span><a class="count-link" href="workloads.html?cohort=4be09a12,91d3f7a0,c07a55e3&amp;category=repository-environment">1</a></li>
+<li><span class="causes-name">Forge</span><span class="meter meter-problem is-empty" style="--share: 1.5%" aria-hidden="true"><span></span></span><a class="count-link is-dim" href="workloads.html?cohort=4be09a12,91d3f7a0,c07a55e3&amp;category=forge">0</a></li>
+<li><span class="causes-name">Provider and infra</span><span class="meter meter-problem" style="--share: 100.0%" aria-hidden="true"><span></span></span><a class="count-link" href="workloads.html?cohort=4be09a12,91d3f7a0,c07a55e3&amp;category=provider-and-infra">2</a></li>
+<li><span class="causes-name">Unclear</span><span class="meter meter-problem is-empty" style="--share: 1.5%" aria-hidden="true"><span></span></span><a class="count-link is-dim" href="workloads.html?cohort=4be09a12,91d3f7a0,c07a55e3&amp;category=unclear">0</a></li></ul></div></section>
+<section class="card cohort-card" aria-label="Active cohorts">
+<header class="card-head">
+<h2>Active cohorts</h2></header>
+<table class="cohorts cohorts-failures">
+<thead>
+<tr>
+<th scope="col" class="cohort-name">Cohort</th>
+<th scope="col">Failed</th>
+<th scope="col">Diagnosed</th>
+<th scope="col" class="has-divider">Worker</th>
+<th scope="col">Skill</th>
+<th scope="col">Ticket or spec</th>
+<th scope="col">Repository environment</th>
+<th scope="col">Forge</th>
+<th scope="col">Provider and infra</th>
+<th scope="col">Unclear</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row" class="cohort-name" title="4be09a12"><span class="cohort-label"><a href="#">claude-code · sonnet-5-6 · medium · prompt#7c1e · 4be09a12</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Active for builder on forge and ledger</span></th>
+<td data-label="Failed"><a class="count-link" href="workloads.html?cohort=4be09a12&amp;status=failed">4</a></td>
+<td data-label="Diagnosed">3 of 4</td>
+<td data-label="Worker" class="has-divider"><a class="count-link" href="workloads.html?cohort=4be09a12&amp;category=worker">1</a></td>
+<td data-label="Skill"><a class="count-link is-dim" href="workloads.html?cohort=4be09a12&amp;category=skill">0</a></td>
+<td data-label="Ticket or spec"><a class="count-link" href="workloads.html?cohort=4be09a12&amp;category=ticket-or-spec">1</a></td>
+<td data-label="Repository environment"><a class="count-link is-dim" href="workloads.html?cohort=4be09a12&amp;category=repository-environment">0</a></td>
+<td data-label="Forge"><a class="count-link is-dim" href="workloads.html?cohort=4be09a12&amp;category=forge">0</a></td>
+<td data-label="Provider and infra"><a class="count-link" href="workloads.html?cohort=4be09a12&amp;category=provider-and-infra">1</a></td>
+<td data-label="Unclear"><a class="count-link is-dim" href="workloads.html?cohort=4be09a12&amp;category=unclear">0</a></td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="91d3f7a0"><span class="cohort-label"><a href="#">claude-code · opus-5-6 · high · prompt#7c1e · 91d3f7a0</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Active for builder on trailhead</span></th>
+<td data-label="Failed"><a class="count-link" href="workloads.html?cohort=91d3f7a0&amp;status=failed">2</a></td>
+<td data-label="Diagnosed">2 of 2</td>
+<td data-label="Worker" class="has-divider"><a class="count-link" href="workloads.html?cohort=91d3f7a0&amp;category=worker">1</a></td>
+<td data-label="Skill"><a class="count-link is-dim" href="workloads.html?cohort=91d3f7a0&amp;category=skill">0</a></td>
+<td data-label="Ticket or spec"><a class="count-link is-dim" href="workloads.html?cohort=91d3f7a0&amp;category=ticket-or-spec">0</a></td>
+<td data-label="Repository environment"><a class="count-link" href="workloads.html?cohort=91d3f7a0&amp;category=repository-environment">1</a></td>
+<td data-label="Forge"><a class="count-link is-dim" href="workloads.html?cohort=91d3f7a0&amp;category=forge">0</a></td>
+<td data-label="Provider and infra"><a class="count-link is-dim" href="workloads.html?cohort=91d3f7a0&amp;category=provider-and-infra">0</a></td>
+<td data-label="Unclear"><a class="count-link is-dim" href="workloads.html?cohort=91d3f7a0&amp;category=unclear">0</a></td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="c07a55e3"><span class="cohort-label"><a href="#">pi · glm-5 · default · prompt#2f90 · c07a55e3</a></span><span class="cohort-owners">Active for builder on almanac</span></th>
+<td data-label="Failed"><a class="count-link" href="workloads.html?cohort=c07a55e3&amp;status=failed">2</a></td>
+<td data-label="Diagnosed">1 of 2</td>
+<td data-label="Worker" class="has-divider"><a class="count-link is-dim" href="workloads.html?cohort=c07a55e3&amp;category=worker">0</a></td>
+<td data-label="Skill"><a class="count-link is-dim" href="workloads.html?cohort=c07a55e3&amp;category=skill">0</a></td>
+<td data-label="Ticket or spec"><a class="count-link is-dim" href="workloads.html?cohort=c07a55e3&amp;category=ticket-or-spec">0</a></td>
+<td data-label="Repository environment"><a class="count-link is-dim" href="workloads.html?cohort=c07a55e3&amp;category=repository-environment">0</a></td>
+<td data-label="Forge"><a class="count-link is-dim" href="workloads.html?cohort=c07a55e3&amp;category=forge">0</a></td>
+<td data-label="Provider and infra"><a class="count-link" href="workloads.html?cohort=c07a55e3&amp;category=provider-and-infra">1</a></td>
+<td data-label="Unclear"><a class="count-link is-dim" href="workloads.html?cohort=c07a55e3&amp;category=unclear">0</a></td></tr></tbody></table></section>
+<details class="card cohort-card cohort-fold">
+<summary class="card-head"><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg>
+<h2>Previous cohorts</h2><span class="group-count">4</span><span class="muted">last run 27 Dec 16:44</span></summary>
+<table class="cohorts cohorts-failures">
+<thead>
+<tr>
+<th scope="col" class="cohort-name">Cohort</th>
+<th scope="col">Failed</th>
+<th scope="col">Diagnosed</th>
+<th scope="col" class="has-divider">Worker</th>
+<th scope="col">Skill</th>
+<th scope="col">Ticket or spec</th>
+<th scope="col">Repository environment</th>
+<th scope="col">Forge</th>
+<th scope="col">Provider and infra</th>
+<th scope="col">Unclear</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row" class="cohort-name" title="2ad41c9b"><span class="cohort-label"><a href="#">claude-code · sonnet-5-5 · medium · prompt#7c1e · 2ad41c9b</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Ran for builder on forge and ledger</span></th>
+<td data-label="Failed"><a class="count-link" href="workloads.html?cohort=2ad41c9b&amp;status=failed">10</a></td>
+<td data-label="Diagnosed">9 of 10</td>
+<td data-label="Worker" class="has-divider"><a class="count-link" href="workloads.html?cohort=2ad41c9b&amp;category=worker">3</a></td>
+<td data-label="Skill"><a class="count-link" href="workloads.html?cohort=2ad41c9b&amp;category=skill">1</a></td>
+<td data-label="Ticket or spec"><a class="count-link" href="workloads.html?cohort=2ad41c9b&amp;category=ticket-or-spec">2</a></td>
+<td data-label="Repository environment"><a class="count-link" href="workloads.html?cohort=2ad41c9b&amp;category=repository-environment">1</a></td>
+<td data-label="Forge"><a class="count-link" href="workloads.html?cohort=2ad41c9b&amp;category=forge">1</a></td>
+<td data-label="Provider and infra"><a class="count-link" href="workloads.html?cohort=2ad41c9b&amp;category=provider-and-infra">1</a></td>
+<td data-label="Unclear"><a class="count-link is-dim" href="workloads.html?cohort=2ad41c9b&amp;category=unclear">0</a></td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="e6f0218d"><span class="cohort-label"><a href="#">claude-code · sonnet-5-5 · medium · prompt#51ab · e6f0218d</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Ran for builder on forge</span></th>
+<td data-label="Failed"><a class="count-link" href="workloads.html?cohort=e6f0218d&amp;status=failed">6</a></td>
+<td data-label="Diagnosed">6 of 6</td>
+<td data-label="Worker" class="has-divider"><a class="count-link" href="workloads.html?cohort=e6f0218d&amp;category=worker">2</a></td>
+<td data-label="Skill"><a class="count-link" href="workloads.html?cohort=e6f0218d&amp;category=skill">1</a></td>
+<td data-label="Ticket or spec"><a class="count-link" href="workloads.html?cohort=e6f0218d&amp;category=ticket-or-spec">1</a></td>
+<td data-label="Repository environment"><a class="count-link is-dim" href="workloads.html?cohort=e6f0218d&amp;category=repository-environment">0</a></td>
+<td data-label="Forge"><a class="count-link" href="workloads.html?cohort=e6f0218d&amp;category=forge">1</a></td>
+<td data-label="Provider and infra"><a class="count-link" href="workloads.html?cohort=e6f0218d&amp;category=provider-and-infra">1</a></td>
+<td data-label="Unclear"><a class="count-link is-dim" href="workloads.html?cohort=e6f0218d&amp;category=unclear">0</a></td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="7709bc34"><span class="cohort-label"><a href="#">claude-code · sonnet-5-5 · low · prompt#51ab · 7709bc34</a><span title="Run on a Claude subscription, so not billed per generation" class="chip chip-neutral">subscription</span></span><span class="cohort-owners">Ran for builder on trailhead</span></th>
+<td data-label="Failed"><a class="count-link" href="workloads.html?cohort=7709bc34&amp;status=failed">4</a></td>
+<td data-label="Diagnosed">3 of 4</td>
+<td data-label="Worker" class="has-divider"><a class="count-link" href="workloads.html?cohort=7709bc34&amp;category=worker">1</a></td>
+<td data-label="Skill"><a class="count-link is-dim" href="workloads.html?cohort=7709bc34&amp;category=skill">0</a></td>
+<td data-label="Ticket or spec"><a class="count-link" href="workloads.html?cohort=7709bc34&amp;category=ticket-or-spec">1</a></td>
+<td data-label="Repository environment"><a class="count-link" href="workloads.html?cohort=7709bc34&amp;category=repository-environment">1</a></td>
+<td data-label="Forge"><a class="count-link is-dim" href="workloads.html?cohort=7709bc34&amp;category=forge">0</a></td>
+<td data-label="Provider and infra"><a class="count-link is-dim" href="workloads.html?cohort=7709bc34&amp;category=provider-and-infra">0</a></td>
+<td data-label="Unclear"><a class="count-link is-dim" href="workloads.html?cohort=7709bc34&amp;category=unclear">0</a></td></tr>
+<tr>
+<th scope="row" class="cohort-name" title="5d2e9f61"><span class="cohort-label"><a href="#">pi · glm-5 · default · prompt#18c4 · 5d2e9f61</a></span><span class="cohort-owners">Ran for builder on almanac</span></th>
+<td data-label="Failed"><a class="count-link" href="workloads.html?cohort=5d2e9f61&amp;status=failed">3</a></td>
+<td data-label="Diagnosed">0 of 3</td>
+<td data-label="Worker" class="has-divider"><a class="count-link is-dim" href="workloads.html?cohort=5d2e9f61&amp;category=worker">0</a></td>
+<td data-label="Skill"><a class="count-link is-dim" href="workloads.html?cohort=5d2e9f61&amp;category=skill">0</a></td>
+<td data-label="Ticket or spec"><a class="count-link is-dim" href="workloads.html?cohort=5d2e9f61&amp;category=ticket-or-spec">0</a></td>
+<td data-label="Repository environment"><a class="count-link is-dim" href="workloads.html?cohort=5d2e9f61&amp;category=repository-environment">0</a></td>
+<td data-label="Forge"><a class="count-link is-dim" href="workloads.html?cohort=5d2e9f61&amp;category=forge">0</a></td>
+<td data-label="Provider and infra"><a class="count-link is-dim" href="workloads.html?cohort=5d2e9f61&amp;category=provider-and-infra">0</a></td>
+<td data-label="Unclear"><a class="count-link is-dim" href="workloads.html?cohort=5d2e9f61&amp;category=unclear">0</a></td></tr></tbody></table></details></div></div>
+</main>
+<footer class="foot"><a class="readings" href="insights-box.html" aria-label="Box readings. Open the Box view."><span class="readings-title">Box</span><span class="reading"><span class="reading-name">CPU</span><span class="meter meter-forge" style="--share: 66.0%" aria-hidden="true"><span></span></span><span class="reading-value">66%</span></span><span class="reading"><span class="reading-name">Memory</span><span class="meter meter-forge" style="--share: 52.0%" aria-hidden="true"><span></span></span><span class="reading-value">3.2 of 6.1 GB</span></span><span class="reading"><span class="reading-name">Disk</span><span class="meter meter-forge" style="--share: 69.0%" aria-hidden="true"><span></span></span><span class="reading-value">31% free</span></span><span class="reading reading-held"><span class="reading-name">Inodes</span><span class="meter meter-held" style="--share: 87.0%" aria-hidden="true"><span></span></span><span class="reading-value">13% free</span></span></a>
+<div class="foot-meta"><span class="foot-zone">Times in <span>UTC</span></span><span class="foot-forge">Forge <a class="num" href="https://github.com/rameezk/forge/commit/3d4267322a14d737d033f80f132a4a49b85f1b2d" target="_blank" rel="noopener noreferrer">3d42673</a><span class="chip chip-landed">latest</span></span><a class="switch" href="#" title="Opens this page in the current dashboard (insights-failures.html)">Back to the current UI</a></div></footer>
+</body>
+</html>

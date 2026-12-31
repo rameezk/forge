@@ -23,7 +23,7 @@ const holdLine = (hold: QueueHold): string => {
 
 const renderEntry = (
   position: number | 'Now' | null,
-  { kind, repository, number, url, title, urgency }: RunningWork,
+  { kind, repository, number, url, title, urgency, reason }: RunningWork & { reason?: string },
   holds: readonly QueueHold[] = [],
 ) => {
   const label = `#${number}`;
@@ -32,7 +32,8 @@ const renderEntry = (
     <div class="min-w-0 flex-1">
       <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1"><span data-queue-kind class="${PILL} text-muted ring-1 ring-line ring-inset">${KIND_LABELS[kind]}</span><span class="min-w-0 break-words text-[0.85rem] text-muted">${repository}</span><span class="tabular-nums">${isGithubUrl(url) ? externalLink(url, label) : label}</span></p>
       ${title === null ? '' : html`<p data-queue-title class="m-0 mt-1 break-words font-medium">${title}</p>`}
-      ${renderUrgency(urgency)}
+      ${renderUrgency(urgency, '')}
+      ${reason === undefined ? '' : html`<p data-queue-reason class="m-0 mt-1 break-words text-[0.85rem] text-muted">${reason}</p>`}
       ${holds.map((hold) => html`<p data-queue-hold class="m-0 mt-1 break-words text-[0.8125rem] text-warning">${holdLine(hold)}</p>`)}
     </div>
   </li>`;
