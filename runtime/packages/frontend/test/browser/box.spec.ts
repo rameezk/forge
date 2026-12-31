@@ -36,6 +36,10 @@ for (const width of [320, 390]) {
       await expect(tile.getByRole('img', { name: /over the last hour/ })).toBeVisible();
       expect(await tile.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     }
+    for (const part of ['[data-value]', 'svg']) {
+      const tops = await tiles.locator(part).evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().top));
+      expect([tops[1], tops[3]], part).toEqual([tops[0], tops[2]]);
+    }
     const track = (await page.getByRole('meter', { name: 'Workload memory' }).boundingBox())!;
     const fill = (await page.getByRole('meter').locator('div').boundingBox())!;
     expect(fill.width / track.width).toBeCloseTo(4.7 / 6.1, 1);

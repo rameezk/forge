@@ -65,11 +65,11 @@ interface Trend {
 }
 
 const renderTrend = ({ name, points, now, ceiling, format, unit = '' }: Trend): Rendered => {
-  if (points.length === 0) return html`<p class="m-0 mt-auto pt-2 text-[0.8rem] text-muted">No samples in the last hour</p>`;
+  if (points.length === 0) return html`<p class="m-0 pt-2 text-[0.8rem] text-muted">No samples in the last hour</p>`;
   const values = points.map(({ value }) => value);
   const [low, high] = [format(Math.min(...values)), format(Math.max(...values))];
   const summary = `${low === high ? low : `${low} to ${high}`}${unit}`;
-  return html`<div class="mt-auto pt-2">
+  return html`<div class="pt-2">
     <svg viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="none" role="img" aria-label="${name} over the last hour: ${summary}" class="block h-8 w-full overflow-visible border-b border-line text-series-1">
       <path d="${pathOf(points, now - BOX_HISTORY_MS, ceiling)}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </svg>
@@ -88,13 +88,13 @@ interface Tile {
 }
 
 const renderReading = ({ reading, label, value, old, detail = '', trend, tone = 'text-fg' }: Tile): Rendered =>
-  html`<section class="${CARD} flex min-w-0 flex-col p-3 sm:p-4" data-reading="${reading}">
-    <div class="flex flex-wrap items-center justify-between gap-1">
+  html`<section class="${CARD} row-span-4 grid min-w-0 grid-rows-subgrid content-start gap-y-0 p-3 sm:p-4" data-reading="${reading}">
+    <div class="flex flex-wrap content-start items-center justify-between gap-1">
       <h2 class="m-0 text-xs font-semibold uppercase tracking-[0.05em] text-muted">${label}</h2>
       ${old ? html`<span class="rounded-full bg-warning-soft px-2 text-[0.7rem] font-semibold text-warning">Old</span>` : ''}
     </div>
     <p class="m-0 mt-1 text-lg font-bold tabular-nums sm:text-xl ${tone}" data-value>${value}</p>
-    ${detail}
+    <div>${detail}</div>
     ${trend}
   </section>`;
 
