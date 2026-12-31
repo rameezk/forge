@@ -53,6 +53,10 @@ export const LATEST_DIAGNOSIS_CATEGORY = `
   (SELECT CASE WHEN state = 'done' THEN category END FROM diagnoses WHERE failed_run_id = r.id ORDER BY id DESC LIMIT 1)
 `;
 
+export const diagnosedRunOrSelf = (runId: string): string => `
+  COALESCE((SELECT failed_run_id FROM diagnoses WHERE run_id = ${runId}), ${runId})
+`;
+
 export interface UndiagnosedFailure {
   runId: string;
   kind: 'dispatch' | 'revision' | 'conflict-resolution';

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store, type RunRecord, diskReadingOf } from '@forge/shared';
@@ -11,6 +12,8 @@ import { startedDispatch } from './helpers.ts';
 const AT = '2026-12-30T10:00:00.000Z';
 const PULL = { repository: 'forge', number: 7, url: 'https://github.com/rameezk/forge/pull/7' };
 
+const daysAgo = (days: number): string => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
 const box = () => {
   const stateDir = mkdtempSync(join(tmpdir(), 'forge-clean-up-'));
   const store = Store.open(join(stateDir, 'forge.db'));
@@ -18,7 +21,7 @@ const box = () => {
   mkdirSync(transcripts);
   const runDirectory = (id: string): string => join(stateDir, 'work', id);
   const record = (id: string, overrides: Partial<RunRecord> = {}): void => {
-    store.runs.insertRun(sampleRun({ id, transcriptRef: `${id}.jsonl`, ...overrides }));
+    store.runs.insertRun(sampleRun({ id, transcriptRef: `${id}.jsonl`, endTime: daysAgo(0), ...overrides }));
     mkdirSync(join(runDirectory(id), 'node_modules'), { recursive: true });
     writeFileSync(join(runDirectory(id), 'node_modules', 'installed'), id);
     writeFileSync(join(transcripts, `${id}.jsonl`), 'turn');
@@ -89,6 +92,55 @@ test('a running workload, one with no outcome recorded yet, a failed one and a r
   assert.deepEqual(forge.remaining(), ['failed', 'manual', 'running', 'unsettled']);
 });
 
+test('a run that ended more than 14 days ago loses its whole directory, and one that ended since keeps every file however old', async () => {
+  const forge = box();
+  forge.record('failed-long-ago', { endTime: daysAgo(14.01) });
+  forge.record('manual-long-ago', { endTime: daysAgo(15) });
+  forge.record('failed-today');
+  forge.record('failed-within', { endTime: daysAgo(13.99) });
+  forge.failedDispatch('failed-long-ago', 1);
+  forge.failedDispatch('failed-today', 2);
+  forge.failedDispatch('failed-within', 3);
+  const vendored = join(forge.runDirectory('failed-today'), 'node_modules', 'installed');
+  const longAgo = new Date(daysAgo(30));
+  utimesSync(vendored, longAgo, longAgo);
+
+  assert.equal(await forge.cleanUp(), 0);
+
+  assert.deepEqual(forge.remaining(), ['failed-today', 'failed-within']);
+  assert.ok(existsSync(vendored));
+});
+
+test('a directory with no run record is deleted 14 days after it was last changed', async () => {
+  const forge = box();
+  const unrecorded = (name: string, changed: string): void => {
+    mkdirSync(join(forge.runDirectory(name), 'repository'), { recursive: true });
+    utimesSync(forge.runDirectory(name), new Date(changed), new Date(changed));
+  };
+  unrecorded('changed-long-ago', daysAgo(14.01));
+  unrecorded('changed-within', daysAgo(13.99));
+  unrecorded('changed-today', daysAgo(0));
+
+  assert.equal(await forge.cleanUp(), 0);
+
+  assert.deepEqual(forge.remaining(), ['changed-today', 'changed-within']);
+});
+
+test('a failed run that ended more than 14 days ago keeps its directory until its diagnosis ends', async () => {
+  const forge = box();
+  forge.record('diagnosed', { endTime: daysAgo(15) });
+  forge.failedDispatch('diagnosed', 1);
+  const started = forge.store.diagnoses.startDiagnosis('diagnosed', 'diagnosis', new Date().toISOString());
+
+  assert.equal(await forge.cleanUp(), 0);
+  assert.deepEqual(forge.remaining(), ['diagnosed']);
+
+  forge.store.diagnoses.endDiagnosis(started, 'failed', new Date().toISOString(), {});
+
+  assert.equal(await forge.cleanUp(), 0);
+  assert.deepEqual(forge.remaining(), []);
+});
+
 test('a landed run directory is kept while a diagnosis of its run is running', async () => {
   const forge = box();
   forge.record('diagnosed');
@@ -112,6 +164,15 @@ test('a landed run directory holding read-only folders is deleted, and nothing a
   mkdirSync(module, { recursive: true });
   writeFileSync(join(module, 'source'), 'vendored');
   symlinkSync(outside, join(module, 'link'));
+  const nonUtf8Folder = Buffer.concat([Buffer.from(`${module}/`), Buffer.from([0xff])]);
+  mkdirSync(nonUtf8Folder);
+  writeFileSync(Buffer.concat([nonUtf8Folder, Buffer.from('/source')]), 'vendored');
+  chmodSync(nonUtf8Folder, 0o555);
+  execFileSync(
+    'bash',
+    ['-c', 'name=$(printf %0255d 0); for _ in {1..20}; do mkdir $name && cd $name || exit; done; touch source; chmod 555 .'],
+    { cwd: module, stdio: 'ignore' },
+  );
   chmodSync(module, 0o555);
   chmodSync(cache, 0o000);
 
@@ -165,10 +226,10 @@ test('a run directory that cannot be deleted is reported, fails the clean-up and
 
 test('under 15% of space free, the oldest ended run directories are deleted until 20% is free', async () => {
   const forge = box();
-  forge.record('a-newest', { endTime: '2026-12-29T10:00:00.000Z' });
-  forge.record('b-oldest', { endTime: '2026-12-20T10:00:00.000Z' });
-  forge.record('c-older', { endTime: '2026-12-22T10:00:00.000Z' });
-  forge.record('d-newer', { endTime: '2026-12-25T10:00:00.000Z' });
+  forge.record('a-newest', { endTime: daysAgo(1) });
+  forge.record('b-oldest', { endTime: daysAgo(10) });
+  forge.record('c-older', { endTime: daysAgo(8) });
+  forge.record('d-newer', { endTime: daysAgo(5) });
   for (const [index, id] of forge.remaining().entries()) forge.failedDispatch(id, index + 1);
 
   assert.equal(await forge.cleanUp({ disk: forge.diskFreeing(0.14, 0.03) }), 0);
