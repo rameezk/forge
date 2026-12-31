@@ -169,12 +169,12 @@ test('given a run for every case in the outcome table, when each status filter i
   const app = dashboard();
   const filters = ['all', 'running', 'done', 'failed'] as const;
   const under = (filter: (typeof filters)[number]): string[] => CASES.filter(({ chip }) => filter === 'all' || chip === filter).map(({ id }) => id).sort();
-  const chips = [`All ${under('all').length}`, `Running ${under('running').length}`, `Done ${under('done').length}`, `Failed ${under('failed').length}`];
+  const chips = filters.map((filter) => ({ key: filter, text: `${filter[0]!.toUpperCase()}${filter.slice(1)} ${under(filter).length}` }));
 
   const observed = Object.fromEntries(await Promise.all(filters.map(async (filter) => {
     const page = await pageAt(app, `/workloads?range=any${filter === 'all' ? '' : `&status=${filter}`}`);
     return [filter, {
-      chips: [...page.matchAll(/<a[^>]*\sdata-status-chip="[^"]*"[^>]*>[\s\S]*?<\/a>/g)].map(([chip]) => textOf(chip)),
+      chips: [...page.matchAll(/<a[^>]*\sdata-status-chip="([^"]*)"[^>]*>[\s\S]*?<\/a>/g)].map(([chip, key]) => ({ key: key!, text: textOf(chip) })),
       listed: [...page.matchAll(/<tr[^>]*\sdata-run="([^"]+)"/g)].map(([, id]) => id!).sort(),
     }];
   })));
