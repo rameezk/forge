@@ -1,8 +1,8 @@
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { GenerationRecord, HarnessEvent, CompactionEvent, MessageEvent, ResultEvent, RetryEvent, RunSkillLoad, RunStatus, ToolCallEvent, ToolResultEvent } from '@forge/shared';
-import { formatTime, formatTokens } from '../format.ts';
-import { PROSE, BLOCK, LABEL, type Rendered, INLINE_DISCLOSURE, ERROR_CALLOUT, BADGE, DISCLOSURE, CODE, EMPTY, renderStatus, type Cost, renderTokens, renderCost, STACK, renderMarkdownBody, firstLine } from './shared.ts';
+import { firstLine, formatTime, formatTokens } from '../format.ts';
+import { PROSE, BLOCK, LABEL, type Rendered, INLINE_DISCLOSURE, ERROR_CALLOUT, BADGE, DISCLOSURE, CODE, EMPTY, renderStatus, type Cost, renderTokens, renderCost, STACK, renderMarkdownBody } from './shared.ts';
 
 const PATH = 'm-0 whitespace-pre-wrap break-words font-mono text-[0.85rem]';
 

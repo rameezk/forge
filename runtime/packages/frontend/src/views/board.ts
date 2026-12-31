@@ -5,7 +5,8 @@ import { formatElapsed } from '../format.ts';
 import { laneId } from '../attention.ts';
 import { isHeldByReviewLimit, reviewFull, reviewLimit, type ReviewSlots } from '../review-limit.ts';
 import { NO_REVIEW, pullRequestReviews, runnerUpOf, type PullRequestReviews, type PullRequestRisk } from '../pull-request-review.ts';
-import { type Rendered, dispatchFailureText as failureText, repeatedStart, detailSuffix, externalLink, PILL, renderTimestamp, SECTION_TITLE, ERROR_CALLOUT, EMPTY, renderAttemptsLink, renderDate, type Display, PAGE_TITLE, layout, renderSegmented } from './shared.ts';
+import { type Rendered, externalLink, PILL, renderTimestamp, SECTION_TITLE, ERROR_CALLOUT, EMPTY, renderAttemptsLink, renderDate, type Display, PAGE_TITLE, layout, renderSegmented } from './shared.ts';
+import { detailSuffix, dispatchFailureText as failureText, repeatedStart } from '../outcome.ts';
 
 const HUMAN = 'Needs a human in the loop';
 

@@ -2,7 +2,8 @@ import { html, raw } from 'hono/html';
 import { isGithubUrl, type AttemptConflictResolution, type AttemptRevision, type PullRequestRecord, type PullRequestWorkloadRecord, type RunFingerprint, type RunRecord, type RunCounters, type TicketAttempt, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatDuration } from '../format.ts';
-import { renderWorkloadOutcome, renderRunOutcome, renderStatusBeside, PULL_REQUEST_TONE, WORKLOAD_TONE, dispatchFailureText, pullRequestFailureText, type Rendered, PILL, NOT_RECORDED, SHORT_SHA_LENGTH, ROW, CLICKABLE_ROW, STRETCHED_LINK, TD, LINK, renderDate, renderCohortLink, NUMERIC, renderRunCost, externalLink, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, layout, renderTicketSpecLine } from './shared.ts';
+import { renderStatusBeside, PULL_REQUEST_TONE, type Rendered, PILL, NOT_RECORDED, SHORT_SHA_LENGTH, ROW, CLICKABLE_ROW, STRETCHED_LINK, TD, LINK, renderDate, renderCohortLink, NUMERIC, renderRunCost, externalLink, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, layout, renderTicketSpecLine, renderOutcome } from './shared.ts';
+import { dispatchFailureText, pullRequestFailureText } from '../outcome.ts';
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
@@ -43,7 +44,7 @@ const renderWorkload = (
     <td class="${TD} whitespace-nowrap pl-8" data-field="run"><span class="text-muted" aria-hidden="true">&crarr; </span><a href="/runs/${encodeURIComponent(run.id)}" class="${LINK} ${STRETCHED_LINK}" data-row-link>${renderDate(run.startTime, timeZone)}</a> <span class="text-muted">${kind}</span></td>
     <td class="${TD}"></td>
     <td class="${TD}"></td>
-    <td class="${TD}" data-field="outcome"><div class="flex items-center gap-1.5">${renderWorkloadOutcome(workload)}${renderStatusBeside(run.status)}</div>${renderWorkloadFailure(workload)}</td>
+    <td class="${TD}" data-field="outcome"><div class="flex items-center gap-1.5">${renderOutcome(workload.state)}${renderStatusBeside(run.status)}</div>${renderWorkloadFailure(workload)}</td>
     <td class="${TD} ${NUMERIC}" data-field="cost">${renderRunCost(run)}</td>
     <td class="${TD} ${NUMERIC}" data-field="duration">${formatDuration(run.startTime, run.endTime)}</td>
     <td class="${TD}"></td>
@@ -55,7 +56,7 @@ const renderFailedStart = (kind: 'revision' | 'conflict resolution', workload: P
     <td class="${TD} whitespace-nowrap pl-8" data-field="run"><span class="text-muted" aria-hidden="true">&crarr; </span>${renderDate(workload.endedAt ?? workload.startedAt, timeZone)} <span class="text-muted">${kind}</span></td>
     <td class="${TD}"></td>
     <td class="${TD}"></td>
-    <td class="${TD}" data-field="outcome">${renderWorkloadOutcome(workload)}${renderWorkloadFailure(workload)}</td>
+    <td class="${TD}" data-field="outcome">${renderOutcome(workload.state)}${renderWorkloadFailure(workload)}</td>
     <td class="${TD} ${NUMERIC}" data-field="cost"></td>
     <td class="${TD} ${NUMERIC}" data-field="duration"></td>
     <td class="${TD}"></td>
@@ -78,7 +79,7 @@ const renderAttempt = (attempt: TicketAttempt, timeZone: string): HtmlEscapedStr
     <td class="${TD} whitespace-nowrap" data-field="run"><a href="/runs/${encodeURIComponent(run.id)}" class="${LINK} ${STRETCHED_LINK}" data-row-link>${renderDate(run.startTime, timeZone)}</a> <span class="text-muted">dispatch</span></td>
     <td class="${TD}" data-field="cohort">${renderCohortLink(config?.hash ?? null, config?.fingerprint ?? null)}</td>
     <td class="${TD} whitespace-nowrap tabular-nums" data-field="base-commit">${renderBaseCommit(config)}</td>
-    <td class="${TD}" data-field="outcome"><div class="flex items-center gap-1.5">${renderRunOutcome({ state: dispatch.state, tone: WORKLOAD_TONE[dispatch.state], reason: null })}${renderStatusBeside(run.status)}</div>${renderFailureLine(dispatchFailureText(dispatch))}</td>
+    <td class="${TD}" data-field="outcome"><div class="flex items-center gap-1.5">${renderOutcome(dispatch.state)}${renderStatusBeside(run.status)}</div>${renderFailureLine(dispatchFailureText(dispatch))}</td>
     <td class="${TD} ${NUMERIC}" data-field="cost">${renderRunCost(run)}</td>
     <td class="${TD} ${NUMERIC}" data-field="duration">${formatDuration(run.startTime, run.endTime)}</td>
     <td class="${TD} min-w-56 tabular-nums" data-field="counters">${renderAttemptCounters(run.counters)}</td>
