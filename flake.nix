@@ -1565,6 +1565,32 @@
                 && !(lib.any (lib.hasPrefix "FORGE_FEEDBACK_REPOSITORIES=") dispatchHost.config.systemd.services.forge-frontend.serviceConfig.Environment)
               )
               "the dashboard must be told which repositories have a feedback worker, and only when one does";
+          queueHost = secretsHost exampleSecretsFile (
+            lib.recursiveUpdate (dispatchModuleWith { }) {
+              forge.runtime.feedback.quietPeriod = "2min";
+              forge.runtime.repositories.forge.on.feedback = "builder";
+              forge.runtime.repositories.site = {
+                github = "rameezk/site";
+                on.conflict = "builder";
+              };
+            }
+          );
+          dashboardCarriesQueueSettings =
+            let
+              environment = queueHost.config.systemd.services.forge-frontend.serviceConfig.Environment;
+              plain = dispatchHost.config.systemd.services.forge-frontend.serviceConfig.Environment;
+            in
+            lib.asserts.assertMsg
+              (
+                lib.elem "FORGE_TICKET_REPOSITORIES=forge" environment
+                && lib.elem "FORGE_FEEDBACK_REPOSITORIES=forge" environment
+                && lib.elem "FORGE_CONFLICT_REPOSITORIES=site" environment
+                && lib.elem "FORGE_QUIET_PERIOD_SECONDS=120" environment
+                && lib.elem "FORGE_TICKET_REPOSITORIES=forge" plain
+                && !(lib.any (lib.hasPrefix "FORGE_CONFLICT_REPOSITORIES=") plain)
+                && !(lib.any (lib.hasPrefix "FORGE_QUIET_PERIOD_SECONDS=") plain)
+              )
+              "the dashboard must be told which repositories have a ticket, feedback and conflict worker, and the quiet period before a revision";
           autoApproveHost = secretsHost exampleSecretsFile (
             lib.recursiveUpdate (dispatchModuleWith { }) { forge.runtime.repositories.forge.autoApprove = true; }
           );
@@ -2204,6 +2230,7 @@
             assert dashboardCarriesReviewLimit;
             assert dashboardCarriesGradingRepositories;
             assert dashboardCarriesFeedbackRepositories;
+            assert dashboardCarriesQueueSettings;
             assert dispatchPassFollowsSync;
             assert dispatchPassStartsUnits;
             assert passStartsConflictResolutions;

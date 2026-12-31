@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RunRecord, Store } from '@forge/shared';
-import { createApp, FileTranscriptSource } from '../src/index.ts';
+import { createApp, FileTranscriptSource, type AppOptions } from '../src/index.ts';
 
 export const runRecord = (fields: Partial<RunRecord> = {}): RunRecord => ({
   id: 'run',
@@ -36,5 +36,5 @@ export const runRecord = (fields: Partial<RunRecord> = {}): RunRecord => ({
   ...fields,
 });
 
-export const appOver = (store: Store, transcriptDir: string = mkdtempSync(join(tmpdir(), 'forge-transcripts-'))) =>
-  createApp({ store, transcripts: new FileTranscriptSource(transcriptDir), css: '', logo: '', idiomorph: '', client: '' });
+export const appOver = (store: Store, transcriptDir: string = mkdtempSync(join(tmpdir(), 'forge-transcripts-')), options: Partial<AppOptions> = {}) =>
+  createApp({ store, transcripts: new FileTranscriptSource(transcriptDir), css: '', logo: '', idiomorph: '', client: '', ...options });

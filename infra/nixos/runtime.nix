@@ -306,6 +306,8 @@ let
   hasAutoMerge = autoMergeRepositories != { };
   feedbackRepositories = lib.filterAttrs (_: r: r.on.feedback != null) cfg.repositories;
   hasFeedback = feedbackRepositories != { };
+  ticketRepositories = lib.filterAttrs (_: r: r.on.ticket != null) cfg.repositories;
+  conflictRepositories = lib.filterAttrs (_: r: r.on.conflict != null) cfg.repositories;
 
   autoMergeAssertions = lib.mapAttrsToList (name: r: {
     assertion = !r.autoMerge || r.grading;
@@ -1411,7 +1413,12 @@ in
           }"
           ++ lib.optional hasGrading "FORGE_GRADING_REPOSITORIES=${lib.concatStringsSep "," (lib.attrNames gradedRepositories)}"
           ++ lib.optional hasAutoMerge "FORGE_AUTO_MERGE_REPOSITORIES=${lib.concatStringsSep "," (lib.attrNames autoMergeRepositories)}"
-          ++ lib.optional hasFeedback "FORGE_FEEDBACK_REPOSITORIES=${lib.concatStringsSep "," (lib.attrNames feedbackRepositories)}"
+          ++ lib.optional (ticketRepositories != { }) "FORGE_TICKET_REPOSITORIES=${lib.concatStringsSep "," (lib.attrNames ticketRepositories)}"
+          ++ lib.optionals hasFeedback [
+            "FORGE_FEEDBACK_REPOSITORIES=${lib.concatStringsSep "," (lib.attrNames feedbackRepositories)}"
+            "FORGE_QUIET_PERIOD_SECONDS=${toString (timeSpanSeconds cfg.feedback.quietPeriod)}"
+          ]
+          ++ lib.optional (conflictRepositories != { }) "FORGE_CONFLICT_REPOSITORIES=${lib.concatStringsSep "," (lib.attrNames conflictRepositories)}"
           ++ lib.optional cfg.pullDeploy.enable "FORGE_PULL_DEPLOY_STATUS_FILE=${cfg.pullDeploy.statusFile}";
           ExecStart = "${cfg.package}/bin/forge-frontend";
           Restart = "on-failure";

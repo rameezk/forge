@@ -9,7 +9,7 @@ test('given state dir and socket, when resolved, then they are used', () => {
       FORGE_FRONTEND_SOCKET: '/run/forge-frontend/dashboard.sock',
       FORGE_MAX_CONCURRENT: '3',
     }),
-    { stateDir: '/var/lib/forge', socketPath: '/run/forge-frontend/dashboard.sock', maxConcurrent: 3, maxOpenPullRequests: 5, dispatchOrder: 'oldest', repositoryPriorities: {}, gradingRepositories: [], autoMergeRepositories: [], feedbackRepositories: [], timeZone: 'UTC', deployStatusFile: null, repositoriesFile: null },
+    { stateDir: '/var/lib/forge', socketPath: '/run/forge-frontend/dashboard.sock', maxConcurrent: 3, maxOpenPullRequests: 5, dispatchOrder: 'oldest', repositoryPriorities: {}, gradingRepositories: [], autoMergeRepositories: [], feedbackRepositories: [], ticketRepositories: [], conflictRepositories: [], quietPeriodSeconds: 600, timeZone: 'UTC', deployStatusFile: null, repositoriesFile: null },
   );
 });
 
@@ -122,4 +122,14 @@ test('given the dispatch order and repository priorities, when resolved, then th
   assert.throws(() => resolveServeConfig({ ...base, FORGE_DISPATCH_ORDER: 'newest' }), /FORGE_DISPATCH_ORDER/);
   assert.throws(() => resolveServeConfig({ ...base, FORGE_REPOSITORY_PRIORITIES: 'forge=high' }), /FORGE_REPOSITORY_PRIORITIES/);
   assert.throws(() => resolveServeConfig({ ...base, FORGE_REPOSITORY_PRIORITIES: 'forge=' }), /FORGE_REPOSITORY_PRIORITIES/);
+});
+
+test('given the repositories with a ticket or conflict worker and a quiet period, when resolved, then the dashboard holds each list and that period', () => {
+  const base = { FORGE_STATE_DIR: '/s', FORGE_FRONTEND_SOCKET: '/s.sock' };
+  const config = resolveServeConfig({ ...base, FORGE_TICKET_REPOSITORIES: 'forge,site', FORGE_CONFLICT_REPOSITORIES: 'site', FORGE_QUIET_PERIOD_SECONDS: '120' });
+
+  assert.deepEqual([config.ticketRepositories, config.conflictRepositories, config.quietPeriodSeconds], [['forge', 'site'], ['site'], 120]);
+  for (const value of ['', '-1', '1.5', 'soon']) {
+    assert.throws(() => resolveServeConfig({ ...base, FORGE_QUIET_PERIOD_SECONDS: value }), /FORGE_QUIET_PERIOD_SECONDS/);
+  }
 });

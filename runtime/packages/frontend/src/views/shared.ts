@@ -116,10 +116,11 @@ export const reasonLine = ({ label, detail }: FailureReason): string => {
   return label === null ? (line ?? '') : line === null || line === '' ? label : `${label}: ${line}`;
 };
 
-type Page = 'board' | 'workloads' | 'insights';
+type Page = 'board' | 'queue' | 'workloads' | 'insights';
 
 const NAV: { page: Page; href: string; label: string }[] = [
   { page: 'board', href: '/', label: 'Board' },
+  { page: 'queue', href: '/queue', label: 'Queue' },
   { page: 'workloads', href: '/workloads', label: 'Workloads' },
   { page: 'insights', href: '/insights', label: 'Insights' },
 ];
@@ -211,9 +212,9 @@ const renderHeader = (
   version: string | undefined,
 ): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<header class="border-b border-line bg-surface">
-    <div class="flex items-center gap-6 px-4 py-2">
+    <div class="flex flex-wrap items-center gap-x-6 px-4 py-2">
       <a href="/" data-brand class="flex items-center gap-2 rounded-sm text-[1.05rem] font-bold tracking-tight text-fg no-underline"><img src="${assets.logo}" alt="" width="28" height="28" class="size-7" />Forge</a>
-      <nav class="flex gap-4">
+      <nav class="order-last flex w-full gap-4 sm:order-none sm:w-auto">
         ${NAV.map(({ page, href, label }) => navLink(href, label, page === current))}
       </nav>
       ${live ? html`<span id="live" role="status" data-live${version === undefined ? '' : html` data-version="${version}"`} hidden class="${LIVE_INDICATOR}"></span>` : ''}

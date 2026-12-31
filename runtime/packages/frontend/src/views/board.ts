@@ -334,7 +334,7 @@ const URGENCY_TONE: Record<UrgencyLevel, string> = {
   low: QUEUED_TONE,
 };
 
-const renderUrgency = (urgency: CardUrgency): Rendered => {
+export const renderUrgency = (urgency: CardUrgency): Rendered => {
   if (urgency === null) return '';
   if ('category' in urgency) return renderNotGraded(urgency, 'data-urgency');
   const title = `Urgency ${urgency.level}, confidence ${percent(urgency.confidence)}${urgency.uncertain ? ', uncertain, ordered as normal' : ''}`;

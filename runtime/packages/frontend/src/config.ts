@@ -1,4 +1,4 @@
-import type { DispatchOrder } from '@forge/shared';
+import { DEFAULT_QUIET_PERIOD_SECONDS, type DispatchOrder } from '@forge/shared';
 import { isAbsolute } from 'node:path';
 
 const DEFAULT_MAX_CONCURRENT = 1;
@@ -15,6 +15,9 @@ export interface ServeConfig {
   gradingRepositories: string[];
   autoMergeRepositories: string[];
   feedbackRepositories: string[];
+  ticketRepositories: string[];
+  conflictRepositories: string[];
+  quietPeriodSeconds: number;
   timeZone: string;
   deployStatusFile: string | null;
   repositoriesFile: string | null;
@@ -41,6 +44,15 @@ const resolveMaxOpenPullRequests = (value: string | undefined): number | null =>
     );
   }
   return limit;
+};
+
+const resolveQuietPeriodSeconds = (value: string | undefined): number => {
+  if (value === undefined) return DEFAULT_QUIET_PERIOD_SECONDS;
+  const seconds = Number(value);
+  if (!Number.isInteger(seconds) || seconds < 1) {
+    throw new Error(`FORGE_QUIET_PERIOD_SECONDS must be a positive integer, got '${value}'`);
+  }
+  return seconds;
 };
 
 const resolveDispatchOrder = (value: string | undefined): DispatchOrder => {
@@ -112,6 +124,9 @@ export const resolveServeConfig = (env: NodeJS.ProcessEnv): ServeConfig => {
     gradingRepositories: (env.FORGE_GRADING_REPOSITORIES ?? '').split(',').filter((name) => name !== ''),
     autoMergeRepositories: (env.FORGE_AUTO_MERGE_REPOSITORIES ?? '').split(',').filter((name) => name !== ''),
     feedbackRepositories: (env.FORGE_FEEDBACK_REPOSITORIES ?? '').split(',').filter((name) => name !== ''),
+    ticketRepositories: (env.FORGE_TICKET_REPOSITORIES ?? '').split(',').filter((name) => name !== ''),
+    conflictRepositories: (env.FORGE_CONFLICT_REPOSITORIES ?? '').split(',').filter((name) => name !== ''),
+    quietPeriodSeconds: resolveQuietPeriodSeconds(env.FORGE_QUIET_PERIOD_SECONDS),
     timeZone: resolveTimeZone(env.FORGE_DASHBOARD_TIME_ZONE),
     deployStatusFile,
     repositoriesFile,
