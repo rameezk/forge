@@ -24,5 +24,5 @@ export const renderWorkloadCell = (
   const pullRequestWorkload = runWorkload?.workload;
   if (ticket === null && pullRequestWorkload === undefined) return html`<span class="text-muted">manual</span>`;
   const kind = workloadKindOf(runWorkload, dispatch, diagnosis);
-  return html`<span class="block">${renderRunTicket(ticket)}${renderRunPullRequest(pullRequestWorkload)}${beside}</span>${kind === null ? '' : html`<span class="block text-[0.85rem] text-muted" data-workload-kind>${kind}</span>`}`;
+  return html`<span class="block">${renderRunTicket(ticket)} ${renderRunPullRequest(pullRequestWorkload)}${beside}</span>${kind === null ? '' : html`<span class="block text-[0.85rem] text-muted" data-workload-kind>${kind}</span>`}`;
 };

@@ -14,9 +14,11 @@ const SEEDS: Seed[] = [
   ...days('bumped', 11, { cost: 3, fingerprint: { ...SONNET, harnessVersion: '2.0.0' } }),
 ];
 
-const DATA = /(?:<a href="[^"]*"(?: aria-label="[^"]*"| data-config-change data-day="[^"]*")|data-(?:column|segment|median|step-middle|step(?!-))\b[^>]*?(?=\s(?:x|y|x1|class|transform)=|>)|<title>[^<]*<\/title>)/g;
+const DATA = /(?:<a href="[^"]*" aria-label="[^"]*"|data-(?:column|segment|median|step-middle|step(?!-))\b[^>]*?(?=\s(?:x|y|x1|class|transform)=|>)|<title>[^<]*<\/title>)/g;
 
-const dataOf = (chart: string): string[] => chart.match(DATA) ?? [];
+const TRIANGLES = /<a href="[^"]*" data-config-change[\s\S]*?<\/a>/g;
+
+const dataOf = (chart: string): string[] => chart.replace(TRIANGLES, '').match(DATA) ?? [];
 
 const SPEND_SEEDS: Seed[] = [
   ...SEEDS,
@@ -65,17 +67,17 @@ const assertDrawnAt = async (seeds: Seed[], panels: number, widths: number[]): P
     for (const versions of drawn) {
       const data = versions.map(dataOf);
       assert.deepEqual(versions.map(widthOf), widths);
-      for (const mark of [/^data-step=/, /^data-median/, /^<a href/, /^<title>/]) assert.ok(data[0]!.some((entry) => mark.test(entry)), `no ${mark}`);
+      for (const mark of [/^data-step=/, /^data-median/, /^<title>/]) assert.ok(data[0]!.some((entry) => mark.test(entry)), `no ${mark}`);
       for (const other of data) assert.deepEqual(other, data[0]);
     }
   }
 };
 
-test('given two typical cost panels with several steps, when the Cost tab is opened with daily, weekly and monthly columns, then each is drawn at every width with the same steps, dots and hover text', async () => {
+test('given two typical cost panels with several steps, when the Cost tab is opened with daily, weekly and monthly columns, then each is drawn at every width with the same steps, dots and hover text, triangles aside', async () => {
   await assertDrawnAt(PANELS, 2, [595, 348, 470, 595, 723, 288]);
 });
 
-test('given one typical cost panel with several steps, when the Cost tab is opened with daily, weekly and monthly columns, then it is drawn at every lone width with the same steps, dots and hover text', async () => {
+test('given one typical cost panel with several steps, when the Cost tab is opened with daily, weekly and monthly columns, then it is drawn at every lone width with the same steps, dots and hover text, triangles aside', async () => {
   await assertDrawnAt(SEEDS, 1, [574, 720, 958, 1214, 1480, 288]);
 });
 

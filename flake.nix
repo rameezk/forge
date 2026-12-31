@@ -619,12 +619,14 @@
             suffix: lib.findFirst (rule: lib.hasInfix "/var/lib/forge/${suffix} " rule) null nixos.config.systemd.tmpfiles.rules;
           tmpfilesAge = rule: builtins.elemAt (lib.splitString " " rule) 5;
           stateDirDescriptionMatchesRetention = lib.asserts.assertMsg (
-            tmpfilesAge (tmpfilesRuleFor "work") == "14d"
+            tmpfilesAge (tmpfilesRuleFor "work") == "-"
+            && tmpfilesAge (tmpfilesRuleFor "agent") == "14d"
             && tmpfilesAge (tmpfilesRuleFor "transcripts") == "-"
-            && lib.hasInfix "Run directories age out after 14 days" stateDirDescription
+            && lib.hasInfix "Only `forge-clean-up` deletes run directories" stateDirDescription
+            && lib.hasInfix "Agent directories age out after 14 days" stateDirDescription
             && lib.hasInfix "transcripts" stateDirDescription
             && lib.hasInfix "are kept" stateDirDescription
-          ) "the stateDir description must say run directories age out after 14 days and transcripts are kept, matching the tmpfiles rules";
+          ) "the stateDir description must say only forge-clean-up deletes run directories, agent directories age out after 14 days and transcripts are kept, matching the tmpfiles rules";
 
           frontendUnit = workerHost.config.systemd.services.forge-frontend;
           dashboardSocket = "/run/forge-frontend/dashboard.sock";
@@ -2153,7 +2155,7 @@
           runtime-state-retention =
             assert stateDirDescriptionMatchesRetention;
             pkgs.runCommand "runtime-state-retention" { } ''
-              echo "the stateDir description says run directories age out after 14 days and transcripts are kept, matching the tmpfiles rules" > $out
+              echo "the stateDir description says only forge-clean-up deletes run directories, agent directories age out after 14 days and transcripts are kept, matching the tmpfiles rules" > $out
             '';
 
           runtime-dashboard =
