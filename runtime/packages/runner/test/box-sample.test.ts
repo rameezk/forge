@@ -13,7 +13,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const daysBefore = (days: number): string => new Date(Date.parse(NOW) - days * DAY).toISOString();
 
-const figures = (usedBytes: number, cpuTotals = { busy: 0, total: 0 }) => ({ workloadMemory: { usedBytes, limitBytes: 6000 }, memory: { usedBytes: 9000, totalBytes: 16_000 }, cpuTotals });
+const figures = (usedBytes: number, cpuTotals = { busy: 0, total: 0 }) => ({ workloadMemory: { usedBytes, limitBytes: 6000 }, memory: { usedBytes: 9000, totalBytes: 16_000 }, nixMemoryBytes: 300, cpus: 4, cpuTotals });
 
 const holding = (usedBytes: number): BoxReading => () => figures(usedBytes);
 
@@ -68,4 +68,12 @@ test('given whole-box memory in use and a disk with space and inodes free, when 
   assert.deepEqual(samplesIn(t, stateDir, 'box_memory_bytes, box_memory_total_bytes, disk_space_free, disk_inodes_free'), [
     { box_memory_bytes: 9000, box_memory_total_bytes: 16_000, disk_space_free: 0.4, disk_inodes_free: 0.13 },
   ]);
+});
+
+test('given Nix builds holding memory on a box with four CPUs, when the job runs, then the sample holds theirs apart from the shared total, and the count', async (t) => {
+  const stateDir = stateDirOf(t);
+
+  await sample(stateDir, NOW, 4700);
+
+  assert.deepEqual(samplesIn(t, stateDir, 'workload_memory_bytes, nix_memory_bytes, cpu_count'), [{ workload_memory_bytes: 4700, nix_memory_bytes: 300, cpu_count: 4 }]);
 });

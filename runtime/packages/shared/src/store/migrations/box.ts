@@ -15,6 +15,15 @@ const ADD_BOX_FIGURES = `
   ALTER TABLE box_samples ADD COLUMN disk_inodes_free REAL;
 `;
 
+const HAS_MEMORY_SPLIT = `
+  SELECT 1 FROM pragma_table_info('box_samples') WHERE name = 'nix_memory_bytes'
+`;
+
+const ADD_MEMORY_SPLIT = `
+  ALTER TABLE box_samples ADD COLUMN nix_memory_bytes INTEGER;
+  ALTER TABLE box_samples ADD COLUMN cpu_count INTEGER;
+`;
+
 export const migrateBox = (connection: Connection): void => {
   connection.exec(`
     CREATE TABLE IF NOT EXISTS box_samples (
@@ -24,4 +33,5 @@ export const migrateBox = (connection: Connection): void => {
     )
   `);
   addColumnsOnce(connection, HAS_BOX_FIGURES, ADD_BOX_FIGURES);
+  addColumnsOnce(connection, HAS_MEMORY_SPLIT, ADD_MEMORY_SPLIT);
 };

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface WorkloadMemory {
@@ -18,12 +18,16 @@ export interface BoxMemory {
 
 export interface BoxFigures {
   workloadMemory: WorkloadMemory;
+  nixMemoryBytes: number;
   memory: BoxMemory;
+  cpus: number;
   cpuTotals: CpuTotals;
 }
 
 export type BoxReading = () => BoxFigures;
 const WORKLOAD_SLICE = 'forge.slice/forge-workloads.slice';
+
+const NIX_DAEMON = 'nix-daemon.service';
 
 const DROPPABLE = ['active_file', 'inactive_file'];
 
@@ -39,20 +43,29 @@ const boxMemoryOf = (meminfo: string): BoxMemory => {
   return { usedBytes: totalBytes - bytesOf('MemAvailable'), totalBytes };
 };
 
-export const boxReadingOf = (cgroupRoot = '/sys/fs/cgroup', procRoot = '/proc'): BoxReading => () => {
-  const read = (name: string): string => readFileSync(join(cgroupRoot, WORKLOAD_SLICE, name), 'utf8').trim();
+const cpusOf = (stat: string): number => stat.match(/^cpu\d+ /gm)?.length ?? 0;
+
+const heldBy = (cgroup: string): number => {
+  const read = (name: string): string => readFileSync(join(cgroup, name), 'utf8');
   const droppable = read('memory.stat')
     .split('\n')
     .map((line) => line.split(' '))
     .filter(([name]) => DROPPABLE.includes(name!))
     .reduce((total, [, bytes]) => total + Number(bytes), 0);
-  const limit = read('memory.max');
+  return Math.max(0, Number(read('memory.current')) - droppable);
+};
+
+const heldByStarted = (cgroup: string): number => (existsSync(cgroup) ? heldBy(cgroup) : 0);
+
+export const boxReadingOf = (cgroupRoot = '/sys/fs/cgroup', procRoot = '/proc'): BoxReading => () => {
+  const slice = join(cgroupRoot, WORKLOAD_SLICE);
+  const limit = readFileSync(join(slice, 'memory.max'), 'utf8').trim();
+  const stat = readFileSync(join(procRoot, 'stat'), 'utf8');
   return {
-    cpuTotals: cpuTotalsOf(readFileSync(join(procRoot, 'stat'), 'utf8')),
+    cpuTotals: cpuTotalsOf(stat),
+    cpus: cpusOf(stat),
     memory: boxMemoryOf(readFileSync(join(procRoot, 'meminfo'), 'utf8')),
-    workloadMemory: {
-      usedBytes: Math.max(0, Number(read('memory.current')) - droppable),
-      limitBytes: limit === 'max' ? null : Number(limit),
-    },
+    workloadMemory: { usedBytes: heldBy(slice), limitBytes: limit === 'max' ? null : Number(limit) },
+    nixMemoryBytes: heldByStarted(join(slice, NIX_DAEMON)),
   };
 };
