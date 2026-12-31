@@ -6,7 +6,7 @@ import { appOver, runRecord } from './fixtures.ts';
 import { rowFor, textOf, tile } from './html.ts';
 
 const sampleRun = (overrides: Partial<RunRecord> = {}): RunRecord =>
-  runRecord({ status: 'success', costStatus: 'billed', costEstimated: false, unconfirmedEstimateUsd: 0, ticket: null, maxCostUsd: null, exceededLimit: null, ...overrides });
+  runRecord({ status: 'success', costStatus: 'billed', unconfirmedEstimateUsd: 0, ticket: null, maxCostUsd: null, ...overrides });
 
 const ticketIn = (repository: string, number: number) => ({
   repository,

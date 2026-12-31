@@ -9,7 +9,7 @@ import { appOver, runRecord } from './fixtures.ts';
 import { openingTag, rowFor, textOf, tile, tileValue } from './html.ts';
 
 const sampleRun = (overrides: Partial<RunRecord> = {}): RunRecord =>
-  runRecord({ status: 'success', costStatus: 'billed', costEstimated: false, unconfirmedEstimateUsd: 0, ticket: null, maxCostUsd: null, exceededLimit: null, error: null, ...overrides });
+  runRecord({ status: 'success', costStatus: 'billed', costEstimated: false, unconfirmedEstimateUsd: 0, ticket: null, maxCostUsd: null, error: null, ...overrides });
 
 const usage = { inputTokens: 5, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
