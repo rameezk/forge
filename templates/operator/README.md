@@ -464,7 +464,11 @@ as [Tailnet setup](#tailnet-setup) describes.
 Its Queue page lists what forge is running, marked Now, and the order in which
 it will start what is waiting across your repositories, with a line on each
 saying why it is in that place. A line marks where the review limit would be
-reached: the tickets below it wait until a pull request merges or closes.
+reached: the tickets below it wait until a pull request merges or closes. A Held
+group lists the work a stopped repository keeps back, unnumbered: tickets when
+its last poll failed or it has no worker for tickets, and tickets, revisions and
+conflict resolutions when its default branch rules are not passing or have not
+been checked yet.
 
 ## Rotating a runtime secret
 

@@ -95,7 +95,13 @@ export const main = async (
       `${repository}#${number}: passed over, it is assigned to ${assignees.map(({ login }) => login).join(', ')}`,
     );
   }
-  const stopped = new Map(queue.held.map(({ repository, failures }) => [repository, failures]));
+  const stopped = new Map(
+    queue.held.flatMap(({ repository, holds }) =>
+      holds.flatMap((hold): [string, string[] | null][] =>
+        hold.reason === 'branch-rules' ? [[repository, hold.failures]] : [],
+      ),
+    ),
+  );
   for (const [repository, failures] of stopped) {
     console.error(`${repository}: no new work, ${failures?.join('; ') ?? NOT_CHECKED}`);
   }

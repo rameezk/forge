@@ -132,18 +132,73 @@ test('given a due revision on a pull request that closes no ticket forge knows, 
   assert.deepEqual(read(entry!), { position: '1', kind: 'revision', link: pullUrl('forge', 50), title: null, urgency: null });
 });
 
-test('given blocked tickets and work in a stopped repository, when the Queue page is opened, then they are left out and it says there is nothing to start', async () => {
+const held = (body: string): string => body.match(/<section[^>]*\sdata-queue-held[\s\S]*?<\/section>/)?.[0] ?? '';
+
+const heldEntries = (body: string) =>
+  entries(held(body)).map((entry) => ({
+    ...read(entry),
+    reasons: [...entry.matchAll(/<p data-queue-hold[^>]*>[\s\S]*?<\/p>/g)].map(([reason]) => textOf(reason).replaceAll('&#39;', "'")),
+  }));
+
+const failPoll = (store: Store, repository: string): void => {
+  store.frontier.recordFrontierError({ repository, github: `rameezk/${repository}`, message: 'boom', failedAt: NOW.toISOString() });
+};
+
+const BRANCH_RULES = "Its repository's default branch rules are not passing";
+
+test('given a repository whose default branch rules are not passing, with a due revision and a queued ticket, when the Queue page is opened, then both are in Held with that reason and neither has a number', async () => {
   const store = Store.open(':memory:');
-  poll(store, 'forge', [ticket(1, { blocked: true })]);
-  poll(store, 'dotfiles', [ticket(2)], ['GitHub Actions can approve pull requests']);
-  poll(store, 'notes', [ticket(3)]);
-  store.frontier.recordFrontierError({ repository: 'notes', github: 'rameezk/notes', message: 'boom', failedAt: NOW.toISOString() });
-  watch(store, 'dotfiles', [{ number: 60, mergeable: 'CONFLICTING' }]);
+  poll(store, 'forge', [ticket(1)], ['GitHub Actions can approve pull requests']);
+  watch(store, 'forge', [{ number: 50, feedbackAt: '2026-09-29T11:00:00.000Z' }]);
+  poll(store, 'dotfiles', [ticket(2)]);
 
   const body = await queuePage(store);
 
-  assert.deepEqual(entries(body), []);
+  assert.deepEqual(entries(body.replace(held(body), '')).map((entry) => read(entry).position), ['1']);
+  assert.match(held(body), /<h2[^>]*>Held<\/h2>/);
+  assert.ok(body.indexOf('data-queue-held') > body.indexOf(ticket(2).url));
+  assert.deepEqual(heldEntries(body), [
+    { position: '', kind: 'revision', link: pullUrl('forge', 50), title: null, urgency: null, reasons: [BRANCH_RULES] },
+    { position: '', kind: 'dispatch', link: ticket(1).url, title: 'Ticket 1', urgency: null, reasons: [BRANCH_RULES] },
+  ]);
+});
+
+test('given blocked tickets and only work in stopped repositories, when the Queue page is opened, then the blocked are left out, the stopped are Held and it says there is nothing to start', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1, { blocked: true })]);
+  poll(store, 'notes', [ticket(3)]);
+  failPoll(store, 'notes');
+
+  const body = await queuePage(store);
+
+  assert.deepEqual(heldEntries(body).map(({ link, reasons }) => [link, reasons]), [
+    [ticket(3).url, ["Its repository's last poll failed"]],
+  ]);
+  assert.equal(entries(body).length, 1);
   assert.match(body, /Nothing to start/);
+});
+
+test('given a queued ticket in a repository with no worker for tickets, when the Queue page is opened, then it is in Held and says so', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+
+  const body = await queuePage(store, { ticketRepositories: [] });
+
+  assert.deepEqual(heldEntries(body).map(({ link, position, reasons }) => [link, position, reasons]), [
+    [ticket(1).url, '', ['Its repository has no worker for tickets']],
+  ]);
+});
+
+test('given a ticket in Held, when its repository is fixed at the next sync, then it is numbered and no Held group is shown', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)], ['GitHub Actions can approve pull requests']);
+  assert.equal(heldEntries(await queuePage(store)).length, 1);
+
+  poll(store, 'forge', [ticket(1)]);
+  const body = await queuePage(store);
+
+  assert.deepEqual(entries(body).map((entry) => read(entry).position), ['1']);
+  assert.doesNotMatch(body, /data-queue-held|>Held</);
 });
 
 test('given an open Queue page and feedback still inside its quiet period, when the quiet period elapses with nothing written to the store, then the page is told to reload', async (t) => {
