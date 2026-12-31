@@ -175,6 +175,10 @@ _Avoid_: assignment, scheduling
 The most dispatches forge may have in flight or awaiting review across all managed repositories: its running dispatches plus the open pull requests its App opened for them. At the limit forge starts no new dispatch, though revisions and conflict resolutions still run (ADR-0092).
 _Avoid_: WIP limit, PR cap
 
+**Running limit**:
+The most workloads forge runs at once across all managed repositories, counting its running dispatches, revisions and conflict resolutions. Each takes a slot, where a dispatch under the review limit takes a place.
+_Avoid_: concurrency limit, WIP limit
+
 **Pull request on the way**:
 A running dispatch counted by the review limit, which will open a pull request for review when it succeeds. Revisions and conflict resolutions are never on the way, since they work on a pull request that is already open.
 _Avoid_: incoming PR, pending PR
@@ -326,6 +330,10 @@ _Avoid_: hidden blocker, private blocker
 A ticket whose issue has any assignee, which forge leaves to that person: it is neither dispatched nor auto-approved while assigned, and a live dispatch on it runs to its end (ADR-0125).
 _Avoid_: claimed ticket, held ticket, local claim
 
+**Stage**:
+Where a request or ticket stands on its way from refinement to done, as one of nine: To refine, Blocked, Ready for human, Ready for agent, Waiting for slot, Running, In review, Failed and Done. The Board has a column for each.
+_Avoid_: status, state
+
 **Board**:
 The dashboard's home page: a read-only kanban view of every managed repository's requests and tickets, one swimlane per repository and one column per stage from refinement to done. Its Running column holds a card for every live dispatch, revision and conflict resolution, exactly the workloads its running count counts, and a ticket with one shows in no other column. A person icon marks the columns where a human in the loop acts: refining, building a `ready-for-human` ticket, and reviewing.
 _Avoid_: Work page, frontier page, kanban
@@ -337,6 +345,22 @@ _Avoid_: tile, item
 **Attention band**:
 The strip under the dashboard's menu bar, on every page, that lists each problem forge cannot fix by itself and that degrades what it puts out until the operator acts: a failed deploy or forge bump, a grading setup or bug failure, a temporary grading failure once grading has gone two hours without succeeding, an auto-merge pause, and a managed repository whose poll failed or whose default branch rules are not passing. It also says when low disk storage is holding new workloads (ADR-0139), even though that may clear by itself. A per-pull-request state such as a too-large or declined risk grade, and a healthy status or cost, never belong in it.
 _Avoid_: alert bar, error banner, status line
+
+**Overview**:
+The redesigned dashboard's home page: what needs a person, what is with forge and what landed across every managed repository, above one list of every request and ticket.
+_Avoid_: home, summary page
+
+**Activity strip**:
+The strip at the top of every page of the redesigned dashboard: how many requests, tickets and pull requests need a person, how many are with forge and how many tickets failed, then the running workloads, the running limit and the review limit.
+_Avoid_: status line, status bar, header
+
+**Needs a person**:
+A request, ticket or pull request on which a person is the next to act: a pull request forge will not merge by itself and is not working on, a ticket in the Failed stage, a `ready-for-human` or assigned ticket with no open blocker, a `ready-for-agent` ticket with no standing approval and no open blocker, and every request. The dashboard says "need you".
+_Avoid_: needs attention, action required
+
+**With forge**:
+Open work in forge's hands, as opposed to work that needs a person: a running workload, a queued ticket, and a pull request forge will auto-merge, has not decided on yet or is working on.
+_Avoid_: in progress, automated
 
 **Operator**:
 A person who stands up and runs their own forge deployment - the reuser of forge, distinct from its author.
