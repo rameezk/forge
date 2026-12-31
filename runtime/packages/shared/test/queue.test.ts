@@ -146,21 +146,25 @@ test('given one review slot, three free running slots and a due revision, when t
   ]);
 });
 
-test('given repositories whose default branch rules fail or were never checked, when the queue is read, then their due work waits for that reason and takes no slot', () => {
+test('given repositories whose default branch rules fail or were never checked, when the queue is read, then their due work is held for those failures, apart from the start order, and takes no slot', () => {
   const store = Store.open(':memory:');
   poll(store, 'forge', [ticket(1)], ['GitHub Actions can approve pull requests']);
   poll(store, 'dotfiles', [ticket(2)]);
   watch(store, 'forge', 50, { feedbackAt: '2026-09-29T11:00:00.000Z' });
   watch(store, 'notes', 60, { mergeable: 'CONFLICTING' });
   const repositories = { forge: { on: WORKERS }, dotfiles: { on: WORKERS }, notes: { on: WORKERS } };
-  const failing = { reason: 'branch-rules', failures: ['GitHub Actions can approve pull requests'] };
 
-  assert.deepEqual(waits(readQueue(store, settings({ repositories, maxConcurrent: 1 }), NOW)), [
-    ['notes#60', { reason: 'branch-rules', failures: null }],
-    ['forge#50', failing],
-    ['forge#1', failing],
-    ['dotfiles#2', null],
-  ]);
+  const queue = readQueue(store, settings({ repositories, maxConcurrent: 1 }), NOW);
+
+  assert.deepEqual(
+    queue.held.map(({ repository, number, failures }) => [`${repository}#${number}`, failures]),
+    [
+      ['notes#60', null],
+      ['forge#50', ['GitHub Actions can approve pull requests']],
+      ['forge#1', ['GitHub Actions can approve pull requests']],
+    ],
+  );
+  assert.deepEqual(waits(queue), [['dotfiles#2', null]]);
 });
 
 test('given a ticket labelled forge:ready that is assigned, when the queue is read, then it has no entry and is named as assigned', () => {
@@ -212,6 +216,7 @@ test('given a running dispatch, revision and conflict resolution, when the queue
 test('given due revisions of pull requests closing a ticket forge dispatched and no ticket forge knows, when the queue is read, then only the first carries a title', () => {
   const store = Store.open(':memory:');
   poll(store, 'forge', []);
+  poll(store, 'dotfiles', []);
   const dispatched = { repository: 'forge', number: 7, url: ticket(7).url };
   const start = store.workloads.startDispatch(dispatched, 'run-7', NOW, 10, null, { title: 'Ticket 7', spec: null });
   assert.ok('started' in start);

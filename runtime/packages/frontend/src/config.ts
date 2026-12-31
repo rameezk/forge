@@ -46,6 +46,9 @@ const resolveMaxOpenPullRequests = (value: string | undefined): number | null =>
   return limit;
 };
 
+const resolveNames = (value: string | undefined): string[] =>
+  (value ?? '').split(',').filter((name) => name !== '');
+
 const resolveQuietPeriodSeconds = (value: string | undefined): number => {
   if (value === undefined) return DEFAULT_QUIET_PERIOD_SECONDS;
   const seconds = Number(value);
@@ -121,11 +124,11 @@ export const resolveServeConfig = (env: NodeJS.ProcessEnv): ServeConfig => {
     maxOpenPullRequests: resolveMaxOpenPullRequests(env.FORGE_MAX_OPEN_PULL_REQUESTS),
     dispatchOrder: resolveDispatchOrder(env.FORGE_DISPATCH_ORDER),
     repositoryPriorities: resolveRepositoryPriorities(env.FORGE_REPOSITORY_PRIORITIES),
-    gradingRepositories: (env.FORGE_GRADING_REPOSITORIES ?? '').split(',').filter((name) => name !== ''),
-    autoMergeRepositories: (env.FORGE_AUTO_MERGE_REPOSITORIES ?? '').split(',').filter((name) => name !== ''),
-    feedbackRepositories: (env.FORGE_FEEDBACK_REPOSITORIES ?? '').split(',').filter((name) => name !== ''),
-    ticketRepositories: (env.FORGE_TICKET_REPOSITORIES ?? '').split(',').filter((name) => name !== ''),
-    conflictRepositories: (env.FORGE_CONFLICT_REPOSITORIES ?? '').split(',').filter((name) => name !== ''),
+    gradingRepositories: resolveNames(env.FORGE_GRADING_REPOSITORIES),
+    autoMergeRepositories: resolveNames(env.FORGE_AUTO_MERGE_REPOSITORIES),
+    feedbackRepositories: resolveNames(env.FORGE_FEEDBACK_REPOSITORIES),
+    ticketRepositories: resolveNames(env.FORGE_TICKET_REPOSITORIES),
+    conflictRepositories: resolveNames(env.FORGE_CONFLICT_REPOSITORIES),
     quietPeriodSeconds: resolveQuietPeriodSeconds(env.FORGE_QUIET_PERIOD_SECONDS),
     timeZone: resolveTimeZone(env.FORGE_DASHBOARD_TIME_ZONE),
     deployStatusFile,

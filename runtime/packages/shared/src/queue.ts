@@ -40,13 +40,13 @@ export interface RunningWork {
 }
 
 export type QueueWait =
-  | { reason: 'branch-rules'; failures: string[] | null }
   | { reason: 'full'; maxConcurrent: number }
   | { reason: 'review-limit'; open: number; maxOpenPullRequests: number };
 
 export interface Queue {
   running: RunningWork[];
   entries: (QueueEntry & { wait: QueueWait | null })[];
+  held: (QueueEntry & { failures: string[] | null })[];
   assigned: RepositoryTicket[];
 }
 
@@ -151,16 +151,12 @@ const runningWork = (
 const withWaits = (
   store: Store,
   { maxConcurrent, maxOpenPullRequests }: QueueSettings,
-  frontier: readonly RepositoryFrontier[],
   now: string,
   entries: readonly QueueEntry[],
 ): Queue['entries'] => {
-  const rules = new Map(frontier.map(({ repository, branchRules }) => [repository, branchRules]));
   let slots = maxConcurrent - store.workloads.liveWorkloads(now);
   let inReview = store.workloads.dispatchesInReview(now);
   return entries.map((entry) => {
-    const failures = rules.get(entry.repository) ?? null;
-    if (failures?.length !== 0) return { ...entry, wait: { reason: 'branch-rules', failures } };
     if (slots <= 0) return { ...entry, wait: { reason: 'full', maxConcurrent } };
     if (entry.kind === 'dispatch' && maxOpenPullRequests !== null && inReview >= maxOpenPullRequests) {
       return { ...entry, wait: { reason: 'review-limit', open: inReview, maxOpenPullRequests } };
@@ -196,9 +192,18 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
     ...revisions.map((pull): QueueEntry => ({ kind: 'revision', ...queued(pull) })),
     ...tickets.map((ticket): QueueEntry => ({ kind: 'dispatch', ...ticket, urgency: store.urgency.currentGrade(ticket.repository, ticket.number) })),
   ];
+  const rules = new Map(frontier.map(({ repository, branchRules }) => [repository, branchRules]));
+  const startable: QueueEntry[] = [];
+  const held: Queue['held'] = [];
+  for (const entry of entries) {
+    const failures = rules.get(entry.repository) ?? null;
+    if (failures?.length === 0) startable.push(entry);
+    else held.push({ ...entry, failures });
+  }
   return {
     running: runningWork(store, titles, closes, now),
-    entries: withWaits(store, settings, frontier, now, entries),
+    entries: withWaits(store, settings, now, startable),
+    held,
     assigned,
   };
 };

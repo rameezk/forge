@@ -23,13 +23,12 @@ const renderEntry = (position: number | 'Now', { kind, repository, number, url, 
 };
 
 export const queuePage = ({ running, entries }: Queue, display: Display): HtmlEscapedString | Promise<HtmlEscapedString> => {
-  const waiting = entries.filter(({ wait }) => wait?.reason !== 'branch-rules');
   const rows = [
     ...running.map((work) => renderEntry('Now', work)),
-    ...waiting.map((entry, index) => renderEntry(index + 1, entry)),
+    ...entries.map((entry, index) => renderEntry(index + 1, entry)),
   ];
   const body = html`<h1 class="${PAGE_TITLE}">Queue</h1>
     ${rows.length === 0 ? '' : html`<ol data-queue class="m-0 list-none divide-y divide-line rounded-lg border border-line bg-surface p-0">${rows}</ol>`}
-    ${waiting.length === 0 ? html`<p class="${EMPTY}${rows.length === 0 ? '' : ' mt-3'}">Nothing to start.</p>` : ''}`;
+    ${entries.length === 0 ? html`<p class="${EMPTY}${rows.length === 0 ? '' : ' mt-3'}">Nothing to start.</p>` : ''}`;
   return layout('Queue', 'queue', true, display, body);
 };
