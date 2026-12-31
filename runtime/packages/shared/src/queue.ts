@@ -43,11 +43,16 @@ export type QueueWait =
   | { reason: 'full'; maxConcurrent: number }
   | { reason: 'review-limit'; open: number; maxOpenPullRequests: number };
 
+export type QueueHold =
+  | { reason: 'poll-failed' }
+  | { reason: 'no-ticket-worker' }
+  | { reason: 'branch-rules'; failures: string[] | null };
+
 export interface Queue {
   running: RunningWork[];
   entries: (QueueEntry & { wait: QueueWait | null })[];
   reviewLimitAfter: number | null;
-  held: (QueueEntry & { failures: string[] | null })[];
+  held: (QueueEntry & { holds: QueueHold[] })[];
   assigned: RepositoryTicket[];
 }
 
@@ -76,8 +81,10 @@ const readyTickets = (
       .filter(({ state }) => state === 'running')
       .map(({ repository, number }) => ticketKey(repository, number)),
   );
+  const failed = new Set(
+    frontier.filter(({ lastError }) => lastError !== null).map(({ repository }) => repository),
+  );
   const ready = frontier
-    .filter(({ repository, lastError }) => lastError === null && declares(settings, repository, 'ticket'))
     .flatMap(({ repository, tickets }) =>
       tickets
         .filter(
@@ -91,7 +98,10 @@ const readyTickets = (
     );
   return {
     tickets: ready.filter(({ assignees }) => assignees.length === 0).toSorted(byOrder),
-    assigned: ready.filter(({ assignees }) => assignees.length > 0),
+    assigned: ready.filter(
+      ({ repository, assignees }) =>
+        assignees.length > 0 && !failed.has(repository) && declares(settings, repository, 'ticket'),
+    ),
   };
 };
 
@@ -180,6 +190,22 @@ const reviewLimitAfter = (
   return dispatches[places] ?? null;
 };
 
+const holdsOn = (
+  settings: QueueSettings,
+  frontier: readonly RepositoryFrontier[],
+): ((entry: QueueEntry) => QueueHold[]) => {
+  const repositories = new Map(frontier.map((state) => [state.repository, state]));
+  return ({ kind, repository }) => {
+    const state = repositories.get(repository);
+    const failures = state?.branchRules ?? null;
+    const holds: QueueHold[] = [];
+    if (kind === 'dispatch' && state !== undefined && state.lastError !== null) holds.push({ reason: 'poll-failed' });
+    if (kind === 'dispatch' && !declares(settings, repository, 'ticket')) holds.push({ reason: 'no-ticket-worker' });
+    if (failures === null || failures.length > 0) holds.push({ reason: 'branch-rules', failures });
+    return holds;
+  };
+};
+
 export const readQueue = (store: Store, settings: QueueSettings, now: string): Queue => {
   const conflicts = store.workloads
     .conflictsDue(now)
@@ -205,13 +231,13 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
     ...revisions.map((pull): QueueEntry => ({ kind: 'revision', ...queued(pull) })),
     ...tickets.map((ticket): QueueEntry => ({ kind: 'dispatch', ...ticket, urgency: store.urgency.currentGrade(ticket.repository, ticket.number) })),
   ];
-  const rules = new Map(frontier.map(({ repository, branchRules }) => [repository, branchRules]));
+  const holdsOf = holdsOn(settings, frontier);
   const startable: QueueEntry[] = [];
   const held: Queue['held'] = [];
   for (const entry of entries) {
-    const failures = rules.get(entry.repository) ?? null;
-    if (failures?.length === 0) startable.push(entry);
-    else held.push({ ...entry, failures });
+    const holds = holdsOf(entry);
+    if (holds.length === 0) startable.push(entry);
+    else held.push({ ...entry, holds });
   }
   return {
     running: runningWork(store, titles, closes, now),

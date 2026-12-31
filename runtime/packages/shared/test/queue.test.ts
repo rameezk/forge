@@ -156,14 +156,12 @@ test('given repositories whose default branch rules fail or were never checked, 
 
   const queue = readQueue(store, settings({ repositories, maxConcurrent: 1 }), NOW);
 
-  assert.deepEqual(
-    queue.held.map(({ repository, number, failures }) => [`${repository}#${number}`, failures]),
-    [
-      ['notes#60', null],
-      ['forge#50', ['GitHub Actions can approve pull requests']],
-      ['forge#1', ['GitHub Actions can approve pull requests']],
-    ],
-  );
+  const failing = { reason: 'branch-rules', failures: ['GitHub Actions can approve pull requests'] };
+  assert.deepEqual(holds(queue), [
+    ['notes#60', [{ reason: 'branch-rules', failures: null }]],
+    ['forge#50', [failing]],
+    ['forge#1', [failing]],
+  ]);
   assert.deepEqual(waits(queue), [['dotfiles#2', null]]);
 });
 
@@ -264,4 +262,53 @@ test('given a disabled review limit, or room for every queued ticket, when the q
   for (const maxOpenPullRequests of [null, 3]) {
     assert.equal(readQueue(store, settings({ maxOpenPullRequests }), NOW).reviewLimitAfter, null);
   }
+});
+
+const holds = ({ held }: Queue): [string, Queue['held'][number]['holds']][] =>
+  held.map(({ repository, number, holds: reasons }) => [`${repository}#${number}`, reasons]);
+
+const failPoll = (store: Store, repository: string): void => {
+  store.frontier.recordFrontierError({ repository, github: `rameezk/${repository}`, message: 'boom', failedAt: NOW });
+};
+
+test('given a repository whose last poll failed, with a due revision and a queued ticket, when the queue is read, then the ticket is held for that and the revision keeps its place', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+  failPoll(store, 'forge');
+  watch(store, 'forge', 50, { feedbackAt: '2026-09-29T11:00:00.000Z' });
+
+  const queue = readQueue(store, settings(), NOW);
+
+  assert.deepEqual(summary(queue), ['revision forge#50']);
+  assert.deepEqual(holds(queue), [['forge#1', [{ reason: 'poll-failed' }]]]);
+});
+
+test('given queued tickets and a due revision in repositories with no worker for tickets, when the queue is read, then the tickets are held for that and the revision keeps its place', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+  poll(store, 'dotfiles', [ticket(2)]);
+  watch(store, 'forge', 50, { feedbackAt: '2026-09-29T11:00:00.000Z' });
+  const repositories = { forge: { on: { feedback: 'builder' } } };
+
+  const queue = readQueue(store, settings({ repositories }), NOW);
+
+  assert.deepEqual(summary(queue), ['revision forge#50']);
+  assert.deepEqual(holds(queue), [
+    ['forge#1', [{ reason: 'no-ticket-worker' }]],
+    ['dotfiles#2', [{ reason: 'no-ticket-worker' }]],
+  ]);
+});
+
+test('given a ticket held for a failed poll, when the next sync polls its repository, then it takes its place in the start order and nothing is held', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+  poll(store, 'dotfiles', [ticket(2)]);
+  failPoll(store, 'forge');
+  assert.deepEqual(summary(readQueue(store, settings(), NOW)), ['dispatch dotfiles#2']);
+
+  poll(store, 'forge', [ticket(1)]);
+  const queue = readQueue(store, settings(), NOW);
+
+  assert.deepEqual(summary(queue), ['dispatch forge#1', 'dispatch dotfiles#2']);
+  assert.deepEqual(queue.held, []);
 });
