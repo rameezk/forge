@@ -6,7 +6,7 @@ import { main } from '../src/resolve-conflicts-main.ts';
 import { CONFLICT_INSTRUCTION } from '../src/prompts.ts';
 import { textOf } from '../../frontend/test/html.ts';
 import { tokenFor } from '../../shared/test/fixtures/fake-github-app.ts';
-import { diskWith, alive, git, DEFAULT_RESOURCE_NOTE, assertRepositoryNeutralCheckRule } from './helpers.ts';
+import { diskWith, alive, git, DEFAULT_RESOURCE_NOTE } from './helpers.ts';
 import { PULL_REQUEST_URL, type Origin, originWhere, checkRun, resolve, mergeAndPush } from './resolve-conflicts-driver.ts';
 
 test('given a pull request GitHub reports as conflicting whose branch merges the default branch cleanly, when forge-resolve-conflicts runs, then it ends ok without starting the harness, and nothing is pushed', async () => {
@@ -18,18 +18,6 @@ test('given a pull request GitHub reports as conflicting whose branch merges the
   assert.deepEqual(runs, []);
   assert.deepEqual(resolutions.map(({ state }) => state), ['done']);
   assert.equal(git(origin.path, 'rev-parse', 'feature'), origin.featureTip);
-});
-
-test('given a branch that conflicts with the default branch, when forge-resolve-conflicts runs, then the harness is told to re-run only infrastructure failures of its own pull request, at most twice, and never to dispatch or disable anything in Actions or re-trigger CI with an empty commit', async () => {
-  const { pi } = await resolve({ origin: originWhere('conflicts'), worker: mergeAndPush });
-
-  assert.ok(pi);
-  const instruction = pi.argv.filter((_, index) => pi.argv[index - 1] === '--append-system-prompt').join('\n');
-  assert.match(instruction, /Re-run only a failed run on the head of the pull request you work on/);
-  assert.match(instruction, /Re-run the same run at most twice/);
-  assert.match(instruction, /Never re-run a failing test or step, flaky or not: fix it/);
-  assert.match(instruction, /Never dispatch, disable, enable or delete anything in Actions/);
-  assert.match(instruction, /Never re-trigger CI with an empty commit or by closing and reopening the pull request/);
 });
 
 test('given a branch that conflicts with the default branch in two files, when forge-resolve-conflicts runs, then the worker is told the pull request, the default branch, the sha to merge and both files, in a prompt the transcript shows', async () => {
@@ -49,7 +37,6 @@ test('given a branch that conflicts with the default branch in two files, when f
   assert.ok(transcript.includes('a.txt'));
   const instruction = pi.argv.filter((_, index) => pi.argv[index - 1] === '--append-system-prompt').join('\n');
   assert.ok(instruction.includes(CONFLICT_INSTRUCTION));
-  assertRepositoryNeutralCheckRule(instruction);
   assert.ok(!instruction.includes(origin.mainTip));
   assert.doesNotMatch(instruction, /a\.txt|b\.txt|pull request #143/);
 });

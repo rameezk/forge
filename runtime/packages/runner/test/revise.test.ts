@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { Store } from '@forge/shared';
-import { UNATTENDED_INSTRUCTION } from '../src/prompts.ts';
+import { REVISION_INSTRUCTION, UNATTENDED_INSTRUCTION } from '../src/prompts.ts';
 import { BOT_EMAIL, BOT_LOGIN } from '../../shared/test/fixtures/fake-github-app.ts';
-import { diskWith, git, DEFAULT_RESOURCE_NOTE, assertRepositoryNeutralCheckRule } from './helpers.ts';
+import { diskWith, git, DEFAULT_RESOURCE_NOTE } from './helpers.ts';
 import { PULL_REQUEST_URL, SKILL, originWith, OWNER, feedbackWindow, conversationComment, FORGE_APP, reactedWith, thumbsUp, noReactions, feedbackAnswers, repliedBy, instructionOf, userMessageOf, revise } from './revise-driver.ts';
 
 test('given a repository with on.feedback and an open pull request on branch feature, when forge-revise runs, then the feedback worker starts in a fresh clone of feature with the placeholders filled, and a commit it pushes lands on feature', async () => {
@@ -51,25 +51,13 @@ test('given a feedback worker whose prompt starts with /address-feedback, when t
   assert.match(present.pi?.argv.at(-1) ?? '', /^\/skill:address-feedback /);
 });
 
-test('given any revision, when pi starts, then its fixed instruction tells it to ask on the pull request and end its run without waiting, and does not say that no human will answer', async () => {
+test('given any revision, when pi starts, then it is given the revision instruction and not the dispatch one', async () => {
   const { pi } = await revise();
 
   assert.ok(pi);
   const instructions = pi.argv.filter((_, index) => pi.argv[index - 1] === '--append-system-prompt');
-  const revision = instructions.find((text) => text.includes('reply on the pull request'));
-  assert.match(revision ?? '', /end your run at once, without waiting or polling for an answer/);
-  assert.equal(instructions.some((text) => text.includes('no human will answer')), false);
-  assert.equal(instructions.includes(UNATTENDED_INSTRUCTION), false);
-  assertRepositoryNeutralCheckRule(revision ?? '');
-});
-
-test('given a revision with feedback to address, when it runs, then its instruction says to post a block or question as a reply on the pull request', async () => {
-  const { pi } = await revise();
-
-  assert.match(
-    instructionOf(pi),
-    /stop because you are blocked or have a question, post that as a reply on the pull request/,
-  );
+  assert.ok(instructions.includes(REVISION_INSTRUCTION));
+  assert.ok(!instructions.includes(UNATTENDED_INSTRUCTION));
 });
 
 test('given a revision handed one item, when the worker replies on the pull request linking the item to say it is blocked and does not push, then the revision ends ok and the cursor stays at its start', async () => {

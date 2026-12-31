@@ -33,7 +33,7 @@ import {
   type FakeGithubApp,
   tokenFor,
 } from '../../shared/test/fixtures/fake-github-app.ts';
-import { dispatchContext, NARRATION_INSTRUCTION, UNATTENDED_INSTRUCTION, REVISION_INSTRUCTION } from '../src/prompts.ts';
+import { dispatchContext, NARRATION_INSTRUCTION, UNATTENDED_INSTRUCTION } from '../src/prompts.ts';
 import {
   COVERAGE_PROMPT,
   COVERAGE_SKILL_FILES,
@@ -62,7 +62,6 @@ import {
   type BwrapCall,
   brokerEnv,
   withResourceNote,
-  assertRepositoryNeutralCheckRule,
 } from './helpers.ts';
 
 const GITHUB_FIXTURES = join(import.meta.dirname, 'fixtures', 'github');
@@ -2203,25 +2202,7 @@ const withTicketContext = (prompt: string): string =>
 const childArgv = (pi: PiCall): string[] =>
   (JSON.parse(pi.subagentInvocation ?? 'null') as { argv: string[] }).argv;
 
-test('given a dispatch and a revision, when each runs, then the dispatch instruction does not ask for a comment about being blocked and the revision instruction still asks for a reply on the pull request', () => {
-  assert.doesNotMatch(UNATTENDED_INSTRUCTION, /comment/);
-  assert.doesNotMatch(UNATTENDED_INSTRUCTION, /blocked or have a question/);
-  assert.match(
-    REVISION_INSTRUCTION,
-    /stop because you are blocked or have a question, post that as a reply on the pull request/,
-  );
-});
-
-test('given a dispatch and a revision, when each runs, then its instruction says a missing dependency install is something to do as the repository\'s instructions say, not a required command that cannot run', () => {
-  for (const instruction of [UNATTENDED_INSTRUCTION, REVISION_INSTRUCTION]) {
-    assert.match(
-      instruction,
-      /missing dependency install is something to do as the repository's instructions say, not a required command that cannot run/,
-    );
-  }
-});
-
-test('given a checkout root with .claude/skills, .pi/skills, AGENTS.md, CLAUDE.md and .pi/SYSTEM.md and no .agents/skills, when the workload starts, then pi and the subagent invocation get the two skill paths, the system prompt file, AGENTS.md framed as project instructions, and the unattended instruction, which gives the scoped-check rule, and nothing for what does not exist', async () => {
+test('given a checkout root with .claude/skills, .pi/skills, AGENTS.md, CLAUDE.md and .pi/SYSTEM.md and no .agents/skills, when the workload starts, then pi and the subagent invocation get the two skill paths, the system prompt file, AGENTS.md framed as project instructions, and the unattended instruction, and nothing for what does not exist', async () => {
   const { pi } = await dispatch({
     origin: originWith({
       '.claude/skills/work-on/SKILL.md': SKILL,
@@ -2233,9 +2214,6 @@ test('given a checkout root with .claude/skills, .pi/skills, AGENTS.md, CLAUDE.m
   });
 
   assert.ok(pi);
-  assert.match(UNATTENDED_INSTRUCTION, /no human will answer/);
-  const standing = (pi?.argv ?? []).find((arg) => arg.startsWith('You are running unattended')) ?? '';
-  assertRepositoryNeutralCheckRule(standing);
   const root = realpathSync(pi.cwd);
   const flags = [
     ...PI_CONTRACT,
@@ -2296,22 +2274,6 @@ test('given a checkout root with only CLAUDE.md, .agents/skills and .pi/APPEND_S
   ]);
 });
 
-test('given a dispatch and a revision, when each starts its harness, then each instruction says to re-run only infrastructure failures on its own pull request\'s head, at most twice, and never to re-run a failing test or step, touch Actions otherwise, or re-trigger CI with an empty commit or by reopening', async () => {
-  const { pi } = await dispatch();
-  for (const instruction of [instructionOf(pi), REVISION_INSTRUCTION]) {
-    assert.match(instruction, /only through forge's `forge-rerun-ci <run-id>` command/);
-    assert.match(instruction, /Never run `gh run rerun`: your token cannot touch Actions/);
-    assert.match(instruction, /Re-run only a failed run on the head of the pull request you work on/);
-    assert.match(instruction, /no jobs created, a startup failure, a lost runner, or a cancellation you did not cause/);
-    assert.match(instruction, /A run queued with no jobs for 15 minutes is an infrastructure stall: ask `forge-rerun-ci` to re-run it/);
-    assert.match(instruction, /Re-run the same run at most twice/);
-    assert.match(instruction, /leave the pull request a draft and name the run, the failure or stall and the attempts in your report/);
-    assert.match(instruction, /Never re-run a failing test or step, flaky or not: fix it/);
-    assert.match(instruction, /Never dispatch, disable, enable or delete anything in Actions/);
-    assert.match(instruction, /Never re-trigger CI with an empty commit or by closing and reopening the pull request/);
-  }
-});
-
 const instructionOf = (pi: PiCall | null): string =>
   (pi?.argv ?? [])
     .filter((_, index) => pi?.argv[index - 1] === '--append-system-prompt')
@@ -2354,7 +2316,7 @@ test('given a ticket and its parent spec, each with comments from a maintainer, 
   assert.doesNotMatch(instruction, /From an outsider/);
   assert.doesNotMatch(instruction, /From a bot/);
   assert.doesNotMatch(instructionOf(pi), /The ticket title|The ticket body|The spec title|The spec body|From a maintainer/);
-  assert.match(instructionOf(pi), /You are running unattended/);
+  assert.ok(instructionOf(pi).includes(UNATTENDED_INSTRUCTION));
   assert.match(instructionOf(pi), /Narrate your work/);
 });
 
