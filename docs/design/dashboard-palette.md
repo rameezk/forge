@@ -40,6 +40,7 @@ Each token is a Tailwind colour that switches between its light and dark value b
 - On the typical cost chart, colour carries no meaning: every dot, median bar and middle-half shading is `series-1`, whatever the worker, repository, step, cohort or outcome. Where a step starts is a dotted `muted` line, and its label is `fg` text. Config changes that start no step are marked by small `fg` triangles on the axis, so shape, not colour, marks them. Changes on one day, or so close that their triangles would overlap, share one triangle, which sits on the day of the latest of them, links to its cohort and is never pushed sideways. A panel's heading says which worker and repository it is and whether it shows billed cost or list-price equivalent.
 - In Provider share, series colours tell providers apart, assigned in order and reused after the sixth, and previous cohorts are drawn in `muted`. Each bar is followed by the providers' names and shares.
 - On the Size tab, a shape carries the outcome, a filled circle for merged and a cross for closed unmerged, and a pull request over the review budget is drawn in `warning` with the budget line.
+- On the Box tab, a meter's filled share is `series-1` on a `line` track, and the figures beside it say the same in words.
 - Series colours are graphics only, never text.
 - Fonts are the native stacks: system UI for text and UI monospace for code.
 

@@ -65,6 +65,22 @@ for (const [screen, viewport] of [['desktop', { width: 1280, height: 800 }], ['p
       await expect(items.nth(2)).toHaveText('Review limit: tickets below wait until a pull request merges or closes');
       expect(await sidewaysOverflow(page)).toBe(0);
     });
+
+    test('given an open Queue page, when a poll of the repository fails, then its tickets move to Held, unnumbered and with the reason, without a reload', async ({ dashboard, page }) => {
+      seed(dashboard.store);
+      await page.goto('/queue');
+      await expect(page.locator('#live')).toHaveAttribute('data-state', 'live');
+      await expect(page.getByRole('heading', { name: 'Held' })).toHaveCount(0);
+
+      dashboard.store.frontier.recordFrontierError({ repository: 'forge', github: 'rameezk/forge', message: 'boom', failedAt: new Date().toISOString() });
+
+      const held = page.locator('[data-queue-held]');
+      await expect(held.getByRole('heading', { name: 'Held' })).toBeVisible();
+      await expect(held.locator('[data-queue-entry]')).toHaveCount(3);
+      await expect(held.locator('[data-queue-position]')).toHaveCount(0);
+      await expect(held.locator('[data-queue-hold]').first()).toHaveText("Its repository's last poll failed");
+      expect(await sidewaysOverflow(page)).toBe(0);
+    });
   });
 }
 

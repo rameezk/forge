@@ -44,11 +44,16 @@ export type QueueWait =
   | { reason: 'full'; maxConcurrent: number }
   | { reason: 'review-limit'; open: number; maxOpenPullRequests: number };
 
+export type QueueHold =
+  | { reason: 'poll-failed' }
+  | { reason: 'no-ticket-worker' }
+  | { reason: 'branch-rules'; failures: string[] | null };
+
 export interface Queue {
   running: (RunningWork & Unblocked)[];
   entries: (QueueEntry & { reason: string; wait: QueueWait | null } & Unblocked)[];
   reviewLimitAfter: number | null;
-  held: (QueueEntry & { failures: string[] | null })[];
+  held: (QueueEntry & { holds: QueueHold[] })[];
   assigned: RepositoryTicket[];
 }
 
@@ -120,6 +125,13 @@ const runningDispatches = (store: Store, now: string): Set<string> =>
       .map(({ repository, number }) => ticketKey(repository, number)),
   );
 
+const ticketHolds = (settings: QueueSettings, { repository, lastError }: RepositoryFrontier): QueueHold[] => {
+  const holds: QueueHold[] = [];
+  if (lastError !== null) holds.push({ reason: 'poll-failed' });
+  if (!declares(settings, repository, 'ticket')) holds.push({ reason: 'no-ticket-worker' });
+  return holds;
+};
+
 const readyTickets = (
   store: Store,
   settings: QueueSettings,
@@ -133,8 +145,10 @@ const readyTickets = (
     ),
     urgencies: certainUrgencies(store.urgency, frontier, settings.order),
   });
+  const ticketStopped = new Set(
+    frontier.filter((state) => ticketHolds(settings, state).length > 0).map(({ repository }) => repository),
+  );
   const ready = frontier
-    .filter(({ repository, lastError }) => lastError === null && declares(settings, repository, 'ticket'))
     .flatMap(({ repository, tickets }) =>
       tickets
         .filter((ticket) => !ticket.blocked && awaitsStart(repository, ticket, running))
@@ -144,7 +158,7 @@ const readyTickets = (
     tickets: ready.filter(({ assignees }) => assignees.length === 0).toSorted(compare),
     compare,
     raisesOf,
-    assigned: ready.filter(({ assignees }) => assignees.length > 0),
+    assigned: ready.filter(({ repository, assignees }) => assignees.length > 0 && !ticketStopped.has(repository)),
   };
 };
 
@@ -234,6 +248,20 @@ const reviewLimitAfter = (
   return dispatches[places] ?? null;
 };
 
+const holdsOn = (
+  settings: QueueSettings,
+  frontier: readonly RepositoryFrontier[],
+): ((entry: QueueEntry) => QueueHold[]) => {
+  const repositories = new Map(frontier.map((state) => [state.repository, state]));
+  return ({ kind, repository }) => {
+    const state = repositories.get(repository);
+    const failures = state?.branchRules ?? null;
+    const holds = kind === 'dispatch' && state !== undefined ? ticketHolds(settings, state) : [];
+    if (failures === null || failures.length > 0) holds.push({ reason: 'branch-rules', failures });
+    return holds;
+  };
+};
+
 export const readQueue = (store: Store, settings: QueueSettings, now: string): Queue => {
   const conflicts = store.workloads
     .conflictsDue(now)
@@ -260,16 +288,16 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
     ...revisions.map((pull): QueueEntry => ({ kind: 'revision', ...queued(pull) })),
     ...tickets.map((ticket): QueueEntry => ({ kind: 'dispatch', ...ticket, urgency: store.urgency.currentGrade(ticket.repository, ticket.number) })),
   ];
-  const rules = new Map(frontier.map(({ repository, branchRules }) => [repository, branchRules]));
+  const holdsOf = holdsOn(settings, frontier);
   const chainsBehind = unblockChains(frontier, running, compare);
   const unblocked = ({ kind, repository, number }: Pick<QueueEntry, 'kind' | 'repository' | 'number'>) =>
     chainsBehind(repository, kind === 'dispatch' ? [number] : (closes.get(ticketKey(repository, number)) ?? []));
   const startable: QueueEntry[] = [];
   const held: Queue['held'] = [];
   for (const entry of entries) {
-    const failures = rules.get(entry.repository) ?? null;
-    if (failures?.length === 0) startable.push(entry);
-    else held.push({ ...entry, failures });
+    const holds = holdsOf(entry);
+    if (holds.length === 0) startable.push(entry);
+    else held.push({ ...entry, holds });
   }
   return {
     running: runningWork(store, titles, closes, now, unblocked),

@@ -11,9 +11,10 @@ import { boardPage, type BoardSettings } from './views/board.ts';
 import { parseTranscriptShow, renderFullTranscript } from './views/full-transcript.ts';
 import { parsePeriod } from './periods.ts';
 import { queuePage } from './views/queue.ts';
-import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderCohortPage, renderInsights, renderReviewableSize, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
+import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderBox, renderCohortPage, renderInsights, renderReviewableSize, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
 import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
-import { NAV_PAGES, runOutcomeOf, type AssetHrefs, type Display, type RunOutcome } from './views/shared.ts';
+import { NAV_PAGES, type AssetHrefs, type Display } from './views/shared.ts';
+import { runOutcomeOf, type RunOutcome } from './outcome.ts';
 import type { DeployStatus } from './deploy-status.ts';
 import { attentionItems, type AttentionInput } from './attention.ts';
 import { needsOperator, type GradingAttention } from './grading.ts';
@@ -268,6 +269,7 @@ export const createApp = ({
   app.get('/insights', (c) => {
     const shown = displayOf(c);
     const query = queryOf(c.req.query());
+    if (query.tab === 'box') return c.html(renderBox(store.box.latestSample(), query, shown));
     if (query.tab === 'risk') {
       const options = store.grades.riskOptions();
       const fingerprint = query.cohort ?? options.cohorts[0];

@@ -6,7 +6,8 @@ import { isCall, traceOf } from '../trace.ts';
 import { renderTrace } from './trace.ts';
 import { summarizeSkillLoads, type SkillSummary } from '../skills.ts';
 import type { CallEfforts, RequestRecordView, ToolDefinition, WorkloadContext } from '../request-record.ts';
-import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, configuredEffort, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, SHORT_SHA_LENGTH, type Display, PAGE_TITLE, renderRunLead, renderWorkloadOutcome, runOutcomeOf, type RunOutcome, runReasonOf, type RunReason, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE, renderTicketSpecLine } from './shared.ts';
+import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, configuredEffort, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, SHORT_SHA_LENGTH, type Display, PAGE_TITLE, renderRunLead, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE, renderTicketSpecLine, renderOutcome, type RunPageReason } from './shared.ts';
+import { runOutcomeOf, runReasonOf, type RunOutcome, type RunReason } from '../outcome.ts';
 import { renderWorkloadCell } from './workload-cell.ts';
 import { renderWidget } from './widget.ts';
 import { anchorId, toolCallAnchor } from './transcript.ts';
@@ -160,7 +161,7 @@ const renderPullRequestWorkload = (runWorkload: RunPullRequestWorkload | null): 
   return html`<dt class="${META_TERM}">${term}</dt>
       <dd class="${META_VALUE} flex flex-wrap items-baseline gap-x-3 gap-y-1" ${raw(attribute)}><span class="text-muted">${workload.repository}</span>${isGithubUrl(workload.url)
         ? externalLink(workload.url, `#${workload.number}`)
-        : html`#${workload.number}`}${renderWorkloadOutcome(workload)}</dd>`;
+        : html`#${workload.number}`}${renderOutcome(workload.state)}</dd>`;
 };
 
 const skillWhere = ({ prompt, parent, subagents }: SkillSummary): string =>
@@ -268,7 +269,7 @@ const renderRunDetails = (
     </dl>
   </details>`;
 
-const withInFlightCall = (runId: string, reason: RunReason | null, events: HarnessEvent[]): RunReason | null => {
+const withInFlightCall = (runId: string, reason: RunReason | null, events: HarnessEvent[]): RunPageReason | null => {
   const death = events.findLast((event) => event.type === 'result')?.signalDeath;
   if (reason === null || death?.toolCallId == null) return reason;
   const anchor = toolCallAnchor(events, death.toolCallId);

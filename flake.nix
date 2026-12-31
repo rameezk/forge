@@ -1448,6 +1448,30 @@
             && !(repositoryHost.config.systemd.timers ? forge-billing)
           ) "a host with no workers must have neither the billing timer nor the billing service";
 
+          boxSampleIsWired =
+            host:
+            let
+              service = host.config.systemd.services.forge-box-sample;
+              timer = host.config.systemd.timers.forge-box-sample;
+            in
+            host.config.systemd.services ? forge-box-sample
+            && service.serviceConfig.Type == "oneshot"
+            && service.serviceConfig.ExecStart == "${host.config.forge.runtime.package}/bin/forge-box-sample"
+            && service.serviceConfig.User == "forge-runtime"
+            && isHardened service
+            && service.serviceConfig.PrivateNetwork == true
+            && service.serviceConfig.IPAddressDeny == "any"
+            && timer.wantedBy == [ "timers.target" ]
+            && timer.timerConfig.OnUnitActiveSec == "1min"
+            && timer.timerConfig.AccuracySec == "1s"
+            && host.config.systemd.slices.forge-workloads.wantedBy == [ "slices.target" ];
+          boxSampleWired = lib.asserts.assertMsg (
+            boxSampleIsWired workerHost
+            && boxSampleIsWired repositoryHost
+            && !(nixos.config.systemd.services ? forge-box-sample)
+            && !(nixos.config.systemd.timers ? forge-box-sample)
+          ) "a host that serves the dashboard must sample the box every minute in its own sandboxed forge-box-sample oneshot, with the workload slice kept active so it can be read";
+
           prSizeHost = secretsHost exampleSecretsFile (
             lib.recursiveUpdate (dispatchModuleWith { }) {
               forge.runtime.repositories.forge.trackReviewableSize = false;
@@ -2363,6 +2387,12 @@
             assert noWorkersNoBilling;
             pkgs.runCommand "runtime-billing" { } ''
               echo "declaring a worker wires a forge-billing oneshot on a one-minute timer that settles billed cost with the OpenRouter key from its own sops template" > $out
+            '';
+
+          runtime-box-sample =
+            assert boxSampleWired;
+            pkgs.runCommand "runtime-box-sample" { } ''
+              echo "a box that serves the dashboard samples itself every minute in a sandboxed forge-box-sample oneshot without network access, and keeps the workload slice there to be read" > $out
             '';
 
           runtime-pr-size =
