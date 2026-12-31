@@ -40,7 +40,7 @@ test('given a dispatch, a revision and a conflict resolution, when /workloads is
 
   for (const [id, kind, subject] of EXPECTED) {
     for (const html of [rowFor(page, id), cardFor(page, id)]) {
-      const cell = html.match(/\sdata-run-ticket[^>]*>([\s\S]*?)(?=<\/td>|<span class="font-semibold">)/)?.[1] ?? 'missing';
+      const cell = html.match(/\sdata-run-ticket[^>]*>([\s\S]*?)(?=<\/td>|<\/div>\s*<\/div>)/)?.[1] ?? 'missing';
       assert.equal(textOf(cell), `${subject} ${kind}`, id);
       assert.equal(textOf(kindOf(cell) ?? ''), kind, id);
     }

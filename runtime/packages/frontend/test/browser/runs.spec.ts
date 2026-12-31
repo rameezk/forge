@@ -353,10 +353,10 @@ test.describe('on a phone screen', () => {
     const toggle = page.locator('details[data-filters]');
     await expect(toggle.locator('summary')).toContainText('Filters');
     await expect(toggle.locator('summary')).toContainText('2026-09-20 to 2026-09-30');
-    await expect(page.getByPlaceholder('Worker or ticket number')).toBeHidden();
+    await expect(page.getByPlaceholder('Worker, ticket or title')).toBeHidden();
     await expect(page.getByLabel('Model')).toBeHidden();
     await toggle.locator('summary').click();
-    await expect(page.getByPlaceholder('Worker or ticket number')).toBeVisible();
+    await expect(page.getByPlaceholder('Worker, ticket or title')).toBeVisible();
     await expect(page.locator('select[name="worker"]')).toBeVisible();
     await expect(page.locator('select[name="repository"]')).toBeVisible();
     await expect(page.locator('select[name="model"]')).toBeVisible();
@@ -374,7 +374,7 @@ test.describe('on a laptop screen', () => {
 
     await expect(page.locator('table')).toBeVisible();
     await expect(page.locator('[data-run-card]').first()).toBeHidden();
-    await expect(page.getByPlaceholder('Worker or ticket number')).toBeVisible();
+    await expect(page.getByPlaceholder('Worker, ticket or title')).toBeVisible();
     await expect(page.locator('[data-filters] summary')).toBeHidden();
   });
 
@@ -678,4 +678,31 @@ test('given an open trace with focus on a step, when the operator presses the do
   await expect(steps.nth(1)).toBeHidden();
   await page.keyboard.press('ArrowDown');
   await expect(steps.nth(2)).toBeFocused();
+});
+
+test('given a dispatch saved with a long ticket title, when the runs list is viewed at desktop width and at phone width, then the table keeps the title on one line with an ellipsis, the card shows it whole and wrapped, and nothing scrolls sideways', async ({ dashboard, page }) => {
+  const ticket = { repository: 'forge', number: 1155, url: 'https://github.com/rameezk/forge/issues/1155' };
+  const title = `Show the title of each ticket in the list, however long it grows, ${'and_an_identifier_with_no_place_to_break_'.repeat(5)}and a little more after it`;
+  dashboard.store.runs.insertRun({ ...recordedRun, id: 'long', model: 'anthropic/claude-opus-5.5', status: 'error', error: 'the harness stopped before it reported a result, '.repeat(4), costStatus: 'unconfirmed', costEstimated: true, ticket });
+  dashboard.store.workloads.startDispatch(ticket, 'long', recordedRun.startTime, 1, null, { title, spec: null });
+  const height = (element: { clientHeight: number }) => element.clientHeight;
+  const overflow = (element: { scrollWidth: number; clientWidth: number }) => element.scrollWidth - element.clientWidth;
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/workloads?range=any');
+
+  const cell = page.locator('table [data-ticket-title]');
+  await expect(cell).toHaveText(title);
+  await expect(cell).toHaveCSS('text-overflow', 'ellipsis');
+  expect(await cell.evaluate(height)).toBeLessThan(30);
+  expect(await cell.evaluate(overflow)).toBeGreaterThan(0);
+  expect(await page.locator('table').locator('..').evaluate(overflow)).toBe(0);
+
+  await page.setViewportSize({ width: 390, height: 800 });
+
+  const card = page.locator('[data-run-card] [data-ticket-title]');
+  await expect(card).toHaveText(title);
+  expect(await card.evaluate(height)).toBeGreaterThan(50);
+  expect(await card.evaluate(overflow)).toBe(0);
+  expect(await page.locator('html').evaluate(overflow)).toBe(0);
 });
