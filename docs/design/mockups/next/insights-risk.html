@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risk | Forge</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body class="page-insights has-views">
+<header class="masthead"><a class="brand" href="overview.html"><svg class="logo" viewBox="0 0 128 128" width="26" height="26" aria-hidden="true"><g class="logo-line"><path d="M74 34 V14"/><path d="M78 34.5 L86 21"/><path d="M70 34.5 L62 21"/><path d="M81 37.5 L92 31"/><path d="M67 37.5 L56 31"/><path d="M52 90 V102 H30"/><path d="M71 90 V114"/><path d="M90 90 V102 H104"/></g><g class="logo-ember"><circle cx="95" cy="19" r="2.5"/><circle cx="52" cy="18" r="2"/><circle cx="84" cy="9" r="2"/><circle cx="26" cy="102" r="5"/><circle cx="71" cy="118" r="5"/><circle cx="108" cy="102" r="5"/></g><g class="logo-body"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></g></svg>Forge</a>
+<div class="counts"><a class="count count-person" href="overview.html#needs-you" title="Requests, tickets and pull requests where a person is the next to act" aria-label="14 need you"><span class="badge badge-person badge-md" aria-hidden="true"><svg class="icon icon-person" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z"/></svg></span><span class="count-value">14</span><span class="count-label">need you</span></a><a class="count count-forge" href="overview.html#with-forge" title="Running, queued, and pull requests forge is merging or working on" aria-label="39 with forge"><span class="badge badge-forge badge-md" aria-hidden="true"><svg class="icon icon-anvil" viewBox="4 12 108 108" width="16" height="16" aria-hidden="true"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></svg></span><span class="count-value">39</span><span class="count-label">with forge</span></a><a class="count count-problem" href="overview.html#failed" title="Tickets whose last run failed" aria-label="1 failed"><span class="badge badge-problem badge-md" aria-hidden="true"><svg class="icon icon-cross" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4 L12 12"/><path d="M12 4 L4 12"/></svg></span><span class="count-value">1</span><span class="count-label">failed</span></a></div></header>
+<section class="strip" aria-label="What forge is doing now">
+<div class="strip-limit strip-running is-full" title="Every running slot is in use"><span class="label">Running</span><span class="strip-value">2 of 2<span class="strip-unit"> running</span></span></div><a class="strip-workload" href="run.html" title="Queue page lists running work and the start order"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Queue page lists running work and the start order</span></span><span class="strip-workload-meta"><span class="tone-forge">forge #1161</span><span>dispatch</span><span>running 29m</span></span></a><a class="strip-workload" href="run.html" title="Recurring transfers skip public holidays"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Recurring transfers skip public holidays</span></span><span class="strip-workload-meta"><span class="tone-forge">ledger PR #217</span><span>revision</span><span>running 4m</span></span></a><a class="strip-limit strip-review" href="queue.html" title="Forge keeps at most 7 pull requests open or on the way. Now: 5 open, 1 dispatch that will open one."><span class="strip-review-text"><span class="label">Review</span><span class="strip-value">6 of 7<span class="strip-unit"> places</span></span></span><span class="places" role="img" aria-label="5 open, 1 on the way, 1 free"><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-coming"></i><i class="place place-free"></i></span></a><span class="live" role="status"><i class="dot dot-landed"></i><span class="live-text">Live</span></span></section>
+<nav class="pages" aria-label="Main"><a href="overview.html"><span>Overview</span></a><a href="board.html"><span>Board</span></a><a href="queue.html"><span>Queue</span><span class="pages-count" title="Entries in the start order">14</span></a><a href="workloads.html"><span>Workloads</span></a><a href="insights-delivery.html" aria-current="true"><span>Insights</span></a></nav>
+<nav class="views" aria-label="Insights views"><a href="insights-delivery.html">Delivery</a><a href="insights-cost.html">Cost</a><a href="insights-failures.html">Failures</a><a href="insights-risk.html" aria-current="page">Risk</a><a href="insights-size.html">Size</a><a href="insights-box.html">Box</a></nav>
+<main class="scroll">
+<section class="attention" aria-label="Needs attention">
+<p><svg class="icon icon-alert" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5 L14 13 H2 Z"/><path d="M8 6.5 V9.5"/><circle cx="8" cy="11.3" r="0.6"/></svg><span>sample/almanac: no new work starts until a sync finds its default branch rules passing: its default branch does not require an approving review</span></p></section>
+<div class="page insights insights-risk">
+<div class="insights-head">
+<h1>Risk</h1>
+<nav class="range" aria-label="Range"><span class="label">Range</span>
+<div class="range-options"><a href="insights-risk.html?range=any" aria-current="true">Any time</a><a href="insights-risk.html?range=today">Today</a><a href="insights-risk.html?range=yesterday">Yesterday</a><a href="insights-risk.html?range=7d">Last 7 days</a><a href="insights-risk.html?range=30d">Last 30 days</a><a href="insights-risk.html?range=month">This month</a></div></nav>
+<form class="filters" method="get" action="insights-risk.html"><label class="field"><span class="label">Grading cohort</span><select name="cohort"><option selected>claude-code · sonnet-5-6 · medium 8e41b7c2</option><option>claude-code · sonnet-5-5 · medium 30fd92a6</option></select></label><label class="field"><span class="label">Repository</span><select name="repository"><option selected>All</option><option>forge</option><option>ledger</option><option>trailhead</option><option>almanac</option></select></label><label class="field"><span class="label">From</span><input type="date" name="from"></label><label class="field"><span class="label">To</span><input type="date" name="to"></label><button type="submit" class="button button-secondary">Apply</button></form></div>
+<div class="risk-layout">
+<div class="risk-side">
+<p class="grading-status" id="grading-status">Grading last succeeded 3m 12s ago</p>
+<div class="risk-cards">
+<section class="card risk-card auto-merge" id="auto-merge" aria-label="Auto-merge">
+<h2 class="label">Auto-merge</h2>
+<p class="risk-figure tone-landed">Live</p>
+<p class="risk-detail">95.0% held up: 19 of 20 over the last 20 human-reviewed trivial and low grades, against the 90% bar</p>
+<dl class="facts">
+<div>
+<dt>Sample rate</dt>
+<dd>25%</dd></div>
+<div>
+<dt>Auto-merged</dt>
+<dd>14</dd></div>
+<div>
+<dt>Sampled</dt>
+<dd>4</dd></div>
+<div>
+<dt>Opted in</dt>
+<dd>forge, trailhead</dd></div></dl></section>
+<section class="card risk-card" aria-label="Coverage">
+<h2 class="label">Coverage</h2>
+<p class="risk-figure">96.4%</p>
+<p class="risk-detail">108 of 112 heads graded</p>
+<p class="risk-detail">Temporary 2 · Setup 0 · Too large 1 · Declined 0 · Bug 1</p></section>
+<section class="card risk-card" aria-label="Grading cost">
+<h2 class="label">Grading cost</h2>
+<p class="risk-figure">$6.72 total</p>
+<p class="risk-detail">$0.062222 per grade</p></section></div></div>
+<div class="risk-main">
+<section class="card risk-table-card" aria-label="Risk grades">
+<table class="cohorts risk-table">
+<thead>
+<tr>
+<th scope="col" rowspan="2" class="cohort-name">Level</th>
+<th scope="col" rowspan="2">Held up</th>
+<th scope="col" rowspan="2">Heads</th>
+<th scope="col" rowspan="2">PRs</th>
+<th scope="col" rowspan="2">Merged as graded</th>
+<th scope="col" rowspan="2" title="Merged at the graded head by forge's Reviewer App. Neutral: left out of the held up rate and shown as a count only.">Auto-merged</th>
+<th scope="colgroup" colspan="4" class="has-divider">Superseded by</th>
+<th scope="col" rowspan="2" class="has-divider">Closed</th>
+<th scope="col" rowspan="2">Open</th>
+<th scope="col" rowspan="2">Median confidence</th>
+<th scope="col" rowspan="2">Revisions after grade</th></tr>
+<tr>
+<th scope="col" class="has-divider" title="A forge revision pushed the new head. Counts against the grade.">Revision</th>
+<th scope="col" title="Anyone else pushed the new head, such as a person. Counts against the grade.">Other</th>
+<th scope="col" class="is-muted" title="A forge conflict resolution pushed the new head. Neutral: left out of the held up rate and shown as a count only.">Conflict res.</th>
+<th scope="col" class="is-muted" title="Superseded before the cause was recorded. Counts against the grade.">Unknown</th></tr></thead>
+<tbody>
+<tr class="cohort-group">
+<th scope="colgroup" colspan="14">Auto-merge candidates</th></tr>
+<tr>
+<th scope="row" class="risk-level"><span class="chip chip-landed">trivial</span></th>
+<td data-label="Held up"><span>100.0% <span class="risk-counts">12 / 12</span></span></td>
+<td data-label="Heads">29</td>
+<td data-label="PRs">27</td>
+<td data-label="Merged as graded">12</td>
+<td data-label="Auto-merged">14</td>
+<td data-label="Superseded by revision" class="is-dim has-divider">0</td>
+<td data-label="Superseded by other" class="is-dim">0</td>
+<td data-label="Superseded by conflict res." class="is-muted">1</td>
+<td data-label="Superseded by unknown" class="is-dim is-muted">0</td>
+<td data-label="Closed" class="is-dim has-divider">0</td>
+<td data-label="Open">2</td>
+<td data-label="Median confidence">0.93</td>
+<td data-label="Revisions after grade">0.00</td></tr>
+<tr>
+<th scope="row" class="risk-level is-uncertain"><span class="chip chip-landed">trivial</span><span class="chip chip-dashed">uncertain</span></th>
+<td data-label="Held up"><span>66.7% <span class="risk-counts">2 / 3</span></span></td>
+<td data-label="Heads">4</td>
+<td data-label="PRs">4</td>
+<td data-label="Merged as graded">2</td>
+<td data-label="Auto-merged" class="is-dim">0</td>
+<td data-label="Superseded by revision" class="has-divider">1</td>
+<td data-label="Superseded by other" class="is-dim">0</td>
+<td data-label="Superseded by conflict res." class="is-dim is-muted">0</td>
+<td data-label="Superseded by unknown" class="is-dim is-muted">0</td>
+<td data-label="Closed" class="is-dim has-divider">0</td>
+<td data-label="Open">1</td>
+<td data-label="Median confidence">0.61</td>
+<td data-label="Revisions after grade">0.33</td></tr>
+<tr>
+<th scope="row" class="risk-level"><span class="chip chip-neutral">low</span></th>
+<td data-label="Held up"><span>92.3% <span class="risk-counts">24 / 26</span></span></td>
+<td data-label="Heads">33</td>
+<td data-label="PRs">30</td>
+<td data-label="Merged as graded">24</td>
+<td data-label="Auto-merged" class="is-dim">0</td>
+<td data-label="Superseded by revision" class="has-divider">2</td>
+<td data-label="Superseded by other" class="is-dim">0</td>
+<td data-label="Superseded by conflict res." class="is-muted">2</td>
+<td data-label="Superseded by unknown" class="is-dim is-muted">0</td>
+<td data-label="Closed" class="is-dim has-divider">0</td>
+<td data-label="Open">3</td>
+<td data-label="Median confidence">0.86</td>
+<td data-label="Revisions after grade">0.12</td></tr>
+<tr>
+<th scope="row" class="risk-level is-uncertain"><span class="chip chip-neutral">low</span><span class="chip chip-dashed">uncertain</span></th>
+<td data-label="Held up"><span>75.0% <span class="risk-counts">6 / 8</span></span></td>
+<td data-label="Heads">10</td>
+<td data-label="PRs">9</td>
+<td data-label="Merged as graded">6</td>
+<td data-label="Auto-merged" class="is-dim">0</td>
+<td data-label="Superseded by revision" class="has-divider">1</td>
+<td data-label="Superseded by other">1</td>
+<td data-label="Superseded by conflict res." class="is-dim is-muted">0</td>
+<td data-label="Superseded by unknown" class="is-dim is-muted">0</td>
+<td data-label="Closed" class="is-dim has-divider">0</td>
+<td data-label="Open">2</td>
+<td data-label="Median confidence">0.58</td>
+<td data-label="Revisions after grade">0.38</td></tr></tbody>
+<tbody>
+<tr class="cohort-group">
+<th scope="colgroup" colspan="14">Reviewed by a human in the loop</th></tr>
+<tr>
+<th scope="row" class="risk-level"><span class="chip chip-held">moderate</span></th>
+<td data-label="Held up"><span>72.2% <span class="risk-counts">13 / 18</span></span></td>
+<td data-label="Heads">21</td>
+<td data-label="PRs">17</td>
+<td data-label="Merged as graded">13</td>
+<td data-label="Auto-merged" class="is-dim">0</td>
+<td data-label="Superseded by revision" class="has-divider">4</td>
+<td data-label="Superseded by other">1</td>
+<td data-label="Superseded by conflict res." class="is-muted">1</td>
+<td data-label="Superseded by unknown" class="is-dim is-muted">0</td>
+<td data-label="Closed" class="is-dim has-divider">0</td>
+<td data-label="Open">2</td>
+<td data-label="Median confidence">0.79</td>
+<td data-label="Revisions after grade">0.44</td></tr>
+<tr>
+<th scope="row" class="risk-level is-uncertain"><span class="chip chip-held">moderate</span><span class="chip chip-dashed">uncertain</span></th>
+<td data-label="Held up"><span>60.0% <span class="risk-counts">3 / 5</span></span></td>
+<td data-label="Heads">6</td>
+<td data-label="PRs">6</td>
+<td data-label="Merged as graded">3</td>
+<td data-label="Auto-merged" class="is-dim">0</td>
+<td data-label="Superseded by revision" class="has-divider">1</td>
+<td data-label="Superseded by other" class="is-dim">0</td>
+<td data-label="Superseded by conflict res." class="is-dim is-muted">0</td>
+<td data-label="Superseded by unknown" class="is-muted">1</td>
+<td data-label="Closed" class="is-dim has-divider">0</td>
+<td data-label="Open">1</td>
+<td data-label="Median confidence">0.55</td>
+<td data-label="Revisions after grade">0.60</td></tr>
+<tr>
+<th scope="row" class="risk-level"><span class="chip chip-problem">high</span></th>
+<td data-label="Held up"><span>50.0% <span class="risk-counts">2 / 4</span></span></td>
+<td data-label="Heads">4</td>
+<td data-label="PRs">3</td>
+<td data-label="Merged as graded">2</td>
+<td data-label="Auto-merged" class="is-dim">0</td>
+<td data-label="Superseded by revision" class="has-divider">1</td>
+<td data-label="Superseded by other" class="is-dim">0</td>
+<td data-label="Superseded by conflict res." class="is-dim is-muted">0</td>
+<td data-label="Superseded by unknown" class="is-dim is-muted">0</td>
+<td data-label="Closed" class="has-divider">1</td>
+<td data-label="Open" class="is-dim">0</td>
+<td data-label="Median confidence">0.74</td>
+<td data-label="Revisions after grade">0.75</td></tr>
+<tr>
+<th scope="row" class="risk-level is-uncertain"><span class="chip chip-problem">high</span><span class="chip chip-dashed">uncertain</span></th>
+<td data-label="Held up"><span>n/a <span class="risk-counts">0 / 0</span></span></td>
+<td data-label="Heads">1</td>
+<td data-label="PRs">1</td>
+<td data-label="Merged as graded" class="is-dim">0</td>
+<td data-label="Auto-merged" class="is-dim">0</td>
+<td data-label="Superseded by revision" class="is-dim has-divider">0</td>
+<td data-label="Superseded by other" class="is-dim">0</td>
+<td data-label="Superseded by conflict res." class="is-dim is-muted">0</td>
+<td data-label="Superseded by unknown" class="is-dim is-muted">0</td>
+<td data-label="Closed" class="is-dim has-divider">0</td>
+<td data-label="Open">1</td>
+<td data-label="Median confidence">0.64</td>
+<td data-label="Revisions after grade">n/a</td></tr></tbody></table></section>
+<p class="insights-note">Held up is the share of settled grades merged at the graded head, leaving out those superseded by a conflict resolution. Settled means merged, auto-merged, superseded or closed; open grades and auto-merged grades are counted only, never in the rate. Conflict resolution supersedes are counted only. Revision, other and unknown supersedes count against the grade. Revisions after grade is the mean number of completed revisions that started after the grade and before its outcome, over settled grades.</p></div></div></div>
+</main>
+<footer class="foot"><a class="readings" href="insights-box.html" aria-label="Box readings. Open the Box view."><span class="readings-title">Box</span><span class="reading"><span class="reading-name">CPU</span><span class="meter meter-forge" style="--share: 66.0%" aria-hidden="true"><span></span></span><span class="reading-value">66%</span></span><span class="reading"><span class="reading-name">Memory</span><span class="meter meter-forge" style="--share: 52.0%" aria-hidden="true"><span></span></span><span class="reading-value">3.2 of 6.1 GB</span></span><span class="reading"><span class="reading-name">Disk</span><span class="meter meter-forge" style="--share: 69.0%" aria-hidden="true"><span></span></span><span class="reading-value">31% free</span></span><span class="reading reading-held"><span class="reading-name">Inodes</span><span class="meter meter-held" style="--share: 87.0%" aria-hidden="true"><span></span></span><span class="reading-value">13% free</span></span></a>
+<div class="foot-meta"><span class="foot-zone">Times in <span>UTC</span></span><span class="foot-forge">Forge <a class="num" href="https://github.com/rameezk/forge/commit/3d4267322a14d737d033f80f132a4a49b85f1b2d" target="_blank" rel="noopener noreferrer">3d42673</a><span class="chip chip-landed">latest</span></span><a class="switch" href="#" title="Opens this page in the current dashboard (insights-risk.html)">Back to the current UI</a></div></footer>
+</body>
+</html>

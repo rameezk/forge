@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queue | Forge</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body class="page-queue fit-wide">
+<header class="masthead"><a class="brand" href="overview.html"><svg class="logo" viewBox="0 0 128 128" width="26" height="26" aria-hidden="true"><g class="logo-line"><path d="M74 34 V14"/><path d="M78 34.5 L86 21"/><path d="M70 34.5 L62 21"/><path d="M81 37.5 L92 31"/><path d="M67 37.5 L56 31"/><path d="M52 90 V102 H30"/><path d="M71 90 V114"/><path d="M90 90 V102 H104"/></g><g class="logo-ember"><circle cx="95" cy="19" r="2.5"/><circle cx="52" cy="18" r="2"/><circle cx="84" cy="9" r="2"/><circle cx="26" cy="102" r="5"/><circle cx="71" cy="118" r="5"/><circle cx="108" cy="102" r="5"/></g><g class="logo-body"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></g></svg>Forge</a>
+<div class="counts"><a class="count count-person" href="overview.html#needs-you" title="Requests, tickets and pull requests where a person is the next to act" aria-label="14 need you"><span class="badge badge-person badge-md" aria-hidden="true"><svg class="icon icon-person" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z"/></svg></span><span class="count-value">14</span><span class="count-label">need you</span></a><a class="count count-forge" href="overview.html#with-forge" title="Running, queued, and pull requests forge is merging or working on" aria-label="39 with forge"><span class="badge badge-forge badge-md" aria-hidden="true"><svg class="icon icon-anvil" viewBox="4 12 108 108" width="16" height="16" aria-hidden="true"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></svg></span><span class="count-value">39</span><span class="count-label">with forge</span></a><a class="count count-problem" href="overview.html#failed" title="Tickets whose last run failed" aria-label="1 failed"><span class="badge badge-problem badge-md" aria-hidden="true"><svg class="icon icon-cross" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4 L12 12"/><path d="M12 4 L4 12"/></svg></span><span class="count-value">1</span><span class="count-label">failed</span></a></div></header>
+<section class="strip" aria-label="What forge is doing now">
+<div class="strip-limit strip-running is-full" title="Every running slot is in use"><span class="label">Running</span><span class="strip-value">2 of 2<span class="strip-unit"> running</span></span></div><a class="strip-workload" href="run.html" title="Queue page lists running work and the start order"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Queue page lists running work and the start order</span></span><span class="strip-workload-meta"><span class="tone-forge">forge #1161</span><span>dispatch</span><span>running 29m</span></span></a><a class="strip-workload" href="run.html" title="Recurring transfers skip public holidays"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Recurring transfers skip public holidays</span></span><span class="strip-workload-meta"><span class="tone-forge">ledger PR #217</span><span>revision</span><span>running 4m</span></span></a><a class="strip-limit strip-review" href="queue.html" title="Forge keeps at most 7 pull requests open or on the way. Now: 5 open, 1 dispatch that will open one."><span class="strip-review-text"><span class="label">Review</span><span class="strip-value">6 of 7<span class="strip-unit"> places</span></span></span><span class="places" role="img" aria-label="5 open, 1 on the way, 1 free"><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-coming"></i><i class="place place-free"></i></span></a><span class="live" role="status"><i class="dot dot-landed"></i><span class="live-text">Live</span></span></section>
+<nav class="pages" aria-label="Main"><a href="overview.html"><span>Overview</span></a><a href="board.html"><span>Board</span></a><a href="queue.html" aria-current="page"><span>Queue</span><span class="pages-count" title="Entries in the start order">14</span></a><a href="workloads.html"><span>Workloads</span></a><a href="insights-delivery.html"><span>Insights</span></a></nav>
+<nav class="views" aria-label="Insights views"><a href="insights-delivery.html">Delivery</a><a href="insights-cost.html">Cost</a><a href="insights-failures.html">Failures</a><a href="insights-risk.html">Risk</a><a href="insights-size.html">Size</a><a href="insights-box.html">Box</a></nav>
+<main class="scroll">
+<section class="attention" aria-label="Needs attention">
+<p><svg class="icon icon-alert" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5 L14 13 H2 Z"/><path d="M8 6.5 V9.5"/><circle cx="8" cy="11.3" r="0.6"/></svg><span>sample/almanac: no new work starts until a sync finds its default branch rules passing: its default branch does not require an approving review</span></p></section>
+<div class="page queue">
+<div class="page-head">
+<div>
+<h1>Queue</h1></div></div>
+<div class="q-panes">
+<section class="q-pane" aria-label="Start order">
+<header class="q-pane-head">
+<h2>Start order</h2><span class="q-pane-count">14</span><span class="muted">numbered in the order forge starts them</span></header>
+<div class="q-pane-body">
+<div class="card q-card">
+<ol class="q-list">
+<li class="q-entry is-now"><span class="q-pos q-pos-now">Now</span>
+<div class="q-main"><a class="q-title" href="run.html">Queue page lists running work and the start order</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1161" target="_blank" rel="noopener noreferrer">#1161</a><a class="muted" href="https://github.com/rameezk/forge/issues/1158" target="_blank" rel="noopener noreferrer" title="#1158 Queue page: what forge will start next">spec #1158</a><span title="Urgency normal, confidence 87%" class="chip chip-neutral">normal</span></div>
+<details class="q-chain-fold">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg><span>Unblocks 13</span></summary>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1162" target="_blank" rel="noopener noreferrer">#1162</a> <a href="https://github.com/rameezk/forge/issues/1162" target="_blank" rel="noopener noreferrer">Each queue entry says why it is in its position</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">#1167</a> <a href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">Local tools and agents can read the queue</a> <span class="q-node-also">also needs #1166, #1164, #1163</span></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">#1168</a> <a href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">The queue says when a low disk is holding new work</a></p></li></ul></li></ul></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1163" target="_blank" rel="noopener noreferrer">#1163</a> <a href="https://github.com/rameezk/forge/issues/1163" target="_blank" rel="noopener noreferrer">The Queue page marks where the review limit is reached</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">#1167</a> <a href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">Local tools and agents can read the queue</a> <span class="q-node-also">also needs #1166, #1164, #1162</span></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">#1168</a> <a href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">The queue says when a low disk is holding new work</a></p></li></ul></li></ul></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1164" target="_blank" rel="noopener noreferrer">#1164</a> <a href="https://github.com/rameezk/forge/issues/1164" target="_blank" rel="noopener noreferrer">Work in a stopped repository shows as Held</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">#1167</a> <a href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">Local tools and agents can read the queue</a> <span class="q-node-also">also needs #1166, #1163, #1162</span></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">#1168</a> <a href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">The queue says when a low disk is holding new work</a></p></li></ul></li></ul></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1165" target="_blank" rel="noopener noreferrer">#1165</a> <a href="https://github.com/rameezk/forge/issues/1165" target="_blank" rel="noopener noreferrer">Queue entries show the tickets they unblock</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1166" target="_blank" rel="noopener noreferrer">#1166</a> <a href="https://github.com/rameezk/forge/issues/1166" target="_blank" rel="noopener noreferrer">Blockers outside the queue are grouped by state</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">#1167</a> <a href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">Local tools and agents can read the queue</a> <span class="q-node-also">also needs #1164, #1163, #1162</span></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">#1168</a> <a href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">The queue says when a low disk is holding new work</a></p></li></ul></li></ul></li></ul></li></ul></details></div>
+<div class="q-chain-side">
+<p class="q-chain-head">Unblocks <strong>13</strong></p>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1162" target="_blank" rel="noopener noreferrer">#1162</a> <a href="https://github.com/rameezk/forge/issues/1162" target="_blank" rel="noopener noreferrer">Each queue entry says why it is in its position</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">#1167</a> <a href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">Local tools and agents can read the queue</a> <span class="q-node-also">also needs #1166, #1164, #1163</span></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">#1168</a> <a href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">The queue says when a low disk is holding new work</a></p></li></ul></li></ul></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1163" target="_blank" rel="noopener noreferrer">#1163</a> <a href="https://github.com/rameezk/forge/issues/1163" target="_blank" rel="noopener noreferrer">The Queue page marks where the review limit is reached</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">#1167</a> <a href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">Local tools and agents can read the queue</a> <span class="q-node-also">also needs #1166, #1164, #1162</span></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">#1168</a> <a href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">The queue says when a low disk is holding new work</a></p></li></ul></li></ul></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1164" target="_blank" rel="noopener noreferrer">#1164</a> <a href="https://github.com/rameezk/forge/issues/1164" target="_blank" rel="noopener noreferrer">Work in a stopped repository shows as Held</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">#1167</a> <a href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">Local tools and agents can read the queue</a> <span class="q-node-also">also needs #1166, #1163, #1162</span></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">#1168</a> <a href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">The queue says when a low disk is holding new work</a></p></li></ul></li></ul></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1165" target="_blank" rel="noopener noreferrer">#1165</a> <a href="https://github.com/rameezk/forge/issues/1165" target="_blank" rel="noopener noreferrer">Queue entries show the tickets they unblock</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1166" target="_blank" rel="noopener noreferrer">#1166</a> <a href="https://github.com/rameezk/forge/issues/1166" target="_blank" rel="noopener noreferrer">Blockers outside the queue are grouped by state</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">#1167</a> <a href="https://github.com/rameezk/forge/issues/1167" target="_blank" rel="noopener noreferrer">Local tools and agents can read the queue</a> <span class="q-node-also">also needs #1164, #1163, #1162</span></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">#1168</a> <a href="https://github.com/rameezk/forge/issues/1168" target="_blank" rel="noopener noreferrer">The queue says when a low disk is holding new work</a></p></li></ul></li></ul></li></ul></li></ul></div></li>
+<li class="q-entry is-now"><span class="q-pos q-pos-now">Now</span>
+<div class="q-main"><a class="q-title" href="run.html">Recurring transfers skip public holidays</a>
+<div class="q-meta"><span class="chip chip-outline">revision</span><span class="tag">ledger</span><a class="num" href="#">PR #217</a></div></div></li>
+<li class="q-entry"><span class="q-pos">1</span>
+<div class="q-main"><a class="q-title" href="#">Route cards show the total ascent</a>
+<div class="q-meta"><span class="chip chip-outline">conflict resolution</span><span class="tag">trailhead</span><a class="num" href="#">PR #96</a></div>
+<p class="q-reason">Conflicts go ahead of feedback and tickets</p></div></li>
+<li class="q-entry"><span class="q-pos">2</span>
+<div class="q-main"><a class="q-title" href="#">The app stops losing waypoints when a sync is retried</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">trailhead</span><a class="num" href="#">#93</a><span title="Urgency critical, confidence 93%" class="chip chip-problem">critical</span></div>
+<p class="q-reason">Critical urgency; open 2 hours</p></div></li>
+<li class="q-limit"><span class="q-limit-mark" aria-hidden="true"><svg class="icon icon-lock" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="6.5" rx="1.5"/><path d="M5.5 7 V5 a2.5 2.5 0 0 1 5 0 V7"/></svg></span>
+<p><strong>Review limit:</strong> tickets below wait until a pull request merges or closes</p></li>
+<li class="q-entry"><span class="q-pos">3</span>
+<div class="q-main"><a class="q-title" href="#">Saved routes sync between devices</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">trailhead</span><a class="num" href="#">#94</a><a class="muted" href="#" title="#85 Route sharing">spec #85</a><span title="Urgency normal, confidence 81%" class="chip chip-neutral">normal</span></div>
+<p class="q-reason">Raised to high urgency by trailhead#97, which it blocks; open 20 hours</p>
+<details class="q-chain-fold">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg><span>Unblocks 1</span></summary>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="#">#97</a> <a href="#">A shared route opens on a friend's device</a></p></li></ul></details></div>
+<div class="q-chain-side">
+<p class="q-chain-head">Unblocks <strong>1</strong></p>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="#">#97</a> <a href="#">A shared route opens on a friend's device</a></p></li></ul></div></li>
+<li class="q-entry"><span class="q-pos">4</span>
+<div class="q-main"><a class="q-title" href="https://github.com/rameezk/forge/issues/1181" target="_blank" rel="noopener noreferrer">Test standing-instruction wording once, at the prompts module's interface</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1181" target="_blank" rel="noopener noreferrer">#1181</a><a class="muted" href="https://github.com/rameezk/forge/issues/1180" target="_blank" rel="noopener noreferrer" title="#1180 Test standing-instruction and resource-note wording once, where it is written">spec #1180</a><span title="Urgency normal, confidence 73%" class="chip chip-neutral">normal</span></div>
+<p class="q-reason">Normal urgency; open 4 hours</p></div></li>
+<li class="q-entry"><span class="q-pos">5</span>
+<div class="q-main"><a class="q-title" href="https://github.com/rameezk/forge/issues/1182" target="_blank" rel="noopener noreferrer">Test the resource note's wording once, at the resources module's interface</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1182" target="_blank" rel="noopener noreferrer">#1182</a><a class="muted" href="https://github.com/rameezk/forge/issues/1180" target="_blank" rel="noopener noreferrer" title="#1180 Test standing-instruction and resource-note wording once, where it is written">spec #1180</a><span title="Urgency normal, confidence 72%" class="chip chip-neutral">normal</span></div>
+<p class="q-reason">Normal urgency; open 4 hours</p></div></li>
+<li class="q-entry"><span class="q-pos">6</span>
+<div class="q-main"><a class="q-title" href="https://github.com/rameezk/forge/issues/1186" target="_blank" rel="noopener noreferrer">State the dashboard's outcome rules in one test table</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1186" target="_blank" rel="noopener noreferrer">#1186</a><a class="muted" href="https://github.com/rameezk/forge/issues/1183" target="_blank" rel="noopener noreferrer" title="#1183 Lead with running until a run's outcome settles, and test the outcome rules in one table">spec #1183</a><span title="Urgency high, confidence 34%, uncertain" class="chip chip-dashed">high</span><span class="muted">uncertain</span></div>
+<p class="q-reason">Urgency graded high but uncertain, so ordered as normal; open 3 hours</p>
+<details class="q-chain-fold">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg><span>Unblocks 1</span></summary>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1190" target="_blank" rel="noopener noreferrer">#1190</a> <a href="https://github.com/rameezk/forge/issues/1190" target="_blank" rel="noopener noreferrer">Bring the frontend test names up to date</a></p></li></ul></details></div>
+<div class="q-chain-side">
+<p class="q-chain-head">Unblocks <strong>1</strong></p>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1190" target="_blank" rel="noopener noreferrer">#1190</a> <a href="https://github.com/rameezk/forge/issues/1190" target="_blank" rel="noopener noreferrer">Bring the frontend test names up to date</a></p></li></ul></div></li>
+<li class="q-entry"><span class="q-pos">7</span>
+<div class="q-main"><a class="q-title" href="https://github.com/rameezk/forge/issues/1187" target="_blank" rel="noopener noreferrer">Use the shared run fixture in the run page tests</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1187" target="_blank" rel="noopener noreferrer">#1187</a><a class="muted" href="https://github.com/rameezk/forge/issues/1183" target="_blank" rel="noopener noreferrer" title="#1183 Lead with running until a run's outcome settles, and test the outcome rules in one table">spec #1183</a><span title="Urgency high, confidence 32%, uncertain" class="chip chip-dashed">high</span><span class="muted">uncertain</span></div>
+<p class="q-reason">Urgency graded high but uncertain, so ordered as normal; open 3 hours</p></div></li>
+<li class="q-entry"><span class="q-pos">8</span>
+<div class="q-main"><a class="q-title" href="https://github.com/rameezk/forge/issues/1188" target="_blank" rel="noopener noreferrer">Use the shared run fixture in the remaining frontend unit tests</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1188" target="_blank" rel="noopener noreferrer">#1188</a><a class="muted" href="https://github.com/rameezk/forge/issues/1183" target="_blank" rel="noopener noreferrer" title="#1183 Lead with running until a run's outcome settles, and test the outcome rules in one table">spec #1183</a><span title="Urgency high, confidence 38%, uncertain" class="chip chip-dashed">high</span><span class="muted">uncertain</span></div>
+<p class="q-reason">Urgency graded high but uncertain, so ordered as normal; open 3 hours</p></div></li>
+<li class="q-entry"><span class="q-pos">9</span>
+<div class="q-main"><a class="q-title" href="https://github.com/rameezk/forge/issues/1189" target="_blank" rel="noopener noreferrer">Use the shared run builder in the browser specs</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1189" target="_blank" rel="noopener noreferrer">#1189</a><a class="muted" href="https://github.com/rameezk/forge/issues/1183" target="_blank" rel="noopener noreferrer" title="#1183 Lead with running until a run's outcome settles, and test the outcome rules in one table">spec #1183</a><span title="Urgency high, confidence 29%, uncertain" class="chip chip-dashed">high</span><span class="muted">uncertain</span></div>
+<p class="q-reason">Urgency graded high but uncertain, so ordered as normal; open 3 hours</p></div></li>
+<li class="q-entry"><span class="q-pos">10</span>
+<div class="q-main"><a class="q-title" href="https://github.com/rameezk/forge/issues/1192" target="_blank" rel="noopener noreferrer">Drop the five browser specs the unit tests already cover</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1192" target="_blank" rel="noopener noreferrer">#1192</a><a class="muted" href="https://github.com/rameezk/forge/issues/1191" target="_blank" rel="noopener noreferrer" title="#1191 Drop the five browser specs the unit tests already cover">spec #1191</a><span title="Urgency normal, confidence 63%" class="chip chip-neutral">normal</span></div>
+<p class="q-reason">Normal urgency; open 3 hours</p></div></li>
+<li class="q-entry"><span class="q-pos">11</span>
+<div class="q-main"><a class="q-title" href="https://github.com/rameezk/forge/issues/1196" target="_blank" rel="noopener noreferrer">The Box tab shows workload memory, sampled every minute</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1196" target="_blank" rel="noopener noreferrer">#1196</a><a class="muted" href="https://github.com/rameezk/forge/issues/1193" target="_blank" rel="noopener noreferrer" title="#1193 Box tab: CPU, memory and disk history under Insights">spec #1193</a><span title="Urgency normal, confidence 86%" class="chip chip-neutral">normal</span></div>
+<p class="q-reason">Normal urgency; open 3 hours</p>
+<details class="q-chain-fold">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg><span>Unblocks 11</span></summary>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1197" target="_blank" rel="noopener noreferrer">#1197</a> <a href="https://github.com/rameezk/forge/issues/1197" target="_blank" rel="noopener noreferrer">The Box tab shows CPU, whole-box memory, disk space and inodes</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1199" target="_blank" rel="noopener noreferrer">#1199</a> <a href="https://github.com/rameezk/forge/issues/1199" target="_blank" rel="noopener noreferrer">The Box tab charts CPU and memory over the last 24 hours</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1200" target="_blank" rel="noopener noreferrer">#1200</a> <a href="https://github.com/rameezk/forge/issues/1200" target="_blank" rel="noopener noreferrer">The Box tab's time range can be changed</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1203" target="_blank" rel="noopener noreferrer">#1203</a> <a href="https://github.com/rameezk/forge/issues/1203" target="_blank" rel="noopener noreferrer">The Box tab shows which workloads were running</a> <span class="q-node-also">also needs #1198</span></p></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1204" target="_blank" rel="noopener noreferrer">#1204</a> <a href="https://github.com/rameezk/forge/issues/1204" target="_blank" rel="noopener noreferrer">The Box tab lists the workloads that used the most memory and CPU</a> <span class="q-node-also">also needs #1198</span></p></li></ul></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1201" target="_blank" rel="noopener noreferrer">#1201</a> <a href="https://github.com/rameezk/forge/issues/1201" target="_blank" rel="noopener noreferrer">The Box tab charts free disk space and inodes</a></p></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1202" target="_blank" rel="noopener noreferrer">#1202</a> <a href="https://github.com/rameezk/forge/issues/1202" target="_blank" rel="noopener noreferrer">The memory chart marks what was killed when memory ran out</a> <span class="q-node-also">also needs #1198</span></p></li></ul></li></ul></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1198" target="_blank" rel="noopener noreferrer">#1198</a> <a href="https://github.com/rameezk/forge/issues/1198" target="_blank" rel="noopener noreferrer">A run page shows the workload's peak memory, CPU and killed commands</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1202" target="_blank" rel="noopener noreferrer">#1202</a> <a href="https://github.com/rameezk/forge/issues/1202" target="_blank" rel="noopener noreferrer">The memory chart marks what was killed when memory ran out</a> <span class="q-node-also">also needs #1199</span></p></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1203" target="_blank" rel="noopener noreferrer">#1203</a> <a href="https://github.com/rameezk/forge/issues/1203" target="_blank" rel="noopener noreferrer">The Box tab shows which workloads were running</a> <span class="q-node-also">also needs #1200</span></p></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1204" target="_blank" rel="noopener noreferrer">#1204</a> <a href="https://github.com/rameezk/forge/issues/1204" target="_blank" rel="noopener noreferrer">The Box tab lists the workloads that used the most memory and CPU</a> <span class="q-node-also">also needs #1200</span></p></li></ul></li></ul></details></div>
+<div class="q-chain-side">
+<p class="q-chain-head">Unblocks <strong>11</strong></p>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1197" target="_blank" rel="noopener noreferrer">#1197</a> <a href="https://github.com/rameezk/forge/issues/1197" target="_blank" rel="noopener noreferrer">The Box tab shows CPU, whole-box memory, disk space and inodes</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1199" target="_blank" rel="noopener noreferrer">#1199</a> <a href="https://github.com/rameezk/forge/issues/1199" target="_blank" rel="noopener noreferrer">The Box tab charts CPU and memory over the last 24 hours</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1200" target="_blank" rel="noopener noreferrer">#1200</a> <a href="https://github.com/rameezk/forge/issues/1200" target="_blank" rel="noopener noreferrer">The Box tab's time range can be changed</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1203" target="_blank" rel="noopener noreferrer">#1203</a> <a href="https://github.com/rameezk/forge/issues/1203" target="_blank" rel="noopener noreferrer">The Box tab shows which workloads were running</a> <span class="q-node-also">also needs #1198</span></p></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1204" target="_blank" rel="noopener noreferrer">#1204</a> <a href="https://github.com/rameezk/forge/issues/1204" target="_blank" rel="noopener noreferrer">The Box tab lists the workloads that used the most memory and CPU</a> <span class="q-node-also">also needs #1198</span></p></li></ul></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1201" target="_blank" rel="noopener noreferrer">#1201</a> <a href="https://github.com/rameezk/forge/issues/1201" target="_blank" rel="noopener noreferrer">The Box tab charts free disk space and inodes</a></p></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1202" target="_blank" rel="noopener noreferrer">#1202</a> <a href="https://github.com/rameezk/forge/issues/1202" target="_blank" rel="noopener noreferrer">The memory chart marks what was killed when memory ran out</a> <span class="q-node-also">also needs #1198</span></p></li></ul></li></ul></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1198" target="_blank" rel="noopener noreferrer">#1198</a> <a href="https://github.com/rameezk/forge/issues/1198" target="_blank" rel="noopener noreferrer">A run page shows the workload's peak memory, CPU and killed commands</a></p>
+<ul class="q-chain q-chain-kids">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1202" target="_blank" rel="noopener noreferrer">#1202</a> <a href="https://github.com/rameezk/forge/issues/1202" target="_blank" rel="noopener noreferrer">The memory chart marks what was killed when memory ran out</a> <span class="q-node-also">also needs #1199</span></p></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1203" target="_blank" rel="noopener noreferrer">#1203</a> <a href="https://github.com/rameezk/forge/issues/1203" target="_blank" rel="noopener noreferrer">The Box tab shows which workloads were running</a> <span class="q-node-also">also needs #1200</span></p></li>
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="https://github.com/rameezk/forge/issues/1204" target="_blank" rel="noopener noreferrer">#1204</a> <a href="https://github.com/rameezk/forge/issues/1204" target="_blank" rel="noopener noreferrer">The Box tab lists the workloads that used the most memory and CPU</a> <span class="q-node-also">also needs #1200</span></p></li></ul></li></ul></div></li>
+<li class="q-entry"><span class="q-pos">12</span>
+<div class="q-main"><a class="q-title" href="https://github.com/rameezk/forge/issues/1206" target="_blank" rel="noopener noreferrer">Test the page layout in the browser, not by Tailwind class name</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1206" target="_blank" rel="noopener noreferrer">#1206</a><a class="muted" href="https://github.com/rameezk/forge/issues/1205" target="_blank" rel="noopener noreferrer" title="#1205 Test the page layout in the browser, not by Tailwind class name">spec #1205</a><span title="Urgency normal, confidence 55%, uncertain" class="chip chip-dashed">normal</span><span class="muted">uncertain</span></div>
+<p class="q-reason">Urgency graded normal but uncertain, so ordered as normal; open 3 hours</p></div></li>
+<li class="q-entry"><span class="q-pos">13</span>
+<div class="q-main"><a class="q-title" href="#">Search finds transactions by an amount range</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">ledger</span><a class="num" href="#">#216</a></div>
+<p class="q-reason">No urgency grade, so ordered as normal; open under an hour</p></div></li>
+<li class="q-entry"><span class="q-pos">14</span>
+<div class="q-main"><a class="q-title" href="#">The monthly report totals each category</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">ledger</span><a class="num" href="#">#215</a><a class="muted" href="#" title="#211 Reports by month and by year">spec #211</a><span title="Urgency low, confidence 88%" class="chip chip-outline">low</span></div>
+<p class="q-reason">Low urgency; open 1 day</p>
+<details class="q-chain-fold">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg><span>Unblocks 1</span></summary>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="#">#218</a> <a href="#">The yearly report compares each month with last year</a></p></li></ul></details></div>
+<div class="q-chain-side">
+<p class="q-chain-head">Unblocks <strong>1</strong></p>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="#">#218</a> <a href="#">The yearly report compares each month with last year</a></p></li></ul></div></li></ol></div>
+<section class="card q-card group" aria-label="Held">
+<header class="group-head tone-held">
+<h2>Held</h2><span class="group-count">2</span><span class="group-sub">Work with no open blocker whose repository is stopped</span></header>
+<ul class="q-list">
+<li class="q-entry is-held"><span class="q-pos q-pos-held" aria-hidden="true"><i></i></span>
+<div class="q-main"><a class="q-title" href="#">Sunrise times follow daylight saving changes</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">almanac</span><a class="num" href="#">#41</a><a class="muted" href="#" title="#36 Tide and daylight tables">spec #36</a><span title="Urgency normal, confidence 77%" class="chip chip-neutral">normal</span></div>
+<p class="q-hold">Its repository's default branch rules are not passing</p></div></li>
+<li class="q-entry is-held"><span class="q-pos q-pos-held" aria-hidden="true"><i></i></span>
+<div class="q-main"><a class="q-title" href="#">Tide tables load for the southern hemisphere</a>
+<div class="q-meta"><span class="chip chip-outline">dispatch</span><span class="tag">almanac</span><a class="num" href="#">#42</a><a class="muted" href="#" title="#36 Tide and daylight tables">spec #36</a><span title="Urgency high, confidence 90%" class="chip chip-held">high</span></div>
+<p class="q-hold">Its repository's default branch rules are not passing</p></div></li></ul></section></div></section>
+<section class="q-pane" aria-label="Blockers outside the queue">
+<header class="q-pane-head">
+<h2>Blockers outside the queue</h2><span class="q-pane-count">3</span></header>
+<div class="q-pane-body">
+<div class="card q-card">
+<section class="group" aria-label="In review">
+<header class="group-head tone-person"><span class="stage-icon tone-person"><svg class="icon icon-person" viewBox="0 0 16 16" width="13" height="13" role="img" aria-label="A person acts here"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z"/></svg></span>
+<h2>In review</h2><span class="group-count">1</span></header>
+<ul class="q-list">
+<li class="q-entry is-outside">
+<div class="q-main"><a class="q-title" href="#">Imported statements match payees by their cleaned names</a>
+<div class="q-meta"><span class="tag">ledger</span><a class="num" href="#">#212</a><a class="muted" href="#" title="#200 Statement import that needs no clean-up">spec #200</a><a class="num" href="#">PR #219</a></div>
+<p class="q-reason">Clears when PR #219 merges</p>
+<details class="q-chain-fold">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg><span>Holds up 1</span></summary>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="#">#224</a> <a href="#">Payee rules can be edited after an import</a></p></li></ul></details></div>
+<div class="q-chain-side">
+<p class="q-chain-head">Holds up <strong>1</strong></p>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="#">#224</a> <a href="#">Payee rules can be edited after an import</a></p></li></ul></div></li></ul></section>
+<section class="group" aria-label="Failed">
+<header class="group-head tone-problem"><span class="stage-icon tone-problem"><svg class="icon icon-cross" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4 4 L12 12"/><path d="M12 4 L4 12"/></svg></span>
+<h2>Failed</h2><span class="group-count">1</span></header>
+<ul class="q-list">
+<li class="q-entry is-outside">
+<div class="q-main"><a class="q-title" href="#">Elevation profiles load for routes longer than 50 km</a>
+<div class="q-meta"><span class="tag">trailhead</span><a class="num" href="#">#91</a><a class="muted" href="#" title="#80 Routes that work without signal">spec #80</a></div>
+<p class="q-reason">Clears when a retry lands</p>
+<details class="q-chain-fold">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg><span>Holds up 1</span></summary>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="#">#98</a> <a href="#">Elevation profiles mark the steepest section</a></p></li></ul></details></div>
+<div class="q-chain-side">
+<p class="q-chain-head">Holds up <strong>1</strong></p>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="#">#98</a> <a href="#">Elevation profiles mark the steepest section</a></p></li></ul></div></li></ul></section>
+<section class="group" aria-label="Waiting on a person">
+<header class="group-head tone-person"><span class="stage-icon tone-person"><svg class="icon icon-person" viewBox="0 0 16 16" width="13" height="13" role="img" aria-label="A person acts here"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z"/></svg></span>
+<h2>Waiting on a person</h2><span class="group-count">1</span></header>
+<ul class="q-list">
+<li class="q-entry is-outside">
+<div class="q-main"><a class="q-title" href="#">Pick the bank export format to support first</a>
+<div class="q-meta"><span class="tag">ledger</span><a class="num" href="#">#205</a><a class="muted" href="#" title="#200 Statement import that needs no clean-up">spec #200</a></div>
+<p class="q-reason">Clears when a person closes it</p>
+<details class="q-chain-fold">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg><span>Holds up 1</span></summary>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="#">#220</a> <a href="#">Export the yearly report as a PDF</a></p></li></ul></details></div>
+<div class="q-chain-side">
+<p class="q-chain-head">Holds up <strong>1</strong></p>
+<ul class="q-chain">
+<li class="q-node">
+<p class="q-node-line"><a class="num" href="#">#220</a> <a href="#">Export the yearly report as a PDF</a></p></li></ul></div></li></ul></section></div></div></section></div></div>
+</main>
+<footer class="foot"><a class="readings" href="insights-box.html" aria-label="Box readings. Open the Box view."><span class="readings-title">Box</span><span class="reading"><span class="reading-name">CPU</span><span class="meter meter-forge" style="--share: 66.0%" aria-hidden="true"><span></span></span><span class="reading-value">66%</span></span><span class="reading"><span class="reading-name">Memory</span><span class="meter meter-forge" style="--share: 52.0%" aria-hidden="true"><span></span></span><span class="reading-value">3.2 of 6.1 GB</span></span><span class="reading"><span class="reading-name">Disk</span><span class="meter meter-forge" style="--share: 69.0%" aria-hidden="true"><span></span></span><span class="reading-value">31% free</span></span><span class="reading reading-held"><span class="reading-name">Inodes</span><span class="meter meter-held" style="--share: 87.0%" aria-hidden="true"><span></span></span><span class="reading-value">13% free</span></span></a>
+<div class="foot-meta"><span class="foot-zone">Times in <span>UTC</span></span><span class="foot-forge">Forge <a class="num" href="https://github.com/rameezk/forge/commit/3d4267322a14d737d033f80f132a4a49b85f1b2d" target="_blank" rel="noopener noreferrer">3d42673</a><span class="chip chip-landed">latest</span></span><a class="switch" href="#" title="Opens this page in the current dashboard (queue.html)">Back to the current UI</a></div></footer>
+</body>
+</html>

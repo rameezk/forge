@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queue page lists running work and the start order | Forge</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body class="page-workloads fit-laptop fit-wide">
+<header class="masthead"><a class="brand" href="overview.html"><svg class="logo" viewBox="0 0 128 128" width="26" height="26" aria-hidden="true"><g class="logo-line"><path d="M74 34 V14"/><path d="M78 34.5 L86 21"/><path d="M70 34.5 L62 21"/><path d="M81 37.5 L92 31"/><path d="M67 37.5 L56 31"/><path d="M52 90 V102 H30"/><path d="M71 90 V114"/><path d="M90 90 V102 H104"/></g><g class="logo-ember"><circle cx="95" cy="19" r="2.5"/><circle cx="52" cy="18" r="2"/><circle cx="84" cy="9" r="2"/><circle cx="26" cy="102" r="5"/><circle cx="71" cy="118" r="5"/><circle cx="108" cy="102" r="5"/></g><g class="logo-body"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></g></svg>Forge</a>
+<div class="counts"><a class="count count-person" href="overview.html#needs-you" title="Requests, tickets and pull requests where a person is the next to act" aria-label="14 need you"><span class="badge badge-person badge-md" aria-hidden="true"><svg class="icon icon-person" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5z"/></svg></span><span class="count-value">14</span><span class="count-label">need you</span></a><a class="count count-forge" href="overview.html#with-forge" title="Running, queued, and pull requests forge is merging or working on" aria-label="39 with forge"><span class="badge badge-forge badge-md" aria-hidden="true"><svg class="icon icon-anvil" viewBox="4 12 108 108" width="16" height="16" aria-hidden="true"><path d="M104 42 H38 C26 42 16 45 8 50 C18 55 28 58 38 58 H104 Z"/><path d="M48 58 H94 L86 76 H56 Z"/><path d="M40 76 H102 L108 90 H34 Z"/></svg></span><span class="count-value">39</span><span class="count-label">with forge</span></a><a class="count count-problem" href="overview.html#failed" title="Tickets whose last run failed" aria-label="1 failed"><span class="badge badge-problem badge-md" aria-hidden="true"><svg class="icon icon-cross" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4 L12 12"/><path d="M12 4 L4 12"/></svg></span><span class="count-value">1</span><span class="count-label">failed</span></a></div></header>
+<section class="strip" aria-label="What forge is doing now">
+<div class="strip-limit strip-running is-full" title="Every running slot is in use"><span class="label">Running</span><span class="strip-value">2 of 2<span class="strip-unit"> running</span></span></div><a class="strip-workload" href="run.html" title="Queue page lists running work and the start order"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Queue page lists running work and the start order</span></span><span class="strip-workload-meta"><span class="tone-forge">forge #1161</span><span>dispatch</span><span>running 29m</span></span></a><a class="strip-workload" href="run.html" title="Recurring transfers skip public holidays"><span class="strip-workload-title"><i class="dot dot-forge"></i><span>Recurring transfers skip public holidays</span></span><span class="strip-workload-meta"><span class="tone-forge">ledger PR #217</span><span>revision</span><span>running 4m</span></span></a><a class="strip-limit strip-review" href="queue.html" title="Forge keeps at most 7 pull requests open or on the way. Now: 5 open, 1 dispatch that will open one."><span class="strip-review-text"><span class="label">Review</span><span class="strip-value">6 of 7<span class="strip-unit"> places</span></span></span><span class="places" role="img" aria-label="5 open, 1 on the way, 1 free"><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-open"></i><i class="place place-coming"></i><i class="place place-free"></i></span></a><span class="live" role="status"><i class="dot dot-landed"></i><span class="live-text">Live</span></span></section>
+<nav class="pages" aria-label="Main"><a href="overview.html"><span>Overview</span></a><a href="board.html"><span>Board</span></a><a href="queue.html"><span>Queue</span><span class="pages-count" title="Entries in the start order">14</span></a><a href="workloads.html" aria-current="page"><span>Workloads</span></a><a href="insights-delivery.html"><span>Insights</span></a></nav>
+<nav class="views" aria-label="Insights views"><a href="insights-delivery.html">Delivery</a><a href="insights-cost.html">Cost</a><a href="insights-failures.html">Failures</a><a href="insights-risk.html">Risk</a><a href="insights-size.html">Size</a><a href="insights-box.html">Box</a></nav>
+<main class="scroll">
+<section class="attention" aria-label="Needs attention">
+<p><svg class="icon icon-alert" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5 L14 13 H2 Z"/><path d="M8 6.5 V9.5"/><circle cx="8" cy="11.3" r="0.6"/></svg><span>sample/almanac: no new work starts until a sync finds its default branch rules passing: its default branch does not require an approving review</span></p></section>
+<div class="page run">
+<header class="run-head">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="workloads.html">Workloads</a><span aria-hidden="true">/</span><span>run f5e1391f</span></nav>
+<h1>Queue page lists running work and the start order</h1><a class="run-spec" href="https://github.com/rameezk/forge/issues/1158" target="_blank" rel="noopener noreferrer">Spec #1158 Queue page: what forge will start next</a></header>
+<section class="card outcome is-running" aria-label="Outcome"><span class="outcome-mark" aria-hidden="true"><i class="dot dot-forge"></i></span>
+<div class="outcome-text">
+<p class="outcome-lead"><strong>Running</strong> a dispatch for 29m, with a 2h timeout.</p></div>
+<div class="outcome-actions"><a href="#" class="button button-secondary">All attempts</a></div></section>
+<dl class="run-facts">
+<div>
+<dt>Ticket</dt>
+<dd><span class="tag">forge</span><a class="num" href="https://github.com/rameezk/forge/issues/1161" target="_blank" rel="noopener noreferrer">#1161</a></dd></div>
+<div>
+<dt>Kind</dt>
+<dd><span class="chip chip-outline">dispatch</span></dd></div>
+<div>
+<dt>Worker</dt>
+<dd><strong>builder</strong></dd></div>
+<div>
+<dt>Model</dt>
+<dd><strong>claude-sonnet-5-6</strong></dd></div>
+<div>
+<dt>Effort</dt>
+<dd><strong>medium</strong></dd></div>
+<div>
+<dt>Started</dt>
+<dd><time datetime="2026-12-31T12:09:00Z" title="2026-12-31T12:09:00Z"><strong>31 Dec 12:09</strong></time></dd></div></dl>
+<div class="run-tiles">
+<div class="tile figure-tile" title="$0.730160 at the model's list price. Run on a Claude subscription, so not billed per generation."><span class="figure-tile-head"><span class="tile-label">Cost</span><span class="figure-tile-share">15%</span></span><span class="tile-value">$0.73<span class="figure-tile-unit">list price</span></span><span class="meter meter-forge" style="--share: 14.6%" aria-hidden="true"><span></span></span><span class="tile-note">of a $5 budget · subscription</span></div>
+<div class="tile figure-tile"><span class="figure-tile-head"><span class="tile-label">Duration</span><span class="figure-tile-share">24%</span></span><span class="tile-value">29m</span><span class="meter meter-forge" style="--share: 24.2%" aria-hidden="true"><span></span></span><span class="tile-note">of a 2h timeout</span></div>
+<div class="tile figure-tile"><span class="figure-tile-head"><span class="tile-label">Peak memory</span></span><span class="tile-value">1.8<span class="figure-tile-unit">GiB</span></span><span class="tile-note">highest reading so far</span></div>
+<div class="tile figure-tile"><span class="figure-tile-head"><span class="tile-label">CPU</span></span><span class="tile-value">1.3<span class="figure-tile-unit">CPUs busy</span></span><span class="tile-note">37m 33s CPU time</span></div>
+<div class="tile figure-tile"><span class="figure-tile-head"><span class="tile-label">Killed commands</span></span><span class="tile-value">0</span><span class="tile-note">killed because memory ran out</span></div>
+<div class="tile figure-tile is-compact"><span class="figure-tile-head"><span class="tile-label">Tokens</span></span><span class="tile-value">186<span class="figure-tile-unit">in</span></span><span class="tile-note">31,840 out</span></div>
+<div class="tile figure-tile is-compact"><span class="figure-tile-head"><span class="tile-label">Cache hit</span></span><span class="tile-value">95.8%</span><span class="tile-note">1 miss</span></div>
+<div class="tile figure-tile is-compact"><span class="figure-tile-head"><span class="tile-label">Tool calls</span></span><span class="tile-value">22</span><span class="tile-note">1 failed</span></div>
+<div class="tile figure-tile is-compact"><span class="figure-tile-head"><span class="tile-label">Pull request</span></span><span class="tile-value"><span class="figure-tile-none">none</span></span></div></div>
+<section class="card activity run-activity" aria-label="Recent activity">
+<header class="card-head">
+<h2>Recent activity</h2><span class="muted">newest first</span><span class="activity-links"><a class="activity-error" href="#">First error</a><a class="activity-open" href="#">Open full transcript</a></span></header>
+<ol class="act-rows">
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Bash npm test"><span class="act-tool-name">Bash</span><code class="act-summary">npm test</code></a></li>
+<li class="act-row act-text act-assistant" data-kind="assistant"><a href="#"><time datetime="2026-12-31T12:33:36.509Z" title="2026-12-31T12:33:36.509Z">12:33:36</time><span class="act-body">The browser spec now covers the phone layout too. Running the whole package's tests once more before I commit, since the page test and the view both changed after the review.</span></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Edit runtime/packages/frontend/test/browser/queue.spec.ts"><span class="act-tool-name">Edit</span><code class="act-summary">runtime/packages/frontend/test/browser/queue.spec.ts</code></a></li>
+<li class="act-row act-text act-thinking" data-kind="thinking"><a href="#"><time datetime="2026-12-31T12:33:25.996Z" title="2026-12-31T12:33:25.996Z">12:33:25</time><span class="act-body"><strong>Thinking </strong>The phone check fails only because the rows carry no data attribute yet, so the spec cannot select them without a class name. Adding data-queue-entry to each row keeps the test at the page's interface, and the unit test already selects by it.</span></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Bash npm run test:browser -- queue"><span class="act-tool-name">Bash</span><code class="act-summary">npm run test:browser -- queue</code></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Bash npm test"><span class="act-tool-name">Bash</span><code class="act-summary">npm test</code></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Edit runtime/packages/frontend/src/views/queue.ts"><span class="act-tool-name">Edit</span><code class="act-summary">runtime/packages/frontend/src/views/queue.ts</code></a></li>
+<li class="act-row act-text act-assistant" data-kind="assistant"><a href="#"><time datetime="2026-12-31T12:19:40.184Z" title="2026-12-31T12:19:40.184Z">12:19:40</time><span class="act-body">The standards review found one thing worth fixing: the kind label was built in the view instead of coming from the queue module. Moving it, so the page derives nothing of its own.</span></a></li>
+<li class="act-row act-subagent" data-kind="subagent"><a href="#"><span class="act-subagent-head"><span class="chip chip-forge">subagent</span><span class="act-task">Review the diff against the repository's standards: the conventions in AGENTS.md, code smells, and anything the ticket did not ask for.</span></span><span class="act-body">One finding: the kind label is built in the view. Everything else follows the repository's conventions.</span></a></li>
+<li class="act-row act-text act-assistant" data-kind="assistant"><a href="#"><time datetime="2026-12-31T12:15:09.784Z" title="2026-12-31T12:15:09.784Z">12:15:09</time><span class="act-body">Typecheck is clean.</span></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Bash npm run typecheck"><span class="act-tool-name">Bash</span><code class="act-summary">npm run typecheck</code></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Edit runtime/packages/frontend/src/views/shared.ts"><span class="act-tool-name">Edit</span><code class="act-summary">runtime/packages/frontend/src/views/shared.ts</code></a></li>
+<li class="act-row act-text act-thinking" data-kind="thinking"><a href="#"><time datetime="2026-12-31T12:14:07.272Z" title="2026-12-31T12:14:07.272Z">12:14:07</time><span class="act-body"><strong>Thinking </strong>Green. Before the review I want the menu bar entry and the live update in place, since the first acceptance criterion opens the page from the menu bar and expects it to refresh like the others.</span></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Bash npm test -- --test-name-pattern queue"><span class="act-tool-name">Bash</span><code class="act-summary">npm test -- --test-name-pattern queue</code></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Edit runtime/packages/frontend/src/app.ts"><span class="act-tool-name">Edit</span><code class="act-summary">runtime/packages/frontend/src/app.ts</code></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Write runtime/packages/frontend/src/views/queue.ts"><span class="act-tool-name">Write</span><code class="act-summary">runtime/packages/frontend/src/views/queue.ts</code></a></li>
+<li class="act-row act-text act-assistant" data-kind="assistant"><a href="#"><time datetime="2026-12-31T12:13:08.446Z" title="2026-12-31T12:13:08.446Z">12:13:08</time><span class="act-body">The test fails for the right reason: the route does not exist yet. Now the smallest page that makes it pass: an ordered list with the running work first, marked Now, then the entries in the order forge will start them, each labelled with its kind.</span></a></li>
+<li class="act-row act-tool is-failed" data-kind="tool"><a href="#" title="Bash npm test -- --test-name-pattern queue"><span class="act-tool-name">Bash</span><code class="act-summary">npm test -- --test-name-pattern queue</code><span class="chip chip-problem">error</span></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Write runtime/packages/frontend/test/queue-page.test.ts"><span class="act-tool-name">Write</span><code class="act-summary">runtime/packages/frontend/test/queue-page.test.ts</code></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Bash npm ci"><span class="act-tool-name">Bash</span><code class="act-summary">npm ci</code></a></li>
+<li class="act-row act-text act-thinking" data-kind="thinking"><a href="#"><time datetime="2026-12-31T12:09:43.932Z" title="2026-12-31T12:09:43.932Z">12:09:43</time><span class="act-body"><strong>Thinking </strong>The queue module already returns the running work and the entries in start order, so the page is an adapter over one call. The seam the spec names is the dashboard app's HTTP interface, so the first test asks for the page and reads the list.</span></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Read runtime/packages/frontend/src/views/shared.ts"><span class="act-tool-name">Read</span><code class="act-summary">runtime/packages/frontend/src/views/shared.ts</code></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Read runtime/packages/shared/src/queue.ts"><span class="act-tool-name">Read</span><code class="act-summary">runtime/packages/shared/src/queue.ts</code></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Read docs/CONTEXT.md"><span class="act-tool-name">Read</span><code class="act-summary">docs/CONTEXT.md</code></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Bash gh issue view 1161 --repo rameezk/forge --json title,body,labels"><span class="act-tool-name">Bash</span><code class="act-summary">gh issue view 1161 --repo rameezk/forge --json title,body,labels</code></a></li>
+<li class="act-row act-tool" data-kind="tool"><a href="#" title="Bash cat .tracker.toml"><span class="act-tool-name">Bash</span><code class="act-summary">cat .tracker.toml</code></a></li>
+<li class="act-row act-text act-assistant" data-kind="assistant"><a href="#"><time datetime="2026-12-31T12:09:16.800Z" title="2026-12-31T12:09:16.800Z">12:09:16</time><span class="act-body">Starting on ticket #1161. Reading the ticket, its spec and the repository's instructions before touching any code.</span></a></li>
+<li class="act-row act-text act-prompt" data-kind="prompt"><a href="#"><time datetime="2026-12-31T12:09:07.000Z" title="2026-12-31T12:09:07.000Z">12:09:07</time><span class="act-body"><strong>Prompt </strong>Build ticket #1161 in rameezk/forge: Queue page lists running work and the start order.</span></a></li></ol>
+<p class="activity-foot"><a href="#">Open full transcript</a></p></section>
+<div class="run-side">
+<section class="card run-trace" aria-label="Trace">
+<header class="card-head">
+<h2>Trace</h2><span class="muted">13 calls</span><span class="muted">$0.730160 list price</span><span class="muted">95.8% cache hit</span><span title="Calls whose cache read fell well below the previous call's prompt size" class="chip chip-held">1 miss</span>
+<div class="segmented trace-view" role="group" aria-label="Bars show"><a href="#" aria-current="true">Time</a><a href="#">Cost</a></div></header>
+<div class="trace-body">
+<details class="trace-steps">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg><span>Steps</span><span class="trace-steps-count">35</span></summary>
+<div class="trace-row trace-cols" aria-hidden="true"><span>Step</span><span>When it ran</span><span class="trace-took">Took</span><span class="trace-cost">List price</span></div>
+<ol class="trace-tree" role="tree" aria-label="Trace steps">
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span></span><span class="trace-bar" aria-hidden="true" style="--left: 0.00%; --width: 0.57%"><i></i></span><span class="trace-took">9.8s</span><span class="trace-cost">$0.061240</span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Bash cat .tracker.toml"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Bash</strong><span class="trace-text">cat .tracker.toml</span></span><span class="trace-bar" aria-hidden="true" style="--left: 0.61%; --width: 0.02%"><i></i></span><span class="trace-took">400ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Bash gh issue view 1161 --repo rameezk/forge --json title,body,labels"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Bash</strong><span class="trace-text">gh issue view 1161 --repo rameezk/forge --json title,body,labels</span></span><span class="trace-bar" aria-hidden="true" style="--left: 0.67%; --width: 0.06%"><i></i></span><span class="trace-took">1.1s</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span></span><span class="trace-bar" aria-hidden="true" style="--left: 0.77%; --width: 0.36%"><i></i></span><span class="trace-took">6.2s</span><span class="trace-cost">$0.018310</span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Read docs/CONTEXT.md"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Read</strong><span class="trace-text">docs/CONTEXT.md</span></span><span class="trace-bar" aria-hidden="true" style="--left: 1.17%; --width: 0.00%"><i></i></span><span class="trace-took">12ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Read runtime/packages/shared/src/queue.ts"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Read</strong><span class="trace-text">runtime/packages/shared/src/queue.ts</span></span><span class="trace-bar" aria-hidden="true" style="--left: 1.21%; --width: 0.00%"><i></i></span><span class="trace-took">9ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Read runtime/packages/frontend/src/views/shared.ts"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Read</strong><span class="trace-text">runtime/packages/frontend/src/views/shared.ts</span></span><span class="trace-bar" aria-hidden="true" style="--left: 1.25%; --width: 0.00%"><i></i></span><span class="trace-took">11ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span></span><span class="trace-bar" aria-hidden="true" style="--left: 1.29%; --width: 0.84%"><i></i></span><span class="trace-took">15s</span><span class="trace-cost">$0.052870</span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Bash npm ci"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Bash</strong><span class="trace-text">npm ci</span></span><span class="trace-bar" aria-hidden="true" style="--left: 2.17%; --width: 6.23%"><i></i></span><span class="trace-took">1m 48s</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span><span title="This generation was retried" class="chip chip-held">retried</span></span><span class="trace-bar" aria-hidden="true" style="--left: 8.44%; --width: 1.21%"><i></i></span><span class="trace-took">21s</span><span class="trace-cost">$0.071130</span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Write runtime/packages/frontend/test/queue-page.test.ts"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Write</strong><span class="trace-text">runtime/packages/frontend/test/queue-page.test.ts</span></span><span class="trace-bar" aria-hidden="true" style="--left: 9.70%; --width: 0.00%"><i></i></span><span class="trace-took">14ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Bash npm test -- --test-name-pattern queue"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Bash</strong><span class="trace-text">npm test -- --test-name-pattern queue</span><span class="chip chip-problem">error</span></span><span class="trace-bar" aria-hidden="true" style="--left: 9.74%; --width: 2.37%"><i></i></span><span class="trace-took">41s</span><span class="trace-cost"></span></li>
+<li class="trace-row is-selected" role="treeitem" aria-level="1" aria-selected="true" style="--depth: 0" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span></span><span class="trace-bar" aria-hidden="true" style="--left: 12.14%; --width: 1.79%"><i></i></span><span class="trace-took">31s</span><span class="trace-cost">$0.118420</span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Write runtime/packages/frontend/src/views/queue.ts"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Write</strong><span class="trace-text">runtime/packages/frontend/src/views/queue.ts</span></span><span class="trace-bar" aria-hidden="true" style="--left: 13.97%; --width: 0.00%"><i></i></span><span class="trace-took">16ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Edit runtime/packages/frontend/src/app.ts"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Edit</strong><span class="trace-text">runtime/packages/frontend/src/app.ts</span></span><span class="trace-bar" aria-hidden="true" style="--left: 14.01%; --width: 0.00%"><i></i></span><span class="trace-took">10ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Bash npm test -- --test-name-pattern queue"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Bash</strong><span class="trace-text">npm test -- --test-name-pattern queue</span></span><span class="trace-bar" aria-hidden="true" style="--left: 14.05%; --width: 2.54%"><i></i></span><span class="trace-took">44s</span><span class="trace-cost"></span></li>
+<li class="trace-row is-miss" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span><span title="This call's cache read fell well below the previous call's prompt size, so most of its prompt was not served from the cache" class="chip chip-held">miss</span></span><span class="trace-bar" aria-hidden="true" style="--left: 16.63%; --width: 0.69%"><i></i></span><span class="trace-took">12s</span><span class="trace-cost">$0.064050</span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Edit runtime/packages/frontend/src/views/shared.ts"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Edit</strong><span class="trace-text">runtime/packages/frontend/src/views/shared.ts</span></span><span class="trace-bar" aria-hidden="true" style="--left: 17.37%; --width: 0.00%"><i></i></span><span class="trace-took">12ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Bash npm run typecheck"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Bash</strong><span class="trace-text">npm run typecheck</span></span><span class="trace-bar" aria-hidden="true" style="--left: 17.41%; --width: 3.00%"><i></i></span><span class="trace-took">52s</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span></span><span class="trace-bar" aria-hidden="true" style="--left: 20.45%; --width: 0.48%"><i></i></span><span class="trace-took">8.4s</span><span class="trace-cost">$0.029900</span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="subagent"><span class="trace-name" title="subagent Review the diff against the repository's standards: the conventions in AGENTS.md, code smells, and anything the ticket did not ask for."><i class="trace-kind trace-kind-subagent" role="img" aria-label="subagent" title="A subagent started by the generation above it"></i><strong>subagent</strong><span class="trace-text">Review the diff against the repository's standards: the conventions in AGENTS.md, code smells, and anything the ticket did not ask for.</span></span><span class="trace-bar" aria-hidden="true" style="--left: 20.97%; --width: 14.54%"><i></i></span><span class="trace-took">4m 12s</span><span class="trace-cost">$0.184300</span></li>
+<li class="trace-row" role="treeitem" aria-level="2" aria-selected="false" style="--depth: 1" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span></span><span class="trace-bar" aria-hidden="true" style="--left: 21.21%; --width: 2.19%"><i></i></span><span class="trace-took">38s</span><span class="trace-cost">$0.071200</span></li>
+<li class="trace-row" role="treeitem" aria-level="2" aria-selected="false" style="--depth: 1" data-step-kind="tool"><span class="trace-name" title="Bash git diff origin/main...HEAD"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Bash</strong><span class="trace-text">git diff origin/main...HEAD</span></span><span class="trace-bar" aria-hidden="true" style="--left: 23.44%; --width: 0.01%"><i></i></span><span class="trace-took">200ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="2" aria-selected="false" style="--depth: 1" data-step-kind="tool"><span class="trace-name" title="Read runtime/packages/frontend/src/views/queue.ts"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Read</strong><span class="trace-text">runtime/packages/frontend/src/views/queue.ts</span></span><span class="trace-bar" aria-hidden="true" style="--left: 23.49%; --width: 0.00%"><i></i></span><span class="trace-took">9ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="2" aria-selected="false" style="--depth: 1" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span></span><span class="trace-bar" aria-hidden="true" style="--left: 23.53%; --width: 3.00%"><i></i></span><span class="trace-took">52s</span><span class="trace-cost">$0.062400</span></li>
+<li class="trace-row" role="treeitem" aria-level="2" aria-selected="false" style="--depth: 1" data-step-kind="tool"><span class="trace-name" title="Read AGENTS.md"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Read</strong><span class="trace-text">AGENTS.md</span></span><span class="trace-bar" aria-hidden="true" style="--left: 26.57%; --width: 0.00%"><i></i></span><span class="trace-took">7ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="2" aria-selected="false" style="--depth: 1" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span></span><span class="trace-bar" aria-hidden="true" style="--left: 26.61%; --width: 3.52%"><i></i></span><span class="trace-took">1m 1s</span><span class="trace-cost">$0.050700</span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span></span><span class="trace-bar" aria-hidden="true" style="--left: 35.56%; --width: 0.98%"><i></i></span><span class="trace-took">17s</span><span class="trace-cost">$0.058730</span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Edit runtime/packages/frontend/src/views/queue.ts"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Edit</strong><span class="trace-text">runtime/packages/frontend/src/views/queue.ts</span></span><span class="trace-bar" aria-hidden="true" style="--left: 36.58%; --width: 0.00%"><i></i></span><span class="trace-took">12ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Bash npm test"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Bash</strong><span class="trace-text">npm test</span></span><span class="trace-bar" aria-hidden="true" style="--left: 36.62%; --width: 10.79%"><i></i></span><span class="trace-took">3m 7s</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Bash npm run test:browser -- queue"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Bash</strong><span class="trace-text">npm run test:browser -- queue</span></span><span class="trace-bar" aria-hidden="true" style="--left: 47.45%; --width: 35.31%"><i></i></span><span class="trace-took">10m 12s</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span></span><span class="trace-bar" aria-hidden="true" style="--left: 82.80%; --width: 1.38%"><i></i></span><span class="trace-took">24s</span><span class="trace-cost">$0.043310</span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Edit runtime/packages/frontend/test/browser/queue.spec.ts"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Edit</strong><span class="trace-text">runtime/packages/frontend/test/browser/queue.spec.ts</span></span><span class="trace-bar" aria-hidden="true" style="--left: 84.23%; --width: 0.00%"><i></i></span><span class="trace-took">13ms</span><span class="trace-cost"></span></li>
+<li class="trace-row" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="generation"><span class="trace-name" title="claude-sonnet-5-6"><i class="trace-kind trace-kind-generation" role="img" aria-label="generation" title="A model call"></i><span class="trace-kind-word">generation</span><span class="trace-text">claude-sonnet-5-6</span></span><span class="trace-bar" aria-hidden="true" style="--left: 84.27%; --width: 0.53%"><i></i></span><span class="trace-took">9.1s</span><span class="trace-cost">$0.027900</span></li>
+<li class="trace-row is-open" role="treeitem" aria-level="1" aria-selected="false" style="--depth: 0" data-step-kind="tool"><span class="trace-name" title="Bash npm test"><i class="trace-kind trace-kind-tool" role="img" aria-label="tool" title="A tool run asked for by the generation above it"></i><strong>Bash</strong><span class="trace-text">npm test</span></span><span class="trace-bar" aria-hidden="true" style="--left: 84.84%; --width: 15.16%"><i></i></span><span class="trace-took">running</span><span class="trace-cost"></span></li></ol></details>
+<aside class="trace-detail" aria-label="Step details">
+<header class="trace-detail-head"><span title="A model call" class="chip chip-neutral">generation</span><strong>claude-sonnet-5-6</strong></header>
+<dl class="kv">
+<dt>Generation</dt>
+<dd>msg_01Qf7mZkT3vXw9LrB2nYc5Hd</dd>
+<dt>Model</dt>
+<dd>claude-sonnet-5-6</dd>
+<dt>Provider</dt>
+<dd>anthropic</dd>
+<dt>Cost</dt>
+<dd title="What this generation would have cost at the model's list price. Not billed.">$0.118420</dd></dl>
+<div class="trace-excerpt">
+<h3 class="label">Tokens</h3>
+<dl class="kv">
+<dt>Cache read</dt>
+<dd>212,480</dd>
+<dt>Cache write</dt>
+<dd>6,204</dd>
+<dt>Input</dt>
+<dd>12</dd>
+<dt>Output</dt>
+<dd>3,918</dd></dl></div>
+<div class="trace-excerpt">
+<h3 class="label">Request</h3>
+<pre>not ok 1 - the Queue page lists running work first
+  ---
+  expected: 200
+  actual: 404
+  ...
+# tests 1
+# pass 0
+# fail 1</pre></div>
+<div class="trace-excerpt">
+<h3 class="label">Response</h3>
+<pre>The test fails for the right reason: the route does not exist yet. Now the smallest page that makes it pass: an ordered list with the running work first, marked Now, then the entries in the order forge will start them, each labelled with its kind.</pre></div><a class="trace-open" href="#">Open in the full transcript</a></aside></div></section>
+<div class="run-more">
+<details class="card run-fold run-details" open>
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg>
+<h2>Run details</h2></summary>
+<dl class="kv run-kv">
+<dt>Harness</dt>
+<dd>claude-code</dd>
+<dt>Config</dt>
+<dd><a class="run-link" href="#">claude-code · claude-sonnet-5-6 · medium · prompt#4be19c0 · a71f3d2</a></dd>
+<dt>Forge</dt>
+<dd>3d42673</dd>
+<dt>Providers</dt>
+<dd>anthropic</dd>
+<dt>Cache</dt>
+<dd>2,684,310 read / 118,420 write</dd>
+<dt>List-price equivalent</dt>
+<dd title="What this workload would have cost at the model's list price. Not billed.">$0.730160 list price</dd>
+<dt>Tool calls</dt>
+<dd>22</dd>
+<dt>Failed tool results</dt>
+<dd>1</dd>
+<dt>Retries</dt>
+<dd>1</dd>
+<dt>Compactions</dt>
+<dd>0</dd>
+<dt>Skills</dt>
+<dd>
+<ul class="run-skills">
+<li><code>work-on</code><span class="muted">prompt</span></li>
+<li><code>tdd</code><span class="muted">parent</span></li>
+<li><code>code-review</code><span class="muted">parent, 1 subagent</span></li>
+<li><code>git-committing</code><span class="muted">parent</span></li></ul></dd>
+<dt>Downloads</dt>
+<dd class="run-downloads"><a class="run-link" href="#">Transcript</a><a class="run-link" href="#">Raw events</a><a class="run-link" href="#">Request record</a></dd></dl></details>
+<details class="card run-fold">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg>
+<h2>System prompt</h2></summary>
+<pre class="run-prose">You are a worker on a forge box. You build one ticket in its repository's worktree and open a pull request for it.
+Read the ticket and its parent spec first. They are the whole brief: build what they ask for and nothing else.
+Follow the repository's own instructions and run its own checks before you open the pull request.
+When you are blocked on something only a person can decide, say so in the pull request and stop.</pre></details>
+<details class="card run-fold">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg>
+<h2>Tools</h2><span class="muted">6</span></summary>
+<ul class="run-tools">
+<li><code>Bash</code>
+<p>Runs a command in the worktree and returns its output.</p>
+<details class="run-parameters">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg>Parameters</summary>
+<pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;command&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;timeout&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;command&quot;
+  ]
+}</pre></details></li>
+<li><code>Read</code>
+<p>Reads a file from the worktree.</p>
+<details class="run-parameters">
+<summary><svg class="icon icon-chevron" viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><path d="M2 1l5 3.5L2 8z"/></svg>Parameters</summary>
+<pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;file_path&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;file_path&quot;
+  ]
+}</pre></details></li>
+<li><code>Edit</code>
+<p>Replaces one exact piece of text in a file.</p></li>
+<li><code>Write</code>
+<p>Writes a file, replacing it if it exists.</p></li>
+<li><code>Skill</code>
+<p>Loads one of the repository's skills by name.</p></li>
+<li><code>Agent</code>
+<p>Starts a subagent on a task and returns its report.</p></li></ul></details></div></div></div>
+</main>
+<footer class="foot"><a class="readings" href="insights-box.html" aria-label="Box readings. Open the Box view."><span class="readings-title">Box</span><span class="reading"><span class="reading-name">CPU</span><span class="meter meter-forge" style="--share: 66.0%" aria-hidden="true"><span></span></span><span class="reading-value">66%</span></span><span class="reading"><span class="reading-name">Memory</span><span class="meter meter-forge" style="--share: 52.0%" aria-hidden="true"><span></span></span><span class="reading-value">3.2 of 6.1 GB</span></span><span class="reading"><span class="reading-name">Disk</span><span class="meter meter-forge" style="--share: 69.0%" aria-hidden="true"><span></span></span><span class="reading-value">31% free</span></span><span class="reading reading-held"><span class="reading-name">Inodes</span><span class="meter meter-held" style="--share: 87.0%" aria-hidden="true"><span></span></span><span class="reading-value">13% free</span></span></a>
+<div class="foot-meta"><span class="foot-zone">Times in <span>UTC</span></span><span class="foot-forge">Forge <a class="num" href="https://github.com/rameezk/forge/commit/3d4267322a14d737d033f80f132a4a49b85f1b2d" target="_blank" rel="noopener noreferrer">3d42673</a><span class="chip chip-landed">latest</span></span><a class="switch" href="#" title="Opens this page in the current dashboard (run.html)">Back to the current UI</a></div></footer>
+</body>
+</html>
