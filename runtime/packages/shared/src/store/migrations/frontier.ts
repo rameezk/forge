@@ -1,6 +1,12 @@
 import type { Connection } from '../connection.ts';
 import { addColumnsOnce, migrateWhenNeeded } from './steps.ts';
 
+export const SNAPSHOT_TICKETS = `
+  SELECT repository, number, title, parent_number, parent_title, parent_url FROM frontier_tickets
+  UNION ALL
+  SELECT repository, number, title, parent_number, parent_title, parent_url FROM frontier_closed
+`;
+
 const CREATE_FRONTIER = `
   CREATE TABLE IF NOT EXISTS frontier_repositories (
     repository   TEXT PRIMARY KEY,
