@@ -342,8 +342,8 @@ type Chain = { [ticket: string]: Chain };
 
 const chain = (unblocks: readonly UnblockedTicket[]): Chain =>
   Object.fromEntries(
-    unblocks.map(({ repository, number, alsoNeeds, unblocks: next }) => [
-      `${repository}#${number}${alsoNeeds.length === 0 ? '' : ` also needs ${alsoNeeds.map((other) => `${other.repository}#${other.number}`).join(', ')}`}`,
+    unblocks.map(({ repository, number, alsoNeeds, shownAbove, unblocks: next }) => [
+      `${repository}#${number}${alsoNeeds.length === 0 ? '' : ` also needs ${alsoNeeds.map((other) => `${other.repository}#${other.number}`).join(', ')}`}${shownAbove ? ' (shown above)' : ''}`,
       chain(next),
     ]),
   );
@@ -411,7 +411,7 @@ test('given two queued tickets that block each other behind a numbered ticket, w
       'forge#1',
       {
         'forge#2 also needs forge#3': { 'forge#3 also needs forge#1': {} },
-        'forge#3 also needs forge#2': { 'forge#2 also needs forge#1': {} },
+        'forge#3 also needs forge#2': {},
       },
     ],
   ]);
@@ -438,4 +438,36 @@ test('given due and running revisions and conflict resolutions of pull requests 
   store.workloads.startRevision(pull, [1, 2], 'run-50', NOW, 10);
 
   assert.deepEqual(chains(readQueue(store, settings(), NOW)), behindBoth.toReversed());
+});
+
+test('given a ticket reached through two blockers in one chain, when the queue is read, then what it unblocks is listed once and the later appearance says so', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, waitsOn(1)), ticket(3, waitsOn(1)), ticket(4, waitsOn(2, 3)), ticket(5, waitsOn(4))]);
+
+  const queue = readQueue(store, settings(), NOW);
+
+  assert.deepEqual(chains(queue), [
+    [
+      'forge#1',
+      {
+        'forge#2': { 'forge#4 also needs forge#3': { 'forge#5': {} } },
+        'forge#3': { 'forge#4 also needs forge#2 (shown above)': {} },
+      },
+    ],
+  ]);
+  assert.deepEqual(queue.entries.map(({ unblockedCount }) => unblockedCount), [4]);
+});
+
+const listed = (unblocks: readonly UnblockedTicket[]): number =>
+  unblocks.reduce((total, next) => total + 1 + listed(next.unblocks), 0);
+
+test('given queued tickets each blocked by every earlier one, when the queue is read, then a chain lists one line for each blocking link', () => {
+  const store = Store.open(':memory:');
+  const numbers = Array.from({ length: 16 }, (_, index) => index + 1);
+  poll(store, 'forge', numbers.map((number) => ticket(number, number === 1 ? {} : waitsOn(...numbers.slice(0, number - 1)))));
+
+  const [first] = readQueue(store, settings(), NOW).entries;
+
+  assert.equal(listed(first!.unblocks), (16 * 15) / 2);
+  assert.equal(first!.unblockedCount, 15);
 });

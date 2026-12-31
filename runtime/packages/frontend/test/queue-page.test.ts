@@ -338,7 +338,16 @@ test('given two queued tickets that block each other behind a numbered ticket, w
   poll(store, 'forge', [ticket(1), ticket(2, waitsOn(['forge', 1], ['forge', 3])), ticket(3, waitsOn(['forge', 1], ['forge', 2])), ticket(4)]);
 
   assert.deepEqual(chainsOf(await queuePage(store)), [
-    ['1', 'Unblocks 2', '( #2 Ticket 2 also needs #3 ( #3 Ticket 3 also needs #1 ) #3 Ticket 3 also needs #2 ( #2 Ticket 2 also needs #1 ) )'],
+    ['1', 'Unblocks 2', '( #2 Ticket 2 also needs #3 ( #3 Ticket 3 also needs #1 ) #3 Ticket 3 also needs #2 )'],
     ['2', '', ''],
+  ]);
+});
+
+test('given a ticket reached through two blockers in one chain, when the Queue page is opened, then its later appearance says what it unblocks is listed above', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, waitsOn(['forge', 1])), ticket(3, waitsOn(['forge', 1])), ticket(4, waitsOn(['forge', 2], ['forge', 3])), ticket(5, waitsOn(['forge', 4]))]);
+
+  assert.deepEqual(chainsOf(await queuePage(store)), [
+    ['1', 'Unblocks 4', '( #2 Ticket 2 ( #4 Ticket 4 also needs #3 ( #5 Ticket 5 ) ) #3 Ticket 3 ( #4 Ticket 4 also needs #2 (what it unblocks is listed above) ) )'],
   ]);
 });

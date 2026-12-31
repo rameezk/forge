@@ -1,5 +1,5 @@
 import { html } from 'hono/html';
-import { isGithubUrl, type Queue, type QueueEntry, type RunningWork, type UnblockedTicket } from '@forge/shared';
+import { isGithubUrl, type Queue, type QueueEntry, type RunningWork, type Unblocked, type UnblockedTicket } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { renderUrgency } from './board.ts';
 import { EMPTY, externalLink, INLINE_DISCLOSURE, layout, PAGE_TITLE, PILL, type Display } from './shared.ts';
@@ -22,16 +22,13 @@ const alsoNeeded = ({ repository, alsoNeeds, unreadableBlockers }: UnblockedTick
 const renderChain = (tickets: readonly UnblockedTicket[], home: string, nested: boolean): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<ul data-queue-chain class="flex min-w-0 list-none flex-col gap-2 p-0 ${nested ? 'mt-2 mb-0 ml-1.5 border-l border-line pl-3' : 'm-0'}">${tickets.map(
     (ticket) => html`<li class="min-w-0">
-      <p data-queue-node class="m-0 break-words text-[0.8125rem] leading-5">${ticket.repository === home ? '' : html`<span class="text-muted">${ticket.repository}</span> `}<span class="tabular-nums">${ticketLink(ticket.url, ticket.number)}</span> <span>${ticket.title}</span> <span class="text-muted">${alsoNeeded(ticket, home)}</span></p>
+      <p data-queue-node class="m-0 break-words text-[0.8125rem] leading-5">${ticket.repository === home ? '' : html`<span class="text-muted">${ticket.repository}</span> `}<span class="tabular-nums">${ticketLink(ticket.url, ticket.number)}</span> <span>${ticket.title}</span> <span class="text-muted">${[alsoNeeded(ticket, home), ticket.shownAbove ? '(what it unblocks is listed above)' : ''].filter((note) => note !== '').join(' ')}</span></p>
       ${ticket.unblocks.length === 0 ? '' : renderChain(ticket.unblocks, home, true)}
     </li>`,
   )}</ul>`;
 
-const distinctTickets = (tickets: readonly UnblockedTicket[]): string[] =>
-  tickets.flatMap(({ repository, number, unblocks }) => [`${repository}#${number}`, ...distinctTickets(unblocks)]);
-
-const renderEntry = (position: number | 'Now', { kind, repository, number, url, title, urgency, reason, unblocks }: RunningWork & { reason?: string }) => {
-  const heading = unblocks.length === 0 ? '' : `Unblocks ${new Set(distinctTickets(unblocks)).size}`;
+const renderEntry = (position: number | 'Now', { kind, repository, number, url, title, urgency, reason, unblocks, unblockedCount }: RunningWork & Unblocked & { reason?: string }) => {
+  const heading = unblockedCount === 0 ? '' : `Unblocks ${unblockedCount}`;
   return html`<li id="queue-${kind}-${repository}-${number}" data-queue-entry class="grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-x-3 px-3 py-3 sm:px-4 lg:grid-cols-[2.25rem_minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-x-5">
     <span data-queue-position class="text-right font-bold tabular-nums ${position === 'Now' ? 'text-accent-text' : 'text-muted'}">${position}</span>
     <div class="min-w-0">
