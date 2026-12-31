@@ -30,7 +30,7 @@ const poll = (store: Store, repository: string, tickets: Ticket[], failures: str
   store.frontier.recordBranchRules({ repository, github, failures });
 };
 
-const grade = (store: Store, repository: string, number: number, level: UrgencyLevel): void => {
+const grade = (store: Store, repository: string, number: number, level: UrgencyLevel, uncertain = false): void => {
   store.urgency.recordGrade({
     repository,
     number,
@@ -41,7 +41,7 @@ const grade = (store: Store, repository: string, number: number, level: UrgencyL
     score: 0.5,
     confidence: 0.9,
     level,
-    uncertain: false,
+    uncertain,
     costUsd: 0,
     gradedAt: NOW.toISOString(),
   });
@@ -174,6 +174,70 @@ test('given a prioritised repository with no workers whose queued ticket is bloc
   const body = await queuePage(store, { repositoryPriorities: { vault: 5 } });
 
   assert.deepEqual(entries(body).map((entry) => read(entry).link), [ticket(2).url, ticket(1).url]);
+});
+
+const reasons = (body: string) =>
+  entries(body).map((entry) => [read(entry).link, textOf(entry.match(/<p data-queue-reason[^>]*>[\s\S]*?<\/p>/)?.[0] ?? '')]);
+
+test('given a due conflict resolution, a due revision and a critical ticket, when the Queue page is opened, then each pull request line says it goes ahead of what follows', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+  grade(store, 'forge', 1, 'critical');
+  watch(store, 'forge', [
+    { number: 50, feedbackAt: '2026-09-29T11:00:00.000Z' },
+    { number: 60, mergeable: 'CONFLICTING' },
+  ]);
+
+  assert.deepEqual(reasons(await queuePage(store)).slice(0, 2), [
+    [pullUrl('forge', 60), 'Conflicts go ahead of feedback and tickets'],
+    [pullUrl('forge', 50), 'Feedback goes ahead of tickets'],
+  ]);
+});
+
+test('given a queued ticket graded high with an uncertain grade, when the Queue page is opened, then its line says the grade was high but uncertain so it is ordered as normal', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+  grade(store, 'forge', 1, 'high', true);
+
+  const body = await queuePage(store);
+
+  assert.deepEqual(reasons(body), [[ticket(1).url, 'Urgency graded high but uncertain, so ordered as normal; open 1 day']]);
+  assert.equal(textOf(body).match(/ordered as normal/g)?.length, 1);
+});
+
+const blockedBy = (number: number): Partial<Ticket> => ({
+  blocked: true,
+  blockedBy: [{ github: 'rameezk/forge', number, url: ticket(number).url }],
+});
+
+test('given a normal ticket that blocks a queued ticket of high urgency, when the Queue page is opened, then it is placed among the high ones and its line names the ticket that raised it', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2), ticket(3), ticket(4, blockedBy(3))]);
+  grade(store, 'forge', 1, 'normal');
+  grade(store, 'forge', 2, 'high');
+  grade(store, 'forge', 3, 'normal');
+  grade(store, 'forge', 4, 'high');
+
+  assert.deepEqual(reasons(await queuePage(store)), [
+    [ticket(2).url, 'High urgency; open 1 day'],
+    [ticket(3).url, 'Raised to high urgency by forge#4, which it blocks; open 1 day'],
+    [ticket(1).url, 'Normal urgency; open 1 day'],
+  ]);
+});
+
+test('given the operator orders tickets oldest first, when the Queue page is opened, then each ticket line gives its age as the reason and none mentions urgency', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1, { createdAt: '2026-09-26T10:00:00Z' }), ticket(2), ticket(3, blockedBy(2))]);
+  grade(store, 'forge', 1, 'low', true);
+  grade(store, 'forge', 3, 'critical');
+
+  const body = await queuePage(store, { dispatchOrder: 'oldest', repositoryPriorities: { forge: 2 } });
+
+  assert.deepEqual(reasons(body), [
+    [ticket(1).url, 'Oldest first; open 3 days'],
+    [ticket(2).url, 'Oldest first; open 1 day'],
+  ]);
+  assert.doesNotMatch(textOf(body), /ordered as normal/);
 });
 
 const leaveOpenPullRequest = (store: Store, number: number): void => {
