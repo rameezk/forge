@@ -62,6 +62,13 @@ const declares = (
   trigger: 'ticket' | 'feedback' | 'conflict',
 ): boolean => Object.hasOwn(repositories, name) && repositories[name]?.on?.[trigger] !== undefined;
 
+const ticketHolds = (settings: QueueSettings, { repository, lastError }: RepositoryFrontier): QueueHold[] => {
+  const holds: QueueHold[] = [];
+  if (lastError !== null) holds.push({ reason: 'poll-failed' });
+  if (!declares(settings, repository, 'ticket')) holds.push({ reason: 'no-ticket-worker' });
+  return holds;
+};
+
 const readyTickets = (
   store: Store,
   settings: QueueSettings,
@@ -81,8 +88,8 @@ const readyTickets = (
       .filter(({ state }) => state === 'running')
       .map(({ repository, number }) => ticketKey(repository, number)),
   );
-  const failed = new Set(
-    frontier.filter(({ lastError }) => lastError !== null).map(({ repository }) => repository),
+  const stopped = new Set(
+    frontier.filter((state) => ticketHolds(settings, state).length > 0).map(({ repository }) => repository),
   );
   const ready = frontier
     .flatMap(({ repository, tickets }) =>
@@ -98,10 +105,7 @@ const readyTickets = (
     );
   return {
     tickets: ready.filter(({ assignees }) => assignees.length === 0).toSorted(byOrder),
-    assigned: ready.filter(
-      ({ repository, assignees }) =>
-        assignees.length > 0 && !failed.has(repository) && declares(settings, repository, 'ticket'),
-    ),
+    assigned: ready.filter(({ repository, assignees }) => assignees.length > 0 && !stopped.has(repository)),
   };
 };
 
@@ -198,9 +202,7 @@ const holdsOn = (
   return ({ kind, repository }) => {
     const state = repositories.get(repository);
     const failures = state?.branchRules ?? null;
-    const holds: QueueHold[] = [];
-    if (kind === 'dispatch' && state !== undefined && state.lastError !== null) holds.push({ reason: 'poll-failed' });
-    if (kind === 'dispatch' && !declares(settings, repository, 'ticket')) holds.push({ reason: 'no-ticket-worker' });
+    const holds = kind === 'dispatch' && state !== undefined ? ticketHolds(settings, state) : [];
     if (failures === null || failures.length > 0) holds.push({ reason: 'branch-rules', failures });
     return holds;
   };
