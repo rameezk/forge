@@ -469,3 +469,41 @@ test('given a revision with a ticket, when its run page is opened, then the tick
   const rendered = element(body, 'p', 'data-summary').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
   assert.match(rendered, /forge #381 forge PR #489/);
 });
+
+const figureTiles = (body: string): string[] =>
+  ['peak-memory', 'cpus-busy', 'killed-commands'].map((name) => textOf(tile(body, name)));
+
+test('given an ended workload with figures, when its run page is opened, then it shows its highest memory reading, average CPUs busy, CPU time and killed commands', async () => {
+  const body = await page({}, (store) => {
+    store.runs.recordFigures('run-01', { memoryBytes: 1.5 * 1024 ** 3, cpuTimeUsec: 100_000_000, killedCommands: 0 });
+    store.runs.recordFigures('run-01', { memoryBytes: 512 * 1024 ** 2, cpuTimeUsec: 300_000_000, killedCommands: 1 });
+  });
+
+  assert.deepEqual(figureTiles(body), ['Peak memory 1.5 GiB', 'CPUs busy 1.50 5m 0s CPU time', 'Killed commands 1 out of memory']);
+});
+
+test('given a workload that used less than a GiB, when its run page is opened, then its peak memory is not rounded away', async () => {
+  const body = await page({}, (store) => store.runs.recordFigures('run-01', { memoryBytes: 40 * 1024 ** 2, cpuTimeUsec: 400_000, killedCommands: 0 }));
+
+  assert.deepEqual(figureTiles(body), ['Peak memory 40 MiB', 'CPUs busy &lt;0.01 400ms CPU time', 'Killed commands 0 out of memory']);
+});
+
+test('given a workload still running, when its run page is opened, then its average is over the time up to its last heartbeat', async () => {
+  const body = await page({ status: 'running', endTime: null, aliveAt: '2026-09-21T10:01:40.000Z' }, (store) =>
+    store.runs.recordFigures('run-01', { memoryBytes: 1024 ** 3, cpuTimeUsec: 50_000_000, killedCommands: 0 }),
+  );
+
+  assert.equal(textOf(tile(body, 'cpus-busy')), 'CPUs busy 0.50 50s CPU time');
+});
+
+test('given a run recorded before figures were, when its page is opened, then they say they were not recorded rather than zero', async () => {
+  const body = await page({});
+
+  assert.deepEqual(figureTiles(body), ['Peak memory not recorded', 'CPUs busy not recorded', 'Killed commands not recorded']);
+});
+
+test('given a running workload with no reading yet, when its page is opened, then its figures are pending', async () => {
+  const body = await page({ status: 'running', endTime: null });
+
+  assert.deepEqual(figureTiles(body), ['Peak memory pending', 'CPUs busy pending', 'Killed commands pending']);
+});

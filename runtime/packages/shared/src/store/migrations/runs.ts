@@ -288,6 +288,16 @@ const MIGRATE_COST_UNCERTAIN = `
   DROP TABLE runs_cost_uncertain;
 `;
 
+const HAS_RUN_FIGURES = `
+  SELECT 1 FROM pragma_table_info('runs') WHERE name = 'peak_memory_bytes'
+`;
+
+const ADD_RUN_FIGURES = `
+  ALTER TABLE runs ADD COLUMN peak_memory_bytes INTEGER;
+  ALTER TABLE runs ADD COLUMN cpu_time_usec INTEGER;
+  ALTER TABLE runs ADD COLUMN killed_commands INTEGER;
+`;
+
 export const migrateRuns = (connection: Connection): void => {
   migrateWhenNeeded(connection, HAS_COST_UNCERTAIN, MIGRATE_COST_UNCERTAIN);
   connection.exec(CREATE_RUNS);
@@ -312,4 +322,5 @@ export const migrateRuns = (connection: Connection): void => {
   addColumnsOnce(connection, HAS_GENERATION_KIND, ADD_GENERATION_KIND);
   addColumnsOnce(connection, HAS_RUN_UNCONFIRMED_ESTIMATE, ADD_RUN_UNCONFIRMED_ESTIMATE);
   addColumnsOnce(connection, HAS_RUN_UNRECOGNIZED_MODEL, ADD_RUN_UNRECOGNIZED_MODEL);
+  addColumnsOnce(connection, HAS_RUN_FIGURES, ADD_RUN_FIGURES);
 };

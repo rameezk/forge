@@ -91,6 +91,11 @@ export const formatStepDuration = (milliseconds: number): string => {
   return formatElapsed(milliseconds);
 };
 
+export const formatMemory = (bytes: number): string =>
+  bytes < 1024 ** 3 ? `${Math.round(bytes / 1024 ** 2)} MiB` : `${(bytes / 1024 ** 3).toFixed(1)} GiB`;
+
+export const formatCpusBusy = (cpus: number): string => (cpus > 0 && cpus < 0.01 ? '<0.01' : cpus.toFixed(2));
+
 export const formatSpan = (totalSeconds: number): string => {
   const seconds = Math.max(0, Math.round(totalSeconds));
   const hours = Math.floor(seconds / 3600);
