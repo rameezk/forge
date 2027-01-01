@@ -1,7 +1,7 @@
 import type { RunRecord } from '@forge/shared';
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { formatTime } from '../../format.ts';
+import { capitalised, formatTime } from '../../format.ts';
 import type { RecentActivity } from '../../run-page.ts';
 import type { WidgetRow } from '../transcript.ts';
 
@@ -9,13 +9,13 @@ type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
 const PHONE_LIMIT = 5;
 
+const CLAMPED_LENGTH = 2000;
+
 const ROW_LINK = 'text-fg no-underline focus-visible:-outline-offset-2';
 const CLAMPED = 'line-clamp-3 min-w-0 leading-5 wrap-anywhere';
 const HEAD_LINK = 'rounded-sm text-[12.5px] font-semibold whitespace-nowrap underline decoration-line-strong underline-offset-3 hover:decoration-fg';
 
 const transcriptPath = (run: RunRecord): string => `/runs/${encodeURIComponent(run.id)}/transcript`;
-
-const capitalised = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 const errorChip = (failed: boolean): Html | '' =>
   failed ? html`<span class="inline-flex shrink-0 items-center rounded-full bg-surface px-2 text-[11.5px]/[19px] font-semibold text-problem" data-badge="error">error</span>` : '';
@@ -34,7 +34,7 @@ const renderSubagent = (href: string, { summary, narration, failed }: WidgetRow)
       <span class="min-w-0 truncate text-muted" title="${summary}" data-activity-task>${summary}</span>
       ${errorChip(failed)}
     </span>
-    ${narration === undefined ? '' : html`<span class="${CLAMPED}" data-activity-text>${narration}</span>`}
+    ${narration === undefined ? '' : html`<span class="${CLAMPED}" data-activity-text>${narration.slice(0, CLAMPED_LENGTH)}</span>`}
   </a>`;
 
 const renderSaid = (href: string, { kind, summary, text = summary, timestamp, failed }: WidgetRow, timeZone: string): Html => {
@@ -42,7 +42,7 @@ const renderSaid = (href: string, { kind, summary, text = summary, timestamp, fa
   const quiet = kind === 'thinking' || kind === 'prompt';
   return html`<a href="${href}" class="${ROW_LINK} grid grid-cols-[minmax(0,1fr)] gap-x-3 gap-y-0.5 px-3.5 py-2.5 hover:bg-raised lg:grid-cols-[4.125rem_minmax(0,1fr)] lg:px-4">
     <span class="text-xs/5 whitespace-nowrap text-muted tabular-nums max-lg:empty:hidden">${timestamp === undefined ? '' : html`<time datetime="${timestamp}" title="${timestamp}">${formatTime(timestamp, timeZone)}</time>`}</span>
-    <span class="${CLAMPED} ${quiet ? 'text-muted' : ''}" data-activity-text>${label === '' ? '' : html`<strong>${label} </strong>`}${text}</span>
+    <span class="${CLAMPED} ${quiet ? 'text-muted' : ''}" data-activity-text>${label === '' ? '' : html`<strong>${label} </strong>`}${text.slice(0, CLAMPED_LENGTH)}</span>
     ${failed ? html`<span class="justify-self-start lg:col-start-2">${errorChip(failed)}</span>` : ''}
   </a>`;
 };

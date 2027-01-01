@@ -36,7 +36,6 @@ const ACTIVITY_LIMIT = 50;
 export interface RunPage {
   run: RunRecord;
   ticketTitle: TicketTitle | null;
-  events: HarnessEvent[];
   activity: RecentActivity;
   context: WorkloadContext;
   generations: GenerationRecord[];
@@ -149,7 +148,6 @@ export const readRunPage = (store: Store, transcripts: TranscriptSource, run: Ru
   return {
     run,
     ticketTitle: store.workloads.ticketTitleOfRun(run.id),
-    events,
     activity: recentActivityOf(events),
     context,
     generations,

@@ -125,3 +125,11 @@ test("given a running workload's page open under /next, when it writes a new eve
 
   assert.match(await signalled, /^event: change\ndata: \/next\/runs\/run-01\n/);
 });
+
+test('given a very long message and subagent narration, when the run page is opened under /next, then each row carries only far more than three lines can show', async () => {
+  const long = 'x'.repeat(50_000);
+
+  const body = await pageOf([say(long), spawn('call_a', 'Review'), within(say(long), 'call_a')]);
+
+  assert.deepEqual(rowsOf(body).map((row) => row.match(/x{10,}/)?.[0].length), [2000, 2000]);
+});

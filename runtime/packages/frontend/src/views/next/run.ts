@@ -2,7 +2,7 @@ import { html, raw } from 'hono/html';
 import { DIAGNOSIS_CATEGORY_LABELS, isGithubUrl, ticketPath, type DiagnosisRecord, type DispatchState, type TicketTitle, type PullRequestRecord, type PullRequestState, type RunRecord, type RunStatus } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { NextDisplay } from '../../display.ts';
-import { averageCpusBusy, cacheHitRate, firstLine, formatBudget, formatCost, formatCpusBusy, formatDuration, formatElapsed, formatMemory, formatSpan, formatSpend, formatStarted, formatStepDuration, formatTime, formatTokens } from '../../format.ts';
+import { averageCpusBusy, cacheHitRate, capitalised, firstLine, formatBudget, formatCost, formatCpusBusy, formatDuration, formatElapsed, formatMemory, formatSpan, formatSpend, formatStarted, formatStepDuration, formatTime, formatTokens } from '../../format.ts';
 import { renderMarkdown } from '../../markdown.ts';
 import { runStateOf, statusBesideOutcome } from '../../outcome.ts';
 import { transcriptTurnHref, type LimitUse, type RunPage, type RunPageReason } from '../../run-page.ts';
@@ -33,8 +33,6 @@ const OUTCOME_TEXT: Record<DispatchState, string> = {
   done: 'text-landed',
   failed: 'text-problem',
 };
-
-const capitalised = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 const withArticle = (amount: string): string => `${/^\$?(8|1[18](?!\d))/.test(amount) ? 'an' : 'a'} ${amount}`;
 
