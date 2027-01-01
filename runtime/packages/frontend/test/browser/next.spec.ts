@@ -139,7 +139,8 @@ for (const [width, height] of [[393, 852], [1023, 800]] as const) {
 
     const footer = page.getByRole('contentinfo');
     const foot = await boxOf(footer);
-    expect({ x: foot.x, width: foot.width, bottom: foot.y + foot.height }).toEqual({ x: 0, width, bottom: height });
+    const pageHeight = await page.locator('html').evaluate((element) => element.scrollHeight);
+    expect({ x: foot.x, width: foot.width, bottom: foot.y + foot.height }).toEqual({ x: 0, width, bottom: pageHeight });
     expect(foot.y).toBeGreaterThanOrEqual((await boxOf(page.getByRole('main'))).y);
     await expect(footer).toContainText('Times in UTC');
     await expect(footer.getByRole('link', { name: 'aaaaaaa' })).toBeVisible();

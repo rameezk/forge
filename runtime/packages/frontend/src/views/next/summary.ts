@@ -15,8 +15,8 @@ interface Figure {
   extra: Html;
 }
 
-const renderFigure = ({ anchor, value, label, tone, extra }: Figure): Html =>
-  html`<a href="#${anchor}" data-figure class="group flex min-w-0 flex-col gap-0.5 rounded-sm no-underline"><span data-value class="text-[23px] leading-[27px] font-extrabold tracking-tight tabular-nums lg:text-[27px] lg:leading-[31px] ${value === 0 ? 'text-muted' : tone}">${value}</span> <span data-label class="text-[12.5px] leading-[17px] text-fg group-hover:underline">${label}</span> ${extra}</a>`;
+const renderFigure = (list: string, { anchor, value, label, tone, extra }: Figure): Html =>
+  html`<a href="${list}#${anchor}" data-figure class="group flex min-w-0 flex-col gap-0.5 rounded-sm no-underline"><span data-value class="text-[23px] leading-[27px] font-extrabold tracking-tight tabular-nums lg:text-[27px] lg:leading-[31px] ${value === 0 ? 'text-muted' : tone}">${value}</span> <span data-label class="text-[12.5px] leading-[17px] text-fg group-hover:underline">${label}</span> ${extra}</a>`;
 
 interface Role {
   title: string;
@@ -49,9 +49,9 @@ const EMPTY_SHARE = 1.5;
 const renderShare = (value: number, total: number, bar: string): Html =>
   html`<span aria-hidden="true" class="mt-2 block h-[5px] overflow-hidden rounded-full bg-raised"><span class="block h-full rounded-full ${bar}" style="width: ${value === 0 ? EMPTY_SHARE : ((value / total) * 100).toFixed(1)}%"></span></span>`;
 
-const renderPersonPanel = ({ turns, counts }: WhoActs): Html =>
+const renderPersonPanel = (list: string, { turns, counts }: WhoActs): Html =>
   renderPanel('person', PERSON, html`<div class="grid grid-cols-3 gap-x-3 gap-y-3.5 @[30rem]:grid-cols-5 @[30rem]:gap-[18px]">
-    ${TURNS.map(({ turn, anchor, label, tone, bar }) => renderFigure({ anchor, value: turns[turn], label, tone, extra: renderShare(turns[turn], counts.needsAPerson, bar) }))}
+    ${TURNS.map(({ turn, anchor, label, tone, bar }) => renderFigure(list, { anchor, value: turns[turn], label, tone, extra: renderShare(turns[turn], counts.needsAPerson, bar) }))}
   </div>`);
 
 const renderSquares = (count: number, square: string): Html =>
@@ -59,11 +59,11 @@ const renderSquares = (count: number, square: string): Html =>
 
 const renderExtra = (content: Html): Html => html`<span class="mt-[5px] flex min-h-[18px] flex-wrap items-center gap-x-2 gap-y-1">${content}</span>`;
 
-const renderForgePanel = ({ running, totals }: Board, { waitingForSlot }: WhoActs, runningLimit: number): Html =>
+const renderForgePanel = (list: string, { running, totals }: Board, { waitingForSlot }: WhoActs, runningLimit: number): Html =>
   renderPanel('forge', FORGE, html`<div class="grid grid-cols-3 gap-3">
-    ${renderFigure({ anchor: 'with-forge', value: running, label: 'running', tone: running >= runningLimit ? 'text-held' : 'text-forge', extra: renderExtra(html`${renderSquares(running, 'bg-forge')}<span class="text-muted">of ${runningLimit} ${runningLimit === 1 ? 'slot' : 'slots'}</span>`) })}
-    ${renderFigure({ anchor: 'with-forge', value: waitingForSlot, label: 'waiting for a slot', tone: 'text-forge', extra: renderExtra(renderSquares(waitingForSlot, 'border-[1.5px] border-forge')) })}
-    ${renderFigure({ anchor: 'blocked', value: totals.blocked, label: 'blocked', tone: 'text-forge', extra: renderExtra(html`<span class="text-muted">wait on other tickets</span>`) })}
+    ${renderFigure(list, { anchor: 'with-forge', value: running, label: 'running', tone: running >= runningLimit ? 'text-held' : 'text-forge', extra: renderExtra(html`${renderSquares(running, 'bg-forge')}<span class="text-muted">of ${runningLimit} ${runningLimit === 1 ? 'slot' : 'slots'}</span>`) })}
+    ${renderFigure(list, { anchor: 'with-forge', value: waitingForSlot, label: 'waiting for a slot', tone: 'text-forge', extra: renderExtra(renderSquares(waitingForSlot, 'border-[1.5px] border-forge')) })}
+    ${renderFigure(list, { anchor: 'blocked', value: totals.blocked, label: 'blocked', tone: 'text-forge', extra: renderExtra(html`<span class="text-muted">wait on other tickets</span>`) })}
   </div>`);
 
 const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
@@ -81,15 +81,15 @@ const renderDayBars = ({ days }: Landed): Html => {
   </div>`;
 };
 
-const renderLandedPanel = (landed: Landed): Html =>
+const renderLandedPanel = (list: string, landed: Landed): Html =>
   renderPanel('landed', { ...LANDED, subtitle: `last ${landed.days.length} days` }, html`<div class="flex flex-wrap items-end justify-between gap-4">
-    ${renderFigure({ anchor: 'done', value: landed.total, label: landed.total === 1 ? 'ticket landed' : 'tickets landed', tone: 'text-landed', extra: renderExtra(html`<span class="text-muted">${landed.today} so far today</span>`) })}
+    ${renderFigure(list, { anchor: 'done', value: landed.total, label: landed.total === 1 ? 'ticket landed' : 'tickets landed', tone: 'text-landed', extra: renderExtra(html`<span class="text-muted">${landed.today} so far today</span>`) })}
     ${renderDayBars(landed)}
   </div>`);
 
-export const renderSummary = (board: Board, whoActs: WhoActs, landed: Landed, runningLimit: number): Html =>
+export const renderSummary = (board: Board, whoActs: WhoActs, landed: Landed, runningLimit: number, list: string): Html =>
   html`<section data-summary aria-label="Summary" class="flex flex-col gap-px overflow-hidden rounded-xl border border-line bg-line leading-[18px] lg:grid lg:grid-cols-[minmax(0,1.56fr)_minmax(0,1.25fr)_minmax(0,1fr)]">
-    ${renderPersonPanel(whoActs)}
-    ${renderForgePanel(board, whoActs, runningLimit)}
-    ${renderLandedPanel(landed)}
+    ${renderPersonPanel(list, whoActs)}
+    ${renderForgePanel(list, board, whoActs, runningLimit)}
+    ${renderLandedPanel(list, landed)}
   </section>`;

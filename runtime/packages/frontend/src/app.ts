@@ -257,7 +257,7 @@ export const createApp = ({
     const board = readBoard(store, boardSettings, now);
     const whoActs = readWhoActs(store, boardSettings, now, board);
     const queued = queue();
-    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now, queued), board, whoActs, landed: readLanded(board, timeZone, now), queue: queued, runningLimit: maxConcurrent, now }));
+    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now, queued), board, whoActs, landed: readLanded(board, timeZone, now), queue: queued, runningLimit: maxConcurrent, now, find: c.req.query('find') ?? '' }));
   });
 
   app.get('/next/runs/:id', (c) => {

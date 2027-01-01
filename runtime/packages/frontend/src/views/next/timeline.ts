@@ -2,6 +2,7 @@ import { isGithubUrl, QUEUE_PATH, type Queue, type QueueStanding, type UrgencySo
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatElapsed } from '../../format.ts';
+import type { OverviewFind } from '../../overview-find.ts';
 import { holdLine } from '../../queue-wording.ts';
 import { KIND_LABELS } from './activity-strip.ts';
 import { anvilIcon, lockIcon } from './icons.ts';
@@ -112,15 +113,16 @@ const NOTE = `${RAIL} text-[13px] leading-5`;
 
 const GATE_MARK = 'absolute top-2 left-1.5 inline-flex size-6 items-center justify-center rounded-full border-[1.5px] border-dashed border-held bg-held-soft text-held';
 
-const placesLine = (fitting: number): string => {
+const placesLine = (fitting: number, shown: number): string => {
+  if (shown !== fitting) return 'The free review places run out here. The tickets below keep their order and wait until a pull request merges or closes.';
   if (fitting === 0) return 'No review place is free. Tickets keep their order and wait until a pull request merges or closes.';
   const above = fitting === 1 ? 'The ticket above fits in the free review place' : `The ${fitting} tickets above fit in the free review places`;
   return `${above}. The rest keep their order and wait until a pull request merges or closes.`;
 };
 
-const renderReviewMarker = (fitting: number): Html =>
+const renderReviewMarker = (fitting: number, shown: number): Html =>
   html`<li data-review-marker class="${NOTE} bg-held-soft before:border-dashed"><span aria-hidden="true" class="${GATE_MARK}">${lockIcon('size-[13px]')}</span>
-    <p class="m-0"><strong class="text-held">Review limit.</strong> ${placesLine(fitting)}</p>
+    <p class="m-0"><strong class="text-held">Review limit.</strong> ${placesLine(fitting, shown)}</p>
   </li>`;
 
 const FIRST_MARK = 'absolute top-4 left-[13px] size-2.5 rotate-45 rounded-sm border-2 border-muted bg-surface';
@@ -138,13 +140,15 @@ const renderStartsFirst = ({ entries }: Queue): Html | '' => {
   </li>`;
 };
 
-const renderStartOrder = ({ entries, reviewLimitAfter, newWorkHeld }: Queue, clock: ViewClock): Html[] => {
+const renderStartOrder = ({ entries, reviewLimitAfter, newWorkHeld }: Queue, clock: ViewClock, find: OverviewFind | null): Html[] => {
   const firstPastLimit = reviewLimitAfter === null ? undefined : entries[reviewLimitAfter];
   const queued = entries.filter((entry) => entry.kind === 'dispatch');
   const fitting = queued.findIndex((entry) => entry === firstPastLimit);
   const next = newWorkHeld === null && fitting !== 0 ? entries[0] : undefined;
-  const rows = queued.map((work, index) => renderQueued(work, clock, fitting !== -1 && index >= fitting, work === next));
-  if (fitting !== -1) rows.splice(fitting, 0, renderReviewMarker(fitting));
+  const shown = queued.flatMap((work, index) => ((find?.ticket(work) ?? true) ? [{ work, pastLimit: fitting !== -1 && index >= fitting }] : []));
+  const rows = shown.map(({ work, pastLimit }) => renderQueued(work, clock, pastLimit, work === next));
+  const firstShownPastLimit = shown.findIndex(({ pastLimit }) => pastLimit);
+  if (firstShownPastLimit !== -1) rows.splice(firstShownPastLimit, 0, renderReviewMarker(fitting, firstShownPastLimit));
   return rows;
 };
 
@@ -156,14 +160,15 @@ const renderHeld = (work: Held, clock: ViewClock): Html =>
     ${renderTags(work, html`${renderSpec(work)} ${renderStanding(work.standing, work.repository, 'font-bold whitespace-nowrap', 'min-w-0 break-words')} ${renderSince(work.createdAt, clock, 'Opened')}`)}
   </li>`;
 
-export const renderTimeline = (queue: Queue, runningLimit: number, clock: ViewClock): Html | '' => {
-  const queued = queue.entries.filter((entry) => entry.kind === 'dispatch');
-  const held = queue.held.filter((entry) => entry.kind === 'dispatch');
-  const count = queue.running.length + queued.length + held.length;
+export const renderTimeline = (queue: Queue, runningLimit: number, clock: ViewClock, find: OverviewFind | null): Html | '' => {
+  const running = queue.running.filter((work) => find?.running(work) ?? true);
+  const queued = queue.entries.filter((entry) => entry.kind === 'dispatch').filter((work) => find?.ticket(work) ?? true);
+  const held = queue.held.filter((entry) => entry.kind === 'dispatch').filter((work) => find?.ticket(work) ?? true);
+  const count = running.length + queued.length + held.length;
   const startsFirst = renderStartsFirst(queue);
-  if (count === 0 && startsFirst === '') return '';
+  if (count === 0 && (find !== null || startsFirst === '')) return '';
   return html`<section id="with-forge" data-group aria-label="Running, then waiting for a slot" class="rounded-[10px] border border-line bg-surface">
     <header class="flex min-h-[42px] flex-wrap items-center gap-x-2.5 gap-y-1 rounded-t-[9px] border-b border-line bg-raised px-3.5 py-2 lg:sticky lg:top-strip lg:z-[5] lg:px-4"><span aria-hidden="true" class="inline-flex size-4 items-center justify-center text-forge">${anvilIcon('size-4')}</span><h2 class="m-0 text-sm font-bold">Running, then waiting for a slot</h2> <span class="text-sm font-bold tabular-nums">${count}</span> <span class="hidden text-xs text-muted lg:inline">${queue.running.length} of ${runningLimit} running, then the start order</span> <a href="${QUEUE_PATH}" class="ml-auto rounded-sm text-[12.5px] font-semibold whitespace-nowrap text-forge no-underline hover:underline">See the Queue</a></header>
-    <ol class="m-0 list-none p-0">${queue.running.map((work) => renderRunning(work, clock))}${startsFirst}${renderStartOrder(queue, clock)}${held.map((work) => renderHeld(work, clock))}</ol>
+    <ol class="m-0 list-none p-0">${running.map((work) => renderRunning(work, clock))}${startsFirst}${renderStartOrder(queue, clock, find)}${held.map((work) => renderHeld(work, clock))}</ol>
   </section>`;
 };
