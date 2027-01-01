@@ -4,6 +4,7 @@ import type { NextDisplay } from '../../display.ts';
 import type { Landed } from '../../landed.ts';
 import type { WhoActs } from '../../who-acts.ts';
 import { nextLayout } from './layout.ts';
+import { renderMatrix } from './matrix.ts';
 import { renderSummary } from './summary.ts';
 
 export interface Overview {
@@ -12,9 +13,10 @@ export interface Overview {
   whoActs: WhoActs;
   landed: Landed;
   runningLimit: number;
+  now: Date;
 }
 
-export const overviewPage = ({ display, board, whoActs, landed, runningLimit }: Overview) => {
+export const overviewPage = ({ display, board, whoActs, landed, runningLimit, now }: Overview) => {
   const { needsAPerson } = whoActs.counts;
   return nextLayout(
     'Overview',
@@ -24,6 +26,7 @@ export const overviewPage = ({ display, board, whoActs, landed, runningLimit }: 
     html`<div class="flex flex-col gap-4">
       <h1 class="m-0 text-[22px] leading-7 font-extrabold tracking-tight lg:text-[23px] lg:leading-[30px]">${needsAPerson} ${needsAPerson === 1 ? 'thing needs' : 'things need'} you</h1>
       ${renderSummary(board, whoActs, landed, runningLimit)}
+      ${renderMatrix(board, { timeZone: display.timeZone, now })}
     </div>`,
   );
 };

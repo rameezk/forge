@@ -257,7 +257,7 @@ export const createApp = ({
     const now = clock();
     const board = readBoard(store, boardSettings, now);
     const whoActs = readWhoActs(store, boardSettings, now, board);
-    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now), board, whoActs, landed: readLanded(board, timeZone, now), runningLimit: maxConcurrent }));
+    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now), board, whoActs, landed: readLanded(board, timeZone, now), runningLimit: maxConcurrent, now }));
   });
 
   app.get('/next/runs/:id', (c) => {

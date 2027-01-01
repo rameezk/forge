@@ -13,6 +13,8 @@ export const DEPLOY_ERROR_HREF = '/#deploy-error';
 
 export const BUMP_ERROR_HREF = '/#bump-error';
 
+export const areBranchRulesFailing = (branchRules: string[] | null): branchRules is string[] => branchRules !== null && branchRules.length > 0;
+
 export const laneId = (repository: string): string => `lane-${repository}`;
 
 export const laneHref = (repository: string): string => `/#${encodeURIComponent(laneId(repository))}`;
@@ -47,7 +49,7 @@ export const attentionItems = ({ lowDisk, deploy, grading, autoMergePause, repos
         ]),
     ...repositories.flatMap(({ repository, github, lastError, failingSince, branchRules, branchRulesSince }): AttentionItemView[] => [
       ...(lastError === null ? [] : [{ kind: 'poll-failed' as const, repository, message: `${github}: last poll failed: ${lastError.message}`, since: failingSince, dashboard: laneHref(repository) }]),
-      ...(branchRules === null || branchRules.length === 0
+      ...(!areBranchRulesFailing(branchRules)
         ? []
         : [{ kind: 'branch-rules-failing' as const, repository, message: `${github}: no new work starts until a sync finds its default branch rules passing: ${branchRules.join('; ')}`, since: branchRulesSince, dashboard: laneHref(repository) }]),
     ]),
