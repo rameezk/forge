@@ -115,3 +115,18 @@ for (const width of [1024, 1728] as const) {
     expect((await boxOf(page.locator('section[data-repository="forge"] h2'))).y).toBeGreaterThanOrEqual(head.y + head.height);
   });
 }
+
+test('given a title cut off on a card, when the operator hovers it, then its tooltip gives the whole title and a click still opens the ticket', async ({ context, dashboard, page }) => {
+  seed(dashboard.store);
+  await context.route('https://github.com/**', (route) => route.fulfill({ body: 'github' }));
+  await page.goto('/next/board');
+  const title = page.locator('article[data-ticket="1"] [data-card-title]');
+  const { x, y } = await boxOf(title);
+
+  const tooltip = await page.evaluate(([left, top]) => (globalThis as unknown as { document: { elementFromPoint: (a: number, b: number) => { closest: (selector: string) => { getAttribute: (name: string) => string } | null } } }).document.elementFromPoint(left!, top!).closest('[title]')?.getAttribute('title') ?? null, [x + 5, y + 5]);
+  expect(tooltip).toBe(LONG_TITLE);
+
+  const opened = context.waitForEvent('page');
+  await title.click({ position: { x: 5, y: 5 } });
+  await expect(await opened).toHaveURL('https://github.com/rameezk/forge/issues/1');
+});

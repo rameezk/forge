@@ -161,7 +161,7 @@ const renderHeadline = (title: string | null, destination: CardDestination | nul
   if (destination === null) return title === null ? '' : html`<p data-card-title title="${title}" class="m-0 ${TITLE}">${title}</p>`;
   return title === null
     ? html`<a ${destinationAttributes(destination)} data-card-link aria-label="${destination.label}" class="absolute inset-0 rounded-[10px]"></a>`
-    : html`<a ${destinationAttributes(destination)} data-card-link data-card-title aria-label="${destination.label}: ${title}" class="rounded-sm text-fg no-underline ${TITLE} ${STRETCHED}"><span title="${title}">${title}</span></a>`;
+    : html`<a ${destinationAttributes(destination)} data-card-link data-card-title aria-label="${destination.label}: ${title}" class="rounded-sm text-fg no-underline ${TITLE} ${STRETCHED}"><span title="${title}" class="relative z-10">${title}</span></a>`;
 };
 
 const renderAssignee = ({ login, avatarUrl }: Assignee): Html =>

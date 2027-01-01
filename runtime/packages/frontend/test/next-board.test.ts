@@ -226,5 +226,5 @@ test('given a card, when the Board under /next is requested, then the link stret
   const card = (await boardAt(seeded(), '/next/board')).match(/<article data-ticket="5"[\s\S]*?<\/article>/)![0];
 
   assert.doesNotMatch(card.match(/<a\s[^>]*data-card-link[^>]*>/)![0], /\stitle=/);
-  assert.match(card, /<span title="Ticket 5">Ticket 5<\/span>/);
+  assert.match(card, /<span title="Ticket 5"[^>]*>Ticket 5<\/span>/);
 });
