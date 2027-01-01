@@ -159,7 +159,7 @@ const renderDoneRow = (row: DoneRow, clock: ViewClock): Html =>
 
 const SHOWN_WHERE_A_PERSON_ACTS = 4;
 
-const SHOWN_OF_THE_REST = 6;
+const SHOWN_IN_BLOCKED_AND_DONE = 6;
 
 interface Group {
   id: string;
@@ -211,6 +211,6 @@ export const renderList = (list: OverviewList, timeline: Html | '', clock: ViewC
   ])}
   ${timeline}
   ${renderCard(html`aria-label="Blocked and done"`, [
-    renderGroup({ id: 'blocked', name: 'Blocked', summary: 'Waiting on open blockers', icon: '', tone: 'text-fg', shown: SHOWN_OF_THE_REST }, list.blocked.map(renderBlockedRow)),
-    renderGroup({ id: 'done', name: 'Done', summary: 'Closed in the last 7 days, newest first', icon: tickIcon('size-[13px]'), tone: 'text-landed', shown: SHOWN_OF_THE_REST }, list.done.map((row) => renderDoneRow(row, clock))),
+    renderGroup({ id: 'blocked', name: 'Blocked', summary: 'Waiting on open blockers', icon: '', tone: 'text-fg', shown: SHOWN_IN_BLOCKED_AND_DONE }, list.blocked.map(renderBlockedRow)),
+    renderGroup({ id: 'done', name: 'Done', summary: 'Closed in the last 7 days, newest first', icon: tickIcon('size-[13px]'), tone: 'text-landed', shown: SHOWN_IN_BLOCKED_AND_DONE }, list.done.map((row) => renderDoneRow(row, clock))),
   ])}`;

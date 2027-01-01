@@ -200,7 +200,7 @@ for (const [name, tickets, closedTickets, groups] of [
   });
 }
 
-test('given tickets in review, failed, blocked and landed, when the Overview is opened, then the groups run In review, Failed, the timeline, Blocked and Done', async () => {
+test('given requests and tickets in every stage, when the Overview is opened, then the groups run In review, Failed, Ready for human, Ready for agent, To refine, the timeline, Blocked and Done', async () => {
   const store = Store.open(':memory:');
   const dispatch = (number: number): number => {
     const start = store.workloads.startDispatch({ repository: 'forge', number, url: issueUrl(number) }, `run-${number}`, '2026-11-01T10:00:00.000Z', Number.POSITIVE_INFINITY, null);
@@ -211,7 +211,11 @@ test('given tickets in review, failed, blocked and landed, when the Overview is 
   store.workloads.recordWatchedPullRequests('forge', [
     { number: 105, url: 'https://github.com/rameezk/forge/pull/105', closes: [], newestFeedbackAt: null, mergeable: 'MERGEABLE', headSha: 'head1', draft: false, defaultSha: 'main0' },
   ]);
-  seed(store, { tickets: [blocked(2), ticket(4, { forgeReady: true })], closed: [closed(3, '2026-10-31T09:00:00.000Z')] });
+  seed(store, {
+    tickets: [blocked(2), ticket(4, { forgeReady: true }), ticket(5, { forHuman: true }), ticket(6)],
+    closed: [closed(3, '2026-10-31T09:00:00.000Z')],
+    requests: [{ number: 7, title: 'Request 7', url: issueUrl(7), createdAt: '2026-09-28T10:00:00.000Z' }],
+  });
 
-  assert.deepEqual(groupsOf(await overviewOf(store)), ['in-review', 'failed', 'with-forge', 'blocked', 'done']);
+  assert.deepEqual(groupsOf(await overviewOf(store)), ['in-review', 'failed', 'ready-for-human', 'ready-for-agent', 'to-refine', 'with-forge', 'blocked', 'done']);
 });
