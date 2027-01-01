@@ -2539,72 +2539,81 @@
           pkgs = nixpkgs.legacyPackages.${system};
           exampleSecretsFile = ./tests/fixtures/runtime-secrets.yaml;
         in
-        lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-          runtime-toolset = pkgs.callPackage ./infra/nix/runtime-toolset.nix {
-            forge-runner = self.packages.${system}.forge-runner;
-            sopsModule = sops-nix.nixosModules.sops;
-            secretsFile = exampleSecretsFile;
-            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
-          };
-          github-app = pkgs.callPackage ./infra/nix/github-app.nix {
-            sopsModule = sops-nix.nixosModules.sops;
-            secretsFile = exampleSecretsFile;
-            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
-          };
-          workload-sandbox = pkgs.callPackage ./infra/nix/workload-sandbox.nix {
-            forge-runner = self.packages.${system}.forge-runner;
-            sopsModule = sops-nix.nixosModules.sops;
-            secretsFile = exampleSecretsFile;
-            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
-          };
-          tools-sandbox = pkgs.callPackage ./infra/nix/tools-sandbox.nix {
-            forge-runner = self.packages.${system}.forge-runner;
-            pi-coding-agent = self.packages.${system}.pi-coding-agent;
-            claude-code = self.packages.${system}.claude-code;
-            sopsModule = sops-nix.nixosModules.sops;
-            secretsFile = exampleSecretsFile;
-            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
-          };
-          workload-devshell = pkgs.callPackage ./infra/nix/workload-devshell.nix {
-            forge-runner = self.packages.${system}.forge-runner;
-            sopsModule = sops-nix.nixosModules.sops;
-            secretsFile = exampleSecretsFile;
-            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
-          };
-          automatic-dispatch = pkgs.callPackage ./infra/nix/automatic-dispatch.nix {
-            forge-runner = self.packages.${system}.forge-runner;
-            sopsModule = sops-nix.nixosModules.sops;
-            secretsFile = exampleSecretsFile;
-            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
-          };
-          dispatch-after-slow-sync = pkgs.callPackage ./infra/nix/dispatch-after-slow-sync.nix {
-            forge-runner = self.packages.${system}.forge-runner;
-            sopsModule = sops-nix.nixosModules.sops;
-            secretsFile = exampleSecretsFile;
-            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
-          };
-          deploy-keeps-workloads = pkgs.callPackage ./infra/nix/deploy-keeps-workloads.nix {
-            sopsModule = sops-nix.nixosModules.sops;
-            secretsFile = exampleSecretsFile;
-            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
-          };
-          dashboard-reach = pkgs.callPackage ./infra/nix/dashboard-reach.nix {
-            forge-runner = self.packages.${system}.forge-runner;
-            sopsModule = sops-nix.nixosModules.sops;
-            secretsFile = exampleSecretsFile;
-            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
-          };
-          pull-deploy = pkgs.callPackage ./infra/nix/pull-deploy.nix {
-            sopsModule = sops-nix.nixosModules.sops;
-            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
-          };
-          run-directories = pkgs.callPackage ./infra/nix/run-directories.nix {
-            forge-runner = self.packages.${system}.forge-runner;
-            sopsModule = sops-nix.nixosModules.sops;
-            secretsFile = exampleSecretsFile;
-            secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
-          };
-        }
+        lib.mapAttrs
+          (
+            _: vmTest:
+            vmTest.extend {
+              modules = [ { defaults.nix.gc.automatic = lib.mkForce false; } ];
+            }
+          )
+          (
+            lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+              runtime-toolset = pkgs.callPackage ./infra/nix/runtime-toolset.nix {
+                forge-runner = self.packages.${system}.forge-runner;
+                sopsModule = sops-nix.nixosModules.sops;
+                secretsFile = exampleSecretsFile;
+                secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
+              };
+              github-app = pkgs.callPackage ./infra/nix/github-app.nix {
+                sopsModule = sops-nix.nixosModules.sops;
+                secretsFile = exampleSecretsFile;
+                secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
+              };
+              workload-sandbox = pkgs.callPackage ./infra/nix/workload-sandbox.nix {
+                forge-runner = self.packages.${system}.forge-runner;
+                sopsModule = sops-nix.nixosModules.sops;
+                secretsFile = exampleSecretsFile;
+                secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
+              };
+              tools-sandbox = pkgs.callPackage ./infra/nix/tools-sandbox.nix {
+                forge-runner = self.packages.${system}.forge-runner;
+                pi-coding-agent = self.packages.${system}.pi-coding-agent;
+                claude-code = self.packages.${system}.claude-code;
+                sopsModule = sops-nix.nixosModules.sops;
+                secretsFile = exampleSecretsFile;
+                secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
+              };
+              workload-devshell = pkgs.callPackage ./infra/nix/workload-devshell.nix {
+                forge-runner = self.packages.${system}.forge-runner;
+                sopsModule = sops-nix.nixosModules.sops;
+                secretsFile = exampleSecretsFile;
+                secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
+              };
+              automatic-dispatch = pkgs.callPackage ./infra/nix/automatic-dispatch.nix {
+                forge-runner = self.packages.${system}.forge-runner;
+                sopsModule = sops-nix.nixosModules.sops;
+                secretsFile = exampleSecretsFile;
+                secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
+              };
+              dispatch-after-slow-sync = pkgs.callPackage ./infra/nix/dispatch-after-slow-sync.nix {
+                forge-runner = self.packages.${system}.forge-runner;
+                sopsModule = sops-nix.nixosModules.sops;
+                secretsFile = exampleSecretsFile;
+                secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
+              };
+              deploy-keeps-workloads = pkgs.callPackage ./infra/nix/deploy-keeps-workloads.nix {
+                sopsModule = sops-nix.nixosModules.sops;
+                secretsFile = exampleSecretsFile;
+                secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
+              };
+              dashboard-reach = pkgs.callPackage ./infra/nix/dashboard-reach.nix {
+                forge-runner = self.packages.${system}.forge-runner;
+                sopsModule = sops-nix.nixosModules.sops;
+                secretsFile = exampleSecretsFile;
+                secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
+              };
+              pull-deploy = pkgs.callPackage ./infra/nix/pull-deploy.nix {
+                sopsModule = sops-nix.nixosModules.sops;
+                secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
+              };
+              run-directories = pkgs.callPackage ./infra/nix/run-directories.nix {
+                forge-runner = self.packages.${system}.forge-runner;
+                sopsModule = sops-nix.nixosModules.sops;
+                secretsFile = exampleSecretsFile;
+                secretsHostKey = ./tests/fixtures/ssh_host_ed25519_key;
+              };
+            }
+          )
       );
     };
 }
