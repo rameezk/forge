@@ -1,6 +1,6 @@
 import { html } from 'hono/html';
 import { diskLevelOf, FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample, type DiskLevel } from '@forge/shared';
-import { formatMinute, gib } from '../format.ts';
+import { formatMinute, gib, percentFree } from '../format.ts';
 import { BOX_SPANS, renderBoxCharts, unbrokenRuns, type BoxSpan } from './box-charts.ts';
 import { CALLOUT, CARD, EMPTY, renderPresetChips, type Rendered } from './shared.ts';
 
@@ -32,8 +32,6 @@ interface Point {
 }
 
 const percent = (share: number): number => Math.round(share * 100);
-
-const percentFree = (share: number): number => Math.floor(share * 100 + 1e-9);
 
 const pointsOf = (samples: BoxSample[], valueOf: (sample: BoxSample) => number | null | undefined): Point[] =>
   samples.flatMap((sample) => {
