@@ -61,3 +61,14 @@ export const readDeployStatus = (path: string): DeployStatus | null => {
     return null;
   }
 };
+
+export const shortCommit = (commit: string): string => commit.slice(0, 7);
+
+export const isLatest = ({ forge, upstreamHead, behind }: DeployStatus): boolean => behind === 0 || (forge !== null && forge === upstreamHead);
+
+export const forgeCommitHref = (deploy: DeployStatus): string | null => {
+  const { forge, upstream, upstreamHead, behind } = deploy;
+  if (forge === null || upstream === null) return null;
+  if (isLatest(deploy)) return `https://github.com/${upstream}/commit/${forge}`;
+  return upstreamHead === null || behind === null ? null : `https://github.com/${upstream}/compare/${forge}...${upstreamHead}`;
+};

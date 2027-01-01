@@ -1,0 +1,21 @@
+import type { AutoMergeStatus, RepositoryProblems } from '@forge/shared';
+import type { DeployStatus } from './deploy-status.ts';
+import type { GradingAttention } from './grading.ts';
+
+export interface AssetHrefs {
+  stylesheet: string;
+  logo: string;
+  idiomorph: string;
+  client: string;
+}
+
+export interface Display {
+  assets: AssetHrefs;
+  timeZone: string;
+  version?: string;
+  deploy?: DeployStatus | null;
+  grading?: GradingAttention | null;
+  autoMergePause?: AutoMergeStatus | null;
+  repositories?: readonly RepositoryProblems[];
+  lowDisk?: boolean;
+}

@@ -1,4 +1,6 @@
 @import "tailwindcss" source(".");
+@source not "./views/next";
+@source not "./next.css";
 @plugin "@tailwindcss/typography";
 @theme {
   --color-*: initial;

@@ -10,7 +10,7 @@ in
 runCommand "dashboard-assets"
   {
     nativeBuildInputs = [ curl ];
-    meta.description = "Migrates a fresh state directory with the packaged forge-migrate, starts the packaged forge-frontend on a unix socket and fetches over it, checking a page links a content-hashed stylesheet that the dashboard serves as the package's Tailwind build, styling the page's classes, with an immutable cache header, that it loads the packaged idiomorph and live client the same way, and that the build-only Tailwind toolchain does not ship.";
+    meta.description = "Migrates a fresh state directory with the packaged forge-migrate, starts the packaged forge-frontend on a unix socket and fetches over it, checking a page links a content-hashed stylesheet that the dashboard serves as the package's Tailwind build, styling the page's classes, with an immutable cache header, that the new UI links its own the same way, that it loads the packaged idiomorph and live client the same way, and that the build-only Tailwind toolchain does not ship.";
   }
   ''
     fail() { echo "$1"; shift; for file in "$@"; do cat "$file"; done; exit 1; }
@@ -74,6 +74,20 @@ runCommand "dashboard-assets"
     done
     [ "$href" = "/assets/dashboard-$(sha256sum served.css | cut -c1-16).css" ] || fail "the stylesheet path $href does not hash its content"
 
+    fetch -sf "$base/next" -o next.html || fail "forge-frontend does not serve the new UI:" frontend.log
+    next_href="$(grep -o '<link rel="stylesheet" href="[^"]*"' next.html | sed 's/.*href="//; s/"$//')"
+    case "$next_href" in
+      /assets/next-*.css) ;;
+      *) fail "the new UI links no hashed stylesheet of its own:" next.html ;;
+    esac
+    fetch -sf -D next-headers.txt "$base$next_href" -o next.css || fail "the new UI's stylesheet $next_href is not served"
+    grep -qi '^content-type: text/css' next-headers.txt || fail "the new UI's stylesheet is not served as CSS:" next-headers.txt
+    grep -qi '^cache-control:.*immutable' next-headers.txt || fail "the new UI's stylesheet is not cached as immutable:" next-headers.txt
+    cmp -s next.css ${runtime}/packages/frontend/dist/next.css || fail "the served new UI stylesheet is not the package's build"
+    grep -q 'tailwindcss v4' next.css || fail "the new UI's stylesheet is not built by Tailwind v4"
+    grep -qF -- '.bg-surface' next.css || fail "the new UI's stylesheet does not style its own classes"
+    [ "$next_href" = "/assets/next-$(sha256sum next.css | cut -c1-16).css" ] || fail "the stylesheet path $next_href does not hash its content"
+
     script() {
       name="$1" source="$2"
       src="$(grep -o "<script src=\"/assets/$name-[^\"]*\" defer>" page.html | sed 's/.*src="//; s/".*//')"
@@ -87,5 +101,5 @@ runCommand "dashboard-assets"
     script idiomorph ${runtime}/node_modules/idiomorph/dist/idiomorph.min.js
     script live ${runtime}/packages/frontend/assets/live.js
 
-    echo "the packaged dashboard serves its Tailwind-built stylesheet and its live client scripts under content-hashed, immutable paths, without shipping the Tailwind toolchain" > $out
+    echo "the packaged dashboard serves its Tailwind-built stylesheets and its live client scripts under content-hashed, immutable paths, without shipping the Tailwind toolchain" > $out
   ''

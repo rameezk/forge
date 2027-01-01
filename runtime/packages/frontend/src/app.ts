@@ -14,7 +14,9 @@ import { queuePage } from './views/queue.ts';
 import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderBox, renderCohortPage, renderInsights, renderReviewableSize, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
 import { BOX_HISTORY_MS, isOldSample } from './views/box.ts';
 import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
-import { NAV_PAGES, type AssetHrefs, type Display } from './views/shared.ts';
+import { NAV_PAGES } from './views/shared.ts';
+import type { AssetHrefs, Display } from './display.ts';
+import { overviewPage } from './views/next/overview.ts';
 import { runOutcomeOf, type RunOutcome } from './outcome.ts';
 import type { DeployStatus } from './deploy-status.ts';
 import { attentionItems, type AttentionInput } from './attention.ts';
@@ -52,6 +54,7 @@ export interface AppOptions {
   store: Store;
   transcripts: TranscriptSource;
   css: string;
+  nextCss?: string;
   logo: string;
   idiomorph: string;
   client: string;
@@ -77,6 +80,7 @@ export const createApp = ({
   store,
   transcripts,
   css,
+  nextCss = '',
   logo,
   idiomorph,
   client,
@@ -105,6 +109,12 @@ export const createApp = ({
     client: assetPath('live', 'js', client),
   };
   const display: Display = { assets, timeZone };
+  const darkLogo = logo.replace(/@media \(prefers-color-scheme:dark\)\{(\.m\{[^}]*\})\}/, '$1');
+  const nextAssets: AssetHrefs = {
+    ...assets,
+    stylesheet: assetPath('next', 'css', nextCss),
+    logo: assetPath('logo-dark', 'svg', darkLogo),
+  };
 
   const holding = (): boolean => holdsNewWork(disk);
 
@@ -145,6 +155,7 @@ export const createApp = ({
   const watch = (page: string | undefined): (() => Check) | undefined => {
     if (page === undefined) return undefined;
     const path = page.split('?')[0]!;
+    if (path === '/next') return pageCheck();
     if (path === '/queue') return pageCheck(queueDigest);
     if (path === '/insights' && new URL(page, 'http://dashboard').searchParams.get('tab') === 'box') return pageCheck(() => isOldSample(store.box.latestSample(), clock().getTime()));
     if (NAV_PAGES.has(path) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return pageCheck();
@@ -202,12 +213,16 @@ export const createApp = ({
   serveImmutable(assets.logo, logo, 'image/svg+xml; charset=utf-8');
   serveImmutable(assets.idiomorph, idiomorph, 'text/javascript; charset=utf-8');
   serveImmutable(assets.client, client, 'text/javascript; charset=utf-8');
+  serveImmutable(nextAssets.stylesheet, nextCss, 'text/css; charset=utf-8');
+  serveImmutable(nextAssets.logo, darkLogo, 'image/svg+xml; charset=utf-8');
 
   const boardSettings: BoardPageSettings = { maxConcurrent, maxOpenPullRequests, gradingRepositories, autoMergeRepositories, feedbackRepositories, dispatchOrder, repositoryPriorities };
 
   app.get('/', (c) => c.html(boardPage({ store, settings: boardSettings, now: clock(), group: c.req.query('group'), display: displayOf(c) })));
 
   mountApi(app, store, clock, repositories, boardSettings, () => attentionItems(attentionInput()));
+
+  app.get('/next', (c) => c.html(overviewPage({ ...displayOf(c), assets: nextAssets })));
 
   app.get('/queue', (c) => {
     const shown = displayOf(c);
