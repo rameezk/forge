@@ -62,7 +62,7 @@ const row = (lane: BoardLane, clock: ViewClock): Html =>
   </tr>`;
 
 const table = ({ lanes, totals }: Board, clock: ViewClock): Html =>
-  html`<table class="hidden w-full table-fixed border-separate border-spacing-0 lg:table min-[150rem]:min-w-[760px]">
+  html`<table class="hidden w-full table-fixed border-separate border-spacing-0 lg:table ultrawide:min-w-[760px]">
     <thead>
       <tr>
         <th scope="col" class="w-1/5 border-b border-line-strong pt-2.5 pr-2 pb-2 pl-4 text-left align-bottom text-xs font-semibold text-muted">Repository</th>
@@ -114,4 +114,4 @@ const foldedList = ({ lanes }: Board, clock: ViewClock): Html => {
 export const renderMatrix = (board: Board, clock: ViewClock): Html | '' =>
   board.lanes.length === 0
     ? ''
-    : html`<section data-matrix aria-label="Tickets by repository and stage" class="overflow-hidden rounded-[10px] border border-line bg-surface min-[150rem]:relative min-[150rem]:overflow-x-auto">${table(board, clock)}${foldedList(board, clock)}</section>`;
+    : html`<section data-matrix aria-label="Tickets by repository and stage" class="overflow-hidden rounded-[10px] border border-line bg-surface ultrawide:relative ultrawide:overflow-x-auto">${table(board, clock)}${foldedList(board, clock)}</section>`;

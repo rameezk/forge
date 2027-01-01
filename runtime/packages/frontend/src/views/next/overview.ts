@@ -31,7 +31,7 @@ export const overviewPage = ({ display, board, whoActs, landed, queue, runningLi
     'overview',
     '/',
     display,
-    html`<div class="min-[150rem]:relative min-[150rem]:min-h-[30rem] min-[150rem]:flex-1"><div class="flex flex-col gap-4 min-[150rem]:absolute min-[150rem]:inset-0 min-[150rem]:grid min-[150rem]:grid-cols-[minmax(0,1.05fr)_repeat(3,minmax(0,1fr))] min-[150rem]:grid-rows-[minmax(0,1fr)] min-[150rem]:gap-5">
+    html`<div class="ultrawide:relative ultrawide:min-h-[30rem] ultrawide:flex-1"><div class="flex flex-col gap-4 ultrawide:absolute ultrawide:inset-0 ultrawide:grid ultrawide:grid-cols-[minmax(0,1.05fr)_repeat(3,minmax(0,1fr))] ultrawide:grid-rows-[minmax(0,1fr)] ultrawide:gap-5">
       ${renderSummaryPane(
         html`<h1 class="m-0 text-[22px] leading-7 font-extrabold tracking-tight lg:text-[23px] lg:leading-[30px]">${needsAPerson} ${needsAPerson === 1 ? 'thing needs' : 'things need'} you</h1>
           ${renderSummary(board, whoActs, landed, runningLimit)}

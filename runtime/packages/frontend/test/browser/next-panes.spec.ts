@@ -80,9 +80,10 @@ for (const [width, height, layout] of [[393, 852, 'phone'], [1728, 1000, 'laptop
     expect(await sidewaysOverflow(page)).toBe(0);
     if (layout === 'ultrawide') {
       for (const pane of PANES) expect([pane, await scroller(page, pane).evaluate((element) => element.scrollWidth - element.clientWidth)]).toEqual([pane, 0]);
+      expect(await downwardOverflow(page)).toBe(0);
+    } else {
+      expect(await downwardOverflow(page)).toBeGreaterThan(0);
     }
-    if (layout === 'ultrawide') expect(await downwardOverflow(page)).toBe(0);
-    else expect(await downwardOverflow(page)).toBeGreaterThan(0);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/after-${width}.png` });
   });
 }

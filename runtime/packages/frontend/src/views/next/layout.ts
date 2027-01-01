@@ -59,8 +59,8 @@ const renderPageFooter = ({ timeZone, deploy, box }: NextDisplay, currentUiHref:
   </footer>`;
 
 const FITTED = {
-  column: 'min-[150rem]:flex min-[150rem]:flex-col',
-  box: 'min-[150rem]:flex min-[150rem]:flex-1 min-[150rem]:flex-col',
+  column: 'ultrawide:flex ultrawide:flex-col',
+  box: 'ultrawide:flex ultrawide:flex-1 ultrawide:flex-col',
 };
 
 const SCROLLING: typeof FITTED = { column: '', box: '' };
