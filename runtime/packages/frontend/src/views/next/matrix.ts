@@ -3,15 +3,10 @@ import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { areBranchRulesFailing } from '../../attention.ts';
 import { STAGES, type Board, type BoardLane, type Stage } from '../../board.ts';
-import { formatDate, formatMinute, formatStarted } from '../../format.ts';
+import { shortTime, type ViewClock } from './short-time.ts';
 import { STAGE_MARKS, stageIcon, type Tone } from './stages.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
-
-export interface MatrixClock {
-  timeZone: string;
-  now: Date;
-}
 
 const COUNT_TONES: Record<Tone, string> = {
   person: 'text-person',
@@ -43,12 +38,7 @@ const stoppedMark = (lane: BoardLane): Html | '' => {
     : html`<span data-stopped title="${stops.map(({ detail }) => detail).join('; ')}" class="inline-block max-w-full rounded-md bg-problem-soft px-2 py-0.5 text-xs font-semibold break-words text-problem">Stopped: ${stops.map(({ reason }) => reason).join(', ')}</span>`;
 };
 
-const polled = (iso: string | null, { timeZone, now }: MatrixClock): Html => {
-  if (iso === null) return html`never`;
-  const [date, time] = formatMinute(iso, timeZone).split(' ');
-  const day = date === formatDate(now.toISOString(), timeZone) ? '' : html`<span class="whitespace-nowrap">${date!.slice(5)}</span> `;
-  return html`<time datetime="${iso}" title="Last polled ${formatStarted(iso, timeZone)}">${day}${time}</time>`;
-};
+const polled = (iso: string | null, clock: ViewClock): Html => (iso === null ? html`never` : shortTime(iso, clock, 'Last polled'));
 
 const count = (stage: Stage, value: number): Html =>
   value === 0
@@ -64,14 +54,14 @@ const countsOf = ({ stages }: BoardLane): Record<Stage, number> =>
 const heading = (stage: Stage): Html =>
   html`<th scope="col" data-stage="${stage}" class="w-[8%] border-b border-line-strong px-2 pt-2.5 pb-2 text-right align-bottom text-xs leading-[17px] font-bold"><span class="block empty:hidden *:inline-block min-[90rem]:mr-[5px] min-[90rem]:inline-block min-[90rem]:align-[-2px]">${stageIcon(stage)}</span>${STAGE_MARKS[stage].label}</th>`;
 
-const row = (lane: BoardLane, clock: MatrixClock): Html =>
+const row = (lane: BoardLane, clock: ViewClock): Html =>
   html`<tr data-matrix-row="${lane.repository}" class="group">
     <th scope="row" class="border-b border-line py-2 pr-2 pl-4 text-left font-normal group-hover:bg-raised"><span class="flex flex-wrap items-center gap-x-2 gap-y-1">${repositoryName(lane)}${stoppedMark(lane)}</span></th>
     ${countCells(countsOf(lane), CELL)}
     <td data-polled class="${CELL} text-xs text-muted">${polled(lane.polledAt, clock)}</td>
   </tr>`;
 
-const table = ({ lanes, totals }: Board, clock: MatrixClock): Html =>
+const table = ({ lanes, totals }: Board, clock: ViewClock): Html =>
   html`<table class="hidden w-full table-fixed border-separate border-spacing-0 lg:table">
     <thead>
       <tr>
@@ -92,7 +82,7 @@ const table = ({ lanes, totals }: Board, clock: MatrixClock): Html =>
 
 const ITEM_TONES: Record<Tone, string> = { ...COUNT_TONES, landed: 'text-landed', problem: 'text-problem' };
 
-const item = (lane: BoardLane, clock: MatrixClock): Html => {
+const item = (lane: BoardLane, clock: ViewClock): Html => {
   const counts = countsOf(lane);
   return html`<li data-matrix-item="${lane.repository}" class="border-t border-line px-3.5 py-2.5">
     <div class="flex items-baseline gap-2 text-sm">
@@ -108,7 +98,7 @@ const item = (lane: BoardLane, clock: MatrixClock): Html => {
   </li>`;
 };
 
-const foldedList = ({ lanes }: Board, clock: MatrixClock): Html => {
+const foldedList = ({ lanes }: Board, clock: ViewClock): Html => {
   const stopped = lanes.filter((lane) => stopsOf(lane).length > 0).length;
   return html`<details id="matrix-list" data-matrix-list class="group/list lg:hidden">
     <summary class="flex min-h-[46px] cursor-pointer list-none items-center gap-2.5 px-3.5 text-sm font-bold [&::-webkit-details-marker]:hidden">
@@ -121,7 +111,7 @@ const foldedList = ({ lanes }: Board, clock: MatrixClock): Html => {
   </details>`;
 };
 
-export const renderMatrix = (board: Board, clock: MatrixClock): Html | '' =>
+export const renderMatrix = (board: Board, clock: ViewClock): Html | '' =>
   board.lanes.length === 0
     ? ''
     : html`<section data-matrix aria-label="Tickets by repository and stage" class="overflow-hidden rounded-[10px] border border-line bg-surface">${table(board, clock)}${foldedList(board, clock)}</section>`;

@@ -11,7 +11,7 @@ type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
 type Running = Activity['running'][number];
 
-const KIND_LABELS: Record<Running['kind'], string> = {
+export const KIND_LABELS: Record<Running['kind'], string> = {
   dispatch: 'dispatch',
   revision: 'revision',
   'conflict-resolution': 'conflict resolution',
