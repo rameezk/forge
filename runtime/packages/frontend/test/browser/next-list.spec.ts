@@ -52,3 +52,26 @@ for (const [width, height] of [[393, 852], [1024, 800], [1728, 1000], [3840, 150
     expect(await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
   });
 }
+
+test.describe('with script off', () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const [width, height] of [[393, 852], [1728, 1000]] as const) {
+    test(`given more requests than To refine shows at once ${width} wide, when the operator opens Show all, then the rest appear`, async ({ dashboard, page }) => {
+      const requests = Array.from({ length: 7 }, (_, index) => ({ number: index + 2, title: `Request ${index + 2}`, url: `https://github.com/rameezk/forge/issues/${index + 2}`, createdAt: '2026-09-28T10:00:00.000Z' }));
+      dashboard.store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: '2026-09-28T10:00:00.000Z', tickets: [], closed: [], requests });
+      await page.setViewportSize({ width, height });
+      await page.goto('/next');
+
+      const group = page.getByRole('region', { name: 'To refine' });
+      const last = group.getByRole('link', { name: 'Request 8' });
+      await expect(group.getByRole('link', { name: 'Request 5' })).toBeVisible();
+      await expect(last).toBeHidden();
+
+      await group.getByText('Show all 7').click();
+
+      await expect(last).toBeVisible();
+      await expect(group.getByText('Show fewer')).toBeVisible();
+    });
+  }
+});

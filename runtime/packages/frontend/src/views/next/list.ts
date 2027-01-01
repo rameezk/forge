@@ -2,7 +2,7 @@ import { isGithubUrl, RETRIED_GRADING_FAILURES, type AutoMergeOutlook, type Grad
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { CardUrgency } from '../../board.ts';
-import type { FailedRow, InReviewRow, OverviewList, RowSubject } from '../../overview-list.ts';
+import type { ByHandRow, FailedRow, InReviewRow, OverviewList, RowSubject } from '../../overview-list.ts';
 import { NOT_GRADED_TEXT } from '../../run-wording.ts';
 import { crossIcon, personIcon } from './icons.ts';
 
@@ -121,6 +121,9 @@ const renderFailedRow = (row: FailedRow): Html =>
     row.runId === null ? '' : renderOpenRun(row.runId),
   );
 
+const renderHandOffRow = (row: RowSubject): Html =>
+  renderRow(row, `#${row.number}`, html`${renderUrgency(row.urgency)}`, html`<p data-hand-off class="m-0 text-xs text-muted">Not handed off yet. Add forge:ready to hand it off.</p>`, '');
+
 interface Group {
   id: string;
   name: string;
@@ -129,12 +132,25 @@ interface Group {
   tone: string;
 }
 
+const SHOWN_AT_ONCE = 4;
+
+const renderRest = (name: string, rows: Html[]): Html | '' => {
+  const rest = rows.slice(SHOWN_AT_ONCE);
+  return rest.length === 0
+    ? ''
+    : html`<details data-more class="group/more">
+        <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2.5 border-t border-line px-3.5 text-[13px] hover:bg-raised lg:min-h-[38px] lg:px-4 [&::-webkit-details-marker]:hidden before:text-[0.6rem] before:text-muted before:content-['▶'] group-open/more:before:rotate-90"><span class="font-bold group-open/more:hidden">Show all ${rows.length}</span> <span class="hidden font-bold group-open/more:inline">Show fewer</span> <span class="text-muted group-open/more:hidden">${rest.length} more in ${name}</span></summary>
+        ${rest}
+      </details>`;
+};
+
 const renderGroup = ({ id, name, summary, icon, tone }: Group, rows: Html[]): Html | '' =>
   rows.length === 0
     ? ''
     : html`<section id="${id}" data-group aria-label="${name}" class="border-t border-line first:border-t-0">
       <header class="flex flex-wrap items-center gap-x-2.5 gap-y-1 bg-raised px-3.5 py-2 lg:px-4"><span class="inline-flex ${tone}">${icon}</span> <h2 class="m-0 text-sm font-bold ${tone}">${name}</h2> <span class="text-sm font-bold tabular-nums">${rows.length}</span> <span class="hidden text-xs text-muted lg:inline">${summary}</span></header>
-      ${rows}
+      ${rows.slice(0, SHOWN_AT_ONCE)}
+      ${renderRest(name, rows)}
     </section>`;
 
 const reviewSummary = (rows: readonly InReviewRow[]): string => {
@@ -144,10 +160,26 @@ const reviewSummary = (rows: readonly InReviewRow[]): string => {
   return `Pull requests open · ${parts.filter((part) => part !== null).join(', ')}`;
 };
 
-export const renderList = ({ inReview, failed }: OverviewList): Html | '' =>
-  inReview.length === 0 && failed.length === 0
+const renderPersonRow = (row: RowSubject): Html => renderRow(row, `#${row.number}`, html`${renderUrgency(row.urgency)}`, '', '');
+
+const renderByHandRow = (row: ByHandRow): Html =>
+  renderRow(
+    row,
+    `#${row.number}`,
+    html`${renderUrgency(row.urgency)} ${row.assignees.length === 0 ? '' : html`<span data-assigned class="${MUTED}">assigned to ${row.assignees.join(', ')}</span>`}`,
+    '',
+    '',
+  );
+
+const personGroup = (id: string, name: string, summary: string): Group => ({ id, name, summary, icon: personIcon('size-[13px]', 'A person acts here'), tone: 'text-person' });
+
+export const renderList = (list: OverviewList): Html | '' =>
+  Object.values(list).every((rows) => rows.length === 0)
     ? ''
     : html`<section id="needs-you" aria-label="Needs you" class="overflow-hidden rounded-xl border border-line bg-surface">
-      ${renderGroup({ id: 'in-review', name: 'In review', summary: reviewSummary(inReview), icon: personIcon('size-[13px]', 'A person acts here'), tone: 'text-person' }, inReview.map(renderInReviewRow))}
-      ${renderGroup({ id: 'failed', name: 'Failed', summary: 'The run did not land. Retry it or fix the ticket.', icon: crossIcon('size-[13px]'), tone: 'text-problem' }, failed.map(renderFailedRow))}
+      ${renderGroup(personGroup('in-review', 'In review', reviewSummary(list.inReview)), list.inReview.map(renderInReviewRow))}
+      ${renderGroup({ id: 'failed', name: 'Failed', summary: 'The run did not land. Retry it or fix the ticket.', icon: crossIcon('size-[13px]'), tone: 'text-problem' }, list.failed.map(renderFailedRow))}
+      ${renderGroup(personGroup('ready-for-human', 'Ready for human', 'Tickets to do by hand'), list.readyForHuman.map(renderByHandRow))}
+      ${renderGroup(personGroup('ready-for-agent', 'Ready for agent', 'Tickets to hand off to forge'), list.readyForAgent.map(renderHandOffRow))}
+      ${renderGroup(personGroup('to-refine', 'To refine', 'Requests waiting to be refined into tickets'), list.toRefine.map(renderPersonRow))}
     </section>`;
