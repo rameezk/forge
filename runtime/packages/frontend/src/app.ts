@@ -240,7 +240,6 @@ export const createApp = ({
     now: now.getTime(),
   });
 
-
   const nextDisplayOf = (c: Context, whoActs: WhoActs, now: Date): NextDisplay => ({
     ...displayOf(c),
     assets: nextAssets,
