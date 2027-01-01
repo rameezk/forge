@@ -622,20 +622,27 @@ export interface WidgetRow {
   kind: string;
   summary: string;
   narration?: string;
+  text?: string;
+  tool?: { name: string; argument: string };
   timestamp: string | undefined;
   failed: boolean;
 }
 
-const messageRow = (event: MessageEvent, prompt: MessageEvent | undefined): Pick<WidgetRow, 'kind' | 'summary'> => {
-  if (event === prompt) return { kind: 'prompt', summary: firstLine(event.text) };
-  if (event.role === 'user') return { kind: 'user', summary: firstLine(event.text) };
-  if (isThinkingOnly(event)) return { kind: 'thinking', summary: firstLine(event.thinking) };
-  return { kind: 'assistant', summary: firstLine(event.text) || firstLine(event.error ?? '') };
+const saidAs = (kind: string, said: string): Pick<WidgetRow, 'kind' | 'summary' | 'text'> => ({ kind, summary: firstLine(said), text: oneLine(said) });
+
+const messageRow = (event: MessageEvent, prompt: MessageEvent | undefined): Pick<WidgetRow, 'kind' | 'summary' | 'text'> => {
+  if (event === prompt) return saidAs('prompt', event.text);
+  if (event.role === 'user') return saidAs('user', event.text);
+  if (isThinkingOnly(event)) return saidAs('thinking', event.thinking);
+  return saidAs('assistant', oneLine(event.text) === '' ? (event.error ?? '') : event.text);
 };
 
-const toolSummary = (call: ToolCallEvent): string => [call.name, argumentSummary(call.arguments)].filter((part) => part !== '').join(' ');
+const toolRow = (call: ToolCallEvent): Pick<WidgetRow, 'kind' | 'summary' | 'tool'> => {
+  const tool = { name: call.name, argument: argumentSummary(call.arguments) };
+  return { kind: 'tool', summary: [tool.name, tool.argument].filter((part) => part !== '').join(' '), tool };
+};
 
-const rowOf = (entry: TranscriptEntry, prompt: MessageEvent | undefined, results: ToolResults): Pick<WidgetRow, 'kind' | 'summary' | 'narration' | 'timestamp'> => {
+const rowOf = (entry: TranscriptEntry, prompt: MessageEvent | undefined, results: ToolResults): Omit<WidgetRow, 'anchor' | 'failed'> => {
   switch (entry.type) {
     case 'subagent': {
       const narration = narrationOf(entry.events, entry.call === undefined ? undefined : results.get(entry.call));
@@ -649,7 +656,7 @@ const rowOf = (entry: TranscriptEntry, prompt: MessageEvent | undefined, results
     case 'message':
       return { ...messageRow(entry, prompt), timestamp: entry.timestamp };
     case 'tool_call':
-      return { kind: 'tool', summary: toolSummary(entry), timestamp: undefined };
+      return { ...toolRow(entry), timestamp: undefined };
     case 'retry':
       return { kind: 'retry', summary: retryLabel(entry), timestamp: undefined };
     case 'compaction':

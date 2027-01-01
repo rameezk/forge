@@ -8,6 +8,7 @@ import { runStateOf, statusBesideOutcome } from '../../outcome.ts';
 import { transcriptTurnHref, type LimitUse, type RunPage, type RunPageReason } from '../../run-page.ts';
 import { ESTIMATED_TITLE, LIST_PRICE_TITLE, OUTCOME_TITLE, PARTIAL_TITLE, PENDING_TITLE, STATUS_TITLE, SUBSCRIPTION_TITLE, UNBILLABLE_IDS_WARNING, UNBILLABLE_TITLE, UNCONFIRMED_ESTIMATE_TITLE, UNCONFIRMED_TITLE, unrecognizedModelWarning } from '../../run-wording.ts';
 import { workloadKindOf } from '../../workload-kind.ts';
+import { renderRecentActivity } from './activity.ts';
 import { ANVIL_ICON, CROSS_ICON, TICK_ICON } from './icons.ts';
 import { nextLayout } from './layout.ts';
 
@@ -176,6 +177,21 @@ const renderWarnings = ({ run, unbillable, stoppedNote }: RunPage): Html =>
     ${run.costStatus !== 'subscription' && unbillable ? html`<p class="${WARNING}" data-unbillable-ids>${UNBILLABLE_IDS_WARNING}</p>` : ''}
     ${run.unrecognizedModel === null ? '' : html`<p class="${WARNING}" data-unrecognized-model>${unrecognizedModelWarning(run.unrecognizedModel)}</p>`}`;
 
+const PAGE = 'flex min-w-0 flex-col gap-4 lg:grid lg:min-h-[calc(100dvh-var(--spacing-strip)-2.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_auto_minmax(18.75rem,1fr)] min-[150rem]:grid-cols-[48.75rem_minmax(0,1fr)]';
+
+const FIGURES = 'lg:col-span-2 min-[150rem]:col-span-1 min-[150rem]:col-start-1';
+
+const renderSide = (page: RunPage, timeZone: string): Html | '' => {
+  const { run, diagnosisOf, diagnoses, stoppedNote, unbillable } = page;
+  const warned = stoppedNote !== null || (run.costStatus !== 'subscription' && unbillable) || run.unrecognizedModel !== null;
+  if (!warned && diagnosisOf === null && diagnoses.length === 0) return '';
+  return html`<div class="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-5 lg:overflow-y-auto lg:contain-size" data-run-side>
+    ${renderWarnings(page)}
+    ${diagnosisOf === null ? '' : html`<p class="m-0">Diagnosis of <a href="${runHref(diagnosisOf.failedRunId)}" class="${LINK}" data-diagnosis-of>${diagnosisOf.failedRunId}</a></p>`}
+    ${renderDiagnosis(page, timeZone)}
+  </div>`;
+};
+
 const renderSpecLine = ({ title, spec }: TicketTitle): Html | '' => {
   if (spec === null) return '';
   const label = spec.title === title ? `Spec #${spec.number}` : `Spec #${spec.number} ${spec.title}`;
@@ -231,18 +247,18 @@ export const nextRunPage = (page: RunPage, display: NextDisplay, now: number): H
   const { run, ticketTitle, workload, dispatch, diagnosisOf } = page;
   const heading = ticketTitle?.title ?? run.worker;
   const kind = workloadKindOf(workload ?? undefined, dispatch ?? undefined, diagnosisOf !== null);
-  const body = html`<div class="flex min-w-0 flex-col gap-4">
-    <header class="min-w-0" data-run-head>
+  const side = renderSide(page, display.timeZone);
+  const body = html`<div class="${PAGE}">
+    <header class="min-w-0 lg:col-span-2" data-run-head>
       <p class="m-0 mb-2 text-xs"><a href="/workloads" class="${LINK}">&larr; Workloads</a></p>
       <h1 class="m-0 break-words text-xl font-extrabold tracking-tight">${heading}</h1>
       ${ticketTitle === null ? '' : renderSpecLine(ticketTitle)}
     </header>
-    ${renderOutcomeCard(page, kind, now)}
-    ${renderFacts(page, kind, display)}
-    ${diagnosisOf === null ? '' : html`<p class="m-0">Diagnosis of <a href="${runHref(diagnosisOf.failedRunId)}" class="${LINK}" data-diagnosis-of>${diagnosisOf.failedRunId}</a></p>`}
-    ${renderDiagnosis(page, display.timeZone)}
-    ${renderTiles(page)}
-    ${renderWarnings(page)}
+    <div class="min-w-0 ${FIGURES}">${renderOutcomeCard(page, kind, now)}</div>
+    <div class="min-w-0 ${FIGURES}">${renderFacts(page, kind, display)}</div>
+    <div class="min-w-0 ${FIGURES}">${renderTiles(page)}</div>
+    ${side}
+    ${renderRecentActivity(run, page.activity, display.timeZone, side !== '')}
   </div>`;
   return nextLayout(heading, 'workloads', `/runs/${encodeURIComponent(run.id)}`, display, body);
 };

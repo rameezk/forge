@@ -160,6 +160,11 @@ export const createApp = ({
 
   const queueDigest = (): string => createHash('sha256').update(JSON.stringify(queue())).digest('hex');
 
+  const transcriptSizeOf = (run: RunRecord | undefined): number | undefined => {
+    const ref = run?.transcriptRef ?? null;
+    return ref === null ? undefined : transcripts.size(ref);
+  };
+
   const pageCheck = (...more: (() => unknown)[]): (() => Check) => () => ({
     version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding(), ...more.map((part) => part())]),
     finished: false,
@@ -172,16 +177,15 @@ export const createApp = ({
     if (path === '/insights' && new URL(page, 'http://dashboard').searchParams.get('tab') === 'box') return pageCheck(() => isOldSample(store.box.latestSample(), clock().getTime()));
     if (NAV_PAGES.has(path) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return pageCheck();
     const nextRunId = runOfPage(NEXT_RUN_PAGE, page);
-    if (nextRunId !== undefined) return store.runs.getRun(nextRunId) === undefined ? undefined : pageCheck(() => outcomeOfRun(nextRunId)?.state);
+    if (nextRunId !== undefined) return store.runs.getRun(nextRunId) === undefined ? undefined : pageCheck(() => outcomeOfRun(nextRunId)?.state, () => transcriptSizeOf(store.runs.getRun(nextRunId)));
     const runId = runOfPage(DETAIL_PAGE, page);
     if (runId === undefined || store.runs.getRun(runId) === undefined) return undefined;
     return () => {
       const run = store.runs.getRun(runId);
-      const ref = run?.transcriptRef ?? null;
       const held = holding();
       const outcome = outcomeOfRun(runId);
       return {
-        version: JSON.stringify([store.dataVersion(), ref === null ? undefined : transcripts.size(ref), held, outcome?.state]),
+        version: JSON.stringify([store.dataVersion(), transcriptSizeOf(run), held, outcome?.state]),
         finished: run !== undefined && isRunPageSettled(run, outcome) && !held,
       };
     };
