@@ -6,6 +6,7 @@ import { formatElapsed } from '../format.ts';
 import { laneId } from '../attention.ts';
 import { isHeldByReviewLimit, reviewFull, type ReviewSlots } from '../review-limit.ts';
 import { runnerUpOf, type PullRequestRisk } from '../pull-request-review.ts';
+import { NOT_GRADED_TEXT } from '../run-wording.ts';
 import { type Rendered, externalLink, PILL, renderTimestamp, SECTION_TITLE, ERROR_CALLOUT, EMPTY, renderAttemptsLink, renderDate, type Display, PAGE_TITLE, layout, renderSegmented } from './shared.ts';
 import { detailSuffix, dispatchFailureText as failureText, repeatedStart } from '../outcome.ts';
 
@@ -92,14 +93,6 @@ const RISK_TONE: Record<RiskLevel, string> = {
 };
 
 const percent = (fraction: number): string => `${Math.round(fraction * 100)}%`;
-
-const NOT_GRADED_TEXT: Record<GradingAttempt['category'], string> = {
-  temporary: 'not graded',
-  setup: 'not graded',
-  bug: 'not graded',
-  declined: 'declined',
-  'too-large': 'too large',
-};
 
 const renderNotGraded = ({ category, message }: Pick<GradingAttempt, 'category' | 'message'>, attribute: 'data-risk' | 'data-urgency'): Rendered => {
   const retried = RETRIED_GRADING_FAILURES.includes(category);
