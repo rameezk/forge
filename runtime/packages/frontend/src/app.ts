@@ -18,7 +18,7 @@ import { boxSpanOf, parseBoxSpan } from './views/box-charts.ts';
 import { boxWorkloadOf, type BoxWorkload } from './views/box-workloads.ts';
 import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES } from './views/shared.ts';
-import type { AssetHrefs, NextAssetHrefs, Display, NextDisplay } from './display.ts';
+import type { AssetHrefs, NextAssetHrefs, Display, NextDisplay, Activity } from './display.ts';
 import { readBoard } from './board.ts';
 import { readLanded } from './landed.ts';
 import { readWhoActs, type WhoActs } from './who-acts.ts';
@@ -233,18 +233,27 @@ export const createApp = ({
 
   mountApi(app, store, clock, repositories, boardSettings, () => attentionItems(attentionInput()), queue);
 
-  const nextDisplayOf = (c: Context, whoActs: WhoActs): NextDisplay => ({
+  const activityAt = (now: Date): Activity => ({
+    running: queue().running,
+    runningLimit: maxConcurrent,
+    review: { ...store.workloads.reviewSlotsTaken(now.toISOString()), limit: maxOpenPullRequests },
+    now: now.getTime(),
+  });
+
+
+  const nextDisplayOf = (c: Context, whoActs: WhoActs, now: Date): NextDisplay => ({
     ...displayOf(c),
     assets: nextAssets,
-    counts: whoActs.counts,
+    activity: activityAt(now),
     box: store.box.latestSample(),
+    counts: whoActs.counts,
   });
 
   app.get('/next', (c) => {
     const now = clock();
     const board = readBoard(store, boardSettings, now);
     const whoActs = readWhoActs(store, boardSettings, now, board);
-    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs), board, whoActs, landed: readLanded(board, timeZone, now), runningLimit: maxConcurrent }));
+    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now), board, whoActs, landed: readLanded(board, timeZone, now), runningLimit: maxConcurrent }));
   });
 
   app.get(QUEUE_PATH, (c) => {

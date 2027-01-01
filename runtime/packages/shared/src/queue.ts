@@ -43,6 +43,11 @@ export interface RunningWork {
   urgency: DisplayedUrgencyGrade | null;
 }
 
+export interface RunClock {
+  since: string;
+  runId: string | null;
+}
+
 export type QueueWait =
   | { reason: 'full'; maxConcurrent: number }
   | { reason: 'review-limit'; open: number; maxOpenPullRequests: number };
@@ -58,7 +63,7 @@ export interface QueueNewWorkHold {
 
 export interface Queue {
   newWorkHeld: QueueNewWorkHold | null;
-  running: (RunningWork & Unblocked)[];
+  running: (RunningWork & RunClock & Unblocked)[];
   entries: (QueueEntry & { reason: string; wait: QueueWait | null } & Unblocked)[];
   reviewLimitAfter: number | null;
   held: (QueueEntry & { holds: QueueHold[] } & Unblocked)[];
@@ -200,13 +205,14 @@ const runningWork = (
     kind: 'revision' | 'conflict-resolution',
     workloads: readonly (RevisionRecord | ConflictResolutionRecord)[],
   ) =>
-    workloads.map(({ repository, number, url, state, startedAt }) => ({
+    workloads.map(({ repository, number, url, state, startedAt, runId }) => ({
       work: { kind, repository, number, url, title: closedTitle(titles, closes, repository, number), urgency: null },
       state,
       startedAt,
+      runId,
     }));
   return [
-    ...latestDispatches.map(({ repository, number, url, state, startedAt }) => ({
+    ...latestDispatches.map(({ repository, number, url, state, startedAt, runId }) => ({
       work: {
         kind: 'dispatch' as const,
         repository,
@@ -217,13 +223,17 @@ const runningWork = (
       },
       state,
       startedAt,
+      runId,
     })),
     ...pullRequests('revision', store.workloads.listRevisions(now)),
     ...pullRequests('conflict-resolution', store.workloads.listConflictResolutions(now)),
   ]
     .filter(({ state }) => state === 'running')
     .toSorted((a, b) => a.startedAt.localeCompare(b.startedAt))
-    .map(({ work }) => ({ ...work, ...unblocked(work) }));
+    .map(({ work, startedAt, runId }) => {
+      const run = runId === null ? undefined : store.runs.getRun(runId);
+      return { ...work, since: run?.harnessStartTime ?? run?.startTime ?? startedAt, runId: run?.id ?? null, ...unblocked(work) };
+    });
 };
 
 const withWaits = (

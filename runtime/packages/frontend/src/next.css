@@ -20,12 +20,18 @@
   --color-held: #EBC46A;
   --spacing-masthead: 3.125rem;
   --spacing-tabs: 2.875rem;
+  --spacing-rail: 13.5rem;
   --spacing-strip: 3.875rem;
   --spacing-rail-foot: 11rem;
 }
 @layer base {
   html {
     font-variant-ligatures: none;
+  }
+  @media (width >= 150rem) {
+    :root {
+      --spacing-rail: 15rem;
+    }
   }
   @media (width >= 64rem) {
     html {
