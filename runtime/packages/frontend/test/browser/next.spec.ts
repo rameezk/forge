@@ -222,6 +222,9 @@ test('given /next on a phone with a long page, when it is scrolled down, then th
   await scrollToEnd(page, 393, 852);
 
   for (const limit of limits) await expect(limit).not.toBeInViewport();
+  const counts = page.locator('[data-activity-strip] a[href^="/next#"]');
+  await expect(counts).toHaveCount(3);
+  for (const count of await counts.all()) await expect(count).toBeInViewport({ ratio: 1 });
   await expect(logo).toBeInViewport({ ratio: 1 });
   await expect(tabs).toBeInViewport({ ratio: 1 });
   expect((await boxOf(logo)).y).toBe(logoAt.y);
