@@ -9,7 +9,7 @@ test('given nothing running or waiting, when the queue route is requested, then 
   const res = await appOver(Store.open(':memory:'), undefined, { clock: () => NOW }).request('/api/queue');
 
   assert.equal(res.status, 200);
-  assert.deepEqual((await res.json()) as QueueView, { dashboard: '/queue', running: [], entries: [], reviewLimitAfter: null, held: [], blockers: [] });
+  assert.deepEqual((await res.json()) as QueueView, { dashboard: '/queue', newWorkHeld: null, running: [], entries: [], reviewLimitAfter: null, held: [], blockers: [] });
 });
 
 const seedQueue = (): Store => {

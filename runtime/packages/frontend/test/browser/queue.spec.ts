@@ -49,6 +49,26 @@ for (const [screen, viewport] of [['desktop', { width: 1280, height: 800 }], ['p
       expect(await sidewaysOverflow(page)).toBe(0);
     });
 
+    test('given the Queue page is showing that a low disk holds new work, when 10% is free again, then the line goes without a reload', async ({ dashboard, page }) => {
+      seed(dashboard.store);
+      dashboard.setDiskFree(0.09);
+      await page.goto('/queue');
+      await expect(page.locator('#live')).toHaveAttribute('data-state', 'live');
+      const line = page.locator('[data-queue-low-disk]');
+      await expect(line).toHaveText('New work is held because the disk is low');
+      const first = page.locator('[data-queue-entry]').first();
+      expect((await line.boundingBox())!.y).toBeLessThan((await first.boundingBox())!.y);
+      expect((await line.boundingBox())!.width).toBeCloseTo((await first.boundingBox())!.width, 0);
+      expect(await sidewaysOverflow(page)).toBe(0);
+      await page.locator('body').evaluate((element) => element.setAttribute('data-not-reloaded', ''));
+
+      dashboard.setDiskFree(0.1);
+
+      await expect(line).toHaveCount(0);
+      expect(await rows(page)).toEqual(['1 #1', '2 #2', '3 #3']);
+      await expect(page.locator('body[data-not-reloaded]')).toHaveCount(1);
+    });
+
     test('given more queued tickets than the review limit has room for, when the Queue page is opened, then a line across the list marks where it is reached', async ({ dashboard, page }) => {
       seed(dashboard.store);
       for (const number of [11, 12, 13]) {

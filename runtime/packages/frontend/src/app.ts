@@ -142,6 +142,7 @@ export const createApp = ({
     maxOpenPullRequests,
     order: dispatchOrder,
     quietPeriodSeconds,
+    disk,
   };
 
   const queue = () => readQueue(store, queueSettings, clock().toISOString());
