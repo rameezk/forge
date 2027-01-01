@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const stylesheet = readFileSync(new URL('../src/next.css', import.meta.url), 'utf8');
 
-const SURFACES = ['bg', 'surface', 'raised', 'problem-soft'];
+const SURFACES = ['bg', 'surface', 'raised', 'problem-soft', 'held-soft'];
 const DIVIDERS = ['line', 'line-strong'];
 const USES = [
   { use: 'text', minimum: 4.5, colours: ['fg', 'muted', 'person', 'forge', 'landed', 'problem', 'held'] },
@@ -57,6 +57,7 @@ test('given a text colour too weak for some surfaces, when measured, then the co
   assert.deepEqual(weakPairings(withColour('muted', '#808794')), [
     'text colour muted on raised measures 4.30:1, below 4.5:1',
     'text colour muted on problem-soft measures 4.36:1, below 4.5:1',
+    'text colour muted on held-soft measures 3.97:1, below 4.5:1',
   ]);
 });
 
