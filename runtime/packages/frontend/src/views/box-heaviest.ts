@@ -60,7 +60,7 @@ const cpuEntries = ({ run, figures }: FiguredRun): Ranked[] => {
   return cpus === null ? [] : [{ run, score: cpus, value: `${formatCpusBusy(cpus)} CPUs`, detail: html`${formatStepDuration(figures.cpuTimeUsec / 1000)} CPU time` }];
 };
 
-const largest = (ranked: Ranked[]): number => Math.max(1, ...ranked.map(({ score }) => score));
+const largest = (entries: Ranked[]): number => Math.max(0, ...entries.map(({ score }) => score)) || 1;
 
 const memoryRanking = (entries: Ranked[], { workloadMemory: { limitBytes }, memory }: BoxSample): Ranking => {
   const base = { list: 'memory' as const, title: 'Most memory', entries };

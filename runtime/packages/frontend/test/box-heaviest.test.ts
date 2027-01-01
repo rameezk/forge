@@ -12,7 +12,7 @@ const DAY = 24 * HOUR;
 
 const minutesAgo = (minutes: number): string => new Date(Date.parse(NOW) - minutes * 60_000).toISOString();
 
-const dashboard = (t: TestContext): Store => {
+const dashboard = (t: TestContext, cpus: number | null = 4): Store => {
   const store = Store.open(':memory:');
   t.after(() => store.close());
   store.box.recordSample({
@@ -22,7 +22,7 @@ const dashboard = (t: TestContext): Store => {
     cpuTotals: { busy: 0, total: 0 },
     cpu: 0.5,
     nixMemoryBytes: 0,
-    cpus: 4,
+    cpus,
     disk: { space: 0.5, inodes: 0.5 },
   });
   return store;
@@ -141,4 +141,14 @@ test('given no workload with figures in the range, when the Box tab is opened, t
   const page = await opened(dashboard(t));
 
   for (const list of ['memory', 'cpu'] as const) assert.match(textOf(listOf(page, list)), /No workload with figures ran in the last 24 hours\.$/, list);
+});
+
+test('given the box\'s CPU count is unknown and every workload averaged under one CPU, when the Box tab is opened, then Most CPU measures them against the highest', async (t) => {
+  const store = dashboard(t, null);
+  ran(store, 'higher', { cpus: 0.5 });
+  ran(store, 'lower', { cpus: 0.25 });
+
+  const page = await opened(store);
+
+  assert.deepEqual([barOf(entryOf(page, 'cpu', 'higher')), barOf(entryOf(page, 'cpu', 'lower'))], [100, 50]);
 });
