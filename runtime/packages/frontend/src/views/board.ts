@@ -1,7 +1,8 @@
 import { html, raw } from 'hono/html';
 import { GATE_LABELS, isGithubRepository, isGithubUrl, isInRepository, notGradedTitle, RETRIED_GRADING_FAILURES, type Assignee, type Blocker, type DispatchRecord, type FailingGate, type GradingAttempt, type PullRequestWorkloadRecord, type RiskLevel, type SpecRef, type Store, type Ticket, type UrgencyLevel } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { isUntracked, readBoard, STAGES, type Board, type BoardCard, type BoardLane, type BoardSettings, type BoardStages, type CardUrgency, type SpecBand, type Stage } from '../board.ts';
+import { AUTO_MERGED_TITLE, AWAITING_REDISPATCH_TITLE, BOARD_STAGES, cardDestination, HOLD_TITLE, PAUSED_TITLE, REVIEW_HELD_TITLE, SAMPLED_TITLE } from '../board-card.ts';
+import { readBoard, STAGES, type Board, type BoardCard, type BoardLane, type BoardSettings, type BoardStages, type CardUrgency, type SpecBand, type Stage } from '../board.ts';
 import { formatElapsed } from '../format.ts';
 import { laneId } from '../attention.ts';
 import { isHeldByReviewLimit, reviewFull, type ReviewSlots } from '../review-limit.ts';
@@ -10,21 +11,9 @@ import { NOT_GRADED_TEXT } from '../run-wording.ts';
 import { type Rendered, externalLink, PILL, renderTimestamp, SECTION_TITLE, ERROR_CALLOUT, EMPTY, renderAttemptsLink, renderDate, type Display, PAGE_TITLE, layout, renderSegmented } from './shared.ts';
 import { detailSuffix, failedTicketText, repeatedStart } from '../outcome.ts';
 
-const HUMAN = 'Needs a human in the loop';
+const PERSON_STAGES: ReadonlySet<Stage> = new Set(['to-refine', 'ready-for-human', 'in-review']);
 
-const HEADINGS: Record<Stage, { title: string; subtitle: string; hint: string | null; person: boolean }> = {
-  'to-refine': { title: 'To refine', subtitle: HUMAN, hint: null, person: true },
-  blocked: { title: 'Blocked', subtitle: 'Waiting on open blockers', hint: null, person: false },
-  'ready-for-human': { title: 'Ready for human', subtitle: HUMAN, hint: null, person: true },
-  'ready-for-agent': { title: 'Ready for agent', subtitle: 'Not handed off yet', hint: 'Add forge:ready to hand off', person: false },
-  'waiting-for-slot': { title: 'Waiting for slot', subtitle: 'Handed off, waiting for a slot', hint: null, person: false },
-  running: { title: 'Running', subtitle: 'An agent is working on it', hint: null, person: false },
-  'in-review': { title: 'In review', subtitle: HUMAN, hint: null, person: true },
-  failed: { title: 'Failed', subtitle: 'Agent run failed', hint: 'Set forge:ready to retry', person: false },
-  done: { title: 'Done', subtitle: 'Closed in the last 7 days', hint: null, person: false },
-};
-
-const COLUMNS = STAGES.map((key) => ({ key, ...HEADINGS[key] }));
+const COLUMNS = STAGES.map((key) => ({ key, ...BOARD_STAGES[key], person: PERSON_STAGES.has(key) }));
 
 const ROW_GRID = 'sm:grid sm:grid-cols-[repeat(9,minmax(8.5rem,1fr))]';
 
@@ -121,13 +110,13 @@ const renderRisk = (risk: PullRequestRisk): Rendered => {
 };
 
 const renderHold = (): Rendered =>
-  html`<p class="${MUTED_LINE}"><span data-hold title="A maintainer put forge:hold on this pull request, so forge does not auto-merge it" class="${PILL} ${HELD_TONE}">held</span></p>`;
+  html`<p class="${MUTED_LINE}"><span data-hold title="${HOLD_TITLE}" class="${PILL} ${HELD_TONE}">held</span></p>`;
 
 const renderSampled = (): Rendered =>
-  html`<p class="${MUTED_LINE}"><span data-sampled title="Forge would have auto-merged this pull request and left it for a maintainer to review" class="${PILL} ${HUMAN_TONE}">sampled</span></p>`;
+  html`<p class="${MUTED_LINE}"><span data-sampled title="${SAMPLED_TITLE}" class="${PILL} ${HUMAN_TONE}">sampled</span></p>`;
 
 const renderPaused = (): Rendered =>
-  html`<p class="${MUTED_LINE}"><span data-paused title="Auto-merge is paused: this pull request would have auto-merged and waits for a maintainer's review" class="${PILL} ${HUMAN_TONE}">paused</span></p>`;
+  html`<p class="${MUTED_LINE}"><span data-paused title="${PAUSED_TITLE}" class="${PILL} ${HUMAN_TONE}">paused</span></p>`;
 
 const renderGates = (gates: readonly FailingGate[]): Rendered =>
   gates.length === 0
@@ -171,7 +160,7 @@ const renderBlockers = ({ blockedBy, unreadableBlockers }: Ticket, github: strin
 
 const renderAwaitingRedispatch = (ticket: Ticket): Rendered =>
   ticket.awaitingRedispatch === true
-    ? html`<p class="${MUTED_LINE}"><span data-awaiting-redispatch title="The latest ready-for-agent came from someone without write access, or someone else edited the ticket or its spec after it. A maintainer applies ready-for-agent again to approve it." class="${PILL} ${AWAITING_TONE} whitespace-nowrap gap-1! px-1.5!">awaiting re-dispatch</span></p>`
+    ? html`<p class="${MUTED_LINE}"><span data-awaiting-redispatch title="${AWAITING_REDISPATCH_TITLE}" class="${PILL} ${AWAITING_TONE} whitespace-nowrap gap-1! px-1.5!">awaiting re-dispatch</span></p>`
     : '';
 
 const renderBlocked = ({ ticket }: { ticket: Ticket }, github: string): Rendered =>
@@ -187,11 +176,11 @@ const BUILT_BY_PERSON_ICON = personIcon('Built by a person');
 const renderDone = ({ ticket, dispatch, risk }: BoardCard & { stage: 'done' }, timeZone: string): Rendered => {
   const pullRequest = dispatch?.pullRequest;
   const merged = pullRequest != null && pullRequest.state === 'merged';
-  return html`<p class="${MUTED_LINE}">${merged ? html`<span data-merged class="${PILL} ${MERGED_TONE}">merged</span> ${risk !== null && risk !== 'grading' && 'outcome' in risk && risk.outcome === 'auto-merged' ? html`<span data-auto-merged title="Merged by forge's Reviewer App without a person" class="${PILL} ${MERGED_TONE}">auto-merged</span> ` : ''}${isGithubUrl(pullRequest.url) ? externalLink(pullRequest.url, `PR #${pullRequest.number}`) : html`PR #${pullRequest.number}`} ` : ''}${renderTimestamp(ticket.closedAt, timeZone)}${ticket.forHuman ? html` <span class="ml-1 inline-flex align-middle">${BUILT_BY_PERSON_ICON}</span>` : ''}</p>`;
+  return html`<p class="${MUTED_LINE}">${merged ? html`<span data-merged class="${PILL} ${MERGED_TONE}">merged</span> ${risk !== null && risk !== 'grading' && 'outcome' in risk && risk.outcome === 'auto-merged' ? html`<span data-auto-merged title="${AUTO_MERGED_TITLE}" class="${PILL} ${MERGED_TONE}">auto-merged</span> ` : ''}${isGithubUrl(pullRequest.url) ? externalLink(pullRequest.url, `PR #${pullRequest.number}`) : html`PR #${pullRequest.number}`} ` : ''}${renderTimestamp(ticket.closedAt, timeZone)}${ticket.forHuman ? html` <span class="ml-1 inline-flex align-middle">${BUILT_BY_PERSON_ICON}</span>` : ''}</p>`;
 };
 
 const renderHeld = (): Rendered =>
-  html`<p class="${MUTED_LINE}"><span data-held title="Held back until a pull request is merged or closed" class="${PILL} ${HELD_TONE}">held: review limit</span></p>`;
+  html`<p class="${MUTED_LINE}"><span data-held title="${REVIEW_HELD_TITLE}" class="${PILL} ${HELD_TONE}">held: review limit</span></p>`;
 
 const renderDetails = (card: BoardCard, github: string, { timeZone, now }: PageContext): Rendered => {
   switch (card.stage) {
@@ -221,28 +210,13 @@ interface Destination {
   external: boolean;
 }
 
-const runDestination = (runId: string | null, number: number): Destination | null =>
-  runId === null ? null : { href: `/runs/${encodeURIComponent(runId)}`, label: `Open run for #${number}`, external: false };
-
-const pullRequestDestination = (dispatch: DispatchRecord | undefined): Destination | null => {
-  const pullRequest = dispatch?.pullRequest;
-  return pullRequest == null || !isGithubUrl(pullRequest.url) ? null : { href: pullRequest.url, label: `Open PR #${pullRequest.number}`, external: true };
+const destinationOf = (card: BoardCard): Destination | null => {
+  const destination = cardDestination(card);
+  if (destination === null) return null;
+  return destination.to === 'run'
+    ? { href: `/runs/${encodeURIComponent(destination.runId)}`, label: destination.label, external: false }
+    : { href: destination.href, label: destination.label, external: true };
 };
-
-const workDestination = ({ stage, ticket, dispatch, runId }: BoardCard): Destination | null => {
-  switch (stage) {
-    case 'running':
-    case 'failed':
-      return runDestination(runId, ticket.number);
-    case 'in-review':
-      return pullRequestDestination(dispatch);
-    default:
-      return null;
-  }
-};
-
-const destinationOf = (card: BoardCard): Destination | null =>
-  workDestination(card) ?? (isGithubUrl(card.ticket.url) ? { href: card.ticket.url, label: `Open ${card.stage === 'running' && isUntracked(card.ticket) ? card.ticket.subject : 'issue'} #${card.ticket.number}`, external: true } : null);
 
 const CARD_LINK = 'absolute inset-0 cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
@@ -434,5 +408,5 @@ export const boardPage = ({ store, settings, now, group, display }: BoardInput):
             ${lanes.map((lane) => renderLane(lane, grouping === 'spec', review, context))}
           </div>
         </div>`}`;
-  return layout('Board', 'board', true, display, body, 'always');
+  return layout('Board', 'board', true, display, body, 'always', '/next/board');
 };

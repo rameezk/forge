@@ -1,5 +1,5 @@
 import { QUEUE_PATH } from '@forge/shared';
-import { html } from 'hono/html';
+import { html, raw } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { NextDisplay } from '../../display.ts';
 import { INSIGHTS_TABS, TAB_LABELS } from '../../insights-tabs.ts';
@@ -10,11 +10,11 @@ import { renderForgeStatus } from './forge-status.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
-export type NextPage = 'overview' | 'workloads';
+export type NextPage = 'overview' | 'board' | 'workloads';
 
 const PAGES: { page: NextPage | null; href: string; label: string }[] = [
   { page: 'overview', href: '/next', label: 'Overview' },
-  { page: null, href: '/', label: 'Board' },
+  { page: 'board', href: '/next/board', label: 'Board' },
   { page: null, href: QUEUE_PATH, label: 'Queue' },
   { page: 'workloads', href: '/workloads', label: 'Workloads' },
   { page: null, href: '/insights', label: 'Insights' },
@@ -58,7 +58,7 @@ const renderPageFooter = ({ timeZone, deploy, box }: NextDisplay, currentUiHref:
     <a href="${currentUiHref}" data-ui-switch class="rounded-sm text-fg underline decoration-line-strong underline-offset-3">Back to the current UI</a>
   </footer>`;
 
-export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: NextDisplay, body: Html): Html =>
+export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: NextDisplay, body: Html, fit = false): Html =>
   html`<!doctype html>
     <html lang="en" class="scheme-dark">
       <head>
@@ -72,12 +72,12 @@ export const nextLayout = (title: string, current: NextPage, currentUiHref: stri
         <script src="${display.assets.idiomorph}" defer></script>
         <script src="${display.assets.client}" defer></script>
       </head>
-      <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[var(--spacing-rail)_minmax(0,1fr)] has-data-box-readings:[--spacing-rail-foot:19rem] ${RAIL_BACKDROP}">
+      <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[var(--spacing-rail)_minmax(0,1fr)] has-data-box-readings:[--spacing-rail-foot:19rem] ${RAIL_BACKDROP} ${fit ? 'lg:h-dvh lg:grid-rows-[minmax(0,1fr)]' : ''}">
         ${renderPageHeader(current, display)}
-        <div class="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:pt-strip">
-          <main>
+        <div class="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:pt-strip ${fit ? 'lg:flex lg:min-h-0 lg:flex-col' : ''}">
+          <main${fit ? raw(' class="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"') : ''}>
             ${renderAttentionBand(display)}
-            <div class="px-4 py-5 lg:px-6">${body}</div>
+            <div class="px-4 py-5 lg:px-6 ${fit ? 'lg:flex lg:min-h-0 lg:flex-1 lg:flex-col' : ''}">${body}</div>
           </main>
         </div>
         ${renderPageFooter(display, currentUiHref)}

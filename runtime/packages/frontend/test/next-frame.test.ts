@@ -33,7 +33,7 @@ test('given the new UI, when /next is requested, then the menu bar lists the pag
 
   assert.deepEqual(linksIn(menu), [
     ['Overview', '/next'],
-    ['Board', '/'],
+    ['Board', '/next/board'],
     ['Queue', '/queue'],
     ['Workloads', '/workloads'],
     ['Insights', '/insights'],
@@ -99,7 +99,7 @@ test('given a page of the current UI, when it is requested, then its header hold
     const header = (await pageOf(path)).match(/<header[\s\S]*?<\/header>/)![0];
 
     const link = header.match(/<a\s[^>]*\bdata-ui-switch\b[^>]*>[\s\S]*?<\/a>/)?.[0] ?? '';
-    assert.deepEqual(linksIn(link), [['Try the new UI', '/next']], path);
+    assert.deepEqual(linksIn(link), [['Try the new UI', path === '/' ? '/next/board' : '/next']], path);
   }
 });
 
@@ -125,7 +125,7 @@ test('given every kind of problem forge can have, when /next is requested, then 
 
   assert.equal(textOf(bandOf(body)), textOf(bandOf(current)));
   assert.equal(bandOf(body).match(/<p[\s>]/g)?.length, 6);
-  assert.deepEqual(linksIn(bandOf(body)), linksIn(bandOf(current)));
+  assert.deepEqual(linksIn(bandOf(body)), linksIn(bandOf(current)).map(([label, href]) => [label, href.replace(/^\/#/, '/next/board#')]));
   assert.ok(body.indexOf('<main') < body.indexOf('data-attention-band'));
   assert.ok(body.indexOf('data-attention-band') < body.indexOf('<h1'));
 });

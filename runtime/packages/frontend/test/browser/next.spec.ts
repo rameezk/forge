@@ -21,6 +21,8 @@ const expectRail = async (page: Page, width: number, height: number) => {
 test('given the current Board and a light appearance, when the operator follows the switch and back, then /next is dark in between', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Try the new UI' }).click();
+  await expect(page).toHaveURL('/next/board');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Overview' }).click();
 
   await expect(page).toHaveURL('/next');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('0 things need you');
