@@ -35,29 +35,24 @@ const renderInsightsViews = (): Html =>
   </ul>`;
 
 const renderMenuBar = (current: NextPage): Html =>
-  html`<nav data-menu-bar aria-label="Main" class="px-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-2.5 lg:py-2">
+  html`<nav data-menu-bar aria-label="Main" class="px-1 max-lg:sticky max-lg:top-masthead max-lg:z-10 max-lg:border-b max-lg:border-line max-lg:bg-surface lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-2.5 lg:py-2">
     <ul class="m-0 flex list-none p-0 max-lg:*:flex-auto lg:flex-col lg:gap-0.5">
       ${PAGES.map(({ page, href, label }) => html`<li>${menuLink(href, label, page === current)}${href === '/insights' ? renderInsightsViews() : ''}</li>`)}
     </ul>
   </nav>`;
 
-const LIVE_INDICATOR = "inline-flex items-center gap-1.5 before:size-1.5 before:rounded-full before:bg-current before:content-[''] data-[state=live]:before:bg-landed data-[state=reconnecting]:before:bg-held";
-
 const RAIL_BACKDROP = "lg:before:col-start-1 lg:before:row-start-1 lg:before:border-r lg:before:border-line lg:before:bg-surface lg:before:content-['']";
 
-const renderPageHeader = (current: NextPage, { assets, counts }: NextDisplay): Html =>
-  html`<header class="sticky top-0 z-10 border-b border-line bg-surface lg:col-start-1 lg:row-start-1 lg:flex lg:h-[calc(100dvh-var(--spacing-rail-foot))] lg:flex-col lg:self-start lg:border-r lg:border-b-0">
-    <div class="flex h-masthead shrink-0 items-center justify-between gap-2.5 border-b border-line px-3.5 lg:block lg:h-strip lg:border-b-0 lg:px-0">
-      <a href="/next" class="flex items-center gap-2 text-base font-extrabold tracking-tight text-fg no-underline lg:h-full lg:gap-2.5 lg:px-5"><img src="${assets.logo}" alt="" width="28" height="28" class="size-6 lg:size-7" />Forge</a>
-      ${renderActivityStrip(counts)}
-    </div>
+const renderPageHeader = (current: NextPage, { assets, counts, activity, version }: NextDisplay): Html =>
+  html`<header class="max-lg:contents lg:sticky lg:top-0 lg:z-10 lg:col-start-1 lg:row-start-1 lg:flex lg:h-[calc(100dvh-var(--spacing-rail-foot))] lg:flex-col lg:self-start lg:border-r lg:border-line lg:bg-surface">
+    <a href="/next" class="flex h-masthead shrink-0 items-center gap-2 px-3.5 text-base font-extrabold tracking-tight text-fg no-underline max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:self-start lg:h-strip lg:gap-2.5 lg:px-5"><img src="${assets.logo}" alt="" width="28" height="28" class="size-6 lg:size-7" />Forge</a>
+    ${renderActivityStrip(counts, activity, version)}
     ${renderMenuBar(current)}
   </header>`;
 
-const renderPageFooter = ({ timeZone, version, deploy, box }: NextDisplay, currentUiHref: string): Html =>
+const renderPageFooter = ({ timeZone, deploy, box }: NextDisplay, currentUiHref: string): Html =>
   html`<footer data-rail-foot class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-3.5 pt-4 pb-5 text-xs text-muted lg:sticky lg:bottom-0 lg:col-start-1 lg:row-start-1 lg:max-h-rail-foot lg:flex-col lg:self-end lg:overflow-y-auto lg:border-r lg:bg-surface lg:flex-nowrap lg:items-start lg:justify-start lg:gap-1.5 lg:px-5 lg:py-4">
     ${renderRailReadings(box)}
-    <span id="live" role="status" data-live${version === undefined ? '' : html` data-version="${version}"`} hidden class="${LIVE_INDICATOR}"></span>
     <span>Times in <span class="text-fg">${timeZone}</span></span>
     ${renderForgeStatus(deploy ?? null)}
     <a href="${currentUiHref}" data-ui-switch class="rounded-sm text-fg underline decoration-line-strong underline-offset-3">Back to the current UI</a>
@@ -77,7 +72,7 @@ export const nextLayout = (title: string, current: NextPage, currentUiHref: stri
         <script src="${display.assets.idiomorph}" defer></script>
         <script src="${display.assets.client}" defer></script>
       </head>
-      <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] min-[150rem]:grid-cols-[15rem_minmax(0,1fr)] has-data-box-readings:[--spacing-rail-foot:19rem] ${RAIL_BACKDROP}">
+      <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[var(--spacing-rail)_minmax(0,1fr)] has-data-box-readings:[--spacing-rail-foot:19rem] ${RAIL_BACKDROP}">
         ${renderPageHeader(current, display)}
         <div class="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:pt-strip">
           <main>
