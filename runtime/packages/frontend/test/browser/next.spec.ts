@@ -236,6 +236,9 @@ for (const width of [320, 393] as const) {
     await page.goto('/next');
 
     const logo = await boxOf(page.getByRole('banner').getByRole('link', { name: 'Forge', exact: true }));
+    for (const [index, icon] of ['person', 'anvil', 'cross'].entries()) {
+      await expect(countLinks(page)[index]!.locator(`[data-icon="${icon}"]`)).toBeVisible();
+    }
     const counts = await Promise.all(countLinks(page).map(boxOf));
     for (const count of counts) {
       expect(count.x).toBeGreaterThanOrEqual(logo.x + logo.width);
