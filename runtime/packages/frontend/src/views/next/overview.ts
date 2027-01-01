@@ -4,7 +4,9 @@ import type { Board } from '../../board.ts';
 import type { NextDisplay } from '../../display.ts';
 import type { Landed } from '../../landed.ts';
 import type { WhoActs } from '../../who-acts.ts';
+import { readOverviewList } from '../../overview-list.ts';
 import { nextLayout } from './layout.ts';
+import { renderList } from './list.ts';
 import { renderMatrix } from './matrix.ts';
 import { renderSummary } from './summary.ts';
 import { renderTimeline } from './timeline.ts';
@@ -30,6 +32,7 @@ export const overviewPage = ({ display, board, whoActs, landed, queue, runningLi
       <h1 class="m-0 text-[22px] leading-7 font-extrabold tracking-tight lg:text-[23px] lg:leading-[30px]">${needsAPerson} ${needsAPerson === 1 ? 'thing needs' : 'things need'} you</h1>
       ${renderSummary(board, whoActs, landed, runningLimit)}
       ${renderMatrix(board, { timeZone: display.timeZone, now })}
+      ${renderList(readOverviewList(board, whoActs))}
       ${renderTimeline(queue, runningLimit, { timeZone: display.timeZone, now })}
     </div>`,
   );

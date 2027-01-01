@@ -1,4 +1,4 @@
-import type { DispatchState, RunStatus } from '@forge/shared';
+import type { DispatchState, GradingAttempt, RunStatus } from '@forge/shared';
 
 export const UNCONFIRMED_TITLE = "forge could not confirm OpenRouter's billed cost for every generation, so this may not be the whole cost";
 
@@ -33,4 +33,12 @@ export const STATUS_TITLE: Record<RunStatus, string> = {
   running: 'The harness is still running',
   interrupted: 'The harness was stopped before it finished',
   exceeded: 'The harness was stopped at its budget or timeout',
+};
+
+export const NOT_GRADED_TEXT: Record<GradingAttempt['category'], string> = {
+  temporary: 'not graded',
+  setup: 'not graded',
+  bug: 'not graded',
+  declined: 'declined',
+  'too-large': 'too large',
 };
