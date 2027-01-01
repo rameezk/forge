@@ -4,7 +4,7 @@ import type { DiagnosisCategory, DiagnosisEvidence, DiagnosisRecord, DiagnosisSt
 import type { Assignee, Blocker, PollFailure } from './frontier.ts';
 import type { RiskLevel } from './store/grades.ts';
 import type { UrgencyGrade } from './store/urgency.ts';
-import type { QueueEntry, QueueHold, QueueWait } from './queue.ts';
+import type { QueueEntry, QueueHold, QueueNewWorkHold, QueueWait } from './queue.ts';
 import type { QueueBlocker } from './queue-blockers.ts';
 import type { Unblocked } from './queue-chains.ts';
 import type { FailingGate } from './auto-merge-verdict.ts';
@@ -266,6 +266,7 @@ export interface QueueHeldView extends QueueWorkView {
 
 export interface QueueView {
   dashboard: string;
+  newWorkHeld: QueueNewWorkHold | null;
   running: QueueWorkView[];
   entries: QueueEntryView[];
   reviewLimitAfter: number | null;

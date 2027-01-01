@@ -424,10 +424,13 @@ export const renderSegmented = (control: string, label: string, options: readonl
     ({ label: name, href, current }, index) => html`<a href="${href}"${current ? html` aria-current="true"` : ''} class="px-3 py-1 no-underline ${current ? 'bg-raised font-semibold text-fg' : 'text-muted hover:text-fg'}${index === 0 ? '' : ' border-l border-line'}">${name}</a>`,
   )}</div></div>`;
 
-export const renderRangePresets = (label: string, current: string | undefined, hrefOf: (range: string) => string, leading: { key: string; label: string }[] = []): Rendered =>
+export const renderPresetChips = <Key extends string>(label: string, presets: readonly { key: Key; label: string }[], current: string | undefined, hrefOf: (key: Key) => string): Rendered =>
   html`<nav class="flex flex-wrap gap-2" aria-label="${label}" data-range-presets>
-    ${[...leading, { key: ANY_TIME, label: ANY_TIME_LABEL }, ...RANGE_PRESETS].map(
+    ${presets.map(
       ({ key, label: name }) =>
         html`<a href="${hrefOf(key)}" class="${CHIP} ${current === key ? CHIP_CURRENT : CHIP_IDLE}" data-range-preset="${key}"${current === key ? html` aria-current="true"` : ''}>${name}</a>`,
     )}
   </nav>`;
+
+export const renderRangePresets = (label: string, current: string | undefined, hrefOf: (range: string) => string, leading: { key: string; label: string }[] = []): Rendered =>
+  renderPresetChips(label, [...leading, { key: ANY_TIME, label: ANY_TIME_LABEL }, ...RANGE_PRESETS], current, hrefOf);

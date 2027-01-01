@@ -7,7 +7,6 @@ import {
   readQueue,
   Store,
   diskReadingOf,
-  holdsNewWork,
   LOW_DISK_HOLD,
   type DiskReading,
   type Queue,
@@ -24,12 +23,13 @@ const USAGE = 'usage: forge-dispatch-pass';
 
 const NOT_CHECKED = 'its default branch rules have not been checked yet';
 
-const settingsOf = (config: RuntimeConfig): QueueSettings => ({
+const settingsOf = (config: RuntimeConfig, disk: DiskReading): QueueSettings => ({
   repositories: config.repositories ?? {},
   maxConcurrent: maxConcurrentOf(config),
   maxOpenPullRequests: maxOpenPullRequestsOf(config),
   order: dispatchOrderOf(config),
   quietPeriodSeconds: quietPeriodOf(config),
+  disk,
 });
 
 const waitLine = (wait: QueueWait): string => {
@@ -85,7 +85,7 @@ export const main = async (
   const store = Store.open(join(stateDirOf(env), 'forge.db'));
   let queue: Queue;
   try {
-    queue = readQueue(store, settingsOf(config), new Date().toISOString());
+    queue = readQueue(store, settingsOf(config, disk ?? diskReadingOf(stateDirOf(env))), new Date().toISOString());
   } finally {
     store.close();
   }
@@ -106,7 +106,7 @@ export const main = async (
     console.error(`${repository}: no new work, ${failures?.join('; ') ?? NOT_CHECKED}`);
   }
 
-  const held = holdsNewWork(disk ?? diskReadingOf(stateDirOf(env)));
+  const held = queue.newWorkHeld !== null;
   if (held) console.error(LOW_DISK_HOLD);
 
   const starting: QueueEntry[] = [];

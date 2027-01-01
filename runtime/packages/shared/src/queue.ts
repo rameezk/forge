@@ -1,4 +1,5 @@
 import { certainUrgencies, rankDispatches, type DispatchOrder, type DispatchRaises, type DispatchRanking, type DispatchRef } from './dispatch-order.ts';
+import { holdsNewWork, type DiskReading } from './disk.ts';
 import { ticketKey, type DispatchRecord } from './dispatch.ts';
 import { blockersOutside, type QueueBlocker } from './queue-blockers.ts';
 import { awaitsStart, unblockChains, type Unblocked } from './queue-chains.ts';
@@ -21,6 +22,7 @@ export interface QueueSettings {
   maxOpenPullRequests: number | null;
   order: DispatchOrder;
   quietPeriodSeconds: number;
+  disk: DiskReading;
 }
 
 export type RepositoryTicket = Ticket & { repository: string };
@@ -50,7 +52,12 @@ export type QueueHold =
   | { reason: 'no-ticket-worker' }
   | { reason: 'branch-rules'; failures: string[] | null };
 
+export interface QueueNewWorkHold {
+  reason: 'low-disk';
+}
+
 export interface Queue {
+  newWorkHeld: QueueNewWorkHold | null;
   running: (RunningWork & Unblocked)[];
   entries: (QueueEntry & { reason: string; wait: QueueWait | null } & Unblocked)[];
   reviewLimitAfter: number | null;
@@ -308,6 +315,7 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
     [...current, ...entries].flatMap((work) => ticketsOf(work).map((number) => ticketKey(work.repository, number))),
   );
   return {
+    newWorkHeld: holdsNewWork(settings.disk) ? { reason: 'low-disk' } : null,
     running: current,
     entries: withWaits(store, settings, now, startable).map((entry) => ({
       ...entry,
