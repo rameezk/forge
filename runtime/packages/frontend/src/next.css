@@ -19,11 +19,17 @@
   --color-held: #EBC46A;
   --spacing-masthead: 3.125rem;
   --spacing-tabs: 2.875rem;
+  --spacing-strip: 3.875rem;
   --spacing-rail-foot: 11rem;
 }
 @layer base {
   html {
     font-variant-ligatures: none;
+  }
+  @media (width >= 64rem) {
+    html {
+      scroll-padding-top: var(--spacing-strip);
+    }
   }
   @media (width < 64rem) {
     html {
