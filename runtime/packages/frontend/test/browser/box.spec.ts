@@ -207,3 +207,16 @@ test('given workloads in the last day, when the Box tab is opened on a wide wind
   await expect(page.locator('[data-bar="brief"] span')).toBeHidden();
   expect(await overlapping(page.locator('[data-bar]'))).toBe(0);
 });
+
+test('given short workloads that only just clear each other, when the Box tab is opened just wide enough for the narrower bars, then their bars still stay apart', async ({ dashboard, page }) => {
+  sampled(dashboard.store, 0, 0.4);
+  ran(dashboard.store, 'earlier', 3, 0.01, 11);
+  ran(dashboard.store, 'later', 3 - 21.8 / 60, 0.01, 12);
+  await page.setViewportSize({ width: 640, height: 800 });
+
+  await page.goto('/insights?tab=box');
+
+  const earlier = (await page.locator('[data-bar="earlier"]').boundingBox())!;
+  const later = (await page.locator('[data-bar="later"]').boundingBox())!;
+  expect(later.y > earlier.y || later.x >= earlier.x + earlier.width).toBe(true);
+});

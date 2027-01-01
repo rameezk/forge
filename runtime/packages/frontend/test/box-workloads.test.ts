@@ -107,7 +107,7 @@ test('given workloads running at the same time and some too short to see, when t
     ran(store, 'just-started', 0.01, null);
   });
 
-  assert.deepEqual(overlapping(page, ids, 'lane', 1.5), []);
+  assert.deepEqual(overlapping(page, ids, 'lane', 1.6), []);
   assert.deepEqual(overlapping(page, ids, 'narrow-lane', 12), []);
   assert.deepEqual(['first', 'second', 'third', 'later', 'just-started'].map((id) => laneOf(barOf(page, id), 'lane')), [0, 1, 2, 0, 0]);
   assert.match(workloadsOf(page), /--lanes: 3; --narrow-lanes: 3/);

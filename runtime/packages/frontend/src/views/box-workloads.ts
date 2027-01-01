@@ -1,8 +1,8 @@
 import { html } from 'hono/html';
 import { scaleLinear } from 'd3-scale';
-import type { DispatchRecord, DispatchState, RunFigures, RunPullRequestWorkload, RunRecord, RunStatus } from '@forge/shared';
+import type { DispatchRecord, DispatchState, RunFigures, RunPullRequestWorkload, RunRecord } from '@forge/shared';
 import { averageCpusBusy, formatCpusBusy, formatMemory, formatMinute, formatStepDuration } from '../format.ts';
-import { runOutcomeOf } from '../outcome.ts';
+import { runOutcomeOf, runStateOf } from '../outcome.ts';
 import { across, down, renderFigure, renderLegend, renderTicks, showsBars, type Axis } from './box-charts.ts';
 import { CARD, WORKLOAD_TONE, type Rendered } from './shared.ts';
 import { workloadKindOf } from './workload-cell.ts';
@@ -15,8 +15,6 @@ export interface BoxWorkload {
   endTime: string | null;
   figures: string[];
 }
-
-const STATE_OF_STATUS: Record<RunStatus, DispatchState> = { running: 'running', success: 'done', error: 'failed', interrupted: 'failed', exceeded: 'failed' };
 
 const nameOf = (run: RunRecord, runWorkload: RunPullRequestWorkload | undefined, dispatch: DispatchRecord | undefined, diagnosis: boolean): string => {
   const subject =
@@ -49,25 +47,23 @@ export const boxWorkloadOf = (
 ): BoxWorkload => ({
   runId: run.id,
   name: nameOf(run, runWorkload, dispatch, diagnosis),
-  state: runOutcomeOf(runWorkload?.workload, dispatch)?.state ?? STATE_OF_STATUS[run.status],
+  state: runStateOf(run.status, runOutcomeOf(runWorkload?.workload, dispatch)),
   startTime: run.startTime,
   endTime: run.endTime,
   figures: figureLinesOf(run, figures),
 });
 
-const WIDEST_SHARE_OF_A_MINIMUM_BAR = { narrow: 12, wide: 1.5 };
+const SHARE_OF_THE_NARROWEST_ROWS_A_MINIMUM_BAR_TAKES = { narrow: 12, wide: 1.6 };
 
-const BAR_STYLE: Record<DispatchState, string> = {
-  done: `border border-success ${WORKLOAD_TONE.done}`,
-  failed: `border-2 border-error ${WORKLOAD_TONE.failed}`,
-  running: `border border-dashed border-fg ${WORKLOAD_TONE.running}`,
+const STATE_STYLE: Record<DispatchState, { label: string; border: string }> = {
+  done: { label: 'Done', border: 'border border-success' },
+  failed: { label: 'Failed', border: 'border-2 border-error' },
+  running: { label: 'Running', border: 'border border-dashed border-fg' },
 };
 
-const STATE_KEYS = [
-  { label: 'Done', key: 'h-2.5 border border-success bg-success-soft' },
-  { label: 'Failed', key: 'h-2.5 border-2 border-error bg-error-soft' },
-  { label: 'Running', key: 'h-2.5 border border-dashed border-fg bg-raised' },
-];
+const toneOf = (state: DispatchState): string => `${STATE_STYLE[state].border} ${WORKLOAD_TONE[state]}`;
+
+const STATE_KEYS = (['done', 'failed', 'running'] as const).map((state) => ({ label: STATE_STYLE[state].label, key: `h-2.5 ${toneOf(state)}` }));
 
 interface Bar {
   workload: BoxWorkload;
@@ -98,13 +94,13 @@ const hoverOf = ({ name, state, startTime, endTime, figures }: BoxWorkload, { ti
 
 const renderBar = ({ workload, left, width }: Bar, lane: number, narrowLane: number, axis: Axis): Rendered => {
   const { runId, name, state } = workload;
-  return html`<a href="/runs/${runId}" data-bar="${runId}" data-state="${state}" aria-label="${name}, ${state}" title="${hoverOf(workload, axis)}" class="@container absolute box-border block h-6 overflow-hidden rounded no-underline top-[calc(var(--narrow-lane)*1.75rem)] sm:top-[calc(var(--lane)*1.75rem)] left-[min(var(--left),calc(100%-var(--bar-min)))] w-[max(var(--width),var(--bar-min))] [--bar-min:1.5rem] sm:[--bar-min:0.5rem] ${BAR_STYLE[state]}" style="--left: ${left.toFixed(2)}%; --width: ${width.toFixed(2)}%; --lane: ${lane}; --narrow-lane: ${narrowLane}"><span class="hidden truncate px-1 text-[0.7rem] leading-[1.35rem] sm:@min-[3.5rem]:block">${name}</span></a>`;
+  return html`<a href="/runs/${runId}" data-bar="${runId}" data-state="${state}" aria-label="${name}, ${state}" title="${hoverOf(workload, axis)}" class="@container absolute box-border block h-6 overflow-hidden rounded no-underline top-[calc(var(--narrow-lane)*1.75rem)] sm:top-[calc(var(--lane)*1.75rem)] left-[min(var(--left),calc(100%-var(--bar-min)))] w-[max(var(--width),var(--bar-min))] [--bar-min:1.5rem] sm:[--bar-min:0.5rem] ${toneOf(state)}" style="--left: ${left.toFixed(2)}%; --width: ${width.toFixed(2)}%; --lane: ${lane}; --narrow-lane: ${narrowLane}"><span class="hidden truncate px-1 text-[0.7rem] leading-[1.35rem] sm:@min-[3.5rem]:block">${name}</span></a>`;
 };
 
 const renderRows = (workloads: BoxWorkload[], axis: Axis): Rendered => {
   const bars = workloads.map((workload) => barOf(workload, axis));
-  const wide = lanesOf(bars, WIDEST_SHARE_OF_A_MINIMUM_BAR.wide);
-  const narrow = lanesOf(bars, WIDEST_SHARE_OF_A_MINIMUM_BAR.narrow);
+  const wide = lanesOf(bars, SHARE_OF_THE_NARROWEST_ROWS_A_MINIMUM_BAR_TAKES.wide);
+  const narrow = lanesOf(bars, SHARE_OF_THE_NARROWEST_ROWS_A_MINIMUM_BAR_TAKES.narrow);
   return html`<div data-box-rows class="relative h-[calc(var(--narrow-lanes)*1.75rem)] sm:h-[calc(var(--lanes)*1.75rem)]" style="--lanes: ${Math.max(...wide) + 1}; --narrow-lanes: ${Math.max(...narrow) + 1}">
     ${bars.map((bar, index) => renderBar(bar, wide[index]!, narrow[index]!, axis))}
   </div>`;
