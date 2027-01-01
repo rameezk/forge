@@ -20,13 +20,12 @@ const pageOf = async (path: string, options: Parameters<typeof appOver>[2] = {})
   return response.text();
 };
 
-test('given the new UI, when /next is requested, then the page holds only the Overview heading', async () => {
+test('given nothing needs attention, when /next is requested, then the Overview has its headline and no attention band', async () => {
   const body = await pageOf('/next');
 
   const main = body.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '';
-  assert.equal(textOf(main), 'Overview');
+  assert.match(main, /<h1[^>]*>0 things need you<\/h1>/);
   assert.doesNotMatch(main, /data-attention-band/);
-  assert.match(main, /<h1[^>]*>Overview<\/h1>/);
 });
 
 test('given the new UI, when /next is requested, then the menu bar lists the pages, each without a counterpart linking to the current UI', async () => {
