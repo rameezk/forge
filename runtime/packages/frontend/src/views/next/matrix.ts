@@ -1,5 +1,7 @@
+import { isGithubRepository } from '@forge/shared';
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
+import { areBranchRulesFailing } from '../../attention.ts';
 import { STAGES, type Board, type BoardLane, type Stage } from '../../board.ts';
 import { formatDate, formatMinute, formatStarted } from '../../format.ts';
 import { STAGE_MARKS, stageIcon, type Tone } from './stages.ts';
@@ -21,14 +23,17 @@ const COUNT_TONES: Record<Tone, string> = {
 
 const CELL = 'border-b border-line px-2 py-2 text-right tabular-nums group-hover:bg-raised last:pr-4';
 const TOTAL_CELL = 'bg-raised px-2 py-2.5 text-right font-bold tabular-nums last:pr-4';
-const REPOSITORY_LINK = 'rounded-sm font-bold break-words text-fg no-underline hover:underline';
+const REPOSITORY_NAME = 'min-w-0 font-bold break-words text-fg';
+const REPOSITORY_LINK = `${REPOSITORY_NAME} rounded-sm no-underline hover:underline`;
 
 const repositoryName = ({ repository, github }: BoardLane): Html =>
-  html`<a href="https://github.com/${github}" target="_blank" rel="noopener noreferrer" class="${REPOSITORY_LINK}">${repository}</a>`;
+  isGithubRepository(github)
+    ? html`<a href="https://github.com/${github}" target="_blank" rel="noopener noreferrer" class="${REPOSITORY_LINK}">${repository}</a>`
+    : html`<span class="${REPOSITORY_NAME}">${repository}</span>`;
 
 const stopsOf = ({ lastError, branchRules }: BoardLane): { reason: string; detail: string }[] => [
   ...(lastError === null ? [] : [{ reason: 'last poll failed', detail: lastError.message }]),
-  ...(branchRules === null || branchRules.length === 0 ? [] : [{ reason: 'branch rules failing', detail: branchRules.join('; ') }]),
+  ...(areBranchRulesFailing(branchRules) ? [{ reason: 'branch rules failing', detail: branchRules.join('; ') }] : []),
 ];
 
 const stoppedMark = (lane: BoardLane): Html | '' => {
@@ -85,27 +90,23 @@ const table = ({ lanes, totals }: Board, clock: MatrixClock): Html =>
     </tfoot>
   </table>`;
 
-const ITEM_TONES: Record<Tone, string> = {
-  person: 'text-person',
-  forge: 'text-fg',
-  neutral: 'text-fg',
-  landed: 'text-landed',
-  problem: 'text-problem',
-};
+const ITEM_TONES: Record<Tone, string> = { ...COUNT_TONES, landed: 'text-landed', problem: 'text-problem' };
 
-const item = (lane: BoardLane, clock: MatrixClock): Html =>
-  html`<li data-matrix-item="${lane.repository}" class="border-t border-line px-3.5 py-2.5">
+const item = (lane: BoardLane, clock: MatrixClock): Html => {
+  const counts = countsOf(lane);
+  return html`<li data-matrix-item="${lane.repository}" class="border-t border-line px-3.5 py-2.5">
     <div class="flex items-baseline gap-2 text-sm">
       <span class="min-w-0">${repositoryName(lane)}</span>
       <span class="ml-auto whitespace-nowrap text-xs text-muted tabular-nums">${lane.polledAt === null ? 'never polled' : html`polled ${polled(lane.polledAt, clock)}`}</span>
     </div>
     <div class="mt-1 empty:hidden">${stoppedMark(lane)}</div>
     <p class="m-0 mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs leading-[19px] text-muted">
-      ${STAGES.filter((stage) => lane.stages[stage].length > 0).map(
-        (stage) => html`<span class="whitespace-nowrap"><strong class="tabular-nums ${ITEM_TONES[STAGE_MARKS[stage].tone]}">${lane.stages[stage].length}</strong> ${STAGE_MARKS[stage].label.toLowerCase()}</span> `,
+      ${STAGES.filter((stage) => counts[stage] > 0).map(
+        (stage) => html`<span class="whitespace-nowrap"><strong class="tabular-nums ${ITEM_TONES[STAGE_MARKS[stage].tone]}">${counts[stage]}</strong> ${STAGE_MARKS[stage].label.toLowerCase()}</span> `,
       )}
     </p>
   </li>`;
+};
 
 const foldedList = ({ lanes }: Board, clock: MatrixClock): Html => {
   const stopped = lanes.filter((lane) => stopsOf(lane).length > 0).length;

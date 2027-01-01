@@ -68,6 +68,18 @@ test('given the folded list opened on a phone, when a live update arrives, then 
   await expect(matrixOf(page).getByRole('listitem').first()).toBeVisible();
 });
 
+test('given a long repository name with nowhere to break, when /next is opened 1024 wide, then it wraps inside its column', async ({ dashboard, page }) => {
+  seed(dashboard.store);
+  const repository = 'a_very_long_repository_name_without_any_break';
+  dashboard.store.frontier.replaceFrontier({ repository, github: `rameezk/${repository}`, polledAt: '2026-09-28T10:00:00.000Z', tickets: [], closed: [], requests: [] });
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto('/next');
+
+  const heading = matrixOf(page).getByRole('row', { name: repository }).getByRole('rowheader');
+
+  expect(await sidewaysOverflow(heading)).toBeLessThanOrEqual(0);
+});
+
 for (const width of [1024, 1728, 3840] as const) {
   test(`given two repositories ${width} wide, when /next is opened, then the matrix is a table that fits, with no folded list`, async ({ dashboard, page }) => {
     seed(dashboard.store);

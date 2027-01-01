@@ -139,3 +139,13 @@ test('given the matrix, when /next is opened, then it also holds a folded list o
     ['ledger', 'ledger polled 10-31 09:05 Stopped: branch rules failing 1 to refine 1 ready for human 1 ready for agent'],
   ]);
 });
+
+test('given a repository whose GitHub name is not one, when /next is opened, then the matrix names it without a link', async () => {
+  const store = Store.open(':memory:');
+  store.frontier.replaceFrontier({ repository: 'odd', github: 'rameezk/odd/../../login', polledAt: NOW.toISOString(), tickets: [], closed: [], requests: [] });
+
+  const matrix = await matrixOf(store);
+
+  assert.match(textOf(matrix), /odd/);
+  assert.doesNotMatch(matrix, /<a\s/);
+});
