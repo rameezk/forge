@@ -58,8 +58,16 @@ const renderPageFooter = ({ timeZone, deploy, box }: NextDisplay, currentUiHref:
     <a href="${currentUiHref}" data-ui-switch class="rounded-sm text-fg underline decoration-line-strong underline-offset-3">Back to the current UI</a>
   </footer>`;
 
-export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: NextDisplay, body: Html): Html =>
-  html`<!doctype html>
+const FITTED = {
+  column: 'min-[150rem]:flex min-[150rem]:flex-col',
+  box: 'min-[150rem]:flex min-[150rem]:flex-1 min-[150rem]:flex-col',
+};
+
+const SCROLLING: typeof FITTED = { column: '', box: '' };
+
+export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: NextDisplay, body: Html, { fitsUltrawide = false }: { fitsUltrawide?: boolean } = {}): Html => {
+  const fit = fitsUltrawide ? FITTED : SCROLLING;
+  return html`<!doctype html>
     <html lang="en" class="scheme-dark">
       <head>
         <meta charset="utf-8" />
@@ -74,12 +82,13 @@ export const nextLayout = (title: string, current: NextPage, currentUiHref: stri
       </head>
       <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[var(--spacing-rail)_minmax(0,1fr)] has-data-box-readings:[--spacing-rail-foot:19rem] ${RAIL_BACKDROP}">
         ${renderPageHeader(current, display)}
-        <div class="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:pt-strip">
-          <main>
+        <div class="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:pt-strip ${fit.column}">
+          <main class="${fit.box}">
             ${renderAttentionBand(display)}
-            <div class="px-4 py-5 lg:px-6">${body}</div>
+            <div class="px-4 py-5 lg:px-6 ${fit.box}">${body}</div>
           </main>
         </div>
         ${renderPageFooter(display, currentUiHref)}
       </body>
     </html>`;
+};
