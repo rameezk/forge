@@ -41,7 +41,7 @@ const renderTags = (work: Work, rest: Html): Html =>
 
 const CHIP = 'inline-flex h-[22px] items-center rounded-full bg-raised px-[9px] font-semibold whitespace-nowrap';
 
-const ROW = "relative grid grid-cols-1 border-b border-line py-[11px] pr-3.5 pl-[38px] last:border-b-0 before:absolute before:top-0 before:bottom-0 before:left-[17px] before:border-l-2 before:border-line-strong before:content-[''] first:before:top-5 last:before:bottom-auto last:before:h-5 only:before:hidden [grid-template-areas:'title'_'tags'_'action'] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-4 lg:py-2 lg:pr-4 lg:pl-11 lg:[grid-template-areas:'title_action'_'tags_action']";
+const ROW = "relative grid grid-cols-1 border-b border-line py-[11px] pr-3.5 pl-[38px] last:border-b-0 before:absolute before:top-0 before:bottom-0 before:left-[17px] before:border-l-2 before:border-line-strong before:content-[''] first:before:top-5 last:before:bottom-auto last:before:h-5 only:before:hidden [grid-template-areas:'title'_'tags'_'action'] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:py-2 lg:pr-4 lg:pl-11 lg:[grid-template-areas:'title_action'_'tags_action']";
 
 const RUNNING_MARK = 'absolute top-[13px] left-2.5 size-4 rounded-full bg-forge ring-4 ring-forge/25';
 
@@ -49,7 +49,7 @@ const renderSince = (iso: string, clock: ViewClock, label: string): Html =>
   html`<span class="whitespace-nowrap text-muted tabular-nums lg:ml-auto">since ${shortTime(iso, clock, label)}</span>`;
 
 const renderOpenRun = (href: string): Html =>
-  html`<a href="${href}" class="mt-[9px] inline-flex h-11 items-center justify-center rounded-lg border border-line-strong px-[13px] text-[13.5px] font-bold whitespace-nowrap text-fg no-underline [grid-area:action] hover:bg-raised lg:mt-0">Open run</a>`;
+  html`<a href="${href}" class="mt-[9px] inline-flex h-11 items-center justify-center rounded-lg border border-line-strong px-[13px] text-[13.5px] font-bold whitespace-nowrap text-fg no-underline [grid-area:action] hover:bg-raised lg:mt-0 lg:ml-4">Open run</a>`;
 
 const renderRunning = (work: Running, clock: ViewClock): Html => {
   const run = work.runId === null ? null : `/next/runs/${encodeURIComponent(work.runId)}`;
