@@ -11,7 +11,7 @@ export interface RunNames {
 
 const WORKLOAD_KIND_LABEL = { revision: 'revision', 'conflict-resolution': 'conflict resolution' } as const;
 
-const workloadKindOf = (runWorkload: RunPullRequestWorkload | undefined, dispatch: DispatchRecord | undefined, diagnosis: boolean): string | null =>
+export const workloadKindOf = (runWorkload: RunPullRequestWorkload | undefined, dispatch: DispatchRecord | undefined, diagnosis: boolean): string | null =>
   diagnosis ? 'diagnosis' : runWorkload !== undefined ? WORKLOAD_KIND_LABEL[runWorkload.kind] : dispatch !== undefined ? 'dispatch' : null;
 
 const renderRunPullRequest = (pullRequestWorkload: PullRequestWorkloadRecord | undefined): Rendered =>

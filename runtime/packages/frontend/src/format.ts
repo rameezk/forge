@@ -97,7 +97,7 @@ export const formatMemory = (bytes: number): string => (bytes < 1024 ** 3 ? `${M
 
 export const formatCpusBusy = (cpus: number): string => (cpus > 0 && cpus < 0.01 ? '<0.01' : cpus.toFixed(2));
 
-export const averageCpusBusy = (run: RunRecord, { cpuTimeUsec }: RunFigures): number | null => {
+export const averageCpusBusy = (run: Pick<RunRecord, 'startTime' | 'endTime' | 'aliveAt'>, { cpuTimeUsec }: RunFigures): number | null => {
   const measuredUntil = run.endTime ?? run.aliveAt;
   const milliseconds = measuredUntil === null ? 0 : Date.parse(measuredUntil) - Date.parse(run.startTime);
   return milliseconds > 0 ? cpuTimeUsec / 1000 / milliseconds : null;

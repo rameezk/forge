@@ -15,6 +15,7 @@ import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderBox, renderCo
 import { isOldSample } from './views/box.ts';
 import type { RunNames } from './views/workload-cell.ts';
 import { boxSpanOf, parseBoxSpan } from './views/box-charts.ts';
+import { boxWorkloadOf, type BoxWorkload } from './views/box-workloads.ts';
 import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES } from './views/shared.ts';
 import type { AssetHrefs, NextAssetHrefs, Display } from './display.ts';
@@ -240,8 +241,8 @@ export const createApp = ({
 
   app.get('/runs', (c) => c.redirect(`/workloads${new URL(c.req.url).search}`));
 
-  const runNamesAt = (now: string): RunNames => {
-    const pullRequestWorkloads = new Map<string, RunPullRequestWorkload>([
+  const pullRequestWorkloadsByRun = (now: string): Map<string, RunPullRequestWorkload> =>
+    new Map<string, RunPullRequestWorkload>([
       ...store.workloads.listRevisions(now).flatMap((workload): [string, RunPullRequestWorkload][] =>
         workload.runId === null ? [] : [[workload.runId, { kind: 'revision', workload }]],
       ),
@@ -249,13 +250,18 @@ export const createApp = ({
         workload.runId === null ? [] : [[workload.runId, { kind: 'conflict-resolution', workload }]],
       ),
     ]);
-    return {
-      pullRequestWorkloads,
-      dispatches: store.workloads.mapRunDispatches(now),
-      diagnoses: new Set(store.diagnoses.listDiagnoses(now).map(({ runId }) => runId)),
-      titles: store.workloads.mapRunTicketTitles(),
-    };
-  };
+
+  const runNamesAt = (now: string): RunNames => ({
+    pullRequestWorkloads: pullRequestWorkloadsByRun(now),
+    dispatches: store.workloads.mapRunDispatches(now),
+    diagnoses: new Set(store.diagnoses.listDiagnoses(now).map(({ runId }) => runId)),
+    titles: store.workloads.mapRunTicketTitles(),
+  });
+
+  const boxWorkloadsBetween = (from: string, to: string, { pullRequestWorkloads, dispatches, diagnoses }: RunNames): BoxWorkload[] =>
+    store.runs.runsBetween(from, to).map(({ run, figures }) =>
+      boxWorkloadOf(run, figures, pullRequestWorkloads.get(run.id), dispatches.get(run.id), diagnoses.has(run.id)),
+    );
 
   app.get('/workloads', (c) => {
     const shown = displayOf(c);
@@ -312,8 +318,10 @@ export const createApp = ({
       const now = clock().getTime();
       const span = boxSpanOf(query.span);
       const since = new Date(now - span.ms).toISOString();
+      const until = new Date(now).toISOString();
       const samples = store.box.samplesSince(since);
-      return c.html(renderBox({ latest: store.box.latestSample(), samples, now, span, figuredRuns: store.runs.listFiguredRunsSince(since), names: runNamesAt(new Date(now).toISOString()) }, query, shown));
+      const names = runNamesAt(until);
+      return c.html(renderBox({ latest: store.box.latestSample(), samples, now, span, workloads: boxWorkloadsBetween(since, until, names), figuredRuns: store.runs.listFiguredRunsSince(since), names }, query, shown));
     }
     if (query.tab === 'risk') {
       const options = store.grades.riskOptions();

@@ -29,7 +29,7 @@ const renderEntry = ({ run, score, value, detail }: Ranked, ceiling: number, { p
       <span class="whitespace-nowrap font-semibold tabular-nums">${value}</span>
     </div>
     <div aria-hidden="true" class="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
-      <div data-bar class="h-full bg-series-1" style="width: ${Math.min(100, (score / ceiling) * 100)}%"></div>
+      <div data-share class="h-full bg-series-1" style="width: ${Math.min(100, (score / ceiling) * 100)}%"></div>
     </div>
     <div class="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 text-[0.8rem] text-muted tabular-nums">
       <div class="min-w-0 wrap-anywhere [&_.block]:mr-2 [&_.block]:inline [&_.block]:text-[0.8rem]">${renderWorkloadCell(run.ticket, pullRequestWorkloads.get(run.id), dispatches.get(run.id), diagnoses.has(run.id))}</div>

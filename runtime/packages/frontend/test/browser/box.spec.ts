@@ -145,6 +145,84 @@ for (const width of [320, 390]) {
   });
 }
 
+const HOUR = 60 * MINUTE;
+
+const ran = (store: Store, id: string, hoursAgo: number, hours: number, number: number): void =>
+  store.runs.insertRun(
+    runRecord({
+      id,
+      startTime: new Date(Date.now() - hoursAgo * HOUR).toISOString(),
+      endTime: new Date(Date.now() - (hoursAgo - hours) * HOUR).toISOString(),
+      ticket: { repository: 'forge', number, url: `https://github.com/rameezk/forge/issues/${number}` },
+    }),
+  );
+
+const overlapping = async (bars: Locator): Promise<number> => {
+  const boxes = await Promise.all((await bars.all()).map(async (bar) => (await bar.boundingBox())!));
+  return boxes.flatMap((a, index) => boxes.slice(index + 1).filter((b) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5)).length;
+};
+
+const workloadsSeeded = (store: Store): void => {
+  sampled(store, 0, 0.4);
+  ran(store, 'long', 20, 8, 11);
+  ran(store, 'beside', 19, 6, 12);
+  ran(store, 'brief', 6, 0.02, 13);
+  ran(store, 'next', 5.9, 0.02, 14);
+  ran(store, 'latest', 0.03, 0.02, 15);
+};
+
+for (const width of [320, 390]) {
+  test.describe(`on a ${width}px phone`, () => {
+    test.use({ viewport: { width, height: 800 }, hasTouch: true });
+
+    test('given workloads in the last day, when a bar is tapped on the Box tab, then its run opens, and the bars have no names, stay apart and widen nothing', async ({ dashboard, page }) => {
+      workloadsSeeded(dashboard.store);
+      await page.goto('/insights?tab=box');
+      const bars = page.locator('[data-bar]');
+
+      await expect(bars).toHaveCount(5);
+      expect(await overlapping(bars)).toBe(0);
+      for (const bar of await bars.all()) {
+        const { width: wide, height } = (await bar.boundingBox())!;
+        expect(Math.min(wide, height)).toBeGreaterThanOrEqual(23.5);
+        await expect(bar.locator('span')).toBeHidden();
+      }
+      expect(await page.locator('html').evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
+
+      await page.locator('[data-bar="brief"]').tap();
+
+      await expect(page).toHaveURL(/\/runs\/brief$/);
+    });
+  });
+}
+
+test('given workloads in the last day, when the Box tab is opened on a wide window, then the bars share the charts\' time axis, name themselves where there is room and stay apart', async ({ dashboard, page }) => {
+  workloadsSeeded(dashboard.store);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await page.goto('/insights?tab=box');
+
+  const plot = (await page.locator('[data-box-chart="cpu"]').getByRole('img').boundingBox())!;
+  const rows = (await page.locator('[data-box-rows]').boundingBox())!;
+  expect([rows.x, rows.width]).toEqual([plot.x, plot.width]);
+  await expect(page.locator('[data-bar="long"]').getByText('forge #11')).toBeVisible();
+  await expect(page.locator('[data-bar="brief"] span')).toBeHidden();
+  expect(await overlapping(page.locator('[data-bar]'))).toBe(0);
+});
+
+test('given short workloads that only just clear each other, when the Box tab is opened just wide enough for the narrower bars, then their bars still stay apart', async ({ dashboard, page }) => {
+  sampled(dashboard.store, 0, 0.4);
+  ran(dashboard.store, 'earlier', 3, 0.01, 11);
+  ran(dashboard.store, 'later', 3 - 21.8 / 60, 0.01, 12);
+  await page.setViewportSize({ width: 640, height: 800 });
+
+  await page.goto('/insights?tab=box');
+
+  const earlier = (await page.locator('[data-bar="earlier"]').boundingBox())!;
+  const later = (await page.locator('[data-bar="later"]').boundingBox())!;
+  expect(later.y > earlier.y || later.x >= earlier.x + earlier.width).toBe(true);
+});
+
 for (const width of [390, 1280]) {
   test(`given a killed command and a killed Nix build, when the Box tab is opened ${width}px wide, then pointing at either mark or just beside it finds which was killed`, async ({ dashboard, page }) => {
     for (let minutesAgo = 12 * 60; minutesAgo >= 0; minutesAgo -= 1) sampled(dashboard.store, minutesAgo, 0.4, 0.9, { killedCommands: minutesAgo === 480 ? 1 : 0, killedBuilds: minutesAgo === 0 ? 1 : 0 });
@@ -167,7 +245,7 @@ for (const width of [390, 1280]) {
   });
 }
 
-const ran = (store: Store, id: string, title: string, cpus: number): void => {
+const ranNamed = (store: Store, id: string, title: string, cpus: number): void => {
   const ticket = { repository: 'a-repository-with-a-very-long-name-to-wrap', number: 1204, url: 'https://github.com/rameezk/forge/issues/1204' };
   const startTime = new Date(Date.now() - 40 * MINUTE).toISOString();
   store.runs.insertRun(runRecord({ id, ticket, startTime, endTime: new Date(Date.now() - 10 * MINUTE).toISOString() }));
@@ -178,8 +256,8 @@ const ran = (store: Store, id: string, title: string, cpus: number): void => {
 for (const width of [320, 390, 1280]) {
   test(`given workloads with long names, when the Box tab is opened ${width}px wide, then the two lists sit ${width < 768 ? 'one under the other' : 'side by side'}, nothing widens the page and tapping an entry opens its run`, async ({ dashboard, page }) => {
     sampled(dashboard.store, 0, 0.4);
-    ran(dashboard.store, 'first', 'Carry-one-name-across-a-ticket-without-a-single-space-to-break-on-anywhere', 3);
-    ran(dashboard.store, 'second', 'A shorter title', 2);
+    ranNamed(dashboard.store, 'first', 'Carry-one-name-across-a-ticket-without-a-single-space-to-break-on-anywhere', 3);
+    ranNamed(dashboard.store, 'second', 'A shorter title', 2);
     await page.setViewportSize({ width, height: 800 });
 
     await page.goto('/insights?tab=box');
@@ -196,7 +274,7 @@ for (const width of [320, 390, 1280]) {
     }
     for (const list of await lists.all()) expect(await list.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     expect(await page.locator('html').evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
-    await lists.first().locator('[data-entry="second"] [data-bar]').click({ force: true });
+    await lists.first().locator('[data-entry="second"] [data-share]').click({ force: true });
     await expect(page).toHaveURL(/\/runs\/second$/);
   });
 }

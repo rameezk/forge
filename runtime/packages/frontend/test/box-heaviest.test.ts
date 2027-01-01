@@ -87,7 +87,7 @@ test('given a workload that ended 3 days ago, when the range is changed from 7 d
   assert.deepEqual([rankedIn(day, 'memory'), rankedIn(day, 'cpu')], [[], []]);
 });
 
-const barOf = (entry: string): number => Number(/data-bar[^>]*style="width: ([\d.]+)%"/.exec(entry)?.[1]);
+const barOf = (entry: string): number => Number(/data-share[^>]*style="width: ([\d.]+)%"/.exec(entry)?.[1]);
 
 test('given a workload with a killed command, when the Box tab is opened, then Most memory measures its peak against the shared limit and shows the kill', async (t) => {
   const store = dashboard(t);

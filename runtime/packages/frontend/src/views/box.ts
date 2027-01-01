@@ -3,7 +3,8 @@ import { diskLevelOf, FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample, type DiskLev
 import { formatMinute, gib, percentFree } from '../format.ts';
 import { renderHeaviest } from './box-heaviest.ts';
 import type { RunNames } from './workload-cell.ts';
-import { BOX_SPANS, renderBoxCharts, unbrokenRuns, type BoxSpan } from './box-charts.ts';
+import { BOX_SPANS, axisOf, renderBoxCharts, unbrokenRuns, type BoxSpan } from './box-charts.ts';
+import { renderBoxWorkloads, type BoxWorkload } from './box-workloads.ts';
 import { CALLOUT, CARD, EMPTY, renderPresetChips, type Rendered } from './shared.ts';
 
 const BOX_HISTORY_MS = 60 * 60 * 1000;
@@ -18,6 +19,7 @@ export interface BoxView {
   samples: BoxSample[];
   now: number;
   span: BoxSpan;
+  workloads: BoxWorkload[];
   figuredRuns: FiguredRun[];
   names: RunNames;
 }
@@ -152,10 +154,11 @@ const renderDisk = (reading: 'space' | 'inodes', label: string, { latest, recent
   });
 };
 
-export const renderBoxReadings = ({ latest, samples, now, span, figuredRuns, names }: BoxView, timeZone: string, hrefOfSpan: (span: BoxSpan['key']) => string): Rendered => {
+export const renderBoxReadings = ({ latest, samples, now, span, workloads, figuredRuns, names }: BoxView, timeZone: string, hrefOfSpan: (span: BoxSpan['key']) => string): Rendered => {
   if (latest === null) return html`<p class="${EMPTY}" data-empty>The box has not been sampled yet.</p>`;
   const recent = samples.filter(({ sampledAt }) => Date.parse(sampledAt) >= now - BOX_HISTORY_MS);
   const readings: Readings = { latest, recent, now, old: isOldSample(latest, now) };
+  const axis = axisOf(now, timeZone, span);
   return html`${readings.old ? html`<p class="${CALLOUT} mb-3 bg-warning-soft text-warning">These readings are old: the box was last sampled at ${formatMinute(latest.sampledAt, timeZone)}.</p>` : ''}
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
       ${renderCpu(readings)}
@@ -164,6 +167,7 @@ export const renderBoxReadings = ({ latest, samples, now, span, figuredRuns, nam
       ${renderDisk('inodes', 'Inodes', readings)}
     </div>
     <div class="mt-5">${renderPresetChips('Range', BOX_SPANS, span.key, hrefOfSpan)}</div>
-    ${renderBoxCharts(samples, latest, now, timeZone, span)}
+    ${renderBoxCharts(samples, latest, axis)}
+    ${renderBoxWorkloads(workloads, axis)}
     ${renderHeaviest(figuredRuns, latest, names, span)}`;
 };
