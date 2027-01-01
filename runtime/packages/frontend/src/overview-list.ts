@@ -26,11 +26,15 @@ export interface ByHandRow extends RowSubject {
   assignees: string[];
 }
 
+export interface HandOffRow extends RowSubject {
+  awaitingRedispatch: boolean;
+}
+
 export interface OverviewList {
   inReview: InReviewRow[];
   failed: FailedRow[];
   readyForHuman: ByHandRow[];
-  readyForAgent: RowSubject[];
+  readyForAgent: HandOffRow[];
   toRefine: RowSubject[];
 }
 
@@ -92,15 +96,20 @@ export const readOverviewList = ({ lanes }: Board, whoActs: WhoActs): OverviewLi
   );
   const ticketsWhoseTurnIs = (turn: Turn) =>
     lanes.flatMap(({ repository, stages }) =>
-      (['ready-for-human', 'ready-for-agent', 'waiting-for-slot'] as const).flatMap((stage) =>
-        stages[stage].flatMap((card) => (card.stage === stage && whoActs.turnOf(repository, card.ticket.number) === turn ? [{ repository, card }] : [])),
+      STAGES.flatMap((stage) =>
+        stages[stage].flatMap((card) =>
+          card.stage !== 'to-refine' && card.stage !== 'running' && card.stage !== 'done' && whoActs.turnOf(repository, card.ticket.number) === turn ? [{ repository, card }] : [],
+        ),
       ),
     );
   const readyForHuman = ticketsWhoseTurnIs('to-do-by-hand').map(({ repository, card }) => ({
     ...subjectOf(repository, card),
-    assignees: card.ticket.assignees.map(({ login }) => login),
+    assignees: 'assignees' in card.ticket ? card.ticket.assignees.map(({ login }) => login) : [],
   }));
-  const readyForAgent = ticketsWhoseTurnIs('to-hand-off').map(({ repository, card }) => subjectOf(repository, card));
+  const readyForAgent = ticketsWhoseTurnIs('to-hand-off').map(({ repository, card }) => ({
+    ...subjectOf(repository, card),
+    awaitingRedispatch: 'awaitingRedispatch' in card.ticket && card.ticket.awaitingRedispatch === true,
+  }));
   const toRefine = lanes.flatMap(({ repository, stages }) =>
     stages['to-refine'].flatMap((card): RowSubject[] => {
       if (card.stage !== 'to-refine') return [];

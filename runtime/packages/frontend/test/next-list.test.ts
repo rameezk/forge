@@ -411,3 +411,12 @@ for (const [requests, summary, shown] of [
     assert.deepEqual(foldedIn(await overviewOf(store), 'to-refine'), { summary, rows: requests, shown });
   });
 }
+
+test('given a ready-for-agent ticket whose approval no longer stands, when the Overview is opened, then its row says to review it before handing it off', async () => {
+  const store = Store.open(':memory:');
+  frontier(store, [ticket(4, { forgeReady: false, awaitingRedispatch: true })]);
+
+  const row = rowsIn(await overviewOf(store), 'ready-for-agent')[0]!;
+
+  assert.equal(noteIn(row), 'Awaiting re-dispatch: it or its spec was edited after approval, or ready-for-agent came from someone without write access. Review it, then add forge:ready to hand it off.');
+});

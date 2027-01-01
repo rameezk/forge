@@ -1,8 +1,8 @@
-import { isGithubUrl, RETRIED_GRADING_FAILURES, type AutoMergeOutlook, type GradingFailure, type PullRequestRiskView, type RiskLevel, type SpecRef, type UrgencyLevel } from '@forge/shared';
+import { FORGE_READY, isGithubUrl, RETRIED_GRADING_FAILURES, type AutoMergeOutlook, type GradingFailure, type PullRequestRiskView, type RiskLevel, type SpecRef, type UrgencyLevel } from '@forge/shared';
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { CardUrgency } from '../../board.ts';
-import type { ByHandRow, FailedRow, InReviewRow, OverviewList, RowSubject } from '../../overview-list.ts';
+import type { ByHandRow, FailedRow, HandOffRow, InReviewRow, OverviewList, RowSubject } from '../../overview-list.ts';
 import { NOT_GRADED_TEXT } from '../../run-wording.ts';
 import { crossIcon, personIcon } from './icons.ts';
 
@@ -60,15 +60,15 @@ const renderUrgency = (urgency: CardUrgency): Html | '' => {
   return html`<span data-urgency="${level}" title="${title}" class="${CHIP} ${URGENCY_TONE[level]}">${level}${uncertain ? ', uncertain' : ''}</span>`;
 };
 
-interface Turn {
+interface TurnChip {
   turn: string;
   label: string;
   tone: string;
 }
 
-const WORKING: Turn = { turn: 'working', label: 'forge is working on it', tone: 'text-forge' };
+const WORKING: TurnChip = { turn: 'working', label: 'forge is working on it', tone: 'text-forge' };
 
-const OUTLOOK_TURNS: Record<AutoMergeOutlook, Turn | null> = {
+const OUTLOOK_TURNS: Record<AutoMergeOutlook, TurnChip | null> = {
   none: null,
   held: { turn: 'held', label: 'held from auto-merge', tone: 'text-held' },
   sampled: { turn: 'sampled', label: 'sampled for you', tone: 'text-person' },
@@ -121,8 +121,18 @@ const renderFailedRow = (row: FailedRow): Html =>
     row.runId === null ? '' : renderOpenRun(row.runId),
   );
 
-const renderHandOffRow = (row: RowSubject): Html =>
-  renderRow(row, `#${row.number}`, html`${renderUrgency(row.urgency)}`, html`<p data-hand-off class="m-0 text-xs text-muted">Not handed off yet. Add forge:ready to hand it off.</p>`, '');
+const renderTicketRow = (row: RowSubject, marks: Html | '' = '', note: Html | '' = ''): Html =>
+  renderRow(row, `#${row.number}`, html`${renderUrgency(row.urgency)} ${marks}`, note, '');
+
+const renderByHandRow = (row: ByHandRow): Html =>
+  renderTicketRow(row, row.assignees.length === 0 ? '' : html`<span data-assigned class="${MUTED}">assigned to ${row.assignees.join(', ')}</span>`);
+
+const handOffText = ({ awaitingRedispatch }: HandOffRow): string =>
+  awaitingRedispatch
+    ? `Awaiting re-dispatch: it or its spec was edited after approval, or ready-for-agent came from someone without write access. Review it, then add ${FORGE_READY} to hand it off.`
+    : `Not handed off yet. Add ${FORGE_READY} to hand it off.`;
+
+const renderHandOffRow = (row: HandOffRow): Html => renderTicketRow(row, '', html`<p data-hand-off class="m-0 text-xs text-muted">${handOffText(row)}</p>`);
 
 interface Group {
   id: string;
@@ -160,17 +170,6 @@ const reviewSummary = (rows: readonly InReviewRow[]): string => {
   return `Pull requests open · ${parts.filter((part) => part !== null).join(', ')}`;
 };
 
-const renderPersonRow = (row: RowSubject): Html => renderRow(row, `#${row.number}`, html`${renderUrgency(row.urgency)}`, '', '');
-
-const renderByHandRow = (row: ByHandRow): Html =>
-  renderRow(
-    row,
-    `#${row.number}`,
-    html`${renderUrgency(row.urgency)} ${row.assignees.length === 0 ? '' : html`<span data-assigned class="${MUTED}">assigned to ${row.assignees.join(', ')}</span>`}`,
-    '',
-    '',
-  );
-
 const personGroup = (id: string, name: string, summary: string): Group => ({ id, name, summary, icon: personIcon('size-[13px]', 'A person acts here'), tone: 'text-person' });
 
 export const renderList = (list: OverviewList): Html | '' =>
@@ -181,5 +180,5 @@ export const renderList = (list: OverviewList): Html | '' =>
       ${renderGroup({ id: 'failed', name: 'Failed', summary: 'The run did not land. Retry it or fix the ticket.', icon: crossIcon('size-[13px]'), tone: 'text-problem' }, list.failed.map(renderFailedRow))}
       ${renderGroup(personGroup('ready-for-human', 'Ready for human', 'Tickets to do by hand'), list.readyForHuman.map(renderByHandRow))}
       ${renderGroup(personGroup('ready-for-agent', 'Ready for agent', 'Tickets to hand off to forge'), list.readyForAgent.map(renderHandOffRow))}
-      ${renderGroup(personGroup('to-refine', 'To refine', 'Requests waiting to be refined into tickets'), list.toRefine.map(renderPersonRow))}
+      ${renderGroup(personGroup('to-refine', 'To refine', 'Requests waiting to be refined into tickets'), list.toRefine.map((row) => renderTicketRow(row)))}
     </section>`;
