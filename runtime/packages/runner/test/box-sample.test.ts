@@ -15,7 +15,7 @@ const daysBefore = (days: number): string => new Date(Date.parse(NOW) - days * D
 
 const killsOf = (slice: number, nix: number, countedBy = 'first-boot') => ({ slice: { total: slice, countedBy }, nix: { total: nix, countedBy } });
 
-const figures = (usedBytes: number, cpuTotals = { busy: 0, total: 0 }) => ({ workloadMemory: { usedBytes, limitBytes: 6000 }, memory: { usedBytes: 9000, totalBytes: 16_000 }, nixMemoryBytes: 300, cpus: 4, cpuTotals, kills: killsOf(0, 0) });
+const figures = (usedBytes: number, cpuTotals = { busy: 0, total: 0 }) => ({ workloadMemory: { usedBytes, limitBytes: 6000 }, memory: { usedBytes: 9000, totalBytes: 16_000 }, nixMemoryBytes: 300, cpus: 4, cpuTotals, killTotals: killsOf(0, 0) });
 
 const holding = (usedBytes: number): BoxReading => () => figures(usedBytes);
 
@@ -83,7 +83,7 @@ test('given Nix builds holding memory on a box with four CPUs, when the job runs
 const killsSavedAfter = async (t: TestContext, ...readings: ReturnType<typeof killsOf>[]) => {
   const stateDir = stateDirOf(t);
   for (const [minute, kills] of readings.entries()) {
-    await main({ FORGE_STATE_DIR: stateDir }, { reading: () => ({ ...figures(1), kills }), now: () => new Date(Date.parse(NOW) + minute * 60_000).toISOString() });
+    await main({ FORGE_STATE_DIR: stateDir }, { reading: () => ({ ...figures(1), killTotals: kills }), now: () => new Date(Date.parse(NOW) + minute * 60_000).toISOString() });
   }
   return samplesIn(t, stateDir, 'killed_commands AS commands, killed_builds AS builds').map((row) => Object.values(row));
 };

@@ -29,14 +29,14 @@ export const main = async (env: NodeJS.ProcessEnv, { reading = boxReadingOf(), d
   const store = Store.open(join(stateDirOf(env), 'forge.db'));
   try {
     const sampledAt = now();
-    const { kills, ...figures } = reading();
+    const { killTotals, ...figures } = reading();
     const previous = store.box.latestSample();
     store.box.recordSample({
       sampledAt,
       ...figures,
       cpu: busyShareBetween(previous?.cpuTotals, figures.cpuTotals),
-      killTotals: kills,
-      ...killedBetween(previous?.killTotals, kills),
+      killTotals,
+      ...killedBetween(previous?.killTotals, killTotals),
       disk: (disk ?? diskReadingOf(stateDirOf(env)))(),
     });
     store.box.deleteSamplesBefore(new Date(Date.parse(sampledAt) - KEPT_FOR_MS).toISOString());

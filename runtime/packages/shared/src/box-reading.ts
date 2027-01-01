@@ -32,7 +32,7 @@ export interface BoxFigures {
   memory: BoxMemory;
   cpus: number;
   cpuTotals: CpuTotals;
-  kills: KillTotals;
+  killTotals: KillTotals;
 }
 
 export type BoxReading = () => BoxFigures;
@@ -96,7 +96,7 @@ export const boxReadingOf = (cgroupRoot = '/sys/fs/cgroup', procRoot = '/proc'):
   const bootId = readFileSync(join(procRoot, 'sys', 'kernel', 'random', 'boot_id'), 'utf8').trim();
   const daemon = join(slice, NIX_DAEMON);
   return {
-    kills: {
+    killTotals: {
       slice: killTotalOf(slice, bootId),
       nix: existsSync(daemon) ? killTotalOf(daemon, bootId) : { total: 0, countedBy: null },
     },

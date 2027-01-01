@@ -388,7 +388,7 @@ test('given a killed command and a killed Nix build in the last 24 hours, when t
   assert.doesNotMatch(chartOf(page, 'cpu'), /data-kill/);
 });
 
-test('given kills close enough to share a point, when the Box tab is opened, then one mark names each of them with its own time', async (t) => {
+test('given kills a minute apart, when the Box tab is opened, then one mark names each of them with its own time', async (t) => {
   const page = await boxTab(t, killed(9, 2), killed(8, 1, 3));
 
   assert.deepEqual(killMarksOf(page).map(({ hover }) => hover.split('\n')), [['command killed 2 times, 2026-10-17 11:51', 'command killed, 2026-10-17 11:52', 'Nix build killed 3 times, 2026-10-17 11:52']]);
@@ -399,4 +399,13 @@ test('given nothing was killed, when the Box tab is opened, then the memory char
 
   assert.deepEqual(killMarksOf(page), []);
   assert.doesNotMatch(textOf(chartOf(page, 'memory')), /Killed/);
+});
+
+test('given kills a few minutes apart, too close to point at separately, when the Box tab is opened, then they share one mark, and kills further apart keep their own', async (t) => {
+  const page = await boxTab(t, killed(60, 1), killed(6, 1), killed(4, 0, 1), sample(0));
+
+  assert.deepEqual(killMarksOf(page).map(({ hover }) => hover.split('\n')), [
+    ['command killed, 2026-10-17 11:00'],
+    ['command killed, 2026-10-17 11:54', 'Nix build killed, 2026-10-17 11:56'],
+  ]);
 });

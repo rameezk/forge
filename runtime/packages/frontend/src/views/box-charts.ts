@@ -1,5 +1,4 @@
 import { html } from 'hono/html';
-import { group } from 'd3-array';
 import { scaleLinear } from 'd3-scale';
 import { FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample } from '@forge/shared';
 import { addDays, dayOf, daysFrom, formatDay, startOfDay } from '../days.ts';
@@ -261,14 +260,25 @@ const killsIn = (samples: BoxSample[], { timeZone }: Axis): Kill[] =>
     }),
   );
 
+const MARKS_APART = 0.02;
+
+const closeTogether = (kills: Kill[], { from, now }: Axis): Kill[][] => {
+  const marks: Kill[][] = [];
+  for (const kill of kills) {
+    const mark = marks.at(-1);
+    if (mark !== undefined && kill.at - mark[0]!.at < (now - from) * MARKS_APART) mark.push(kill);
+    else marks.push([kill]);
+  }
+  return marks;
+};
+
 const renderKillMarks = (kills: Kill[], axis: Axis): Rendered[] => {
-  const points = group(kills, ({ at }) => Math.floor(at / axis.span.bucketMs));
-  return [...points.values()].map((together) => {
+  return closeTogether(kills, axis).map((together) => {
     const x = across(together[0]!.at, axis);
     return html`<g data-kill><title>${together.map(({ text }) => text).join('\n')}</title>
       <path d="M${x} 0h0" class="stroke-error" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
       <line x1="${x}" x2="${x}" y1="0" y2="100" class="stroke-error" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
-      <line x1="${x}" x2="${x}" y1="0" y2="100" stroke="transparent" stroke-width="12" vector-effect="non-scaling-stroke"/>
+      <line x1="${x}" x2="${x}" y1="0" y2="100" stroke="transparent" stroke-width="10" vector-effect="non-scaling-stroke"/>
     </g>`;
   });
 };

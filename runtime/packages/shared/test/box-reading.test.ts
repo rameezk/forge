@@ -33,6 +33,14 @@ const kernelWith = (t: TestContext, figures: Record<string, string>): string => 
 
 const stat = 'anon 3000\nfile 2500\nshmem 500\ninactive_anon 3500\nactive_anon 0\ninactive_file 1500\nactive_file 500\n';
 
+const daemonStarted = (root: string, { current = 0, stat: held = '', kills = 0 }): void => {
+  const daemon = join(root, 'forge.slice', 'forge-workloads.slice', 'nix-daemon.service');
+  mkdirSync(daemon);
+  writeFileSync(join(daemon, 'memory.current'), `${current}\n`);
+  writeFileSync(join(daemon, 'memory.stat'), held);
+  writeFileSync(join(daemon, 'memory.events'), killed(kills));
+};
+
 test('given workloads holding memory and cached files, when the box is read, then the cached files the kernel can drop are left out', (t) => {
   const root = kernelWith(t, { 'memory.current': '6000\n', 'memory.max': '8000\n', 'memory.stat': stat });
 
@@ -58,11 +66,7 @@ const shared = (t: TestContext): string => kernelWith(t, { 'memory.current': '60
 
 test('given Nix builds holding part of the shared memory, when the box is read, then theirs is given apart, without the cached files the kernel can drop', (t) => {
   const root = shared(t);
-  const daemon = join(root, 'forge.slice', 'forge-workloads.slice', 'nix-daemon.service');
-  mkdirSync(daemon);
-  writeFileSync(join(daemon, 'memory.current'), '2500\n');
-  writeFileSync(join(daemon, 'memory.stat'), 'anon 1800\ninactive_file 600\nactive_file 100\n');
-  writeFileSync(join(daemon, 'memory.events'), killed(0));
+  daemonStarted(root, { current: 2500, stat: 'anon 1800\ninactive_file 600\nactive_file 100\n' });
 
   const { workloadMemory, nixMemoryBytes } = boxReadingOf(root, proc(t))();
 
@@ -77,38 +81,30 @@ test('given a box with two CPUs, when the box is read, then it counts them', (t)
   assert.equal(boxReadingOf(shared(t), bootedAs(t, 'first-boot', { stat: 'cpu  1 1 1 1 1 1 1 1\ncpu0 1 1 1 1 1 1 1 1\ncpu1 1 1 1 1 1 1 1 1\n', meminfo: 'MemTotal: 2 kB\nMemAvailable: 1 kB\n' }))().cpus, 2);
 });
 
-const daemonKilled = (root: string, count: number): void => {
-  const daemon = join(root, 'forge.slice', 'forge-workloads.slice', 'nix-daemon.service');
-  mkdirSync(daemon);
-  writeFileSync(join(daemon, 'memory.current'), '0\n');
-  writeFileSync(join(daemon, 'memory.stat'), '');
-  writeFileSync(join(daemon, 'memory.events'), killed(count));
-};
-
 test('given the kernel has killed processes in the workload slice, some of them Nix builds, when the box is read, then it gives the total for the slice and for the Nix daemon', (t) => {
   const root = kernelWith(t, { 'memory.current': '6000\n', 'memory.max': '8000\n', 'memory.stat': stat, 'memory.events': killed(3) });
-  daemonKilled(root, 1);
+  daemonStarted(root, { kills: 1 });
 
-  const { kills } = boxReadingOf(root, proc(t))();
+  const { killTotals } = boxReadingOf(root, proc(t))();
 
-  assert.deepEqual({ slice: kills.slice.total, nix: kills.nix.total }, { slice: 3, nix: 1 });
+  assert.deepEqual({ slice: killTotals.slice.total, nix: killTotals.nix.total }, { slice: 3, nix: 1 });
 });
 
 test('given a Nix daemon that starts again or a box that boots again, when the box is read, then the totals are marked as counted afresh', (t) => {
   const root = shared(t);
   const procRoot = proc(t);
   const read = boxReadingOf(root, procRoot);
-  daemonKilled(root, 1);
-  const first = read().kills;
+  daemonStarted(root, { kills: 1 });
+  const first = read().killTotals;
 
-  assert.deepEqual(read().kills, first);
+  assert.deepEqual(read().killTotals, first);
   const daemon = join(root, 'forge.slice', 'forge-workloads.slice', 'nix-daemon.service');
   renameSync(daemon, `${daemon}.stopped`);
-  assert.deepEqual(read().kills.nix, { total: 0, countedBy: null });
-  daemonKilled(root, 1);
-  assert.notEqual(read().kills.nix.countedBy, first.nix.countedBy);
-  assert.equal(read().kills.slice.countedBy, first.slice.countedBy);
-  assert.notEqual(boxReadingOf(root, proc(t, 'second-boot'))().kills.slice.countedBy, first.slice.countedBy);
+  assert.deepEqual(read().killTotals.nix, { total: 0, countedBy: null });
+  daemonStarted(root, { kills: 1 });
+  assert.notEqual(read().killTotals.nix.countedBy, first.nix.countedBy);
+  assert.equal(read().killTotals.slice.countedBy, first.slice.countedBy);
+  assert.notEqual(boxReadingOf(root, proc(t, 'second-boot'))().killTotals.slice.countedBy, first.slice.countedBy);
 });
 
 const unitOf = (t: TestContext, path: string): { cgroup: string; proc: string } => ({
