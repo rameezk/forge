@@ -1,7 +1,8 @@
-import { ticketKey, type OpenPullRequestView, type SpecRef } from '@forge/shared';
+import { isInRepository, ticketKey, type Blocker, type OpenPullRequestView, type SpecRef, type Ticket } from '@forge/shared';
 import { runningPullRequestOf, STAGES, type Board, type BoardCard, type BoardLane, type CardUrgency } from './board.ts';
 import { failedTicketText } from './outcome.ts';
-import type { Turn, WhoActs } from './who-acts.ts';
+import type { Landed, LandedTicket } from './landed.ts';
+import { isQueued, type Turn, type WhoActs } from './who-acts.ts';
 
 export interface RowSubject {
   repository: string;
@@ -22,6 +23,24 @@ export interface FailedRow extends RowSubject {
   runId: string | null;
 }
 
+export type BlockedStanding = 'queued' | 'ready-for-human' | 'not-handed-off';
+
+export interface NamedBlocker {
+  name: string;
+  url: string;
+}
+
+export interface BlockedRow extends RowSubject {
+  blockers: NamedBlocker[];
+  unreadableBlockers: number;
+  standing: BlockedStanding;
+}
+
+export interface DoneRow extends RowSubject {
+  merged: { number: number; url: string; auto: boolean } | null;
+  closedAt: string;
+}
+
 export interface WaitingRow extends RowSubject {
   createdAt: string;
 }
@@ -37,6 +56,8 @@ export interface HandOffRow extends WaitingRow {
 export interface OverviewList {
   inReview: InReviewRow[];
   failed: FailedRow[];
+  blocked: BlockedRow[];
+  done: DoneRow[];
   readyForHuman: ByHandRow[];
   readyForAgent: HandOffRow[];
   toRefine: WaitingRow[];
@@ -74,7 +95,25 @@ const subjectsOf = (lane: BoardLane | undefined, { repository, number, url, tick
   return [unlisted(repository, url)];
 };
 
-export const readOverviewList = ({ lanes }: Board, whoActs: WhoActs): OverviewList => {
+const standingOf = (ticket: Ticket): BlockedStanding => {
+  if (isQueued(ticket)) return 'queued';
+  return ticket.forHuman || ticket.assignees.length > 0 ? 'ready-for-human' : 'not-handed-off';
+};
+
+const namedBlocker = (blocker: Blocker, github: string): NamedBlocker => ({
+  name: isInRepository(blocker, github) ? `#${blocker.number}` : `${blocker.github}#${blocker.number}`,
+  url: blocker.url,
+});
+
+const mergedBy = ({ dispatch, risk }: BoardCard): DoneRow['merged'] => {
+  const pullRequest = dispatch?.pullRequest;
+  if (pullRequest == null || pullRequest.state !== 'merged') return null;
+  return { number: pullRequest.number, url: pullRequest.url, auto: risk !== null };
+};
+
+const doneRow = ({ repository, card }: LandedTicket): DoneRow => ({ ...subjectOf(repository, card), closedAt: card.ticket.closedAt, merged: mergedBy(card) });
+
+export const readOverviewList = ({ lanes }: Board, whoActs: WhoActs, { tickets }: Landed): OverviewList => {
   const running = new Set(
     lanes.flatMap(({ repository, stages }) =>
       stages.running.flatMap((card) => {
@@ -96,6 +135,13 @@ export const readOverviewList = ({ lanes }: Board, whoActs: WhoActs): OverviewLi
     stages.failed.flatMap((card): FailedRow[] => {
       if (card.stage !== 'failed') return [];
       return [{ ...subjectOf(repository, card), reason: failedTicketText(card.dispatch) ?? NO_REASON_RECORDED, runId: card.runId }];
+    }),
+  );
+  const blocked = lanes.flatMap(({ repository, github, stages }) =>
+    stages.blocked.flatMap((card): BlockedRow[] => {
+      if (card.stage !== 'blocked') return [];
+      const { blockedBy, unreadableBlockers } = card.ticket;
+      return [{ ...subjectOf(repository, card), blockers: blockedBy.map((blocker) => namedBlocker(blocker, github)), unreadableBlockers, standing: standingOf(card.ticket) }];
     }),
   );
   const ticketsWhoseTurnIs = (turn: Turn) =>
@@ -123,5 +169,5 @@ export const readOverviewList = ({ lanes }: Board, whoActs: WhoActs): OverviewLi
       return [{ repository, number, title, url, createdAt, spec: null, urgency: null }];
     }),
   );
-  return { readyForHuman, readyForAgent, toRefine, inReview: [...inReview.filter((row) => row.needsAPerson), ...inReview.filter((row) => !row.needsAPerson)], failed };
+  return { inReview: [...inReview.filter((row) => row.needsAPerson), ...inReview.filter((row) => !row.needsAPerson)], failed, readyForHuman, readyForAgent, toRefine, blocked, done: tickets.map(doneRow) };
 };

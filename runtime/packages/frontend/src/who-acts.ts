@@ -1,4 +1,4 @@
-import { dispatchStanding, ticketKey, type AutoMergeOutlook, type OpenPullRequestView, type Store } from '@forge/shared';
+import { dispatchStanding, ticketKey, type AutoMergeOutlook, type OpenPullRequestView, type Store, type Ticket } from '@forge/shared';
 import { readBoard, runningPullRequestOf, STAGES, type Board, type BoardCard, type BoardSettings } from './board.ts';
 import { openPullRequests } from './open-pull-requests.ts';
 
@@ -32,6 +32,8 @@ const pullRequestOf = (card: BoardCard): number | null => {
   return dispatchStanding(card.dispatch) === 'in-review' ? (card.dispatch?.pullRequest?.number ?? null) : null;
 };
 
+export const isQueued = ({ forgeReady, forHuman, assignees }: Ticket): boolean => forgeReady && !forHuman && assignees.length === 0;
+
 const turnOnCard = (card: BoardCard): Turn => {
   switch (card.stage) {
     case 'to-refine':
@@ -44,7 +46,7 @@ const turnOnCard = (card: BoardCard): Turn => {
     case 'waiting-for-slot':
       return card.ticket.assignees.length > 0 ? 'to-do-by-hand' : 'with-forge';
     case 'blocked':
-      return card.ticket.forgeReady && !card.ticket.forHuman && card.ticket.assignees.length === 0 ? 'with-forge' : 'neither';
+      return isQueued(card.ticket) ? 'with-forge' : 'neither';
     case 'running':
       return 'with-forge';
     case 'in-review':

@@ -2,10 +2,10 @@ import { FORGE_READY, isGithubUrl, RETRIED_GRADING_FAILURES, type AutoMergeOutlo
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { CardUrgency } from '../../board.ts';
-import type { ByHandRow, FailedRow, HandOffRow, InReviewRow, OverviewList, RowSubject, WaitingRow } from '../../overview-list.ts';
+import type { BlockedRow, BlockedStanding, ByHandRow, DoneRow, FailedRow, HandOffRow, InReviewRow, OverviewList, RowSubject, WaitingRow } from '../../overview-list.ts';
 import { NOT_GRADED_TEXT } from '../../run-wording.ts';
-import { crossIcon, personIcon } from './icons.ts';
-import { renderSince, type ViewClock } from './short-time.ts';
+import { crossIcon, personIcon, tickIcon } from './icons.ts';
+import { renderSince, shortTime, type ViewClock } from './short-time.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -135,18 +135,43 @@ const handOffText = ({ awaitingRedispatch }: HandOffRow): string =>
 
 const renderHandOffRow = (row: HandOffRow, clock: ViewClock): Html => renderWaitingRow(row, clock, '', html`<p data-hand-off class="m-0 text-xs text-muted">${handOffText(row)}</p>`);
 
+const STANDINGS: Record<BlockedStanding, string> = {
+  queued: 'queued',
+  'ready-for-human': 'ready for human',
+  'not-handed-off': 'not handed off',
+};
+
+const renderBlockers = ({ blockers, unreadableBlockers }: BlockedRow): Html => {
+  const named = blockers.map(({ name, url }, index) => html`${index === 0 ? '' : ', '}${linked(url, name, '', 'rounded-sm font-semibold text-fg no-underline hover:underline')}`);
+  const unreadable = unreadableBlockers === 0 ? '' : `${unreadableBlockers} ${unreadableBlockers === 1 ? 'ticket' : 'tickets'} forge can't read`;
+  const joint = named.length > 0 && unreadable !== '' ? ' and ' : '';
+  return html`<span data-blockers class="${MUTED} min-w-0 break-words">blocked${named.length > 0 || unreadable !== '' ? ' by ' : ''}${named}${joint}${unreadable}</span>`;
+};
+
+const renderBlockedRow = (row: BlockedRow): Html =>
+  renderRow(row, `#${row.number}`, html`${renderUrgency(row.urgency)} ${renderBlockers(row)} <span data-standing="${row.standing}" class="${CHIP} border border-line-strong bg-transparent">${STANDINGS[row.standing]}</span>`, '', '');
+
+const renderMerged = ({ number, url, auto }: NonNullable<DoneRow['merged']>): Html =>
+  html`<span data-merged="${auto ? 'auto' : 'person'}" class="${CHIP} text-landed">${auto ? 'auto-merged' : 'merged'}</span> ${linked(url, `PR #${number}`, '', REFERENCE)}`;
+
+const renderDoneRow = (row: DoneRow, clock: ViewClock): Html =>
+  renderRow(row, `#${row.number}`, html`${row.merged === null ? '' : renderMerged(row.merged)} <span data-closed class="${MUTED} ml-auto whitespace-nowrap tabular-nums">${shortTime(row.closedAt, clock, 'Closed')}</span>`, '', '');
+
+const SHOWN_WHERE_A_PERSON_ACTS = 4;
+
+const SHOWN_IN_BLOCKED_AND_DONE = 6;
+
 interface Group {
   id: string;
   name: string;
   summary: string;
-  icon: Html;
+  icon: Html | '';
   tone: string;
+  shown: number;
 }
 
-const SHOWN_AT_ONCE = 4;
-
-const renderRest = (name: string, rows: Html[]): Html | '' => {
-  const rest = rows.slice(SHOWN_AT_ONCE);
+const renderRest = ({ name, shown }: Pick<Group, 'name' | 'shown'>, rows: Html[]): Html | '' => {
+  const rest = rows.slice(shown);
   return rest.length === 0
     ? ''
     : html`<details data-more class="group/more">
@@ -155,13 +180,13 @@ const renderRest = (name: string, rows: Html[]): Html | '' => {
       </details>`;
 };
 
-const renderGroup = ({ id, name, summary, icon, tone }: Group, rows: Html[]): Html | '' =>
+const renderGroup = ({ id, name, summary, icon, tone, shown }: Group, rows: Html[]): Html | '' =>
   rows.length === 0
     ? ''
     : html`<section id="${id}" data-group aria-label="${name}" class="border-t border-line first:border-t-0">
-      <header class="flex flex-wrap items-center gap-x-2.5 gap-y-1 bg-raised px-3.5 py-2 lg:px-4"><span class="inline-flex ${tone}">${icon}</span> <h2 class="m-0 text-sm font-bold ${tone}">${name}</h2> <span class="text-sm font-bold tabular-nums">${rows.length}</span> <span class="hidden text-xs text-muted lg:inline">${summary}</span></header>
-      ${rows.slice(0, SHOWN_AT_ONCE)}
-      ${renderRest(name, rows)}
+      <header class="flex flex-wrap items-center gap-x-2.5 gap-y-1 bg-raised px-3.5 py-2 lg:px-4">${icon === '' ? '' : html`<span class="inline-flex ${tone}">${icon}</span>`} <h2 class="m-0 text-sm font-bold ${tone}">${name}</h2> <span class="text-sm font-bold tabular-nums">${rows.length}</span> <span class="hidden text-xs text-muted lg:inline">${summary}</span></header>
+      ${rows.slice(0, shown)}
+      ${renderRest({ name, shown }, rows)}
     </section>`;
 
 const reviewSummary = (rows: readonly InReviewRow[]): string => {
@@ -171,15 +196,21 @@ const reviewSummary = (rows: readonly InReviewRow[]): string => {
   return `Pull requests open · ${parts.filter((part) => part !== null).join(', ')}`;
 };
 
-const personGroup = (id: string, name: string, summary: string): Group => ({ id, name, summary, icon: personIcon('size-[13px]', 'A person acts here'), tone: 'text-person' });
+const personGroup = (id: string, name: string, summary: string): Group => ({ id, name, summary, icon: personIcon('size-[13px]', 'A person acts here'), tone: 'text-person', shown: SHOWN_WHERE_A_PERSON_ACTS });
 
-export const renderList = (list: OverviewList, clock: ViewClock): Html | '' =>
-  Object.values(list).every((rows) => rows.length === 0)
-    ? ''
-    : html`<section id="needs-you" aria-label="Needs you" class="overflow-hidden rounded-xl border border-line bg-surface">
-      ${renderGroup(personGroup('in-review', 'In review', reviewSummary(list.inReview)), list.inReview.map(renderInReviewRow))}
-      ${renderGroup({ id: 'failed', name: 'Failed', summary: 'The run did not land. Retry it or fix the ticket.', icon: crossIcon('size-[13px]'), tone: 'text-problem' }, list.failed.map(renderFailedRow))}
-      ${renderGroup(personGroup('ready-for-human', 'Ready for human', 'Tickets to do by hand'), list.readyForHuman.map((row) => renderByHandRow(row, clock)))}
-      ${renderGroup(personGroup('ready-for-agent', 'Ready for agent', 'Tickets to hand off to forge'), list.readyForAgent.map((row) => renderHandOffRow(row, clock)))}
-      ${renderGroup(personGroup('to-refine', 'To refine', 'Requests waiting to be refined into tickets'), list.toRefine.map((row) => renderWaitingRow(row, clock)))}
-    </section>`;
+const renderCard = (attributes: Html, groups: (Html | '')[]): Html | '' =>
+  groups.every((group) => group === '') ? '' : html`<section ${attributes} class="overflow-hidden rounded-xl border border-line bg-surface">${groups}</section>`;
+
+export const renderList = (list: OverviewList, timeline: Html | '', clock: ViewClock): Html =>
+  html`${renderCard(html`id="needs-you" aria-label="Needs you"`, [
+    renderGroup(personGroup('in-review', 'In review', reviewSummary(list.inReview)), list.inReview.map(renderInReviewRow)),
+    renderGroup({ id: 'failed', name: 'Failed', summary: 'The run did not land. Retry it or fix the ticket.', icon: crossIcon('size-[13px]'), tone: 'text-problem', shown: SHOWN_WHERE_A_PERSON_ACTS }, list.failed.map(renderFailedRow)),
+    renderGroup(personGroup('ready-for-human', 'Ready for human', 'Tickets to do by hand'), list.readyForHuman.map((row) => renderByHandRow(row, clock))),
+    renderGroup(personGroup('ready-for-agent', 'Ready for agent', 'Tickets to hand off to forge'), list.readyForAgent.map((row) => renderHandOffRow(row, clock))),
+    renderGroup(personGroup('to-refine', 'To refine', 'Requests waiting to be refined into tickets'), list.toRefine.map((row) => renderWaitingRow(row, clock))),
+  ])}
+  ${timeline}
+  ${renderCard(html`aria-label="Blocked and done"`, [
+    renderGroup({ id: 'blocked', name: 'Blocked', summary: 'Waiting on open blockers', icon: '', tone: 'text-fg', shown: SHOWN_IN_BLOCKED_AND_DONE }, list.blocked.map(renderBlockedRow)),
+    renderGroup({ id: 'done', name: 'Done', summary: 'Closed in the last 7 days, newest first', icon: tickIcon('size-[13px]'), tone: 'text-landed', shown: SHOWN_IN_BLOCKED_AND_DONE }, list.done.map((row) => renderDoneRow(row, clock))),
+  ])}`;
