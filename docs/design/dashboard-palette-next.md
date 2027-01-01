@@ -27,6 +27,7 @@ The values live in the `@theme` block of `runtime/packages/frontend/src/next.css
 | fg | #ECEEF2 | Body text, the focus ring and the current page's underline |
 | muted | #A6ADBA | Secondary text |
 | problem-soft | #3A1917 | The background behind a problem |
+| held-soft | #33290F | The background behind a hold |
 
 ## Usage rules
 
@@ -37,6 +38,6 @@ The values live in the `@theme` block of `runtime/packages/frontend/src/next.css
 
 ## Contrast
 
-Text keeps a WCAG 2 contrast of at least 4.5:1 against its surface, and graphics at least 3:1. `runtime/packages/frontend/test/next-palette.test.ts` reads the stylesheet and measures every text colour and graphic colour on each of the four surfaces: `bg`, `surface`, `raised` and `problem-soft`. A new colour token fails that test until it says there whether the colour is measured, is a surface or is a divider.
+Text keeps a WCAG 2 contrast of at least 4.5:1 against its surface, and graphics at least 3:1. `runtime/packages/frontend/test/next-palette.test.ts` reads the stylesheet and measures every text colour and graphic colour on each of the five surfaces: `bg`, `surface`, `raised`, `problem-soft` and `held-soft`. A new colour token fails that test until it says there whether the colour is measured, is a surface or is a divider.
 
 `line` and `line-strong` only separate and underline. Nothing is read from them alone, so they are not held to a ratio and are never used for text or for a graphic that carries meaning.

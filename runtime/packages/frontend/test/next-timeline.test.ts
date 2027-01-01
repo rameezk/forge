@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Store } from '@forge/shared';
 import type { AppOptions } from '../src/index.ts';
 import { appOver, runRecord } from './fixtures.ts';
 import { textOf } from './html.ts';
-import { EVERY_WORKER, grade, issueUrl, NOW, poll, pullUrl, ticket } from './queue-fixtures.ts';
+import { EVERY_WORKER, grade, issueUrl, NOW, poll, pullUrl, ticket, watch } from './queue-fixtures.ts';
 
 const overviewOf = async (store: Store, options: Partial<AppOptions> = {}): Promise<string> => {
   const response = await appOver(store, undefined, { ...EVERY_WORKER, ...options }).request('/next');
@@ -120,4 +121,110 @@ test('given a ticket whose address is not on GitHub, when the Overview is opened
 
   assert.deepEqual(rowsOf(timeline), [['queued', 'Ticket 1']]);
   assert.doesNotMatch(timeline, /href="javascript:/);
+});
+
+const orderOf = (timeline: string): string[] =>
+  [...timeline.matchAll(/<li[^>]*\s(?:data-timeline-row="[^"]*"|data-review-marker)[\s\S]*?<\/li>/g)].map((match) =>
+    match[0].includes('data-review-marker') ? textOf(match[0]) : textOf(match[0].match(/data-title[^>]*>([\s\S]*?)<\/(?:a|span)>/)?.[1] ?? ''),
+  );
+
+test('given three queued tickets and room under the review limit for two more dispatches, when the Overview is opened, then the marker falls after the second and the third keeps its place', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [1, 2, 3].map((number) => ticket(number)));
+
+  const timeline = timelineOf(await overviewOf(store, { maxOpenPullRequests: 2 }));
+
+  assert.deepEqual(orderOf(timeline), [
+    'Ticket 1',
+    'Ticket 2',
+    'Review limit. The 2 tickets above fit in the free review places. The rest keep their order and wait until a pull request merges or closes.',
+    'Ticket 3',
+  ]);
+});
+
+test('given a disabled review limit and queued tickets, when the Overview is opened, then the timeline has no marker', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [1, 2, 3].map((number) => ticket(number)));
+
+  const timeline = timelineOf(await overviewOf(store, { maxOpenPullRequests: null }));
+
+  assert.deepEqual(orderOf(timeline), ['Ticket 1', 'Ticket 2', 'Ticket 3']);
+});
+
+const nextTicketsOf = (timeline: string): string[] =>
+  [...timeline.matchAll(/<li[^>]*\sdata-timeline-row[\s\S]*?<\/li>/g)]
+    .filter((match) => /\sdata-next[\s>]/.test(match[0]))
+    .map((match) => textOf(match[0].match(/data-title[^>]*>([\s\S]*?)<\/(?:a|span)>/)?.[1] ?? ''));
+
+const DUE_FEEDBACK = '2026-09-29T11:00:00.000Z';
+
+const startsFirstOf = (timeline: string): string => textOf(timeline.match(/<li[^>]*\sdata-starts-first[\s\S]*?<\/li>/)?.[0] ?? '');
+
+test('given a due revision and a queued ticket, when the Overview is opened, then the top of the start order says one revision starts first with a link to the Queue and no ticket is next', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+  watch(store, 'forge', [{ number: 50, feedbackAt: DUE_FEEDBACK }]);
+
+  const timeline = timelineOf(await overviewOf(store));
+
+  assert.equal(startsFirstOf(timeline), '1 revision starts first. Conflict resolutions and revisions go ahead of tickets. See the Queue');
+  assert.match(timeline, /<li[^>]*\sdata-starts-first[\s\S]*?<a href="\/queue"[\s\S]*?<\/li>[\s\S]*data-timeline-row="queued"/);
+  assert.deepEqual(rowsOf(timeline), [['queued', 'Ticket 1']]);
+  assert.deepEqual(nextTicketsOf(timeline), []);
+});
+
+test('given queued tickets and no due revision or conflict resolution, when the Overview is opened, then only the first queued ticket is marked as starting next', async () => {
+  const store = Store.open(':memory:');
+  dispatch(store, 1, NOW.toISOString());
+  poll(store, 'forge', [1, 2, 3].map((number) => ticket(number)));
+
+  const timeline = timelineOf(await overviewOf(store, { maxConcurrent: 1 }));
+
+  assert.deepEqual(nextTicketsOf(timeline), ['Ticket 2']);
+  assert.match(textOf(timeline), /Starts next/);
+  assert.equal(startsFirstOf(timeline), '');
+});
+
+test('given queued tickets that the review limit or a low disk holds back, when the Overview is opened, then no ticket is marked as starting next', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [1, 2].map((number) => ticket(number)));
+  const lowDisk = () => ({ space: 0.01, inodes: 1 });
+
+  for (const options of [{ maxOpenPullRequests: 0 }, { disk: lowDisk }]) {
+    assert.deepEqual(nextTicketsOf(timelineOf(await overviewOf(store, options))), [], Object.keys(options).join());
+  }
+});
+
+test('given a due conflict resolution and revisions with nothing queued, when the Overview is opened, then the timeline still says how many start first', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', []);
+  watch(store, 'forge', [
+    { number: 50, feedbackAt: DUE_FEEDBACK },
+    { number: 51, feedbackAt: DUE_FEEDBACK },
+    { number: 52, mergeable: 'CONFLICTING' },
+  ]);
+
+  const timeline = timelineOf(await overviewOf(store));
+
+  assert.equal(startsFirstOf(timeline), '1 conflict resolution and 2 revisions start first. Conflict resolutions and revisions go ahead of tickets. See the Queue');
+});
+
+test('given an open Overview and feedback still inside its quiet period, when the quiet period elapses with nothing written to the store, then the page is told to reload', async (t) => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', []);
+  watch(store, 'forge', [{ number: 50, feedbackAt: '2026-09-29T11:55:00.000Z' }]);
+  let now = NOW;
+  const app = appOver(store, undefined, { ...EVERY_WORKER, clock: () => now, checkIntervalMs: 5 });
+  const version = (await (await app.request('/next')).text()).match(/data-version="([^"]*)"/)![1]!;
+
+  const response = await app.request(`/events?page=${encodeURIComponent('/next')}&version=${encodeURIComponent(version.replaceAll('&quot;', '"'))}`);
+  const reader = response.body!.getReader();
+  t.after(() => reader.cancel());
+  const event = reader.read();
+  assert.equal(await Promise.race([event, sleep(100, 'quiet')]), 'quiet');
+  now = new Date('2026-09-29T12:06:00.000Z');
+
+  const received = await Promise.race([event, sleep(2000, 'silent')]);
+  assert.notEqual(received, 'silent');
+  assert.match(new TextDecoder().decode((received as { value: Uint8Array }).value), /event: change/);
 });

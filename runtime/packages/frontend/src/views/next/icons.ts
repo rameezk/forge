@@ -18,6 +18,9 @@ export const crossIcon = (classes: string): Html =>
 export const tickIcon = (classes: string): Html =>
   html`<svg data-icon="tick" viewBox="0 0 16 16" aria-hidden="true" class="${classes} fill-none stroke-current stroke-[2.2]" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 L6.5 11.5 L12.5 4.5" /></svg>`;
 
+export const lockIcon = (classes: string): Html =>
+  html`<svg data-icon="lock" viewBox="0 0 16 16" aria-hidden="true" class="${classes} fill-none stroke-current stroke-[1.6]"><rect x="3" y="7" width="10" height="6.5" rx="1.5" /><path d="M5.5 7 V5 a2.5 2.5 0 0 1 5 0 V7" /></svg>`;
+
 const SMALL_ICON = 'size-[52%]';
 
 export const PERSON_ICON = personIcon(SMALL_ICON);

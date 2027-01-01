@@ -168,7 +168,7 @@ export const createApp = ({
   const watch = (page: string | undefined): (() => Check) | undefined => {
     if (page === undefined) return undefined;
     const path = page.split('?')[0]!;
-    if (path === '/next') return pageCheck();
+    if (path === '/next') return pageCheck(queueDigest);
     if (path === QUEUE_PATH) return pageCheck(queueDigest);
     if (path === '/insights' && new URL(page, 'http://dashboard').searchParams.get('tab') === 'box') return pageCheck(() => isOldSample(store.box.latestSample(), clock().getTime()));
     if (NAV_PAGES.has(path) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return pageCheck();
