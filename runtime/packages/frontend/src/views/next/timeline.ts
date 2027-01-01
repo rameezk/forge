@@ -95,8 +95,8 @@ const renderStanding = (standing: QueueStanding, home: string, level: string, so
 const QUEUED_ROW = `${ROW} grid-cols-[auto_minmax(0,1fr)] [grid-template-areas:'title_title'_'urgency_source'_'tags_tags'] lg:[grid-template-areas:'urgency_title_title'_'urgency_source_tags']`;
 
 const URGENCY_COLUMN: Record<QueueStanding['order'], string> = {
-  urgency: 'lg:grid-cols-[92px_auto_minmax(0,1fr)]',
-  oldest: 'lg:grid-cols-[136px_auto_minmax(0,1fr)]',
+  urgency: 'lg:grid-cols-[92px_fit-content(50%)_minmax(0,1fr)]',
+  oldest: 'lg:grid-cols-[136px_fit-content(50%)_minmax(0,1fr)]',
 };
 
 const renderQueued = (work: Queued, clock: ViewClock): Html =>
