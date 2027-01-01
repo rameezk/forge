@@ -7,8 +7,10 @@ import { attentionItems, type AttentionInput } from '../attention.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { renderMarkdown } from '../markdown.ts';
 import type { AssetHrefs, Display } from '../display.ts';
-import type { RunOutcome, RunReason } from '../outcome.ts';
-import { DEFAULT_EFFORT } from '../request-record.ts';
+import type { RunOutcome } from '../outcome.ts';
+import { configuredEffort } from '../request-record.ts';
+import type { RunPageReason } from '../run-page.ts';
+import { ESTIMATED_TITLE, OUTCOME_TITLE, PARTIAL_TITLE, PENDING_TITLE, STATUS_TITLE, SUBSCRIPTION_TITLE, UNBILLABLE_TITLE, UNCONFIRMED_ESTIMATE_TITLE, UNCONFIRMED_TITLE } from '../run-wording.ts';
 import { ANY_TIME, ANY_TIME_LABEL, RANGE_PRESETS } from '../workload-filter.ts';
 
 export type { AssetHrefs, Display };
@@ -91,6 +93,7 @@ const renderHeader = (
   live: boolean,
   assets: AssetHrefs,
   version: string | undefined,
+  newUiHref: string,
 ): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<header class="border-b border-line bg-surface">
     <div class="flex flex-wrap items-center gap-x-6 px-4 py-2">
@@ -98,7 +101,7 @@ const renderHeader = (
       <nav class="order-last flex w-full gap-4 sm:order-none sm:w-auto">
         ${NAV.map(({ page, href, label }) => navLink(href, label, page === current))}
       </nav>
-      <a href="/next" data-ui-switch class="ml-auto rounded-sm text-xs text-muted no-underline hover:text-fg hover:underline">Try the new UI</a>
+      <a href="${newUiHref}" data-ui-switch class="ml-auto rounded-sm text-xs text-muted no-underline hover:text-fg hover:underline">Try the new UI</a>
       ${live ? html`<span id="live" role="status" data-live${version === undefined ? '' : html` data-version="${version}"`} hidden class="${LIVE_INDICATOR}"></span>` : ''}
     </div>
   </header>`;
@@ -179,6 +182,7 @@ export const layout = (
   { assets, timeZone, version, deploy, grading, autoMergePause, repositories, lowDisk }: Display,
   body: HtmlEscapedString | Promise<HtmlEscapedString>,
   fit: Fit = 'scroll',
+  newUiHref = '/next',
 ): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<!doctype html>
     <html lang="en" class="scheme-light-dark">
@@ -192,7 +196,7 @@ export const layout = (
         <script src="${assets.client}" defer></script>
       </head>
       <body class="bg-bg text-[15px] text-fg ${FOCUS_RINGS}${FIT_BODY[fit]}">
-        ${renderHeader(current, live || lowDisk === true, assets, version)}
+        ${renderHeader(current, live || lowDisk === true, assets, version, newUiHref)}
         ${renderAttentionBand({ lowDisk: lowDisk ?? false, deploy: deploy ?? null, grading: grading ?? null, autoMergePause: autoMergePause ?? null, repositories: repositories ?? [] }, timeZone)}
         <main class="w-full ${FIT_WIDTH[fit]} px-4 ${FIT_MAIN[fit]}">${body}</main>
         <footer class="shrink-0 border-t border-line text-xs text-muted"><div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-4"><span>Times in ${timeZone}</span>${renderForgeStatus(deploy ?? null)}</div></footer>
@@ -201,16 +205,10 @@ export const layout = (
 
 export const BADGE = 'shrink-0 rounded px-1.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-[0.05em]';
 
-const UNCONFIRMED_TITLE = "forge could not confirm OpenRouter's billed cost for every generation, so this may not be the whole cost";
-
-const UNBILLABLE_TITLE = `${UNCONFIRMED_TITLE}. The harness returned generation ids that are not OpenRouter generation ids, so they cannot be billed.`;
-
 const unconfirmedBadge = (unbillable: boolean): Rendered =>
   html`<span class="${BADGE} ml-1.5 bg-warning-soft text-warning" data-badge="unconfirmed" title="${unbillable ? UNBILLABLE_TITLE : UNCONFIRMED_TITLE}">unconfirmed</span>`;
 
-export const ESTIMATED_BADGE = html`<span class="${BADGE} ml-1.5 bg-line text-fg" data-badge="estimated" title="Includes forge's estimate at OpenRouter's list price for generations not yet billed, replaced as generations are billed">estimated</span>`;
-
-const PENDING_TITLE = "Billed by OpenRouter so far. Rises as the run's generations are billed, trailing them by a minute or two.";
+export const ESTIMATED_BADGE = html`<span class="${BADGE} ml-1.5 bg-line text-fg" data-badge="estimated" title="${raw(ESTIMATED_TITLE)}">estimated</span>`;
 
 export const pendingBadge = (title: string = PENDING_TITLE): Rendered =>
   html`<span class="${BADGE} ml-1.5 bg-line text-fg" data-badge="pending" title="${title}">pending</span>`;
@@ -224,8 +222,6 @@ export const renderUnconfirmedTotal = (usd: number): Rendered =>
     ? ''
     : html`<span class="text-[0.9rem] font-normal text-muted" data-unconfirmed-estimate-total title="${UNCONFIRMED_ESTIMATE_TITLE}">+ ~${formatTotal(usd)} unconfirmed</span>`;
 
-const UNCONFIRMED_ESTIMATE_TITLE = "forge's estimate at OpenRouter's list price for generations billing gave up on. Not billed, and kept apart from the billed cost";
-
 const renderUnconfirmedEstimate = (usd: number): Rendered =>
   usd > 0
     ? html` <wbr>+ <span data-unconfirmed-estimate title="${UNCONFIRMED_ESTIMATE_TITLE}">~${formatCost(usd)} unconfirmed estimate</span>`
@@ -236,7 +232,7 @@ const costBadge = (run: Cost): Rendered => {
   return run.costStatus === 'pending' ? PENDING_BADGE : '';
 };
 
-export const SUBSCRIPTION_BADGE = html`<span class="${BADGE} bg-line text-fg" data-badge="subscription" title="Run on a Claude subscription, so not billed per generation">subscription</span>`;
+export const SUBSCRIPTION_BADGE = html`<span class="${BADGE} bg-line text-fg" data-badge="subscription" title="${SUBSCRIPTION_TITLE}">subscription</span>`;
 
 export const renderCost = (run: Cost, unbillable = false): Rendered => {
   if (run.costStatus === 'subscription') return SUBSCRIPTION_BADGE;
@@ -273,20 +269,6 @@ export const WORKLOAD_TONE: Record<RevisionState | DispatchState, string> = {
   running: 'bg-raised text-fg',
   done: 'bg-success-soft text-success',
   failed: FAILED_TONE,
-};
-
-const OUTCOME_TITLE: Record<DispatchState, string> = {
-  running: 'The work is still in progress',
-  done: 'The work finished and landed',
-  failed: 'The work did not land. The reason is shown below.',
-};
-
-const STATUS_TITLE: Record<RunStatus, string> = {
-  success: 'The harness finished cleanly',
-  error: 'The harness itself failed before it could finish',
-  running: 'The harness is still running',
-  interrupted: 'The harness was stopped before it finished',
-  exceeded: 'The harness was stopped at its budget or timeout',
 };
 
 const BESIDE_LABEL: Partial<Record<RunStatus, string>> = { error: 'harness error' };
@@ -326,10 +308,9 @@ export const renderCacheHitRate = (run: RunRecord): Rendered => {
   return rate === null ? NOT_RECORDED : html`${rate}`;
 };
 
-export const PARTIAL_BADGE = html`<span class="${BADGE} ml-1.5 bg-line text-fg" data-badge="partial" title="Some generations have no list-price equivalent, so the total is understated">partial</span>`;
+export const PARTIAL_BADGE = html`<span class="${BADGE} ml-1.5 bg-line text-fg" data-badge="partial" title="${PARTIAL_TITLE}">partial</span>`;
 
-export const configuredEffort = (run: Pick<RunRecord, 'reasoningEffort'>): string =>
-  run.reasoningEffort ?? DEFAULT_EFFORT;
+export { configuredEffort };
 
 type Timed = Pick<RunRecord, 'startTime' | 'endTime' | 'harnessStartTime' | 'timeoutSeconds'>;
 
@@ -384,10 +365,6 @@ const MARKDOWN = [
 
 export const renderMarkdownBody = (text: string): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<div class="${MARKDOWN}" data-markdown>${raw(renderMarkdown(text))}</div>`;
-
-export interface RunPageReason extends RunReason {
-  toolCall?: { href: string; label: string };
-}
 
 export const renderReasonBlock = ({ label, detail, stopped, toolCall }: RunPageReason): Rendered => {
   const tone = stopped ? STOPPED_TONE : FAILED_TONE;

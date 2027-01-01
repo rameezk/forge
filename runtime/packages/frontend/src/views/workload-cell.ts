@@ -1,5 +1,6 @@
 import { html } from 'hono/html';
 import { isGithubUrl, type DispatchRecord, type PullRequestWorkloadRecord, type RunPullRequestWorkload, type RunTicket, type TicketTitle } from '@forge/shared';
+import { workloadKindOf } from '../workload-kind.ts';
 import { externalLink, renderRunTicket, type Rendered } from './shared.ts';
 
 export interface RunNames {
@@ -8,11 +9,6 @@ export interface RunNames {
   diagnoses: ReadonlySet<string>;
   titles: ReadonlyMap<string, TicketTitle>;
 }
-
-const WORKLOAD_KIND_LABEL = { revision: 'revision', 'conflict-resolution': 'conflict resolution' } as const;
-
-export const workloadKindOf = (runWorkload: RunPullRequestWorkload | undefined, dispatch: DispatchRecord | undefined, diagnosis: boolean): string | null =>
-  diagnosis ? 'diagnosis' : runWorkload !== undefined ? WORKLOAD_KIND_LABEL[runWorkload.kind] : dispatch !== undefined ? 'dispatch' : null;
 
 const renderRunPullRequest = (pullRequestWorkload: PullRequestWorkloadRecord | undefined): Rendered =>
   pullRequestWorkload === undefined
