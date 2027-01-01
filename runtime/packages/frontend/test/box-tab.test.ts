@@ -203,19 +203,19 @@ test('given samples saved before Nix builds were counted apart, when the Box tab
   assert.notEqual(pathIn(page, 'memory', 'box'), '');
 });
 
-test('given an hour with no samples, when the Box tab is opened, then both charts break across it', async (t) => {
+test('given an hour with no samples, when the Box tab is opened, then every chart breaks across it', async (t) => {
   const page = await boxTab(t, ...steadily(180, 121), ...steadily(60, 0));
 
-  for (const [chart, series] of [['cpu', 'cpu'], ['memory', 'box'], ['memory', 'workloads'], ['memory', 'nix']] as const) {
+  for (const [chart, series] of [['cpu', 'cpu'], ['memory', 'box'], ['memory', 'workloads'], ['memory', 'nix'], ['disk', 'space'], ['disk', 'inodes']] as const) {
     const runs = pathIn(page, chart, series).match(/M[^M]*/g) ?? [];
     assert.deepEqual(runs.map(spanOf), [[87.5, 91.67], [95.83, 100]], series);
   }
 });
 
-test('given a few minutes with no samples, when the Box tab is opened, then both charts break across just those minutes', async (t) => {
+test('given a few minutes with no samples, when the Box tab is opened, then every chart breaks across just those minutes', async (t) => {
   const page = await boxTab(t, ...steadily(30, 9), ...steadily(5, 0));
 
-  for (const [chart, series] of [['cpu', 'cpu'], ['memory', 'box'], ['memory', 'workloads'], ['memory', 'nix']] as const) {
+  for (const [chart, series] of [['cpu', 'cpu'], ['memory', 'box'], ['memory', 'workloads'], ['memory', 'nix'], ['disk', 'space'], ['disk', 'inodes']] as const) {
     const runs = pathIn(page, chart, series).match(/M[^M]*/g) ?? [];
     assert.deepEqual(runs.map(spanOf), [[97.92, 99.44], [99.65, 100]], series);
   }
