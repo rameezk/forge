@@ -5,10 +5,18 @@ import { gib, percentFree } from '../../format.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
-const LEVELS: Record<DiskLevel, { value: string; bar: string; cue: string | null }> = {
+const TRIANGLE = 'M8 2.5 L14 13 H2 Z';
+const OCTAGON = 'M5.5 2 H10.5 L14 5.5 V10.5 L10.5 14 H5.5 L2 10.5 V5.5 Z';
+
+interface Cue {
+  label: string;
+  outline: string;
+}
+
+const LEVELS: Record<DiskLevel, { value: string; bar: string; cue: Cue | null }> = {
   ok: { value: 'text-fg', bar: 'bg-forge', cue: null },
-  low: { value: 'text-held', bar: 'bg-held', cue: 'Low' },
-  'very-low': { value: 'text-problem', bar: 'bg-problem', cue: 'Very low' },
+  low: { value: 'text-held', bar: 'bg-held', cue: { label: 'Low', outline: TRIANGLE } },
+  'very-low': { value: 'text-problem', bar: 'bg-problem', cue: { label: 'Very low', outline: OCTAGON } },
 };
 
 interface Reading {
@@ -19,8 +27,8 @@ interface Reading {
   level?: DiskLevel;
 }
 
-const cueIcon = (label: string): Html =>
-  html`<svg viewBox="0 0 16 16" width="12" height="12" role="img" aria-label="${label}" class="mr-1 inline-block align-[-1px] fill-none stroke-current stroke-[1.5]"><path d="M8 2.5 L14 13 H2 Z" /><path d="M8 6.5 V9.5" /><circle cx="8" cy="11.3" r="0.6" /></svg>`;
+const cueIcon = ({ label, outline }: Cue): Html =>
+  html`<svg viewBox="0 0 16 16" width="12" height="12" role="img" aria-label="${label}" class="mr-1 inline-block align-[-1px] fill-none stroke-current stroke-[1.5]"><path d="${outline}" /><path d="M8 6 V9" /><circle cx="8" cy="11.3" r="0.6" /></svg>`;
 
 const renderReading = ({ reading, name, value, share, level = 'ok' }: Reading): Html => {
   const { value: tone, bar, cue } = LEVELS[level];

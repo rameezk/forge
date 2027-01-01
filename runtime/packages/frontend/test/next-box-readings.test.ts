@@ -50,6 +50,14 @@ test('given samples with 13% of inodes free, when /next is requested, then it sh
   assert.match(readingsOf(page), /aria-label="Low"/);
 });
 
+test('given disk space low and inodes very low, when /next is requested, then their marks differ in name and in shape', async (t) => {
+  const page = await nextOver(t, sample({ disk: { space: 0.12, inodes: 0.05 } }));
+
+  const marks = [...readingsOf(page).matchAll(/<svg[^>]*aria-label="([^"]*)"[^>]*>([\s\S]*?)<\/svg>/g)];
+  assert.deepEqual(marks.map((mark) => mark[1]), ['Low', 'Very low']);
+  assert.notEqual(marks[0]![2], marks[1]![2]);
+});
+
 test('given a store with no samples, when /next is requested, then it shows no readings', async (t) => {
   const page = await nextOver(t);
 
