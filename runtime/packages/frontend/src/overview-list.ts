@@ -1,6 +1,7 @@
-import { isInRepository, type Blocker, type SpecRef } from '@forge/shared';
+import { isInRepository, type Blocker, type SpecRef, type Ticket } from '@forge/shared';
 import type { Board, BoardCard, CardUrgency } from './board.ts';
 import type { Landed, LandedTicket } from './landed.ts';
+import { isQueued } from './who-acts.ts';
 
 export interface RowSubject {
   repository: string;
@@ -36,9 +37,9 @@ export interface OverviewList {
 
 const plainNormal = (urgency: CardUrgency): boolean => urgency !== null && !('category' in urgency) && urgency.level === 'normal' && !urgency.uncertain;
 
-const standingOf = ({ forHuman, forgeReady, assignees }: { forHuman: boolean; forgeReady: boolean; assignees: readonly unknown[] }): BlockedStanding => {
-  if (forHuman || assignees.length > 0) return 'ready-for-human';
-  return forgeReady ? 'queued' : 'not-handed-off';
+const standingOf = (ticket: Ticket): BlockedStanding => {
+  if (isQueued(ticket)) return 'queued';
+  return ticket.forHuman || ticket.assignees.length > 0 ? 'ready-for-human' : 'not-handed-off';
 };
 
 const namedBlocker = (blocker: Blocker, github: string): NamedBlocker => ({
@@ -49,8 +50,7 @@ const namedBlocker = (blocker: Blocker, github: string): NamedBlocker => ({
 const mergedBy = ({ dispatch, risk }: BoardCard): DoneRow['merged'] => {
   const pullRequest = dispatch?.pullRequest;
   if (pullRequest == null || pullRequest.state !== 'merged') return null;
-  const auto = risk !== null && risk !== 'grading' && 'outcome' in risk && risk.outcome === 'auto-merged';
-  return { number: pullRequest.number, url: pullRequest.url, auto };
+  return { number: pullRequest.number, url: pullRequest.url, auto: risk !== null };
 };
 
 const doneRow = ({ repository, card }: LandedTicket): DoneRow => {
