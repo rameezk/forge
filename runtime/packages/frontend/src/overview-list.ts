@@ -104,11 +104,11 @@ export const readOverviewList = ({ lanes }: Board, whoActs: WhoActs): OverviewLi
     );
   const readyForHuman = ticketsWhoseTurnIs('to-do-by-hand').map(({ repository, card }) => ({
     ...subjectOf(repository, card),
-    assignees: 'assignees' in card.ticket ? card.ticket.assignees.map(({ login }) => login) : [],
+    assignees: card.ticket.assignees.map(({ login }) => login),
   }));
   const readyForAgent = ticketsWhoseTurnIs('to-hand-off').map(({ repository, card }) => ({
     ...subjectOf(repository, card),
-    awaitingRedispatch: 'awaitingRedispatch' in card.ticket && card.ticket.awaitingRedispatch === true,
+    awaitingRedispatch: card.ticket.awaitingRedispatch === true,
   }));
   const toRefine = lanes.flatMap(({ repository, stages }) =>
     stages['to-refine'].flatMap((card): RowSubject[] => {
