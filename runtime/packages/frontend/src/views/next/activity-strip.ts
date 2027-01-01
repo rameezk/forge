@@ -17,7 +17,7 @@ const KIND_LABELS: Record<Running['kind'], string> = {
 
 const LIVE_INDICATOR = "order-last ml-auto inline-flex shrink-0 items-center gap-[7px] text-[length:0] text-muted before:size-[7px] before:rounded-full before:bg-current before:content-[''] data-[state=live]:before:bg-landed data-[state=reconnecting]:text-xs data-[state=reconnecting]:before:bg-held lg:ml-0 lg:border-l lg:border-line lg:px-4 min-[90rem]:pr-[22px] min-[90rem]:pl-[18px] min-[90rem]:text-xs";
 
-const STRIP = 'flex h-8 items-center gap-3.5 whitespace-nowrap border-b border-line bg-surface px-3.5 text-xs tabular-nums lg:fixed lg:top-0 lg:right-0 lg:left-[13.5rem] lg:h-strip lg:items-stretch lg:gap-0 lg:px-0 lg:text-[13px] min-[150rem]:left-[15rem]';
+const STRIP = 'flex h-8 items-center gap-3.5 whitespace-nowrap border-b border-line bg-surface px-3.5 text-xs tabular-nums lg:fixed lg:top-0 lg:right-0 lg:left-rail lg:h-strip lg:items-stretch lg:gap-0 lg:px-0 lg:text-[13px]';
 
 const RUNNING_LIMIT = "group flex shrink-0 items-center gap-2 before:size-2 before:rounded-full before:bg-forge before:content-[''] data-[full]:before:bg-held lg:flex-col lg:items-start lg:justify-center lg:gap-0.5 lg:px-[18px] lg:before:hidden";
 

@@ -70,7 +70,7 @@ export const nextLayout = (title: string, current: NextPage, currentUiHref: stri
         <script src="${display.assets.idiomorph}" defer></script>
         <script src="${display.assets.client}" defer></script>
       </head>
-      <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] min-[150rem]:grid-cols-[15rem_minmax(0,1fr)] ${RAIL_BACKDROP}">
+      <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[var(--spacing-rail)_minmax(0,1fr)] ${RAIL_BACKDROP}">
         ${renderPageHeader(current, display)}
         <div class="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:pt-strip">
           <main>

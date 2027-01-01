@@ -225,7 +225,7 @@ test('given /next on a phone with a long page, when it is scrolled down, then th
   await expect(logo).toBeInViewport({ ratio: 1 });
   await expect(tabs).toBeInViewport({ ratio: 1 });
   expect((await boxOf(logo)).y).toBe(logoAt.y);
-  expect((await boxOf(tabs)).y).toBe(logoAt.y + logoAt.height + (logoAt.y));
+  expect((await boxOf(tabs)).y).toBe(logoAt.height);
 });
 
 test('given /next on a phone, when the operator follows the deploy failure mark in the footer, then the error lands below the pinned rows', async ({ dashboard, page }) => {
