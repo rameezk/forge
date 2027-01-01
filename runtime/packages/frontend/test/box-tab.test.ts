@@ -266,3 +266,9 @@ test('given a few samples between two gaps, when the Box tab is opened, then eac
   assert.match(chartOf(page, 'disk'), /data-short="space" d="M99\.31 80\.00h0"[^>]*stroke-linecap="round"/);
   assert.match(chartOf(page, 'disk'), /data-short="inodes" d="M99\.31 97\.00h0"[^>]*stroke-linecap="square"/);
 });
+
+test('given no sample holds a disk reading, when the Box tab is opened, then the disk chart says it has no samples', async (t) => {
+  const page = await boxTab(t, { ...sample(0), disk: null });
+
+  assert.match(chartOf(page, 'disk'), /aria-label="Disk free, % over the last 24 hours: no samples"/);
+});

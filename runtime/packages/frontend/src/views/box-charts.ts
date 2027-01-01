@@ -258,13 +258,13 @@ const renderDiskChart = (samples: BoxSample[], axis: Axis): Rendered => {
   const lines = DISK_SERIES.map((style) => ({ ...style, line: worstLine(samples, ({ disk }) => (disk === null ? null : disk[style.series] * 100), Math.min) }));
   const [space, inodes] = lines.map(({ line }) => {
     const values = line.runs.flat().map(({ value }) => value);
-    return values.length === 0 ? 'no samples' : `${percentFree(Math.min(...values) / 100)}%`;
+    return values.length === 0 ? null : `${percentFree(Math.min(...values) / 100)}%`;
   });
   return renderFigure({
     chart: 'disk',
     title: 'Disk free, %',
     legend: renderLegend(DISK_SERIES),
-    summary: `space free is lowest at ${space}, inodes free at ${inodes}`,
+    summary: space === null ? 'no samples' : `space free is lowest at ${space}, inodes free at ${inodes}`,
     ceiling: 100,
     axis,
     levels: [0, 25, 50, 75, 100],
