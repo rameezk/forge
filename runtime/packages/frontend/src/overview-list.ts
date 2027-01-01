@@ -1,7 +1,7 @@
 import { ticketKey, type OpenPullRequestView, type SpecRef } from '@forge/shared';
 import { runningPullRequestOf, STAGES, type Board, type BoardCard, type BoardLane, type CardUrgency } from './board.ts';
 import { failedTicketText } from './outcome.ts';
-import type { WhoActs } from './who-acts.ts';
+import type { Turn, WhoActs } from './who-acts.ts';
 
 export interface RowSubject {
   repository: string;
@@ -22,9 +22,24 @@ export interface FailedRow extends RowSubject {
   runId: string | null;
 }
 
+export interface WaitingRow extends RowSubject {
+  createdAt: string;
+}
+
+export interface ByHandRow extends WaitingRow {
+  assignees: string[];
+}
+
+export interface HandOffRow extends WaitingRow {
+  awaitingRedispatch: boolean;
+}
+
 export interface OverviewList {
   inReview: InReviewRow[];
   failed: FailedRow[];
+  readyForHuman: ByHandRow[];
+  readyForAgent: HandOffRow[];
+  toRefine: WaitingRow[];
 }
 
 const NO_REASON_RECORDED = 'no reason recorded';
@@ -83,5 +98,30 @@ export const readOverviewList = ({ lanes }: Board, whoActs: WhoActs): OverviewLi
       return [{ ...subjectOf(repository, card), reason: failedTicketText(card.dispatch) ?? NO_REASON_RECORDED, runId: card.runId }];
     }),
   );
-  return { inReview: [...inReview.filter((row) => row.needsAPerson), ...inReview.filter((row) => !row.needsAPerson)], failed };
+  const ticketsWhoseTurnIs = (turn: Turn) =>
+    lanes.flatMap(({ repository, stages }) =>
+      STAGES.flatMap((stage) =>
+        stages[stage].flatMap((card) =>
+          card.stage !== 'to-refine' && card.stage !== 'running' && card.stage !== 'done' && whoActs.turnOf(repository, card.ticket.number) === turn ? [{ repository, card }] : [],
+        ),
+      ),
+    );
+  const readyForHuman = ticketsWhoseTurnIs('to-do-by-hand').map(({ repository, card }) => ({
+    ...subjectOf(repository, card),
+    createdAt: card.ticket.createdAt,
+    assignees: card.ticket.assignees.map(({ login }) => login),
+  }));
+  const readyForAgent = ticketsWhoseTurnIs('to-hand-off').map(({ repository, card }) => ({
+    ...subjectOf(repository, card),
+    createdAt: card.ticket.createdAt,
+    awaitingRedispatch: card.ticket.awaitingRedispatch === true,
+  }));
+  const toRefine = lanes.flatMap(({ repository, stages }) =>
+    stages['to-refine'].flatMap((card): WaitingRow[] => {
+      if (card.stage !== 'to-refine') return [];
+      const { number, title, url, createdAt } = card.ticket;
+      return [{ repository, number, title, url, createdAt, spec: null, urgency: null }];
+    }),
+  );
+  return { readyForHuman, readyForAgent, toRefine, inReview: [...inReview.filter((row) => row.needsAPerson), ...inReview.filter((row) => !row.needsAPerson)], failed };
 };

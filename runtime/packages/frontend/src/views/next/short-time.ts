@@ -12,3 +12,6 @@ export const shortTime = (iso: string, { timeZone, now }: ViewClock, label: stri
   const day = date === formatDate(now.toISOString(), timeZone) ? '' : html`<span class="whitespace-nowrap">${date!.slice(5)}</span> `;
   return html`<time datetime="${iso}" title="${label} ${formatStarted(iso, timeZone)}">${day}${time}</time>`;
 };
+
+export const renderSince = (iso: string, clock: ViewClock, label: string): HtmlEscapedString | Promise<HtmlEscapedString> =>
+  html`<span class="text-xs whitespace-nowrap text-muted tabular-nums lg:ml-auto">since ${shortTime(iso, clock, label)}</span>`;
