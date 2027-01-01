@@ -1,8 +1,8 @@
 import { html } from 'hono/html';
 import { diskLevelOf, FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample, type DiskLevel } from '@forge/shared';
 import { formatMinute, gib } from '../format.ts';
-import { renderBoxCharts, unbrokenRuns } from './box-charts.ts';
-import { CALLOUT, CARD, EMPTY, type Rendered } from './shared.ts';
+import { BOX_SPANS, renderBoxCharts, unbrokenRuns, type BoxSpan } from './box-charts.ts';
+import { CALLOUT, CARD, EMPTY, renderPresetChips, type Rendered } from './shared.ts';
 
 const BOX_HISTORY_MS = 60 * 60 * 1000;
 
@@ -15,6 +15,7 @@ export interface BoxView {
   latest: BoxSample | null;
   samples: BoxSample[];
   now: number;
+  span: BoxSpan;
 }
 
 export const isOldSample = (latest: BoxSample | null, now: number): boolean => latest !== null && now - Date.parse(latest.sampledAt) > OLD_AFTER_MS;
@@ -149,7 +150,7 @@ const renderDisk = (reading: 'space' | 'inodes', label: string, { latest, recent
   });
 };
 
-export const renderBoxReadings = ({ latest, samples, now }: BoxView, timeZone: string): Rendered => {
+export const renderBoxReadings = ({ latest, samples, now, span }: BoxView, timeZone: string, hrefOfSpan: (span: string) => string): Rendered => {
   if (latest === null) return html`<p class="${EMPTY}" data-empty>The box has not been sampled yet.</p>`;
   const recent = samples.filter(({ sampledAt }) => Date.parse(sampledAt) >= now - BOX_HISTORY_MS);
   const readings: Readings = { latest, recent, now, old: isOldSample(latest, now) };
@@ -160,5 +161,6 @@ export const renderBoxReadings = ({ latest, samples, now }: BoxView, timeZone: s
       ${renderDisk('space', 'Disk space', readings)}
       ${renderDisk('inodes', 'Inodes', readings)}
     </div>
-    ${renderBoxCharts(samples, latest, now, timeZone)}`;
+    <div class="mt-5">${renderPresetChips('Range', BOX_SPANS, span.key, hrefOfSpan)}</div>
+    ${renderBoxCharts(samples, latest, now, timeZone, span)}`;
 };

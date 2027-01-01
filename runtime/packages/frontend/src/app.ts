@@ -13,7 +13,7 @@ import { parsePeriod } from './periods.ts';
 import { queuePage } from './views/queue.ts';
 import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderBox, renderCohortPage, renderInsights, renderReviewableSize, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
 import { isOldSample } from './views/box.ts';
-import { BOX_CHARTS_MS } from './views/box-charts.ts';
+import { boxSpanOf, parseBoxSpan } from './views/box-charts.ts';
 import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES } from './views/shared.ts';
 import type { AssetHrefs, Display } from './display.ts';
@@ -257,6 +257,7 @@ export const createApp = ({
     const range = parseRange(query['range']);
     const per = parsePeriod(query['per']);
     const tab = INSIGHTS_TABS.find((candidate) => candidate === query['tab']) ?? DEFAULT_INSIGHTS_TAB;
+    const span = tab === 'box' ? parseBoxSpan(query['span']) : undefined;
     return {
       tab,
       kind: INSIGHT_KIND_FILTERS.find((kind) => kind === query['kind']) ?? defaultKindOf(tab),
@@ -266,6 +267,7 @@ export const createApp = ({
       ...(query['cohort'] ? { cohort: query['cohort'] } : {}),
       ...(range === undefined ? {} : { range }),
       ...(per === undefined ? {} : { per }),
+      ...(span === undefined ? {} : { span }),
       ...(from === undefined ? {} : { from }),
       ...(to === undefined ? {} : { to }),
     };
@@ -294,8 +296,9 @@ export const createApp = ({
     const query = queryOf(c.req.query());
     if (query.tab === 'box') {
       const now = clock().getTime();
-      const samples = store.box.samplesSince(new Date(now - BOX_CHARTS_MS).toISOString());
-      return c.html(renderBox({ latest: store.box.latestSample(), samples, now }, query, shown));
+      const span = boxSpanOf(query.span);
+      const samples = store.box.samplesSince(new Date(now - span.ms).toISOString());
+      return c.html(renderBox({ latest: store.box.latestSample(), samples, now, span }, query, shown));
     }
     if (query.tab === 'risk') {
       const options = store.grades.riskOptions();

@@ -1233,10 +1233,13 @@ the state directory's file system, amber below 15% and red below 10%.
 deleted. The readings are marked as old when the last sample is more than 5
 minutes old.
 
-Below the readings, the tab charts the last 24 hours on one time axis: the CPUs
-busy, then memory, with workloads and Nix builds stacked against the limit they
-share and a line for the whole box. Each point shows the worst value in 5
-minutes, and the lines break where samples are missing.
+Below the readings, the tab charts the CPUs busy, then memory, with workloads
+and Nix builds stacked against the limit they share and a line for the whole
+box. Both share one time axis. It covers the last 24 hours unless you choose 1
+hour, 6 hours, 7 days or 30 days, and the page's address keeps that choice. Each
+point shows the worst value in the time it covers, from 1 minute over an hour to
+2 hours over 30 days, and the lines break where samples are missing. The
+readings above always show now.
 
 ## The workload sandbox
 

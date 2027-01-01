@@ -10,6 +10,7 @@ import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABEL
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { ANY_TIME, AUTOMATIC, AUTOMATIC_LABEL, currentRange, isAutomatic, workloadsHref } from '../workload-filter.ts';
 import { renderBoxReadings, type BoxView } from './box.ts';
+import type { BoxSpan } from './box-charts.ts';
 import { FINGERPRINT_FIELDS } from '../fingerprint-fields.ts';
 import { joinNames } from '../format.ts';
 import { cacheHitRate, formatCost, formatMinute, formatStarted, formatMeasure, formatElapsed, formatRate, formatBudget } from '../format.ts';
@@ -27,6 +28,7 @@ export interface InsightsQuery extends InsightsFilter {
   tab: InsightsTab;
   range?: string;
   per?: Period;
+  span?: BoxSpan['key'];
   from?: string;
   to?: string;
   cohort?: string;
@@ -67,6 +69,7 @@ const tabParams = (filter: InsightsQuery, tab: InsightsTab): URLSearchParams => 
   if (filter.to) params.set('to', filter.to);
   if (filter.per) params.set('per', filter.per);
   if (filter.includeManual) params.set('manual', '1');
+  if (tab === 'box' && filter.span) params.set('span', filter.span);
   return params;
 };
 
@@ -328,7 +331,7 @@ const renderCohortTable = (cohorts: CohortInsight[], tab: InsightsTab, timeZone:
 export const renderBox = (view: BoxView, filter: InsightsQuery, display: Display): HtmlEscapedString | Promise<HtmlEscapedString> =>
   layout('Insights', 'insights', true, display, html`<h1 class="${PAGE_TITLE}">Insights</h1>
     ${renderTabs(filter)}
-    ${renderBoxReadings(view, display.timeZone)}`);
+    ${renderBoxReadings(view, display.timeZone, (span) => tabHref({ ...filter, span: span as BoxSpan['key'] }, 'box'))}`);
 
 export const renderInsights = (
   cohorts: CohortInsight[],

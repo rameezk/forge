@@ -72,7 +72,7 @@ for (const width of [320, 390]) {
     for (const chart of await page.locator('[data-box-chart]').all()) {
       const plot = (await chart.getByRole('img').boundingBox())!;
       expect(plot.width).toBeGreaterThan(width / 2);
-      const labels = await chart.locator('[data-hour]').filter({ visible: true }).evaluateAll((elements) =>
+      const labels = await chart.locator('[data-tick]').filter({ visible: true }).evaluateAll((elements) =>
         elements.map((element) => {
           const { left, right } = element.getBoundingClientRect();
           const card = element.closest('figure')!.getBoundingClientRect();
@@ -86,5 +86,35 @@ for (const width of [320, 390]) {
     }
     await expect(page.locator('[data-box-chart]')).toHaveCount(2);
     expect(await page.locator('html').evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const width of [320, 390, 1280]) {
+  test(`given a month of samples, when each range is chosen ${width}px wide, then it is marked, its axis labels stay readable and nothing widens the page`, async ({ dashboard, page }) => {
+    for (let hoursAgo = 30 * 24 - 1; hoursAgo >= 0; hoursAgo -= 1) sampled(dashboard.store, hoursAgo * 60, 0.4);
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/insights?tab=box');
+    const ranges = page.getByRole('navigation', { name: 'Range' });
+
+    for (const [name, span] of [['1 h', '1h'], ['6 h', '6h'], ['24 h', '24h'], ['7 d', '7d'], ['30 d', '30d']] as const) {
+      await ranges.getByRole('link', { name, exact: true }).click();
+
+      await expect(page).toHaveURL(new RegExp(`span=${span}$`));
+      await expect(ranges.locator('[aria-current="true"]')).toHaveText(name);
+      for (const chip of await ranges.getByRole('link').all()) await expect(chip).toBeInViewport({ ratio: 1 });
+      for (const chart of await page.locator('[data-box-chart]').all()) {
+        const labels = await chart.locator('[data-tick]').filter({ visible: true }).evaluateAll((elements) =>
+          elements.map((element) => {
+            const { left, right } = element.getBoundingClientRect();
+            const card = element.closest('figure')!.getBoundingClientRect();
+            return { left, right, inside: left >= card.left && right <= card.right };
+          }),
+        );
+        expect(labels.length, span).toBeGreaterThanOrEqual(2);
+        expect(labels.every(({ inside }) => inside), span).toBe(true);
+        expect(labels.slice(1).every(({ left }, index) => left > labels[index]!.right), span).toBe(true);
+      }
+      expect(await page.locator('html').evaluate((element) => element.scrollWidth), span).toBeLessThanOrEqual(width);
+    }
   });
 }

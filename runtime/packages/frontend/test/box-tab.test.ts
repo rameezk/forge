@@ -33,12 +33,15 @@ const sample = (minutes: number, { used = 4.7, limit = 6.1, box = 9.2, cpu = 0.3
   disk: { space, inodes },
 });
 
-const boxTabIn = async (t: TestContext, timeZone: string, ...samples: BoxSample[]): Promise<string> => {
+const dashboardOver = (t: TestContext, timeZone: string, samples: BoxSample[]) => {
   const store = Store.open(':memory:');
   t.after(() => store.close());
   for (const each of samples) store.box.recordSample(each);
-  return (await appOver(store, undefined, { clock: () => new Date(NOW), timeZone }).request('/insights?tab=box')).text();
+  const app = appOver(store, undefined, { clock: () => new Date(NOW), timeZone });
+  return async (address: string): Promise<string> => (await app.request(address)).text();
 };
+
+const boxTabIn = (t: TestContext, timeZone: string, ...samples: BoxSample[]): Promise<string> => dashboardOver(t, timeZone, samples)('/insights?tab=box');
 
 const boxTab = (t: TestContext, ...samples: BoxSample[]): Promise<string> => boxTabIn(t, 'UTC', ...samples);
 
@@ -70,7 +73,7 @@ test('given samples from the last hour, when the Box tab is opened, then each of
   for (const reading of ['cpu', 'memory', 'space', 'inodes'] as const) assert.deepEqual(lineOf(page, reading), { points: 2, runs: 1 }, reading);
   assert.match(meterOf(page), /aria-valuenow="4\.7"[^>]*aria-valuemax="6\.1"/);
   assert.match(slice(page, /<a[^>]*\sdata-tab="box"[\s\S]*?<\/a>/), /aria-current="page"[\s\S]*>Box</);
-  assert.doesNotMatch(page, /data-filters|data-range-preset|<select|<input/);
+  assert.doesNotMatch(page, /data-filters|<select|<input/);
 });
 
 test('given minutes with no sample in the last hour, when the Box tab is opened, then the line breaks across them', async (t) => {
@@ -151,7 +154,7 @@ const spanOf = (path: string): [number, number] => {
   return [Math.min(...at), Math.max(...at)];
 };
 
-const hoursOf = (page: string, chart: Chart): string[] => [...chartOf(page, chart).matchAll(/data-hour[^>]*>([^<]*)</g)].map((match) => match[1]!);
+const ticksOf = (page: string, chart: Chart): string[] => [...chartOf(page, chart).matchAll(/data-tick[^>]*>([^<]*)</g)].map((match) => match[1]!);
 
 const steadily = (from: number, to: number, figures: Figures = {}): BoxSample[] => Array.from({ length: from - to + 1 }, (_, index) => sample(from - index, figures));
 
@@ -160,7 +163,7 @@ test('given samples older and newer than 24 hours, when the Box tab is opened, t
 
   assert.match(textOf(chartOf(page, 'cpu')), /^CPUs busy /);
   assert.deepEqual(heightsOf(pathIn(page, 'cpu', 'cpu'), 4), [2, 1]);
-  assert.deepEqual(hoursOf(page, 'cpu'), ['15:00', '18:00', '21:00', '00:00', '03:00', '06:00', '09:00', '12:00']);
+  assert.deepEqual(ticksOf(page, 'cpu'), ['15:00', '18:00', '21:00', '00:00', '03:00', '06:00', '09:00', '12:00']);
   assert.match(textOf(page), /Last 24 hours, 2026-10-16 14:00 to 2026-10-17 14:00 \(Africa\/Johannesburg\)/);
 });
 
@@ -188,7 +191,7 @@ test('given samples from the last 24 hours, when the Box tab is opened, then the
 
   assert.match(textOf(chartOf(page, 'memory')), /^Memory, GiB Workloads Nix builds Whole box Shared limit 6\.1 GiB Box total 15\.6 GiB /);
   assert.deepEqual([referenceOf(page, 'limit', 15.6), referenceOf(page, 'total', 15.6)], [6.1, 15.6]);
-  assert.deepEqual(hoursOf(page, 'memory'), hoursOf(page, 'cpu'));
+  assert.deepEqual(ticksOf(page, 'memory'), ticksOf(page, 'cpu'));
   assert.deepEqual(spanOf(pathIn(page, 'memory', 'box')), spanOf(pathIn(page, 'cpu', 'cpu')));
 });
 
@@ -230,4 +233,95 @@ test('given two samples between two gaps, when the Box tab is opened, then the l
   const page = await boxTab(t, ...steadily(30, 20), sample(10, { cpu: 0.5 }), sample(9, { cpu: 1 }), ...steadily(5, 0));
 
   assert.match(chartOf(page, 'cpu'), /data-short="cpu" d="M99\.31 0\.00h0"/);
+});
+
+const rangeChips = (page: string): { label: string; href: string; chosen: boolean }[] =>
+  [...page.matchAll(/<a href="([^"]*)"[^>]*data-range-preset="[^"]*"([^>]*)>([^<]*)<\/a>/g)].map(([, href, rest, label]) => ({ label: label!, href: href!.replaceAll('&amp;', '&'), chosen: rest!.includes('aria-current="true"') }));
+
+const chosenIn = (page: string): string[] => rangeChips(page).filter(({ chosen }) => chosen).map(({ label }) => label);
+
+const HOUR = 60;
+const DAY = 24 * HOUR;
+
+const ranges: [string, number, string, string][] = [
+  ['1 h', HOUR, 'Last hour, 2026-10-17 11:00 to 2026-10-17 12:00', '1 minute'],
+  ['6 h', 6 * HOUR, 'Last 6 hours, 2026-10-17 06:00 to 2026-10-17 12:00', '2 minutes'],
+  ['24 h', DAY, 'Last 24 hours, 2026-10-16 12:00 to 2026-10-17 12:00', '5 minutes'],
+  ['7 d', 7 * DAY, 'Last 7 days, 2026-10-10 12:00 to 2026-10-17 12:00', '30 minutes'],
+  ['30 d', 30 * DAY, 'Last 30 days, 2026-09-17 12:00 to 2026-10-17 12:00', '2 hours'],
+];
+
+for (const [label, length, covered, point] of ranges) {
+  test(`given samples older than every range, when ${label} is chosen, then the charts cover that long up to now, it is marked, its address opens it again and the readings still show now`, async (t) => {
+    const open = dashboardOver(t, 'UTC', [sample(length * 1.5, { cpu: 1 }), sample(length / 2, { cpu: 0.5 }), sample(0, { cpu: 0.25 })]);
+    const chips = rangeChips(await open('/insights?tab=box'));
+    assert.deepEqual(chips.map((chip) => chip.label), ranges.map(([each]) => each));
+
+    const page = await open(chips.find((chip) => chip.label === label)!.href);
+
+    assert.deepEqual(chosenIn(page), [label]);
+    assert.ok(textOf(page).includes(`${covered} (UTC). Each point shows the worst value in ${point}: `), textOf(page));
+    for (const [chart, series] of [['cpu', 'cpu'], ['memory', 'box']] as const) {
+      assert.deepEqual(spanOf(pathIn(page, chart, series))[0], 50, chart);
+      assert.match(chartOf(page, chart), new RegExp(`aria-label="[^"]* over the ${covered.split(',')[0]!.toLowerCase()}: `));
+    }
+    assert.deepEqual(heightsOf(pathIn(page, 'cpu', 'cpu'), 4), [2, 1]);
+    assert.match(readingOf(page, 'cpu'), /^CPU 25% Last hour: /);
+    assert.deepEqual(chosenIn(await open(rangeChips(page).find((chip) => chip.chosen)!.href)), [label]);
+  });
+}
+
+test('given no range or one the tab does not offer, when the Box tab is opened, then it shows 24 h', async (t) => {
+  const open = dashboardOver(t, 'UTC', [sample(0)]);
+
+  for (const address of ['/insights?tab=box', '/insights?tab=box&span=2y', '/insights?tab=box&range=7d']) assert.deepEqual(chosenIn(await open(address)), ['24 h'], address);
+});
+
+test('given one minute of high memory 20 days ago, when 30 d is chosen, then the memory chart still reaches that height, no wider than the 2 hours its point covers', async (t) => {
+  const quiet = { used: 2, nix: 0.5, box: 5 };
+  const around = 20 * DAY;
+  const page = await dashboardOver(t, 'UTC', [...steadily(around + 180, around + 1, quiet), sample(around, { used: 6, nix: 1, box: 14 }), ...steadily(around - 1, around - 180, quiet), sample(0, quiet)])('/insights?tab=box&span=30d');
+
+  assert.equal(Math.max(...heightsOf(pathIn(page, 'memory', 'box'), 15.6)), 14);
+  assert.equal(Math.max(...heightsOf(pathIn(page, 'memory', 'nix'), 15.6)), 6);
+  const points = pathIn(page, 'memory', 'box').match(/V[\d.]+H[\d.]+/g) ?? [];
+  assert.ok(points.length >= 2 && points.length <= 4, String(points));
+});
+
+const axisLabels: [string, string[]][] = [
+  ['1h', ['11:00', '11:15', '11:30', '11:45', '12:00']],
+  ['6h', ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00']],
+  ['24h', ['12:00', '15:00', '18:00', '21:00', '00:00', '03:00', '06:00', '09:00', '12:00']],
+  ['7d', ['Oct 11', 'Oct 12', 'Oct 13', 'Oct 14', 'Oct 15', 'Oct 16', 'Oct 17']],
+  ['30d', ['Sep 22', 'Sep 27', 'Oct 2', 'Oct 7', 'Oct 12', 'Oct 17']],
+];
+
+for (const [span, labels] of axisLabels) {
+  test(`given the ${span} range, when the Box tab is opened, then both charts label the time axis to suit it`, async (t) => {
+    const page = await dashboardOver(t, 'UTC', [sample(0)])(`/insights?tab=box&span=${span}`);
+
+    assert.deepEqual(ticksOf(page, 'cpu'), labels);
+    assert.deepEqual(ticksOf(page, 'memory'), labels);
+  });
+}
+
+test('given the 7d range in another time zone, when the Box tab is opened, then each day is labelled at its local midnight', async (t) => {
+  const page = await dashboardOver(t, 'Africa/Johannesburg', [sample(0)])('/insights?tab=box&span=7d');
+
+  const first = /<span[^>]*left: ([\d.]+)%[^>]*data-tick[^>]*>Oct 11</.exec(chartOf(page, 'cpu'))?.[1];
+  assert.equal(first, (((Date.parse('2026-10-10T22:00:00Z') - (Date.parse(NOW) - 7 * DAY * MINUTE)) / (7 * DAY * MINUTE)) * 100).toFixed(2));
+});
+
+test('given the Box tab is on 1 h, when another Insights tab is opened, then it shows its own ranges and its usual default', async (t) => {
+  const open = dashboardOver(t, 'UTC', [sample(0)]);
+  const box = await open('/insights?tab=box&span=1h');
+
+  for (const [tab, usual] of [['delivery', 'Any time'], ['cost', 'Automatic'], ['failures', 'Any time']] as const) {
+    const address = new RegExp(`<a href="([^"]*)" data-tab="${tab}"`).exec(box)![1]!.replaceAll('&amp;', '&');
+    const page = await open(address);
+
+    assert.doesNotMatch(address, /span|1h/, tab);
+    assert.deepEqual(chosenIn(page), [usual], tab);
+    assert.doesNotMatch(page, /data-range-preset="1h"/, tab);
+  }
 });
