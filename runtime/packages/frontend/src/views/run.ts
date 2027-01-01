@@ -5,7 +5,7 @@ import { cacheHitRate, formatCost, averageCpusBusy, formatCpusBusy, formatMemory
 import { renderTrace } from './trace.ts';
 import { summarizeSkillLoads, type SkillSummary } from '../skills.ts';
 import type { ToolDefinition, WorkloadContext } from '../request-record.ts';
-import type { Downloads, RunPage } from '../run-page.ts';
+import { transcriptTurnHref, type Downloads, type RunPage } from '../run-page.ts';
 import { LIST_PRICE_TITLE, UNBILLABLE_IDS_WARNING, unrecognizedModelWarning } from '../run-wording.ts';
 import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, SHORT_SHA_LENGTH, type Display, PAGE_TITLE, renderRunLead, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE, renderTicketSpecLine, renderOutcome } from './shared.ts';
 import type { RunOutcome } from '../outcome.ts';
@@ -231,9 +231,6 @@ const renderRunDetails = (page: RunPage): Rendered => {
     </dl>
   </details>`;
 };
-
-const transcriptTurnHref = (runId: string, turn: number): string =>
-  `/runs/${encodeURIComponent(runId)}/transcript#event-${turn - 1}`;
 
 const renderEarlierDiagnosis = (diagnosis: DiagnosisRecord, timeZone: string): Rendered =>
   html`<li data-earlier-diagnosis><a href="/runs/${encodeURIComponent(diagnosis.runId)}" class="${LINK}">${renderClock(diagnosis.startedAt, timeZone)}</a> <span class="text-muted">${diagnosis.verdict === null ? diagnosis.state : DIAGNOSIS_CATEGORY_LABELS[diagnosis.verdict.category]}</span></li>`;

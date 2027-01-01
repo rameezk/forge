@@ -4,7 +4,8 @@ import type { HtmlEscapedString } from 'hono/utils/html';
 import type { NextDisplay } from '../../display.ts';
 import { averageCpusBusy, cacheHitRate, firstLine, formatBudget, formatCost, formatCpusBusy, formatDuration, formatElapsed, formatMemory, formatSpan, formatSpend, formatStarted, formatStepDuration, formatTime, formatTokens } from '../../format.ts';
 import { renderMarkdown } from '../../markdown.ts';
-import type { LimitUse, RunPage, RunPageReason } from '../../run-page.ts';
+import { runStateOf, statusBesideOutcome } from '../../outcome.ts';
+import { transcriptTurnHref, type LimitUse, type RunPage, type RunPageReason } from '../../run-page.ts';
 import { ESTIMATED_TITLE, LIST_PRICE_TITLE, OUTCOME_TITLE, PARTIAL_TITLE, PENDING_TITLE, STATUS_TITLE, SUBSCRIPTION_TITLE, UNBILLABLE_IDS_WARNING, UNBILLABLE_TITLE, UNCONFIRMED_ESTIMATE_TITLE, UNCONFIRMED_TITLE, unrecognizedModelWarning } from '../../run-wording.ts';
 import { workloadKindOf } from '../../workload-kind.ts';
 import { ANVIL_ICON, CROSS_ICON, TICK_ICON } from './icons.ts';
@@ -32,23 +33,34 @@ const OUTCOME_TEXT: Record<DispatchState, string> = {
   failed: 'text-problem',
 };
 
-const BESIDE_STATUS: Partial<Record<RunStatus, string>> = { error: 'harness error', interrupted: 'interrupted', exceeded: 'exceeded' };
-
 const capitalised = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
-const outcomeMark = (tone: string): Html =>
-  tone === 'text-forge' ? ANVIL_ICON : tone === 'text-landed' ? TICK_ICON : CROSS_ICON;
+const STATE_MARK: Record<DispatchState, Html> = { running: ANVIL_ICON, done: TICK_ICON, failed: CROSS_ICON };
 
-const renderLead = ({ run, outcome }: RunPage): { tone: string; lead: Html } => {
+interface Lead {
+  tone: string;
+  mark: Html;
+  word: Html;
+  beside: Html | '';
+}
+
+const renderLead = ({ run, outcome }: RunPage): Lead => {
   if (outcome === null) {
     const tone = STATUS_TEXT[run.status];
-    return { tone, lead: html`<strong class="${tone}" data-status="${run.status}" title="${STATUS_TITLE[run.status]}">${capitalised(run.status)}</strong>` };
+    return {
+      tone,
+      mark: STATE_MARK[runStateOf(run.status, null)],
+      word: html`<strong class="${tone}" data-status="${run.status}" title="${STATUS_TITLE[run.status]}">${capitalised(run.status)}</strong>:`,
+      beside: '',
+    };
   }
   const tone = OUTCOME_TEXT[outcome.state];
-  const beside = BESIDE_STATUS[run.status];
+  const beside = statusBesideOutcome(run.status);
   return {
     tone,
-    lead: html`<strong class="${tone}" data-outcome="${outcome.state}" title="${OUTCOME_TITLE[outcome.state]}">${capitalised(outcome.state)}</strong>${beside === undefined ? '' : html` <span class="${CHIP} ${STATUS_TEXT[run.status]}" data-status="${run.status}" title="${STATUS_TITLE[run.status]}">${beside}</span>`}`,
+    mark: STATE_MARK[outcome.state],
+    word: html`<strong class="${tone}" data-outcome="${outcome.state}" title="${OUTCOME_TITLE[outcome.state]}">${capitalised(outcome.state)}</strong>`,
+    beside: beside === null ? '' : html` <span class="${CHIP} ${STATUS_TEXT[run.status]}" data-status="${run.status}" title="${STATUS_TITLE[run.status]}">${beside}</span>`,
   };
 };
 
@@ -75,11 +87,11 @@ const externalLink = (url: string, label: string): Html | string =>
 const renderOutcomeCard = (page: RunPage, kind: string | null, now: number): Html => {
   const { run, reason } = page;
   const { ticket } = run;
-  const { tone, lead } = renderLead(page);
+  const { tone, mark, word, beside } = renderLead(page);
   return html`<section data-outcome-card aria-label="Outcome" class="flex flex-wrap items-start gap-3 rounded-xl border border-line bg-surface p-4">
-    <span class="flex size-6 shrink-0 items-center justify-center ${tone}" aria-hidden="true">${outcomeMark(tone)}</span>
+    <span class="flex size-6 shrink-0 items-center justify-center ${tone}" aria-hidden="true">${mark}</span>
     <div class="min-w-0 flex-1 basis-60 break-words">
-      <p class="m-0 text-[15px]/6" data-outcome-sentence>${lead} a ${kind ?? 'run'} ${renderRanFor(run, now)}${run.timeoutSeconds === null ? '' : html`, with a ${formatSpan(run.timeoutSeconds)} timeout`}.</p>
+      <p class="m-0 text-[15px]/6" data-outcome-sentence>${word} a ${kind ?? 'run'} ${renderRanFor(run, now)}${run.timeoutSeconds === null ? '' : html`, with a ${formatSpan(run.timeoutSeconds)} timeout`}.${beside}</p>
       ${reason === null ? '' : renderReason(reason)}
     </div>
     ${ticket === null ? '' : html`<a href="${ticketPath(ticket.repository, ticket.number)}" data-attempts class="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-line-strong px-3 text-fg no-underline hover:bg-raised">All attempts</a>`}
@@ -203,7 +215,7 @@ const renderDiagnosis = ({ run, diagnoses }: RunPage, timeZone: string): Html | 
         : html`<p class="m-0"><span class="${CHIP}" data-diagnosis-category="${verdict.category}">${DIAGNOSIS_CATEGORY_LABELS[verdict.category]}</span></p>
           <ul class="m-0 flex list-none flex-col gap-1 p-0" data-diagnosis-evidence-list>${verdict.evidence.map(
             ({ turn, note }) =>
-              html`<li><a href="/runs/${encodeURIComponent(run.id)}/transcript#event-${turn - 1}" class="${LINK}" data-diagnosis-evidence>Turn ${turn}</a> <span>${note}</span></li>`,
+              html`<li><a href="${transcriptTurnHref(run.id, turn)}" class="${LINK}" data-diagnosis-evidence>Turn ${turn}</a> <span>${note}</span></li>`,
           )}</ul>
           <p class="m-0"><span class="text-xs text-muted">Suggested fix</span> <span data-diagnosis-fix>${verdict.suggestedFix}</span></p>`;
   return html`<section class="flex flex-col gap-2 break-words rounded-xl border border-line bg-surface p-4" data-diagnosis data-diagnosis-state="${latest.state}">

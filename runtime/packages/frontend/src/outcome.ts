@@ -98,3 +98,7 @@ export const reasonLine = ({ label, detail }: FailureReason): string => {
 
 export const runStateOf = (status: RunStatus, outcome: RunOutcome | null): DispatchState =>
   outcome !== null ? outcome.state : status === 'running' ? 'running' : status === 'success' ? 'done' : 'failed';
+
+const STATUS_BESIDE_OUTCOME: Partial<Record<RunStatus, string>> = { error: 'harness error', interrupted: 'interrupted', exceeded: 'exceeded' };
+
+export const statusBesideOutcome = (status: RunStatus): string | null => STATUS_BESIDE_OUTCOME[status] ?? null;

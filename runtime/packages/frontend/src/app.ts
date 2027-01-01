@@ -4,7 +4,7 @@ import { streamSSE } from 'hono/streaming';
 import { aggregateRisk, autoMergeStatus, holdsNewWork, type DiskReading, summarizeRisk, type DispatchOrder, type ManagedRepositoriesView, type QueueSettings, INSIGHT_KIND_FILTERS, noFailures, rawEventsRef, readQueue, DEFAULT_QUIET_PERIOD_SECONDS, QUEUE_PATH, requestRecordRef, UNKNOWN_COHORT, type InsightsFilter, type RunPullRequestWorkload, type AutoMergeStatus, type RunRecord, type Store } from '@forge/shared';
 import { mountApi } from './api.ts';
 import { assetPath } from './assets.ts';
-import type { TranscriptSource } from './transcript.ts';
+import { isDownloadable, type TranscriptSource } from './transcript.ts';
 import { renderTicketAttempts } from './views/attempts.ts';
 import { boardPage, type BoardPageSettings } from './views/board.ts';
 import { parseTranscriptShow, renderFullTranscript } from './views/full-transcript.ts';
@@ -398,9 +398,6 @@ export const createApp = ({
     return c.html(renderTicketAttempts(ticket, attempts, ticketTitle, shown));
   });
 
-  const downloadable = (ref: string | null): ref is string =>
-    ref !== null && (transcripts.size(ref) ?? 0) > 0;
-
   app.get('/runs/:id', (c) => {
     const shown = displayOf(c);
     const run = store.runs.getRun(c.req.param('id'));
@@ -420,7 +417,7 @@ export const createApp = ({
     app.get(path, (c) => {
       const run = store.runs.getRun(c.req.param('id'));
       const ref = run === undefined ? null : refOf(run);
-      if (!downloadable(ref)) return c.notFound();
+      if (!isDownloadable(transcripts, ref)) return c.notFound();
       return c.body(transcripts.stream(ref), 200, {
         'Content-Type': 'application/x-ndjson; charset=utf-8',
         'Content-Disposition': `attachment; filename="${ref}"`,

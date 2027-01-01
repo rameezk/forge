@@ -3,7 +3,7 @@ import { formatBudget, formatSpan, formatSpend } from './format.ts';
 import { runOutcomeOf, runReasonOf, type RunOutcome, type RunReason } from './outcome.ts';
 import { configuredEffort, readRequestRecord, type CallEfforts, type WorkloadContext } from './request-record.ts';
 import { isCall, traceOf, type Trace } from './trace.ts';
-import type { TranscriptSource } from './transcript.ts';
+import { isDownloadable, type TranscriptSource } from './transcript.ts';
 import { anchorId, toolCallAnchor } from './views/transcript.ts';
 
 export interface Downloads {
@@ -96,7 +96,7 @@ const stoppedNoteOf = (run: RunRecord): string | null => {
 
 const budgetUseOf = (store: Store, run: RunRecord): LimitUse | null => {
   if (run.maxCostUsd === null) return null;
-  const used = run.costStatus === 'subscription' ? store.runs.workloadSpend(run.id).costUsd : run.costUsd;
+  const used = run.costStatus === 'subscription' ? store.runs.workloadSpend(run.id).costUsd : run.costUsd + run.unconfirmedEstimateUsd;
   return { used, limit: run.maxCostUsd };
 };
 
@@ -105,6 +105,9 @@ const timeoutUseOf = ({ startTime, harnessStartTime, endTime, timeoutSeconds }: 
   const ended = endTime === null ? at.getTime() : Date.parse(endTime);
   return { used: Math.max(0, (ended - Date.parse(harnessStartTime ?? startTime)) / 1000), limit: timeoutSeconds };
 };
+
+export const transcriptTurnHref = (runId: string, turn: number): string =>
+  `/runs/${encodeURIComponent(runId)}/transcript#event-${turn - 1}`;
 
 const withInFlightCall = (runId: string, reason: RunReason | null, events: HarnessEvent[]): RunPageReason | null => {
   const death = events.findLast((event) => event.type === 'result')?.signalDeath;
@@ -129,7 +132,7 @@ export const readRunPage = (store: Store, transcripts: TranscriptSource, run: Ru
   const workload = store.workloads.pullRequestWorkloadOfRun(run.id, now);
   const dispatch = store.workloads.dispatchOfRun(run.id, now);
   const outcome = runOutcomeOf(workload?.workload, dispatch ?? undefined);
-  const downloadable = (ref: string | null): boolean => ref !== null && (transcripts.size(ref) ?? 0) > 0;
+  const downloadable = (ref: string | null): boolean => isDownloadable(transcripts, ref);
   return {
     run,
     ticketTitle: store.workloads.ticketTitleOfRun(run.id),

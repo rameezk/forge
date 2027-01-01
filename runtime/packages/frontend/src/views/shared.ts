@@ -7,7 +7,7 @@ import { attentionItems, type AttentionInput } from '../attention.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
 import { renderMarkdown } from '../markdown.ts';
 import type { AssetHrefs, Display } from '../display.ts';
-import type { RunOutcome } from '../outcome.ts';
+import { statusBesideOutcome, type RunOutcome } from '../outcome.ts';
 import { configuredEffort } from '../request-record.ts';
 import type { RunPageReason } from '../run-page.ts';
 import { ESTIMATED_TITLE, OUTCOME_TITLE, PARTIAL_TITLE, PENDING_TITLE, STATUS_TITLE, SUBSCRIPTION_TITLE, UNBILLABLE_TITLE, UNCONFIRMED_ESTIMATE_TITLE, UNCONFIRMED_TITLE } from '../run-wording.ts';
@@ -271,16 +271,16 @@ export const WORKLOAD_TONE: Record<RevisionState | DispatchState, string> = {
   failed: FAILED_TONE,
 };
 
-const BESIDE_LABEL: Partial<Record<RunStatus, string>> = { error: 'harness error' };
-
 export const renderOutcome = (state: DispatchState): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<span class="${PILL} ${WORKLOAD_TONE[state]}" data-outcome="${state}" title="${OUTCOME_TITLE[state]}">${state}</span>`;
 
 export const renderStatus = (status: RunStatus, label: string = status): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<span class="${PILL} ${STATUS_TONE[status]}" data-status="${status}" title="${STATUS_TITLE[status]}">${label}</span>`;
 
-export const renderStatusBeside = (status: RunStatus): Rendered =>
-  status === 'success' || status === 'running' ? '' : renderStatus(status, BESIDE_LABEL[status]);
+export const renderStatusBeside = (status: RunStatus): Rendered => {
+  const label = statusBesideOutcome(status);
+  return label === null ? '' : renderStatus(status, label);
+};
 
 export const renderRunLead = (status: RunStatus, outcome: RunOutcome | null): Rendered =>
   outcome === null ? renderStatus(status) : html`${renderOutcome(outcome.state)}${renderStatusBeside(status)}`;

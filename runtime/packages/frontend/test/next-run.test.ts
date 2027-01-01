@@ -47,10 +47,11 @@ test('given a dispatch that reached its timeout, when its run page is opened und
   const body = await pageOf(store);
 
   const card = cardOf(body);
-  assert.equal(textOf(element(card, 'p', 'data-outcome-sentence')), 'Failed exceeded a dispatch after 2h 0m , with a 2h timeout.');
+  assert.equal(textOf(element(card, 'p', 'data-outcome-sentence')), 'Failed a dispatch after 2h 0m , with a 2h timeout. exceeded');
   assert.equal(textOf(element(card, 'summary', 'data-reason-summary')), 'Exceeded : its 2h timeout');
   const main = body.slice(body.indexOf('<main'));
-  assert.ok(main.indexOf('data-outcome-card') < main.indexOf('data-tiles') || !main.includes('data-tiles'));
+  assert.ok(main.includes('data-outcome-card'));
+  assert.ok(main.indexOf('data-outcome-card') < main.indexOf('data-tiles'));
 });
 
 test('given a running dispatch, when its run page is opened under /next, then the card says how long it has run so far', async () => {
@@ -66,7 +67,7 @@ test('given a running dispatch, when its run page is opened under /next, then th
 test('given a run with no dispatch, revision or conflict resolution, when its run page is opened under /next, then the card leads with its run status', async () => {
   const card = cardOf(await pageOf(storeWith({ ticket: null })));
 
-  assert.equal(textOf(element(card, 'p', 'data-outcome-sentence')), 'Success a run after 2h 0m .');
+  assert.equal(textOf(element(card, 'p', 'data-outcome-sentence')), 'Success : a run after 2h 0m .');
 });
 
 test('given no such run, when it is requested under /next, then there is no page', async () => {
@@ -98,6 +99,12 @@ test('given a subscription run with a budget, when its run page is opened under 
 
   assert.match(cost, /aria-valuemax="2" aria-valuenow="2" aria-valuetext="150% of a \$2 budget"/);
   assert.match(cost, /width: 100%/);
+});
+
+test('given a run with an unconfirmed estimate and a budget, when its run page is opened under /next, then its meter counts the estimate, as the budget does', async () => {
+  const cost = meterOf(await pageOf(storeWith({ costStatus: 'unconfirmed', costUsd: 1, unconfirmedEstimateUsd: 0.5, maxCostUsd: 2 })), 'cost');
+
+  assert.match(cost, /aria-valuenow="1\.5"/);
 });
 
 test('given a run by a worker with no budget and no timeout, when its run page is opened under /next, then neither cost nor duration shows a meter', async () => {
@@ -149,6 +156,12 @@ const STATES: Record<string, (store: Store) => void> = {
     store.runs.insertRun(sampleRun({ costStatus: 'subscription' }));
     generation(store, 'g1', 0.25);
     generation(store, 'g2', null);
+  },
+  'an unconfirmed run whose cost is partly estimated': (store) => {
+    store.runs.insertRun(sampleRun({ ...measured, costStatus: 'unconfirmed', costEstimated: true, unconfirmedEstimateUsd: 0.5 }));
+  },
+  'a run still going against a budget': (store) => {
+    store.runs.insertRun(sampleRun({ status: 'running', endTime: null, aliveAt: NOW, costStatus: 'pending', costUsd: 0.5, maxCostUsd: 2, timeoutSeconds: 18000 }));
   },
   'a run still going': (store) => {
     store.runs.insertRun(sampleRun({ status: 'running', endTime: null, aliveAt: NOW, costStatus: 'pending', costUsd: 0.5 }));

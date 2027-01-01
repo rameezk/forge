@@ -47,18 +47,6 @@ test("given a finished run's page under /next, when forge records something abou
   expect(await page.evaluate(() => (globalThis as unknown as { unreloaded?: boolean }).unreloaded)).toBe(true);
 });
 
-test('given a run page, when the operator follows the switch and back, then the same run opens in each UI', async ({ dashboard, page }) => {
-  dashboard.store.runs.insertRun(run);
-  await page.goto('/runs/run-01');
-
-  await page.getByRole('link', { name: 'Try the new UI' }).click();
-  await expect(page).toHaveURL('/next/runs/run-01');
-  await expect(page.locator('[data-outcome-card]')).toBeVisible();
-
-  await page.getByRole('link', { name: 'Back to the current UI' }).click();
-  await expect(page).toHaveURL('/runs/run-01');
-});
-
 test('given a phone, when a run with meters is opened under /next, then the meters fill by their share and nothing scrolls sideways', async ({ dashboard, page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   dashboard.store.runs.insertRun(run);
