@@ -1,15 +1,26 @@
-import { isInRepository, type Blocker, type SpecRef, type Ticket } from '@forge/shared';
-import type { Board, BoardCard, CardUrgency } from './board.ts';
+import { isInRepository, ticketKey, type Blocker, type OpenPullRequestView, type SpecRef, type Ticket } from '@forge/shared';
+import { runningPullRequestOf, STAGES, type Board, type BoardCard, type BoardLane, type CardUrgency } from './board.ts';
+import { failedTicketText } from './outcome.ts';
 import type { Landed, LandedTicket } from './landed.ts';
-import { isQueued } from './who-acts.ts';
+import { isQueued, type WhoActs } from './who-acts.ts';
 
 export interface RowSubject {
   repository: string;
-  number: number;
-  title: string;
+  number: number | null;
+  title: string | null;
   url: string;
   spec: SpecRef | null;
   urgency: CardUrgency;
+}
+
+export interface InReviewRow extends RowSubject {
+  pullRequest: OpenPullRequestView;
+  needsAPerson: boolean;
+}
+
+export interface FailedRow extends RowSubject {
+  reason: string;
+  runId: string | null;
 }
 
 export type BlockedStanding = 'queued' | 'ready-for-human' | 'not-handed-off';
@@ -31,11 +42,43 @@ export interface DoneRow extends RowSubject {
 }
 
 export interface OverviewList {
+  inReview: InReviewRow[];
+  failed: FailedRow[];
   blocked: BlockedRow[];
   done: DoneRow[];
 }
 
+const NO_REASON_RECORDED = 'no reason recorded';
+
 const plainNormal = (urgency: CardUrgency): boolean => urgency !== null && !('category' in urgency) && urgency.level === 'normal' && !urgency.uncertain;
+
+type TicketCard = Exclude<BoardCard, { stage: 'to-refine' | 'running' }>;
+
+const subjectOf = (repository: string, { ticket: { number, title, url, parent }, urgency }: TicketCard): RowSubject => ({
+  repository,
+  number,
+  title,
+  url,
+  spec: parent,
+  urgency: plainNormal(urgency) ? null : urgency,
+});
+
+const unlisted = (repository: string, url: string): RowSubject => ({ repository, number: null, title: null, url, spec: null, urgency: null });
+
+const subjectsOf = (lane: BoardLane | undefined, { repository, number, url, tickets }: OpenPullRequestView): RowSubject[] => {
+  if (lane === undefined) return [unlisted(repository, url)];
+  const { stages } = lane;
+  const inReview = stages['in-review'].flatMap((card) => (card.stage === 'in-review' && card.dispatch?.pullRequest?.number === number ? [subjectOf(repository, card)] : []));
+  if (inReview.length > 0) return inReview;
+  const closed = new Set(tickets.map((ticket) => ticket.number));
+  for (const stage of STAGES) {
+    for (const card of stages[stage]) {
+      if (card.stage === 'to-refine' || card.stage === 'running') continue;
+      if (card.dispatch?.pullRequest?.number === number || closed.has(card.ticket.number)) return [subjectOf(repository, card)];
+    }
+  }
+  return [unlisted(repository, url)];
+};
 
 const standingOf = (ticket: Ticket): BlockedStanding => {
   if (isQueued(ticket)) return 'queued';
@@ -53,18 +96,38 @@ const mergedBy = ({ dispatch, risk }: BoardCard): DoneRow['merged'] => {
   return { number: pullRequest.number, url: pullRequest.url, auto: risk !== null };
 };
 
-const doneRow = ({ repository, card }: LandedTicket): DoneRow => {
-  const { number, title, url, parent, closedAt } = card.ticket;
-  return { repository, number, title, url, spec: parent, urgency: card.urgency, closedAt, merged: mergedBy(card) };
-};
+const doneRow = ({ repository, card }: LandedTicket): DoneRow => ({ ...subjectOf(repository, card), closedAt: card.ticket.closedAt, merged: mergedBy(card) });
 
-export const readOverviewList = ({ lanes }: Board, { tickets }: Landed): OverviewList => {
+export const readOverviewList = ({ lanes }: Board, whoActs: WhoActs, { tickets }: Landed): OverviewList => {
+  const running = new Set(
+    lanes.flatMap(({ repository, stages }) =>
+      stages.running.flatMap((card) => {
+        const number = runningPullRequestOf(card);
+        return number === null ? [] : [ticketKey(repository, number)];
+      }),
+    ),
+  );
+  const position = new Map(lanes.map(({ repository }, index) => [repository, index]));
+  const positionOf = ({ repository }: OpenPullRequestView): number => position.get(repository) ?? lanes.length;
+  const inReview = whoActs.openPullRequests
+    .filter(({ repository, number }) => !running.has(ticketKey(repository, number)))
+    .toSorted((a, b) => positionOf(a) - positionOf(b))
+    .flatMap((pullRequest): InReviewRow[] => {
+      const needsAPerson = whoActs.of(pullRequest.repository, pullRequest.number) === 'needs-a-person';
+      return subjectsOf(lanes[positionOf(pullRequest)], pullRequest).map((subject) => ({ ...subject, pullRequest, needsAPerson }));
+    });
+  const failed = lanes.flatMap(({ repository, stages }) =>
+    stages.failed.flatMap((card): FailedRow[] => {
+      if (card.stage !== 'failed') return [];
+      return [{ ...subjectOf(repository, card), reason: failedTicketText(card.dispatch) ?? NO_REASON_RECORDED, runId: card.runId }];
+    }),
+  );
   const blocked = lanes.flatMap(({ repository, github, stages }) =>
     stages.blocked.flatMap((card): BlockedRow[] => {
       if (card.stage !== 'blocked') return [];
-      const { number, title, url, parent, blockedBy, unreadableBlockers } = card.ticket;
-      return [{ repository, number, title, url, spec: parent, urgency: plainNormal(card.urgency) ? null : card.urgency, blockers: blockedBy.map((blocker) => namedBlocker(blocker, github)), unreadableBlockers, standing: standingOf(card.ticket) }];
+      const { blockedBy, unreadableBlockers } = card.ticket;
+      return [{ ...subjectOf(repository, card), blockers: blockedBy.map((blocker) => namedBlocker(blocker, github)), unreadableBlockers, standing: standingOf(card.ticket) }];
     }),
   );
-  return { blocked, done: tickets.map(doneRow) };
+  return { inReview: [...inReview.filter((row) => row.needsAPerson), ...inReview.filter((row) => !row.needsAPerson)], failed, blocked, done: tickets.map(doneRow) };
 };

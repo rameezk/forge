@@ -8,7 +8,7 @@ import { isHeldByReviewLimit, reviewFull, type ReviewSlots } from '../review-lim
 import { runnerUpOf, type PullRequestRisk } from '../pull-request-review.ts';
 import { NOT_GRADED_TEXT } from '../run-wording.ts';
 import { type Rendered, externalLink, PILL, renderTimestamp, SECTION_TITLE, ERROR_CALLOUT, EMPTY, renderAttemptsLink, renderDate, type Display, PAGE_TITLE, layout, renderSegmented } from './shared.ts';
-import { detailSuffix, dispatchFailureText as failureText, repeatedStart } from '../outcome.ts';
+import { detailSuffix, failedTicketText, repeatedStart } from '../outcome.ts';
 
 const HUMAN = 'Needs a human in the loop';
 
@@ -51,8 +51,6 @@ const AWAITING_TONE = HELD_TONE;
 const ELAPSED = 'text-xs tabular-nums text-muted';
 
 const FAILURE_LINE = 'm-0 mt-1 line-clamp-4 text-xs break-words whitespace-pre-line text-muted';
-
-const CLOSED_PULL_REQUEST = 'Pull request closed';
 
 const SPEC_LINE = 'm-0 mt-1 truncate text-xs text-muted [&_a]:text-muted [&_a:hover]:text-accent-text';
 
@@ -150,7 +148,7 @@ const renderFailedStart = (dispatch: DispatchRecord, text: string, now: Date): R
 };
 
 const renderFailure = ({ dispatch }: BoardCard, now: Date): Rendered => {
-  const text = dispatch?.state === 'failed' ? failureText(dispatch) : CLOSED_PULL_REQUEST;
+  const text = failedTicketText(dispatch);
   if (text === null) return '';
   return dispatch !== undefined && repeatedStart(dispatch) !== null
     ? renderFailedStart(dispatch, text, now)

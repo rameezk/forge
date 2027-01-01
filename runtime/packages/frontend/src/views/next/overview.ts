@@ -29,7 +29,7 @@ export const overviewPage = ({ display, board, whoActs, landed, runningLimit, no
       <h1 class="m-0 text-[22px] leading-7 font-extrabold tracking-tight lg:text-[23px] lg:leading-[30px]">${needsAPerson} ${needsAPerson === 1 ? 'thing needs' : 'things need'} you</h1>
       ${renderSummary(board, whoActs, landed, runningLimit)}
       ${renderMatrix(board, { timeZone: display.timeZone, now })}
-      ${renderList(readOverviewList(board, landed), { timeZone: display.timeZone, now })}
+      ${renderList(readOverviewList(board, whoActs, landed), { timeZone: display.timeZone, now })}
     </div>`,
   );
 };
