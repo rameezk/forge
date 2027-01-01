@@ -3,6 +3,18 @@ import { expect, test } from './dashboard.ts';
 
 test.use({ viewport: { width: 1728, height: 1000 }, colorScheme: 'light' });
 
+const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
+
+const sidewaysOverflow = (page: Page) => page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth);
+
+const expectRail = async (page: Page, width: number, height: number) => {
+  const head = await boxOf(page.getByRole('banner'));
+  const foot = await boxOf(page.getByRole('contentinfo'));
+  expect({ x: head.x, y: head.y, width: head.width }).toEqual({ x: 0, y: 0, width });
+  expect({ x: foot.x, width: foot.width, bottom: foot.y + foot.height }).toEqual({ x: 0, width, bottom: height });
+  expect(head.height).toBeLessThanOrEqual(foot.y);
+};
+
 test('given the current Board and a light appearance, when the operator follows the switch and back, then /next is dark in between', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Try the new UI' }).click();
@@ -10,7 +22,8 @@ test('given the current Board and a light appearance, when the operator follows 
   await expect(page).toHaveURL('/next');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Overview');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 17, 21)');
-  await expect(page.locator('[data-rail]')).toHaveCSS('background-color', 'rgb(23, 26, 32)');
+  await expect(page.getByRole('banner')).toHaveCSS('background-color', 'rgb(23, 26, 32)');
+  await expect(page.getByRole('contentinfo')).toHaveCSS('background-color', 'rgb(23, 26, 32)');
 
   await page.getByRole('link', { name: 'Back to the current UI' }).click();
   await expect(page).toHaveURL('/');
@@ -21,16 +34,15 @@ for (const [width, height, rail] of [[1728, 1000, 216], [3840, 1500, 240]] as co
     dashboard.setDeployStatus({ error: Array.from({ length: 200 }, (_, line) => `line ${line}`).join('\n') });
     await page.setViewportSize({ width, height });
     await page.goto('/next');
-    const aside = page.locator('[data-rail]');
-    expect(await aside.boundingBox()).toEqual({ x: 0, y: 0, width: rail, height });
+    await expectRail(page, rail, height);
 
     await page.mouse.move(width / 2, height / 2);
     await page.mouse.wheel(0, 100_000);
 
-    await expect.poll(async () => (await page.locator('[data-attention-band]').boundingBox())!.y).toBeLessThan(-1000);
-    expect(await aside.boundingBox()).toEqual({ x: 0, y: 0, width: rail, height });
+    await expect.poll(async () => (await boxOf(page.locator('[data-attention-band]'))).y).toBeLessThan(-1000);
+    await expectRail(page, rail, height);
     await expect(page.getByRole('link', { name: 'Back to the current UI' })).toBeInViewport();
-    expect(await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    expect(await sidewaysOverflow(page)).toBe(0);
   });
 }
 
@@ -70,10 +82,6 @@ test.describe('with script off', () => {
   });
 });
 
-const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
-
-const sidewaysOverflow = (page: Page) => page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth);
-
 for (const [width, height] of [[393, 852], [1023, 800]] as const) {
   test(`given /next ${width} wide, when it is opened, then the page tabs sit under the logo row and the footer ends the page, with no rail`, async ({ dashboard, page }) => {
     dashboard.setDeployStatus({ forge: 'a'.repeat(40), upstream: 'rameezk/forge', behind: 0 });
@@ -105,7 +113,7 @@ test('given /next 1024 wide, when it is opened, then the rail shows down the sid
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.goto('/next');
 
-  expect(await boxOf(page.locator('[data-rail]'))).toEqual({ x: 0, y: 0, width: 216, height: 800 });
+  await expectRail(page, 216, 800);
   const pages = await Promise.all(['Overview', 'Board', 'Insights', 'Delivery'].map((name) => boxOf(page.getByRole('link', { name, exact: true }))));
   expect(new Set(pages.map((link) => link.y)).size).toBe(4);
   expect((await boxOf(page.getByRole('main'))).x).toBe(216);

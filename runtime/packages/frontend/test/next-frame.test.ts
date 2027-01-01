@@ -165,3 +165,9 @@ test('given the forge commit the box runs, when /next is requested, then the foo
     assert.deepEqual(linksIn(next), linksIn(current));
   }
 });
+
+test('given the new UI, when /next is requested, then the footer follows the content, so a narrow screen is read in the order it is drawn', async () => {
+  const body = await pageOf('/next');
+
+  assert.deepEqual(body.match(/<(header|main|footer)\b/g), ['<header', '<main', '<footer']);
+});

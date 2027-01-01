@@ -18,7 +18,7 @@ const PAGES: { page: NextPage | null; href: string; label: string }[] = [
   { page: null, href: '/insights', label: 'Insights' },
 ];
 
-const MENU_LINK = 'flex h-11.5 items-center justify-center whitespace-nowrap text-[12.5px] no-underline lg:block lg:h-auto lg:rounded-md lg:px-3 lg:py-1.5 lg:text-[length:inherit] lg:hover:bg-raised';
+const MENU_LINK = 'flex h-tabs items-center justify-center whitespace-nowrap text-[12.5px] no-underline lg:block lg:h-auto lg:rounded-md lg:px-3 lg:py-1.5 lg:text-[length:inherit] lg:hover:bg-raised';
 const CURRENT_LINK = 'font-bold text-fg shadow-[inset_0_-2px_0_var(--color-fg)] lg:bg-raised lg:font-semibold lg:shadow-none';
 const OTHER_LINK = 'font-medium text-muted hover:text-fg lg:font-normal';
 
@@ -41,25 +41,21 @@ const renderMenuBar = (current: NextPage): Html =>
 
 const LIVE_INDICATOR = "inline-flex items-center gap-1.5 before:size-1.5 before:rounded-full before:bg-current before:content-[''] data-[state=live]:before:bg-landed data-[state=reconnecting]:before:bg-held";
 
+const RAIL_BACKDROP = "lg:before:col-start-1 lg:before:row-start-1 lg:before:border-r lg:before:border-line lg:before:bg-surface lg:before:content-['']";
+
 const renderPageHeader = (current: NextPage, { assets }: Display): Html =>
-  html`<header class="sticky top-0 z-10 border-b border-line bg-surface lg:static lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:border-b-0">
-    <a href="/next" class="flex h-12.5 shrink-0 items-center gap-2 border-b border-line px-3.5 text-base font-extrabold tracking-tight text-fg no-underline lg:h-auto lg:gap-2.5 lg:border-b-0 lg:px-5 lg:py-4"><img src="${assets.logo}" alt="" width="28" height="28" class="size-6 lg:size-7" />Forge</a>
+  html`<header class="sticky top-0 z-10 border-b border-line bg-surface lg:z-auto lg:col-start-1 lg:row-start-1 lg:flex lg:h-[calc(100dvh-var(--spacing-rail-foot))] lg:flex-col lg:self-start lg:border-r lg:border-b-0">
+    <a href="/next" class="flex h-masthead shrink-0 items-center gap-2 border-b border-line px-3.5 text-base font-extrabold tracking-tight text-fg no-underline lg:h-auto lg:gap-2.5 lg:border-b-0 lg:px-5 lg:py-4"><img src="${assets.logo}" alt="" width="28" height="28" class="size-6 lg:size-7" />Forge</a>
     ${renderMenuBar(current)}
   </header>`;
 
 const renderPageFooter = ({ timeZone, version, deploy }: Display, currentUiHref: string): Html =>
-  html`<footer data-rail-foot class="order-last flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-3.5 pt-4 pb-5 text-xs text-muted lg:order-none lg:shrink-0 lg:flex-col lg:flex-nowrap lg:items-start lg:justify-start lg:gap-1.5 lg:px-5 lg:py-4">
+  html`<footer data-rail-foot class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-3.5 pt-4 pb-5 text-xs text-muted lg:sticky lg:bottom-0 lg:col-start-1 lg:row-start-1 lg:max-h-rail-foot lg:flex-col lg:self-end lg:overflow-y-auto lg:border-r lg:bg-surface lg:flex-nowrap lg:items-start lg:justify-start lg:gap-1.5 lg:px-5 lg:py-4">
     <span id="live" role="status" data-live${version === undefined ? '' : html` data-version="${version}"`} hidden class="${LIVE_INDICATOR}"></span>
     <span>Times in <span class="text-fg">${timeZone}</span></span>
     ${renderForgeStatus(deploy ?? null)}
     <a href="${currentUiHref}" data-ui-switch class="rounded-sm text-fg underline decoration-line-strong underline-offset-3">Back to the current UI</a>
   </footer>`;
-
-const renderRail = (current: NextPage, display: Display, currentUiHref: string): Html =>
-  html`<div data-rail class="contents border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:self-start lg:border-r">
-    ${renderPageHeader(current, display)}
-    ${renderPageFooter(display, currentUiHref)}
-  </div>`;
 
 export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: Display, body: Html): Html =>
   html`<!doctype html>
@@ -74,13 +70,14 @@ export const nextLayout = (title: string, current: NextPage, currentUiHref: stri
         <script src="${display.assets.idiomorph}" defer></script>
         <script src="${display.assets.client}" defer></script>
       </head>
-      <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] min-[150rem]:grid-cols-[15rem_minmax(0,1fr)]">
-        ${renderRail(current, display, currentUiHref)}
-        <div class="min-w-0 flex-1">
+      <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] min-[150rem]:grid-cols-[15rem_minmax(0,1fr)] ${RAIL_BACKDROP}">
+        ${renderPageHeader(current, display)}
+        <div class="min-w-0 flex-1 lg:col-start-2 lg:row-start-1">
           <main>
             ${renderAttentionBand(display)}
             <div class="px-4 py-5 lg:px-6">${body}</div>
           </main>
         </div>
+        ${renderPageFooter(display, currentUiHref)}
       </body>
     </html>`;
