@@ -352,7 +352,7 @@ test('given a ready-for-agent ticket with no standing approval, when the Overvie
   const rows = rowsIn(body, 'ready-for-agent');
 
   assert.equal(rows.length, 1);
-  assert.deepEqual(headingIn(rows[0]!), ['Ticket 4', 'forge #4']);
+  assert.deepEqual(headingIn(rows[0]!), ['Ticket 4', 'forge #4 since 09-28 10:00']);
   assert.equal(noteIn(rows[0]!), 'Not handed off yet. Add forge:ready to hand it off.');
   assert.match(body, /<a href="#ready-for-agent"[^>]*\sdata-figure/);
 });
@@ -365,13 +365,13 @@ test('given a pull request to review, a failed ticket, a ready-for-human ticket,
   const store = Store.open(':memory:');
   opened(store, 2, 20);
   ended(store, 3, 'errored', null);
-  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: '2026-11-01T10:00:00.000Z', tickets: [ticket(2), ticket(3), ticket(4, { forgeReady: false }), ticket(5, { forHuman: true, forgeReady: false })], closed: [], requests: [request(6)] });
+  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: '2026-11-01T10:00:00.000Z', tickets: [ticket(2, { forgeReady: false }), ticket(3, { forgeReady: false }), ticket(4, { forgeReady: false }), ticket(5, { forHuman: true, forgeReady: false })], closed: [], requests: [request(6)] });
 
   const body = await overviewOf(store);
 
   assert.deepEqual(groupsIn(body), ['in-review', 'failed', 'ready-for-human', 'ready-for-agent', 'to-refine']);
-  assert.deepEqual(headingIn(rowsIn(body, 'ready-for-human')[0]!), ['Ticket 5', 'forge #5']);
-  assert.deepEqual(headingIn(rowsIn(body, 'to-refine')[0]!), ['Request 6', 'forge #6']);
+  assert.deepEqual(headingIn(rowsIn(body, 'ready-for-human')[0]!), ['Ticket 5', 'forge #5 since 09-28 10:00']);
+  assert.deepEqual(headingIn(rowsIn(body, 'to-refine')[0]!), ['Request 6', 'forge #6 since 09-28 10:00']);
   for (const group of groupsIn(body)) assert.match(body, new RegExp(`<a href="#${group}"[^>]*\\sdata-figure`));
 });
 

@@ -2,9 +2,10 @@ import { FORGE_READY, isGithubUrl, RETRIED_GRADING_FAILURES, type AutoMergeOutlo
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { CardUrgency } from '../../board.ts';
-import type { ByHandRow, FailedRow, HandOffRow, InReviewRow, OverviewList, RowSubject } from '../../overview-list.ts';
+import type { ByHandRow, FailedRow, HandOffRow, InReviewRow, OverviewList, RowSubject, WaitingRow } from '../../overview-list.ts';
 import { NOT_GRADED_TEXT } from '../../run-wording.ts';
 import { crossIcon, personIcon } from './icons.ts';
+import { shortTime, type ViewClock } from './short-time.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -121,18 +122,18 @@ const renderFailedRow = (row: FailedRow): Html =>
     row.runId === null ? '' : renderOpenRun(row.runId),
   );
 
-const renderTicketRow = (row: RowSubject, marks: Html | '' = '', note: Html | '' = ''): Html =>
-  renderRow(row, `#${row.number}`, html`${renderUrgency(row.urgency)} ${marks}`, note, '');
+const renderWaitingRow = (row: WaitingRow, clock: ViewClock, marks: Html | '' = '', note: Html | '' = ''): Html =>
+  renderRow(row, `#${row.number}`, html`${renderUrgency(row.urgency)} ${marks} <span class="${MUTED} whitespace-nowrap tabular-nums">since ${shortTime(row.createdAt, clock, 'Opened')}</span>`, note, '');
 
-const renderByHandRow = (row: ByHandRow): Html =>
-  renderTicketRow(row, row.assignees.length === 0 ? '' : html`<span data-assigned class="${MUTED}">assigned to ${row.assignees.join(', ')}</span>`);
+const renderByHandRow = (row: ByHandRow, clock: ViewClock): Html =>
+  renderWaitingRow(row, clock, row.assignees.length === 0 ? '' : html`<span data-assigned class="${MUTED}">assigned to ${row.assignees.join(', ')}</span>`);
 
 const handOffText = ({ awaitingRedispatch }: HandOffRow): string =>
   awaitingRedispatch
     ? `Awaiting re-dispatch: it or its spec was edited after approval, or ready-for-agent came from someone without write access. Review it, then add ${FORGE_READY} to hand it off.`
     : `Not handed off yet. Add ${FORGE_READY} to hand it off.`;
 
-const renderHandOffRow = (row: HandOffRow): Html => renderTicketRow(row, '', html`<p data-hand-off class="m-0 text-xs text-muted">${handOffText(row)}</p>`);
+const renderHandOffRow = (row: HandOffRow, clock: ViewClock): Html => renderWaitingRow(row, clock, '', html`<p data-hand-off class="m-0 text-xs text-muted">${handOffText(row)}</p>`);
 
 interface Group {
   id: string;
@@ -172,13 +173,13 @@ const reviewSummary = (rows: readonly InReviewRow[]): string => {
 
 const personGroup = (id: string, name: string, summary: string): Group => ({ id, name, summary, icon: personIcon('size-[13px]', 'A person acts here'), tone: 'text-person' });
 
-export const renderList = (list: OverviewList): Html | '' =>
+export const renderList = (list: OverviewList, clock: ViewClock): Html | '' =>
   Object.values(list).every((rows) => rows.length === 0)
     ? ''
     : html`<section id="needs-you" aria-label="Needs you" class="overflow-hidden rounded-xl border border-line bg-surface">
       ${renderGroup(personGroup('in-review', 'In review', reviewSummary(list.inReview)), list.inReview.map(renderInReviewRow))}
       ${renderGroup({ id: 'failed', name: 'Failed', summary: 'The run did not land. Retry it or fix the ticket.', icon: crossIcon('size-[13px]'), tone: 'text-problem' }, list.failed.map(renderFailedRow))}
-      ${renderGroup(personGroup('ready-for-human', 'Ready for human', 'Tickets to do by hand'), list.readyForHuman.map(renderByHandRow))}
-      ${renderGroup(personGroup('ready-for-agent', 'Ready for agent', 'Tickets to hand off to forge'), list.readyForAgent.map(renderHandOffRow))}
-      ${renderGroup(personGroup('to-refine', 'To refine', 'Requests waiting to be refined into tickets'), list.toRefine.map((row) => renderTicketRow(row)))}
+      ${renderGroup(personGroup('ready-for-human', 'Ready for human', 'Tickets to do by hand'), list.readyForHuman.map((row) => renderByHandRow(row, clock)))}
+      ${renderGroup(personGroup('ready-for-agent', 'Ready for agent', 'Tickets to hand off to forge'), list.readyForAgent.map((row) => renderHandOffRow(row, clock)))}
+      ${renderGroup(personGroup('to-refine', 'To refine', 'Requests waiting to be refined into tickets'), list.toRefine.map((row) => renderWaitingRow(row, clock)))}
     </section>`;

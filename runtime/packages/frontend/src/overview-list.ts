@@ -22,11 +22,15 @@ export interface FailedRow extends RowSubject {
   runId: string | null;
 }
 
-export interface ByHandRow extends RowSubject {
+export interface WaitingRow extends RowSubject {
+  createdAt: string;
+}
+
+export interface ByHandRow extends WaitingRow {
   assignees: string[];
 }
 
-export interface HandOffRow extends RowSubject {
+export interface HandOffRow extends WaitingRow {
   awaitingRedispatch: boolean;
 }
 
@@ -35,7 +39,7 @@ export interface OverviewList {
   failed: FailedRow[];
   readyForHuman: ByHandRow[];
   readyForAgent: HandOffRow[];
-  toRefine: RowSubject[];
+  toRefine: WaitingRow[];
 }
 
 const NO_REASON_RECORDED = 'no reason recorded';
@@ -104,17 +108,19 @@ export const readOverviewList = ({ lanes }: Board, whoActs: WhoActs): OverviewLi
     );
   const readyForHuman = ticketsWhoseTurnIs('to-do-by-hand').map(({ repository, card }) => ({
     ...subjectOf(repository, card),
+    createdAt: card.ticket.createdAt,
     assignees: card.ticket.assignees.map(({ login }) => login),
   }));
   const readyForAgent = ticketsWhoseTurnIs('to-hand-off').map(({ repository, card }) => ({
     ...subjectOf(repository, card),
+    createdAt: card.ticket.createdAt,
     awaitingRedispatch: card.ticket.awaitingRedispatch === true,
   }));
   const toRefine = lanes.flatMap(({ repository, stages }) =>
-    stages['to-refine'].flatMap((card): RowSubject[] => {
+    stages['to-refine'].flatMap((card): WaitingRow[] => {
       if (card.stage !== 'to-refine') return [];
-      const { number, title, url } = card.ticket;
-      return [{ repository, number, title, url, spec: null, urgency: null }];
+      const { number, title, url, createdAt } = card.ticket;
+      return [{ repository, number, title, url, createdAt, spec: null, urgency: null }];
     }),
   );
   return { readyForHuman, readyForAgent, toRefine, inReview: [...inReview.filter((row) => row.needsAPerson), ...inReview.filter((row) => !row.needsAPerson)], failed };
