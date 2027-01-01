@@ -49,20 +49,20 @@ test('given the new UI, when /next is requested, then the menu bar lists the pag
   assert.match(menu, /<li><a href="\/insights"[^>]*>Insights<\/a><ul[^>]*aria-label="Insights views"/);
 });
 
-test('given a configured display time zone, when /next is requested, then the foot of the rail names it and switches to the current Board', async () => {
-  const rail = elementWith(await pageOf('/next', { timeZone: 'Africa/Johannesburg' }), 'aside', 'data-rail');
+test('given a configured display time zone, when /next is requested, then the page footer names it and switches to the current Board', async () => {
+  const foot = elementWith(await pageOf('/next', { timeZone: 'Africa/Johannesburg' }), 'footer', 'data-rail-foot');
 
-  assert.match(textOf(rail), /Times in Africa\/Johannesburg/);
-  assert.deepEqual(linksIn(elementWith(rail, 'div', 'data-rail-foot')), [['Back to the current UI', '/']]);
+  assert.match(textOf(foot), /Times in Africa\/Johannesburg/);
+  assert.deepEqual(linksIn(foot), [['Back to the current UI', '/']]);
 });
 
-test('given the logo, when /next is requested, then the rail and the browser tab show its dark form whatever the system appearance', async () => {
+test('given the logo, when /next is requested, then the menu bar and the browser tab show its dark form whatever the system appearance', async () => {
   const logo = readFileSync(new URL('../assets/logo.svg', import.meta.url), 'utf8');
   const app = appOver(Store.open(':memory:'), undefined, { logo });
   const body = await (await app.request('/next')).text();
 
   const href = body.match(/<link rel="icon"[^>]*href="([^"]*)"/)![1]!;
-  assert.ok(elementWith(body, 'aside', 'data-rail').includes(`src="${href}"`));
+  assert.ok(body.match(/<header[\s\S]*?<\/header>/)![0].includes(`src="${href}"`));
   const served = await (await app.request(href)).text();
   assert.doesNotMatch(served, /prefers-color-scheme/);
   assert.match(served, /\.m\{fill:#D8DEE9\}<\/style>/);

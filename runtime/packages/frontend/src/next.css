@@ -17,6 +17,11 @@
   --color-held: #EBC46A;
 }
 @layer base {
+  @media (width < 64rem) {
+    html {
+      scroll-padding-top: 6.0625rem;
+    }
+  }
   :focus-visible {
     outline: 2px solid var(--color-fg);
     outline-offset: 2px;
