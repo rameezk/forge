@@ -55,7 +55,7 @@ const renderPersonPanel = ({ turns, counts }: WhoActs): Html =>
   </div>`);
 
 const renderSquares = (count: number, square: string): Html =>
-  html`<span aria-hidden="true" class="flex max-w-[168px] flex-wrap gap-[2.5px] lg:max-w-[220px] lg:gap-[3px]">${Array.from({ length: count }, () => html`<i class="block size-[7px] rounded-[2px] lg:size-2 ${square}"></i>`)}</span>`;
+  html`<span aria-hidden="true" class="flex max-w-[168px] flex-wrap empty:hidden gap-[2.5px] lg:max-w-[220px] lg:gap-[3px]">${Array.from({ length: count }, () => html`<i class="block size-[7px] rounded-[2px] lg:size-2 ${square}"></i>`)}</span>`;
 
 const renderExtra = (content: Html): Html => html`<span class="mt-[5px] flex min-h-[18px] flex-wrap items-center gap-x-2 gap-y-1">${content}</span>`;
 
