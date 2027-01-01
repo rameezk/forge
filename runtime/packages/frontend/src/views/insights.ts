@@ -331,7 +331,7 @@ const renderCohortTable = (cohorts: CohortInsight[], tab: InsightsTab, timeZone:
 export const renderBox = (view: BoxView, filter: InsightsQuery, display: Display): HtmlEscapedString | Promise<HtmlEscapedString> =>
   layout('Insights', 'insights', true, display, html`<h1 class="${PAGE_TITLE}">Insights</h1>
     ${renderTabs(filter)}
-    ${renderBoxReadings(view, display.timeZone, (span) => tabHref({ ...filter, span: span as BoxSpan['key'] }, 'box'))}`);
+    ${renderBoxReadings(view, display.timeZone, (span) => tabHref({ ...filter, span }, 'box'))}`);
 
 export const renderInsights = (
   cohorts: CohortInsight[],

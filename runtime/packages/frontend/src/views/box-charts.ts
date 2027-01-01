@@ -6,6 +6,7 @@ import { formatMinute, gib, partsIn } from '../format.ts';
 import { CARD, type Rendered } from './shared.ts';
 
 const MINUTE_MS = 60 * 1000;
+const SAMPLE_MS = MINUTE_MS;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -24,7 +25,6 @@ export const parseBoxSpan = (value: string | undefined): BoxSpan['key'] | undefi
 export const boxSpanOf = (key: BoxSpan['key'] | undefined): BoxSpan => BOX_SPANS.find((span) => span.key === (key ?? '24h'))!;
 const BROKEN_AFTER_MS = 150 * 1000;
 
-const SAMPLE_MS = 60 * 1000;
 const TICK_STEP_MS = 15 * 60 * 1000;
 
 interface Axis {

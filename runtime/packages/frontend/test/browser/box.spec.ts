@@ -1,5 +1,6 @@
 import { expect, test } from './dashboard.ts';
 import type { Store } from '@forge/shared';
+import type { Locator } from '@playwright/test';
 
 const GIB = 1024 ** 3;
 const MINUTE = 60_000;
@@ -16,6 +17,15 @@ const sampled = (store: Store, minutesAgo: number, cpu: number, inodes = 0.13): 
     cpus: 4,
     disk: { space: 0.42, inodes },
   });
+
+const visibleTicksOf = (chart: Locator) =>
+  chart.locator('[data-tick]').filter({ visible: true }).evaluateAll((elements) =>
+    elements.map((element) => {
+      const { left, right } = element.getBoundingClientRect();
+      const card = element.closest('figure')!.getBoundingClientRect();
+      return { left, right, size: parseFloat(element.ownerDocument.defaultView!.getComputedStyle(element).fontSize), inside: left >= card.left && right <= card.right };
+    }),
+  );
 
 for (const width of [320, 390]) {
   test(`given old samples, when the Box tab is opened ${width}px wide, then the four readings sit two by two, marked as old, and nothing widens the page`, async ({ dashboard, page }) => {
@@ -72,13 +82,7 @@ for (const width of [320, 390]) {
     for (const chart of await page.locator('[data-box-chart]').all()) {
       const plot = (await chart.getByRole('img').boundingBox())!;
       expect(plot.width).toBeGreaterThan(width / 2);
-      const labels = await chart.locator('[data-tick]').filter({ visible: true }).evaluateAll((elements) =>
-        elements.map((element) => {
-          const { left, right } = element.getBoundingClientRect();
-          const card = element.closest('figure')!.getBoundingClientRect();
-          return { left, right, size: parseFloat(element.ownerDocument.defaultView!.getComputedStyle(element).fontSize), inside: left >= card.left && right <= card.right };
-        }),
-      );
+      const labels = await visibleTicksOf(chart);
       expect(labels.length).toBeGreaterThanOrEqual(3);
       expect(labels.length).toBeLessThanOrEqual(5);
       expect(labels.every(({ size, inside }) => size >= 11 && inside)).toBe(true);
@@ -103,13 +107,7 @@ for (const width of [320, 390, 1280]) {
       await expect(ranges.locator('[aria-current="true"]')).toHaveText(name);
       for (const chip of await ranges.getByRole('link').all()) await expect(chip).toBeInViewport({ ratio: 1 });
       for (const chart of await page.locator('[data-box-chart]').all()) {
-        const labels = await chart.locator('[data-tick]').filter({ visible: true }).evaluateAll((elements) =>
-          elements.map((element) => {
-            const { left, right } = element.getBoundingClientRect();
-            const card = element.closest('figure')!.getBoundingClientRect();
-            return { left, right, inside: left >= card.left && right <= card.right };
-          }),
-        );
+        const labels = await visibleTicksOf(chart);
         expect(labels.length, span).toBeGreaterThanOrEqual(2);
         expect(labels.every(({ inside }) => inside), span).toBe(true);
         expect(labels.slice(1).every(({ left }, index) => left > labels[index]!.right), span).toBe(true);

@@ -150,7 +150,7 @@ const renderDisk = (reading: 'space' | 'inodes', label: string, { latest, recent
   });
 };
 
-export const renderBoxReadings = ({ latest, samples, now, span }: BoxView, timeZone: string, hrefOfSpan: (span: string) => string): Rendered => {
+export const renderBoxReadings = ({ latest, samples, now, span }: BoxView, timeZone: string, hrefOfSpan: (span: BoxSpan['key']) => string): Rendered => {
   if (latest === null) return html`<p class="${EMPTY}" data-empty>The box has not been sampled yet.</p>`;
   const recent = samples.filter(({ sampledAt }) => Date.parse(sampledAt) >= now - BOX_HISTORY_MS);
   const readings: Readings = { latest, recent, now, old: isOldSample(latest, now) };
