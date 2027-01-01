@@ -100,3 +100,18 @@ test('given a card with a pull request, when the operator clicks the card away f
 
   await expect(await opened).toHaveURL('https://github.com/rameezk/forge/issues/3');
 });
+
+for (const width of [1024, 1728] as const) {
+  test(`given a second lane far down the board ${width} wide, when its lane address is opened, then the lane name shows below the column headers`, async ({ dashboard, page }) => {
+    for (const repository of ['almanac', 'forge']) {
+      dashboard.store.frontier.replaceFrontier({ repository, github: `rameezk/${repository}`, polledAt: '2026-09-28T10:00:00.000Z', requests: [], closed: [], tickets: Array.from({ length: 12 }, (_, index) => ticket(index + 1)) });
+    }
+    await page.setViewportSize({ width, height: 800 });
+
+    await page.goto('/next/board#lane-forge');
+
+    const head = await boxOf(page.locator('[data-column-header="to-refine"]'));
+    await expect(page.locator('section[data-repository="forge"] h2')).toBeInViewport();
+    expect((await boxOf(page.locator('section[data-repository="forge"] h2'))).y).toBeGreaterThanOrEqual(head.y + head.height);
+  });
+}

@@ -221,3 +221,10 @@ test('given a client streaming events for the Board under /next, when a ticket a
   const signal = await Promise.race([stream.read().then(({ value }) => new TextDecoder().decode(value)), sleep(2000, 'quiet', { ref: false })]);
   assert.match(signal, /^event: change\ndata: \/next\/board\n/);
 });
+
+test('given a card, when the Board under /next is requested, then the link stretched over the card has no tooltip of its own, and the title does', async () => {
+  const card = (await boardAt(seeded(), '/next/board')).match(/<article data-ticket="5"[\s\S]*?<\/article>/)![0];
+
+  assert.doesNotMatch(card.match(/<a\s[^>]*data-card-link[^>]*>/)![0], /\stitle=/);
+  assert.match(card, /<span title="Ticket 5">Ticket 5<\/span>/);
+});

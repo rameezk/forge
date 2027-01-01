@@ -161,7 +161,7 @@ const renderHeadline = (title: string | null, destination: CardDestination | nul
   if (destination === null) return title === null ? '' : html`<p data-card-title title="${title}" class="m-0 ${TITLE}">${title}</p>`;
   return title === null
     ? html`<a ${destinationAttributes(destination)} data-card-link aria-label="${destination.label}" class="absolute inset-0 rounded-[10px]"></a>`
-    : html`<a ${destinationAttributes(destination)} data-card-link data-card-title title="${title}" aria-label="${destination.label}: ${title}" class="rounded-sm text-fg no-underline ${TITLE} ${STRETCHED}">${title}</a>`;
+    : html`<a ${destinationAttributes(destination)} data-card-link data-card-title aria-label="${destination.label}: ${title}" class="rounded-sm text-fg no-underline ${TITLE} ${STRETCHED}"><span title="${title}">${title}</span></a>`;
 };
 
 const renderAssignee = ({ login, avatarUrl }: Assignee): Html =>
@@ -262,7 +262,7 @@ export const nextBoardPage = ({ display, board: { lanes, totals }, now }: NextBo
     html`<h1 class="m-0 mb-4 text-[22px] leading-7 font-extrabold tracking-tight lg:text-[23px] lg:leading-[30px]">Board</h1>
       ${lanes.length === 0
         ? html`<p class="m-0 text-muted">No managed repositories have been polled yet.</p>`
-        : html`<div data-board class="overflow-clip rounded-xl border border-line bg-bg lg:min-h-80 lg:flex-1 lg:overflow-auto">
+        : html`<div data-board class="overflow-clip rounded-xl border border-line bg-bg lg:min-h-80 lg:flex-1 lg:overflow-auto lg:scroll-pt-28">
             <div class="lg:min-w-[76.5rem]">
               ${renderColumnHeaders(totals)}
               ${lanes.map((lane) => renderLane(lane, clock, full))}
