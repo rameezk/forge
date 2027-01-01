@@ -105,7 +105,9 @@ for (const width of [320, 390, 1280]) {
 
       await expect(page).toHaveURL(new RegExp(`span=${span}$`));
       await expect(ranges.locator('[aria-current="true"]')).toHaveText(name);
-      for (const chip of await ranges.getByRole('link').all()) await expect(chip).toBeInViewport({ ratio: 1 });
+      const edges = await ranges.getByRole('link').evaluateAll((chips) => chips.map((chip) => chip.getBoundingClientRect()).map(({ left, right }) => ({ left, right })));
+      expect(edges, span).toHaveLength(5);
+      expect(edges.every(({ left, right }) => left >= 0 && right <= width), span).toBe(true);
       for (const chart of await page.locator('[data-box-chart]').all()) {
         const labels = await visibleTicksOf(chart);
         expect(labels.length, span).toBeGreaterThanOrEqual(2);
