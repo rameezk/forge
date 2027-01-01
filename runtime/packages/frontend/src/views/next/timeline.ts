@@ -41,7 +41,9 @@ const renderTags = (work: Work, rest: Html): Html =>
 
 const CHIP = 'inline-flex h-[22px] items-center rounded-full bg-raised px-[9px] font-semibold whitespace-nowrap';
 
-const ROW = "relative grid grid-cols-1 border-b border-line py-[11px] pr-3.5 pl-[38px] last:border-b-0 before:absolute before:top-0 before:bottom-0 before:left-[17px] before:border-l-2 before:border-line-strong before:content-[''] first:before:top-5 last:before:bottom-auto last:before:h-5 only:before:hidden [grid-template-areas:'title'_'tags'_'action'] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:py-2 lg:pr-4 lg:pl-11 lg:[grid-template-areas:'title_action'_'tags_action']";
+const RAIL = "relative border-b border-line py-[11px] pr-3.5 pl-[38px] last:border-b-0 before:absolute before:top-0 before:bottom-0 before:left-[17px] before:border-l-2 before:border-line-strong before:content-[''] first:before:top-5 last:before:bottom-auto last:before:h-5 only:before:hidden lg:py-2 lg:pr-4 lg:pl-11";
+
+const ROW = `${RAIL} grid grid-cols-1 [grid-template-areas:'title'_'tags'_'action'] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:[grid-template-areas:'title_action'_'tags_action']`;
 
 const RUNNING_MARK = 'absolute top-[13px] left-2.5 size-4 rounded-full bg-forge ring-4 ring-forge/25';
 
@@ -73,7 +75,7 @@ const renderQueued = (work: Queued, clock: ViewClock, pastLimit: boolean, next: 
     ${renderTags(work, html`${renderSpec(work)} ${renderSince(work.createdAt, clock, 'Opened')}`)}
   </li>`;
 
-const NOTE = "relative border-b border-line py-[11px] pr-3.5 pl-[38px] text-[13px] leading-5 last:border-b-0 before:absolute before:top-0 before:bottom-0 before:left-[17px] before:border-l-2 before:border-line-strong before:content-[''] first:before:top-5 last:before:bottom-auto last:before:h-5 only:before:hidden lg:py-2 lg:pr-4 lg:pl-11";
+const NOTE = `${RAIL} text-[13px] leading-5`;
 
 const GATE_MARK = 'absolute top-2 left-1.5 inline-flex size-6 items-center justify-center rounded-full border-[1.5px] border-dashed border-held bg-held-soft text-held';
 
@@ -104,9 +106,9 @@ const renderStartsFirst = ({ entries }: Queue): Html | '' => {
 };
 
 const renderStartOrder = ({ entries, reviewLimitAfter, newWorkHeld }: Queue, clock: ViewClock): Html[] => {
-  const first = reviewLimitAfter === null ? undefined : entries[reviewLimitAfter];
+  const firstPastLimit = reviewLimitAfter === null ? undefined : entries[reviewLimitAfter];
   const queued = entries.filter((entry) => entry.kind === 'dispatch');
-  const fitting = queued.findIndex((entry) => entry === first);
+  const fitting = queued.findIndex((entry) => entry === firstPastLimit);
   const next = newWorkHeld === null && fitting !== 0 ? entries[0] : undefined;
   const rows = queued.map((work, index) => renderQueued(work, clock, fitting !== -1 && index >= fitting, work === next));
   if (fitting !== -1) rows.splice(fitting, 0, renderReviewMarker(fitting));

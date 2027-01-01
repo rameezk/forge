@@ -15,8 +15,10 @@ const overviewOf = async (store: Store, options: Partial<AppOptions> = {}): Prom
 
 const timelineOf = (body: string): string => body.match(/<section[^>]*\sid="with-forge"[\s\S]*?<\/section>/)?.[0] ?? '';
 
+const titleOf = (row: string): string => textOf(row.match(/data-title[^>]*>([\s\S]*?)<\/(?:a|span)>/)?.[1] ?? '');
+
 const rowsOf = (timeline: string): [string, string][] =>
-  [...timeline.matchAll(/<li[^>]*\sdata-timeline-row="([^"]*)"[\s\S]*?<\/li>/g)].map((match) => [match[1]!, textOf(match[0].match(/data-title[^>]*>([\s\S]*?)<\/(?:a|span)>/)?.[1] ?? '')]);
+  [...timeline.matchAll(/<li[^>]*\sdata-timeline-row="([^"]*)"[\s\S]*?<\/li>/g)].map((match) => [match[1]!, titleOf(match[0])]);
 
 const dispatch = (store: Store, number: number, startedAt: string): void => {
   const start = store.workloads.startDispatch({ repository: 'forge', number, url: issueUrl('forge', number) }, `run-${number}`, startedAt, Number.POSITIVE_INFINITY, null);
@@ -125,7 +127,7 @@ test('given a ticket whose address is not on GitHub, when the Overview is opened
 
 const orderOf = (timeline: string): string[] =>
   [...timeline.matchAll(/<li[^>]*\s(?:data-timeline-row="[^"]*"|data-review-marker)[\s\S]*?<\/li>/g)].map((match) =>
-    match[0].includes('data-review-marker') ? textOf(match[0]) : textOf(match[0].match(/data-title[^>]*>([\s\S]*?)<\/(?:a|span)>/)?.[1] ?? ''),
+    match[0].includes('data-review-marker') ? textOf(match[0]) : titleOf(match[0]),
   );
 
 test('given three queued tickets and room under the review limit for two more dispatches, when the Overview is opened, then the marker falls after the second and the third keeps its place', async () => {
@@ -154,7 +156,7 @@ test('given a disabled review limit and queued tickets, when the Overview is ope
 const nextTicketsOf = (timeline: string): string[] =>
   [...timeline.matchAll(/<li[^>]*\sdata-timeline-row[\s\S]*?<\/li>/g)]
     .filter((match) => /\sdata-next[\s>]/.test(match[0]))
-    .map((match) => textOf(match[0].match(/data-title[^>]*>([\s\S]*?)<\/(?:a|span)>/)?.[1] ?? ''));
+    .map((match) => titleOf(match[0]));
 
 const DUE_FEEDBACK = '2026-09-29T11:00:00.000Z';
 
