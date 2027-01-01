@@ -4,7 +4,7 @@ import { Store } from '@forge/shared';
 import type { AppOptions } from '../src/index.ts';
 import { appOver, runRecord } from './fixtures.ts';
 import { textOf } from './html.ts';
-import { EVERY_WORKER, grade, issueUrl, NOW, poll, pullUrl, ticket } from './queue-fixtures.ts';
+import { EVERY_WORKER, grade, issueUrl, NOW, poll, pullUrl, ticket, waitsOn } from './queue-fixtures.ts';
 
 const overviewOf = async (store: Store, options: Partial<AppOptions> = {}): Promise<string> => {
   const response = await appOver(store, undefined, { ...EVERY_WORKER, ...options }).request('/next');
@@ -39,7 +39,7 @@ test('given one running workload and three queued tickets, when the Overview is 
   ]);
   assert.match(textOf(timeline), /^Running, then waiting for a slot 4 1 of 1 running, then the start order/);
   assert.doesNotMatch(timeline, /<ol[^>]*\bstart=|list-decimal/);
-  assert.match(textOf(timeline), /Ticket 4 forge #4 since 09-28 10:00 Ticket 3 forge #3 since 09-28 10:00 Ticket 2 forge #2/);
+  assert.match(textOf(timeline), /Ticket 4 forge #4 since .*Ticket 3 forge #3 since .*Ticket 2 forge #2/);
   assert.equal(linksTo(timeline, '/queue'), 1);
 });
 
@@ -89,7 +89,7 @@ test('given queued tickets, one of them in a stopped repository, when the Overvi
     ['queued', 'Ticket 2'],
     ['held', 'Ticket 1'],
   ]);
-  assert.match(textOf(timeline), /Ticket 2 forge #2 spec #9 since 09-28 10:00 Ticket 1 dotfiles #1 held Its repository&#39;s default branch rules are not passing/);
+  assert.match(textOf(timeline), /Ticket 2 forge #2 spec #9 since 09-28 10:00 held Ticket 1 Its repository&#39;s default branch rules are not passing dotfiles #1/);
   assert.match(timeline, new RegExp(`<a href="${issueUrl('forge', 9)}"[^>]*title="#9 A spec"`));
   assert.equal(linksTo(timeline, '/queue'), 1);
 });
@@ -109,7 +109,7 @@ test('given queued and held tickets, when the Overview is opened, then each says
   const timeline = textOf(timelineOf(await overviewOf(store, { timeZone: 'UTC' })));
 
   assert.match(timeline, /Ticket 2 forge #2 since 12:00 /);
-  assert.match(timeline, /Ticket 1 dotfiles #1 held .*passing since 09-28 10:00$/);
+  assert.match(timeline, /held Ticket 1 .*passing dotfiles #1 .*since 09-28 10:00$/);
 });
 
 test('given a ticket whose address is not on GitHub, when the Overview is opened, then its title is not a link', async () => {
@@ -120,4 +120,86 @@ test('given a ticket whose address is not on GitHub, when the Overview is opened
 
   assert.deepEqual(rowsOf(timeline), [['queued', 'Ticket 1']]);
   assert.doesNotMatch(timeline, /href="javascript:/);
+});
+
+const standingsOf = (timeline: string, state = 'queued'): [string, string, string][] =>
+  [...timeline.matchAll(new RegExp(`<li[^>]*\\sdata-timeline-row="${state}"[\\s\\S]*?</li>`, 'g'))].map((match) => {
+    const part = (attribute: string): string => textOf(match[0].match(new RegExp(`\\s${attribute}[^>]*>([^<]*)<`))?.[1] ?? '');
+    return [part('data-title'), part('data-urgency'), part('data-urgency-source')];
+  });
+
+test('given a queued ticket graded high with confidence, when the Overview is opened, then it shows the level and that Jev graded it', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+  grade(store, 'forge', 1, 'high');
+
+  const timeline = timelineOf(await overviewOf(store));
+
+  assert.deepEqual(standingsOf(timeline), [['Ticket 1', 'high', 'graded by Jev, 90% sure']]);
+});
+
+test('given a queued ticket graded high but uncertain, when the Overview is opened, then it is ordered as normal and says Jev was unsure', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+  grade(store, 'forge', 1, 'high', true);
+
+  const timeline = timelineOf(await overviewOf(store));
+
+  assert.deepEqual(standingsOf(timeline), [['Ticket 1', 'normal', 'Jev said high but was unsure (90%)']]);
+});
+
+test('given a queued ticket that blocks a more urgent queued ticket, when the Overview is opened, then it shows the raised level and which ticket raised it', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, waitsOn(['forge', 1]))]);
+  poll(store, 'dotfiles', [ticket(3), ticket(4, waitsOn(['forge', 5]))]);
+  poll(store, 'notes', [ticket(6, waitsOn(['dotfiles', 3]))]);
+  grade(store, 'forge', 1, 'low');
+  grade(store, 'forge', 2, 'high');
+  grade(store, 'notes', 6, 'critical');
+
+  const timeline = timelineOf(await overviewOf(store));
+
+  assert.deepEqual(standingsOf(timeline), [
+    ['Ticket 3', 'critical', 'raised by notes#6, which it blocks'],
+    ['Ticket 1', 'high', 'raised by #2, which it blocks'],
+  ]);
+});
+
+test('given a queued ticket that is not graded, when the Overview is opened, then it is ordered as normal and says it is not graded yet', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+
+  const timeline = timelineOf(await overviewOf(store));
+
+  assert.deepEqual(standingsOf(timeline), [['Ticket 1', 'normal', 'not graded yet']]);
+});
+
+test('given a box that starts tickets oldest first, when the Overview is opened, then each queued ticket shows its age and none shows urgency', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, { createdAt: '2026-09-26T12:00:00Z' }), ticket(3, waitsOn(['forge', 1]))]);
+  grade(store, 'forge', 1, 'high');
+  grade(store, 'forge', 3, 'critical');
+
+  const timeline = timelineOf(await overviewOf(store, { dispatchOrder: 'oldest' }));
+
+  assert.deepEqual(
+    [...timeline.matchAll(/\sdata-age[^>]*>([^<]*)</g)].map((match) => match[1]),
+    ['open 3 days', 'open 1 day'],
+  );
+  assert.doesNotMatch(timeline, /data-urgency/);
+  assert.doesNotMatch(textOf(timeline), /urgency|critical|high|normal|Jev|graded|raised/i);
+});
+
+test('given a held ticket, when the Overview is opened, then it says what stops it and shows its urgency and where that came from', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'dotfiles', [ticket(1)], ['its default branch does not require an approving review']);
+  grade(store, 'dotfiles', 1, 'high');
+
+  const byUrgency = timelineOf(await overviewOf(store));
+  const oldestFirst = timelineOf(await overviewOf(store, { dispatchOrder: 'oldest' }));
+
+  assert.deepEqual(standingsOf(byUrgency, 'held'), [['Ticket 1', 'high', 'graded by Jev, 90% sure']]);
+  assert.match(textOf(byUrgency), /held Ticket 1 Its repository&#39;s default branch rules are not passing dotfiles #1/);
+  assert.deepEqual(standingsOf(oldestFirst, 'held'), [['Ticket 1', '', '']]);
+  assert.match(oldestFirst, /data-age[^>]*>open 1 day</);
 });

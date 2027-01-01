@@ -38,7 +38,7 @@ const seed = (store: Store) => {
   expect('started' in store.workloads.startDispatch({ repository: 'forge', number: 1231, url: url(1231) }, 'run-1231', new Date().toISOString(), 10, null)).toBe(true);
 };
 
-for (const viewport of [{ width: 393, height: 852 }, { width: 1728, height: 600 }, { width: 3840, height: 1500 }]) {
+for (const viewport of [{ width: 393, height: 852 }, { width: 1024, height: 600 }, { width: 1728, height: 600 }, { width: 3840, height: 1500 }]) {
   test(`given a timeline ${viewport.width} wide, when the operator follows the waiting for a slot figure, then the group's heading is in view and nothing scrolls sideways`, async ({ dashboard, page }) => {
     seed(dashboard.store);
     await page.setViewportSize(viewport);
