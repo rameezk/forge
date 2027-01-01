@@ -6,6 +6,7 @@ import type { BlockedRow, BlockedStanding, ByHandRow, DoneRow, FailedRow, HandOf
 import { NOT_GRADED_TEXT } from '../../run-wording.ts';
 import { crossIcon, personIcon, tickIcon } from './icons.ts';
 import { renderSince, shortTime, type ViewClock } from './short-time.ts';
+import { percent, URGENCY_TONE } from './urgency.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -16,8 +17,6 @@ const CHIP = 'inline-flex shrink-0 items-center rounded-full bg-raised px-2 py-0
 const MUTED = 'text-xs text-muted';
 
 const REFERENCE = 'rounded-sm text-xs font-semibold whitespace-nowrap tabular-nums text-fg no-underline hover:underline';
-
-const percent = (fraction: number): string => `${Math.round(fraction * 100)}%`;
 
 const linked = (url: string, content: string, attributes: Html | '', classes: string): Html =>
   isGithubUrl(url)
@@ -44,13 +43,6 @@ const renderRisk = (risk: PullRequestRiskView): Html | '' => {
   const { level, confidence, uncertain, runnerUp } = risk;
   const title = `Risk ${level}, confidence ${percent(confidence)}${uncertain ? `, uncertain, possibly ${runnerUp}` : ''}`;
   return html`<span data-risk="${level}" title="${title}" class="${CHIP} tabular-nums ${RISK_TONE[level]}">${level} risk ${percent(confidence)}</span>${uncertain ? html`<span class="${MUTED} whitespace-nowrap">or ${runnerUp}</span>` : ''}`;
-};
-
-const URGENCY_TONE: Record<UrgencyLevel, string> = {
-  critical: 'text-problem',
-  high: 'text-held',
-  normal: 'text-fg',
-  low: 'text-muted',
 };
 
 const renderUrgency = (urgency: CardUrgency): Html | '' => {

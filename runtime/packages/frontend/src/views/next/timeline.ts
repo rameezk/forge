@@ -1,10 +1,11 @@
-import { isGithubUrl, QUEUE_PATH, type Queue } from '@forge/shared';
+import { isGithubUrl, QUEUE_PATH, type Queue, type QueueStanding, type UrgencySource } from '@forge/shared';
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatElapsed } from '../../format.ts';
 import { holdLine } from '../../queue-wording.ts';
 import { KIND_LABELS } from './activity-strip.ts';
 import { anvilIcon, lockIcon } from './icons.ts';
+import { percent, URGENCY_TONE } from './urgency.ts';
 import { renderSince, type ViewClock } from './short-time.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
@@ -43,7 +44,9 @@ const CHIP = 'inline-flex h-[22px] items-center rounded-full bg-raised px-[9px] 
 
 const RAIL = "relative border-b border-line py-[11px] pr-3.5 pl-[38px] last:border-b-0 before:absolute before:top-0 before:bottom-0 before:left-[17px] before:border-l-2 before:border-line-strong before:content-[''] first:before:top-5 last:before:bottom-auto last:before:h-5 only:before:hidden lg:py-2 lg:pr-4 lg:pl-11";
 
-const ROW = `${RAIL} grid grid-cols-1 [grid-template-areas:'title'_'tags'_'action'] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:[grid-template-areas:'title_action'_'tags_action']`;
+const ROW = `${RAIL} grid lg:items-center`;
+
+const ACTION_ROW = `${ROW} grid-cols-1 [grid-template-areas:'title'_'tags'_'action'] lg:grid-cols-[minmax(0,1fr)_auto] lg:[grid-template-areas:'title_action'_'tags_action']`;
 
 const RUNNING_MARK = 'absolute top-[13px] left-2.5 size-4 rounded-full bg-forge ring-4 ring-forge/25';
 
@@ -52,7 +55,7 @@ const renderOpenRun = (href: string): Html =>
 
 const renderRunning = (work: Running, clock: ViewClock): Html => {
   const run = work.runId === null ? null : `/next/runs/${encodeURIComponent(work.runId)}`;
-  return html`<li data-timeline-row="running" class="${ROW}"><span aria-hidden="true" class="${RUNNING_MARK}"></span>
+  return html`<li data-timeline-row="running" class="${ACTION_ROW}"><span aria-hidden="true" class="${RUNNING_MARK}"></span>
     ${renderTitle(work, run ?? work.url)}
     ${renderTags(work, html`<span class="${CHIP} text-forge">${KIND_LABELS[work.kind]}</span> <span class="whitespace-nowrap tabular-nums">running <span data-elapsed-since="${work.since}">${formatElapsed(clock.now.getTime() - Date.parse(work.since))}</span></span> ${renderSince(work.since, clock, 'Started')}`)}
     ${run === null ? '' : renderOpenRun(run)}
@@ -69,8 +72,38 @@ const renderSpec = ({ parent }: Queued | Held): Html | '' => {
     : html`<span title="#${parent.number} ${parent.title}" class="whitespace-nowrap text-muted">${label}</span>`;
 };
 
+const SLOT_CHIP = 'mt-1.5 mr-[9px] inline-flex h-6 min-w-[74px] items-center justify-center self-center justify-self-start rounded-full bg-raised px-[9px] text-[12.5px] font-bold whitespace-nowrap [grid-area:urgency] lg:mt-px lg:mr-0 lg:self-start';
+
+const SOURCE = 'mt-1.5 min-w-0 self-center text-xs break-words [grid-area:source] lg:mt-1 lg:mr-[9px]';
+
+const sourceText = (source: UrgencySource, home: string): string => {
+  switch (source.from) {
+    case 'grade':
+      return `graded by Jev, ${percent(source.confidence)} sure`;
+    case 'uncertain-grade':
+      return `Jev said ${source.graded} but was unsure (${percent(source.confidence)})`;
+    case 'blocked-ticket':
+      return `raised by ${source.repository === home ? '' : source.repository}#${source.number}, which it blocks`;
+    case 'no-grade':
+      return 'not graded yet';
+  }
+};
+
+const renderStanding = (standing: QueueStanding, home: string, level: string, source: string): Html =>
+  standing.order === 'oldest'
+    ? html`<span data-age class="${level} text-fg">${standing.age}</span>`
+    : html`<span data-urgency="${standing.level}" title="Urgency ${standing.level}" class="${level} ${URGENCY_TONE[standing.level]}">${standing.level}</span> <span data-urgency-source="${standing.source.from}" class="${source}">${sourceText(standing.source, home)}</span>`;
+
+const QUEUED_ROW = `${ROW} grid-cols-[auto_minmax(0,1fr)] [grid-template-areas:'title_title'_'urgency_source'_'tags_tags'] lg:[grid-template-areas:'urgency_title_title'_'urgency_source_tags']`;
+
+const URGENCY_COLUMN: Record<QueueStanding['order'], string> = {
+  urgency: 'lg:grid-cols-[92px_fit-content(50%)_minmax(0,1fr)]',
+  oldest: 'lg:grid-cols-[136px_fit-content(50%)_minmax(0,1fr)]',
+};
+
 const renderQueued = (work: Queued, clock: ViewClock, pastLimit: boolean, next: boolean): Html =>
-  html`<li data-timeline-row="queued"${next ? html` data-next` : ''} class="${ROW}${pastLimit ? ' before:border-dashed' : ''}"><span aria-hidden="true" class="${QUEUED_MARK} ${pastLimit ? 'border-held' : 'border-forge'} ${next ? 'bg-forge' : 'bg-surface'}"${next ? html` title="Starts next"` : ''}></span>${next ? html`<span class="sr-only">Starts next</span>` : ''}
+  html`<li data-timeline-row="queued"${next ? html` data-next` : ''} class="${QUEUED_ROW} ${URGENCY_COLUMN[work.standing.order]}${pastLimit ? ' before:border-dashed' : ''}"><span aria-hidden="true" class="${QUEUED_MARK} ${pastLimit ? 'border-held' : 'border-forge'} ${next ? 'bg-forge' : 'bg-surface'}"${next ? html` title="Starts next"` : ''}></span>${next ? html`<span class="sr-only">Starts next</span>` : ''}
+    ${renderStanding(work.standing, work.repository, SLOT_CHIP, SOURCE)}
     ${renderTitle(work, work.url)}
     ${renderTags(work, html`${renderSpec(work)} ${renderSince(work.createdAt, clock, 'Opened')}`)}
   </li>`;
@@ -116,9 +149,11 @@ const renderStartOrder = ({ entries, reviewLimitAfter, newWorkHeld }: Queue, clo
 };
 
 const renderHeld = (work: Held, clock: ViewClock): Html =>
-  html`<li data-timeline-row="held" class="${ROW} before:border-dashed"><span aria-hidden="true" class="${QUEUED_MARK} border-held bg-surface"></span>
+  html`<li data-timeline-row="held" class="${QUEUED_ROW} ${URGENCY_COLUMN[work.standing.order]} before:border-dashed"><span aria-hidden="true" class="${QUEUED_MARK} border-held bg-surface"></span>
+    <span class="${SLOT_CHIP} text-held">held</span>
     ${renderTitle(work, work.url)}
-    ${renderTags(work, html`${renderSpec(work)} <span class="${CHIP} text-held">held</span> <span class="min-w-0 break-words text-held">${work.holds.map(holdLine).join('. ')}</span> ${renderSince(work.createdAt, clock, 'Opened')}`)}
+    <span class="${SOURCE} text-held">${work.holds.map(holdLine).join('. ')}</span>
+    ${renderTags(work, html`${renderSpec(work)} ${renderStanding(work.standing, work.repository, 'font-bold whitespace-nowrap', 'min-w-0 break-words')} ${renderSince(work.createdAt, clock, 'Opened')}`)}
   </li>`;
 
 export const renderTimeline = (queue: Queue, runningLimit: number, clock: ViewClock): Html | '' => {
