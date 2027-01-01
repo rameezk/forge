@@ -10,12 +10,18 @@ in
 runCommand "dashboard-assets"
   {
     nativeBuildInputs = [ curl ];
-    meta.description = "Migrates a fresh state directory with the packaged forge-migrate, starts the packaged forge-frontend on a unix socket and fetches over it, checking a page links a content-hashed stylesheet that the dashboard serves as the package's Tailwind build, styling the page's classes, with an immutable cache header, that the new UI links its own the same way, that it loads the packaged idiomorph and live client the same way, and that the build-only Tailwind toolchain does not ship.";
+    meta.description = "Migrates a fresh state directory with the packaged forge-migrate, starts the packaged forge-frontend on a unix socket and fetches over it, checking a page links a content-hashed stylesheet that the dashboard serves as the package's Tailwind build, styling the page's classes, with an immutable cache header, that the new UI links its own the same way and serves its packaged font, with the font's licence text beside it, that it loads the packaged idiomorph and live client the same way, and that the build-only Tailwind toolchain does not ship.";
   }
   ''
     fail() { echo "$1"; shift; for file in "$@"; do cat "$file"; done; exit 1; }
 
     [ ! -e ${runtime}/node_modules/@tailwindcss/typography ] && [ ! -e ${runtime}/node_modules/tailwindcss ] && [ ! -e ${runtime}/node_modules/@tailwindcss/cli ] || fail "the packaged runtime ships the build-only Tailwind toolchain"
+
+    font=${runtime}/packages/frontend/assets/fonts/JetBrainsMono.woff2
+    licence=${runtime}/packages/frontend/assets/fonts/OFL.txt
+    [ -s "$font" ] || fail "the packaged dashboard lacks the font file $font"
+    [ -s "$licence" ] || fail "the packaged dashboard lacks the font's licence text $licence"
+    grep -q 'SIL OPEN FONT LICENSE Version 1.1' "$licence" || fail "$licence is not the SIL Open Font License 1.1"
 
     export FORGE_STATE_DIR="$(mktemp -d)"
     export FORGE_FRONTEND_SOCKET="$FORGE_STATE_DIR/dashboard.sock"
@@ -87,6 +93,19 @@ runCommand "dashboard-assets"
     grep -q 'tailwindcss v4' next.css || fail "the new UI's stylesheet is not built by Tailwind v4"
     grep -qF -- '.bg-surface' next.css || fail "the new UI's stylesheet does not style its own classes"
     [ "$next_href" = "/assets/next-$(sha256sum next.css | cut -c1-16).css" ] || fail "the stylesheet path $next_href does not hash its content"
+    grep -qF 'JetBrains Mono' next.css || fail "the new UI's stylesheet does not set its text in JetBrains Mono"
+    grep -q 'font-variant-ligatures: *none' next.css || fail "the new UI's stylesheet does not turn ligatures off"
+
+    font_href="$(grep -o '@font-face{font-family:"JetBrains Mono";src:url("[^"]*")' next.html | sed 's/.*url("//; s/")$//')"
+    case "$font_href" in
+      /assets/jetbrains-mono-*.woff2) ;;
+      *) fail "the new UI declares no hashed font of its own:" next.html ;;
+    esac
+    fetch -sf -D font-headers.txt "$base$font_href" -o font.woff2 || fail "the new UI's font $font_href is not served"
+    grep -qi '^content-type: font/woff2' font-headers.txt || fail "the font is not served as WOFF2:" font-headers.txt
+    grep -qi '^cache-control:.*immutable' font-headers.txt || fail "the font is not cached as immutable:" font-headers.txt
+    cmp -s font.woff2 "$font" || fail "the served font is not the packaged $font"
+    [ "$font_href" = "/assets/jetbrains-mono-$(sha256sum font.woff2 | cut -c1-16).woff2" ] || fail "the font path $font_href does not hash its content"
 
     script() {
       name="$1" source="$2"
@@ -101,5 +120,5 @@ runCommand "dashboard-assets"
     script idiomorph ${runtime}/node_modules/idiomorph/dist/idiomorph.min.js
     script live ${runtime}/packages/frontend/assets/live.js
 
-    echo "the packaged dashboard serves its Tailwind-built stylesheets and its live client scripts under content-hashed, immutable paths, without shipping the Tailwind toolchain" > $out
+    echo "the packaged dashboard serves its Tailwind-built stylesheets, its font and its live client scripts under content-hashed, immutable paths, without shipping the Tailwind toolchain" > $out
   ''

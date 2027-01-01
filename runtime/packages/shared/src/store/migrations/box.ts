@@ -24,6 +24,19 @@ const ADD_CHART_FIGURES = `
   ALTER TABLE box_samples ADD COLUMN cpu_count INTEGER;
 `;
 
+const HAS_KILL_FIGURES = `
+  SELECT 1 FROM pragma_table_info('box_samples') WHERE name = 'killed_commands'
+`;
+
+const ADD_KILL_FIGURES = `
+  ALTER TABLE box_samples ADD COLUMN slice_kill_total INTEGER;
+  ALTER TABLE box_samples ADD COLUMN slice_kill_counted_by TEXT;
+  ALTER TABLE box_samples ADD COLUMN nix_kill_total INTEGER;
+  ALTER TABLE box_samples ADD COLUMN nix_kill_counted_by TEXT;
+  ALTER TABLE box_samples ADD COLUMN killed_commands INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE box_samples ADD COLUMN killed_builds INTEGER NOT NULL DEFAULT 0;
+`;
+
 export const migrateBox = (connection: Connection): void => {
   connection.exec(`
     CREATE TABLE IF NOT EXISTS box_samples (
@@ -34,4 +47,5 @@ export const migrateBox = (connection: Connection): void => {
   `);
   addColumnsOnce(connection, HAS_BOX_FIGURES, ADD_BOX_FIGURES);
   addColumnsOnce(connection, HAS_CHART_FIGURES, ADD_CHART_FIGURES);
+  addColumnsOnce(connection, HAS_KILL_FIGURES, ADD_KILL_FIGURES);
 };

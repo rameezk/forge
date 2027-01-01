@@ -1,6 +1,21 @@
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './dashboard.ts';
 
 test.use({ viewport: { width: 1728, height: 1000 }, colorScheme: 'light' });
+
+const fontsReady = (page: Page) => page.evaluate(() => (globalThis as unknown as { document: { fonts: { ready: Promise<unknown> } } }).document.fonts.ready);
+
+const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
+
+const sidewaysOverflow = (page: Page) => page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth);
+
+const expectRail = async (page: Page, width: number, height: number) => {
+  const head = await boxOf(page.getByRole('banner'));
+  const foot = await boxOf(page.getByRole('contentinfo'));
+  expect({ x: head.x, y: head.y, width: head.width }).toEqual({ x: 0, y: 0, width });
+  expect({ x: foot.x, width: foot.width, bottom: foot.y + foot.height }).toEqual({ x: 0, width, bottom: height });
+  expect(head.height).toBeLessThanOrEqual(foot.y);
+};
 
 test('given the current Board and a light appearance, when the operator follows the switch and back, then /next is dark in between', async ({ page }) => {
   await page.goto('/');
@@ -9,7 +24,8 @@ test('given the current Board and a light appearance, when the operator follows 
   await expect(page).toHaveURL('/next');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Overview');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 17, 21)');
-  await expect(page.locator('[data-rail]')).toHaveCSS('background-color', 'rgb(23, 26, 32)');
+  await expect(page.getByRole('banner')).toHaveCSS('background-color', 'rgb(23, 26, 32)');
+  await expect(page.getByRole('contentinfo')).toHaveCSS('background-color', 'rgb(23, 26, 32)');
 
   await page.getByRole('link', { name: 'Back to the current UI' }).click();
   await expect(page).toHaveURL('/');
@@ -20,16 +36,15 @@ for (const [width, height, rail] of [[1728, 1000, 216], [3840, 1500, 240]] as co
     dashboard.setDeployStatus({ error: Array.from({ length: 200 }, (_, line) => `line ${line}`).join('\n') });
     await page.setViewportSize({ width, height });
     await page.goto('/next');
-    const aside = page.locator('[data-rail]');
-    expect(await aside.boundingBox()).toEqual({ x: 0, y: 0, width: rail, height });
+    await expectRail(page, rail, height);
 
     await page.mouse.move(width / 2, height / 2);
     await page.mouse.wheel(0, 100_000);
 
-    await expect.poll(async () => (await page.locator('[data-attention-band]').boundingBox())!.y).toBeLessThan(-1000);
-    expect(await aside.boundingBox()).toEqual({ x: 0, y: 0, width: rail, height });
+    await expect.poll(async () => (await boxOf(page.locator('[data-attention-band]'))).y).toBeLessThan(-1000);
+    await expectRail(page, rail, height);
     await expect(page.getByRole('link', { name: 'Back to the current UI' })).toBeInViewport();
-    expect(await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    expect(await sidewaysOverflow(page)).toBe(0);
   });
 }
 
@@ -55,6 +70,43 @@ test("given /next is open, when a managed repository's poll fails, then the band
   expect(await page.evaluate(() => (globalThis as unknown as { unreloaded?: boolean }).unreloaded)).toBe(true);
 });
 
+test('given a browser with no access to any other host, when /next is opened, then its text is set in the JetBrains Mono the dashboard serves', async ({ baseURL, dashboard, page }) => {
+  const elsewhere: string[] = [];
+  await page.route((url) => url.origin !== baseURL, (route) => {
+    elsewhere.push(route.request().url());
+    return route.abort();
+  });
+  dashboard.setDeployStatus({ forge: '0123456789abcdef0123456789abcdef01234567' });
+
+  await page.goto('/next');
+  await fontsReady(page);
+
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const { root } = await cdp.send('DOM.getDocument');
+  for (const selector of ['h1', '[data-menu-bar] a', '[data-rail-foot] code']) {
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+    const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+    expect(fonts.map(({ familyName, isCustomFont }) => [familyName, isCustomFont]), selector).toEqual([['JetBrains Mono', true]]);
+  }
+  expect(elsewhere).toEqual([]);
+});
+
+test('given a deploy error naming a flag, when /next is opened, then its two hyphens are drawn as two separate hyphens', async ({ dashboard, page }) => {
+  dashboard.setDeployStatus({ error: 'git push --force was refused' });
+  await page.goto('/next');
+  await fontsReady(page);
+  const command = page.getByText('git push --force was refused', { exact: true });
+  const drawn = await command.screenshot();
+
+  await command.evaluate((element) => {
+    element.innerHTML = element.textContent!.replaceAll('-', '<span style="display:inline-block">-</span>');
+  });
+
+  expect(drawn.equals(await command.screenshot())).toBe(true);
+});
+
 test.describe('with script off', () => {
   test.use({ javaScriptEnabled: false });
 
@@ -67,4 +119,74 @@ test.describe('with script off', () => {
 
     await expect(page.locator('[data-attention-band]')).toContainText('rameezk/forge: last poll failed');
   });
+});
+
+for (const [width, height] of [[393, 852], [1023, 800]] as const) {
+  test(`given /next ${width} wide, when it is opened, then the page tabs sit under the logo row and the footer ends the page, with no rail`, async ({ dashboard, page }) => {
+    dashboard.setDeployStatus({ forge: 'a'.repeat(40), upstream: 'rameezk/forge', behind: 0 });
+    await page.setViewportSize({ width, height });
+    await page.goto('/next');
+
+    const header = page.getByRole('banner');
+    const logoRow = await boxOf(header.getByRole('link', { name: 'Forge' }));
+    const tabs = await Promise.all(['Overview', 'Board', 'Queue', 'Workloads', 'Insights'].map((name) => boxOf(header.getByRole('link', { name, exact: true }))));
+    expect(new Set(tabs.map((tab) => tab.y)).size).toBe(1);
+    expect(tabs[0]!.y).toBeGreaterThanOrEqual(logoRow.y + logoRow.height);
+    expect(tabs.map((tab) => tab.x)).toEqual(tabs.map((tab) => tab.x).toSorted((a, b) => a - b));
+    expect(tabs.at(-1)!.x + tabs.at(-1)!.width).toBeLessThanOrEqual(width);
+    await expect(header.getByRole('link', { name: 'Delivery' })).toBeHidden();
+
+    const footer = page.getByRole('contentinfo');
+    const foot = await boxOf(footer);
+    expect({ x: foot.x, width: foot.width, bottom: foot.y + foot.height }).toEqual({ x: 0, width, bottom: height });
+    expect(foot.y).toBeGreaterThanOrEqual((await boxOf(page.getByRole('main'))).y);
+    await expect(footer).toContainText('Times in UTC');
+    await expect(footer.getByRole('link', { name: 'aaaaaaa' })).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'Back to the current UI' })).toBeVisible();
+    expect((await boxOf(page.getByRole('main'))).width).toBe(width);
+    expect(await sidewaysOverflow(page)).toBe(0);
+  });
+}
+
+test('given /next 1024 wide, when it is opened, then the rail shows down the side in place of the tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto('/next');
+
+  await expectRail(page, 216, 800);
+  const pages = await Promise.all(['Overview', 'Board', 'Insights', 'Delivery'].map((name) => boxOf(page.getByRole('link', { name, exact: true }))));
+  expect(new Set(pages.map((link) => link.y)).size).toBe(4);
+  expect((await boxOf(page.getByRole('main'))).x).toBe(216);
+  expect(await sidewaysOverflow(page)).toBe(0);
+});
+
+test('given /next on a phone with a page longer than the screen, when it is scrolled down, then the logo row and the page tabs stay in view', async ({ dashboard, page }) => {
+  dashboard.setDeployStatus({ error: Array.from({ length: 200 }, (_, line) => `line ${line}`).join('\n') });
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto('/next');
+  const header = page.getByRole('banner');
+  const pinned = await boxOf(header);
+  expect(pinned.y).toBe(0);
+
+  await page.mouse.move(196, 426);
+  await page.mouse.wheel(0, 100_000);
+
+  await expect(page.getByRole('contentinfo')).toBeInViewport();
+  await expect.poll(async () => (await boxOf(page.locator('[data-attention-band]'))).y).toBeLessThan(-1000);
+  expect(await boxOf(header)).toEqual(pinned);
+  for (const name of ['Forge', 'Overview', 'Insights']) {
+    await expect(header.getByRole('link', { name, exact: true })).toBeInViewport();
+  }
+});
+
+test('given /next on a phone, when the operator follows the deploy failure mark in the footer, then the error lands below the pinned rows', async ({ dashboard, page }) => {
+  dashboard.setDeployStatus({ forge: 'a'.repeat(40), error: 'building the system failed' });
+  dashboard.store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: Array.from({ length: 60 }, (_, rule) => `rule ${rule}`), checkedAt: new Date().toISOString() });
+  await page.setViewportSize({ width: 393, height: 300 });
+  await page.goto('/next');
+
+  await page.getByRole('link', { name: 'deploy failed' }).click();
+
+  const header = await boxOf(page.getByRole('banner'));
+  await expect(page).toHaveURL('/next#deploy-error');
+  expect((await boxOf(page.locator('#deploy-error'))).y).toBeGreaterThanOrEqual(header.y + header.height);
 });

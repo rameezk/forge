@@ -49,20 +49,20 @@ test('given the new UI, when /next is requested, then the menu bar lists the pag
   assert.match(menu, /<li><a href="\/insights"[^>]*>Insights<\/a><ul[^>]*aria-label="Insights views"/);
 });
 
-test('given a configured display time zone, when /next is requested, then the foot of the rail names it and switches to the current Board', async () => {
-  const rail = elementWith(await pageOf('/next', { timeZone: 'Africa/Johannesburg' }), 'aside', 'data-rail');
+test('given a configured display time zone, when /next is requested, then the page footer names it and switches to the current Board', async () => {
+  const foot = elementWith(await pageOf('/next', { timeZone: 'Africa/Johannesburg' }), 'footer', 'data-rail-foot');
 
-  assert.match(textOf(rail), /Times in Africa\/Johannesburg/);
-  assert.deepEqual(linksIn(elementWith(rail, 'div', 'data-rail-foot')), [['Back to the current UI', '/']]);
+  assert.match(textOf(foot), /Times in Africa\/Johannesburg/);
+  assert.deepEqual(linksIn(foot), [['Back to the current UI', '/']]);
 });
 
-test('given the logo, when /next is requested, then the rail and the browser tab show its dark form whatever the system appearance', async () => {
+test('given the logo, when /next is requested, then the menu bar and the browser tab show its dark form whatever the system appearance', async () => {
   const logo = readFileSync(new URL('../assets/logo.svg', import.meta.url), 'utf8');
   const app = appOver(Store.open(':memory:'), undefined, { logo });
   const body = await (await app.request('/next')).text();
 
   const href = body.match(/<link rel="icon"[^>]*href="([^"]*)"/)![1]!;
-  assert.ok(elementWith(body, 'aside', 'data-rail').includes(`src="${href}"`));
+  assert.ok(body.match(/<header[\s\S]*?<\/header>/)![0].includes(`src="${href}"`));
   const served = await (await app.request(href)).text();
   assert.doesNotMatch(served, /prefers-color-scheme/);
   assert.match(served, /\.m\{fill:#D8DEE9\}<\/style>/);
@@ -76,6 +76,23 @@ test('given the new UI has its own stylesheet, when /next is requested, then it 
   assert.equal(hrefs.length, 1);
   assert.match(hrefs[0]!, /^\/assets\/next-[0-9a-f]{16}\.css$/);
   assert.equal(await (await app.request(hrefs[0]!)).text(), '.next{}');
+});
+
+test('given the new UI has its own font, when /next is requested, then the dashboard serves the binary under a content-hashed, immutable path', async () => {
+  const font = new Uint8Array([0x77, 0x4f, 0x46, 0x32, 0x00, 0x80, 0xc3, 0xff]);
+  const app = appOver(Store.open(':memory:'), undefined, { font });
+  const body = await (await app.request('/next')).text();
+
+  const href = body.match(/@font-face\{[^}]*font-family:"JetBrains Mono";src:url\("([^"]*)"\) format\("woff2"\)/)?.[1] ?? '';
+  assert.match(href, /^\/assets\/jetbrains-mono-[0-9a-f]{16}\.woff2$/);
+  const served = await app.request(href);
+  assert.equal(served.headers.get('content-type'), 'font/woff2');
+  assert.match(served.headers.get('cache-control')!, /immutable/);
+  assert.deepEqual(new Uint8Array(await served.arrayBuffer()), font);
+});
+
+test('given the current UI, when the Board is requested, then it declares no font of its own', async () => {
+  assert.doesNotMatch(await pageOf('/'), /@font-face|woff2/);
 });
 
 test('given a page of the current UI, when it is requested, then its header holds the switch to the new UI', async () => {
@@ -164,4 +181,10 @@ test('given the forge commit the box runs, when /next is requested, then the foo
     assert.equal(textOf(next), textOf(current));
     assert.deepEqual(linksIn(next), linksIn(current));
   }
+});
+
+test('given the new UI, when /next is requested, then the footer follows the content, so a narrow screen is read in the order it is drawn', async () => {
+  const body = await pageOf('/next');
+
+  assert.deepEqual(body.match(/<(header|main|footer)\b/g), ['<header', '<main', '<footer']);
 });

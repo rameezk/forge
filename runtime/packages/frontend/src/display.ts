@@ -9,6 +9,10 @@ export interface AssetHrefs {
   client: string;
 }
 
+export interface NextAssetHrefs extends AssetHrefs {
+  font: string;
+}
+
 export interface Display {
   assets: AssetHrefs;
   timeZone: string;
@@ -18,4 +22,8 @@ export interface Display {
   autoMergePause?: AutoMergeStatus | null;
   repositories?: readonly RepositoryProblems[];
   lowDisk?: boolean;
+}
+
+export interface NextDisplay extends Display {
+  assets: NextAssetHrefs;
 }

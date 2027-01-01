@@ -7,7 +7,7 @@ const GIB = 1024 ** 3;
 const MINUTE = 60_000;
 const LIGHT_WARNING = 'rgb(138, 101, 18)';
 
-const sampled = (store: Store, minutesAgo: number, cpu: number, inodes = 0.13): void =>
+const sampled = (store: Store, minutesAgo: number, cpu: number, inodes = 0.13, killed = { killedCommands: 0, killedBuilds: 0 }): void =>
   store.box.recordSample({
     sampledAt: new Date(Date.now() - minutesAgo * MINUTE).toISOString(),
     workloadMemory: { usedBytes: 4.7 * GIB, limitBytes: 6.1 * GIB },
@@ -15,6 +15,8 @@ const sampled = (store: Store, minutesAgo: number, cpu: number, inodes = 0.13): 
     cpuTotals: { busy: 0, total: 0 },
     cpu,
     nixMemoryBytes: 0,
+    killTotals: null,
+    ...killed,
     cpus: 4,
     disk: { space: 0.42, inodes },
   });
@@ -140,6 +142,28 @@ for (const width of [320, 390]) {
     expect(hold.y).toBeGreaterThanOrEqual(lineAt(0.1) - 0.5);
     expect(hold.y + hold.height).toBeLessThanOrEqual(lineAt(0) + 0.5);
     for (const name of [early, hold]) expect(name.x + name.width).toBeLessThanOrEqual(card.x + card.width);
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`given a killed command and a killed Nix build, when the Box tab is opened ${width}px wide, then pointing at either mark or just beside it finds which was killed`, async ({ dashboard, page }) => {
+    for (let minutesAgo = 12 * 60; minutesAgo >= 0; minutesAgo -= 1) sampled(dashboard.store, minutesAgo, 0.4, 0.9, { killedCommands: minutesAgo === 480 ? 1 : 0, killedBuilds: minutesAgo === 0 ? 1 : 0 });
+    await page.setViewportSize({ width, height: 800 });
+
+    await page.goto('/insights?tab=box');
+
+    const marks = page.locator('[data-box-chart="memory"] [data-kill]');
+    await expect(marks).toHaveCount(2);
+    await marks.first().scrollIntoViewIfNeeded();
+    const pointedAt = await page.locator('[data-box-chart="memory"] svg').evaluate((plot) => {
+      const { left, top, height } = plot.getBoundingClientRect();
+      return [...plot.querySelectorAll('[data-kill] line:last-of-type')].map((line) => {
+        const x = left + (Number(line.getAttribute('x1')) / 100) * plot.getBoundingClientRect().width;
+        return plot.ownerDocument.elementFromPoint(x - 4, top + height / 2)?.closest('[data-kill]')?.querySelector('title')?.textContent?.replace(/,.*/, '');
+      });
+    });
+    expect(pointedAt).toEqual(['command killed', 'Nix build killed']);
+    expect(await page.locator('html').evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
 
