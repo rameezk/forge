@@ -3,13 +3,12 @@ import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { CardUrgency, Stage } from '../../board.ts';
 import type { OverviewEntry, OverviewGroup, QueuedRow, RaisedUrgency, RunningRow } from '../../overview-groups.ts';
-import { formatElapsed } from '../../format.ts';
 import type { BlockedRow, BlockedStanding, ByHandRow, DoneRow, FailedRow, HandOffRow, InReviewRow, OverviewList, RowSubject, WaitingRow } from '../../overview-list.ts';
-import { holdLine } from '../../queue-wording.ts';
+import { holdSentences } from '../../queue-wording.ts';
 import { NOT_GRADED_TEXT } from '../../run-wording.ts';
 import { KIND_LABELS } from './activity-strip.ts';
 import { crossIcon, personIcon, tickIcon } from './icons.ts';
-import { renderSince, shortTime, type ViewClock } from './short-time.ts';
+import { renderRunningFor, renderSince, shortTime, type ViewClock } from './short-time.ts';
 import { sourceText } from './timeline.ts';
 import { STAGE_MARKS, stageIcon } from './stages.ts';
 import { percent, URGENCY_TONE } from './urgency.ts';
@@ -211,7 +210,7 @@ const renderQueuedRow = (row: QueuedRow, clock: ViewClock, stage: Html): Html =>
     row,
     `#${row.number}`,
     html`${stage} ${held ? html`<span class="${CHIP} text-held">held</span>` : ''} ${row.raised === null ? renderUrgency(row.urgency) : renderRaisedUrgency(row.raised, row.repository)} ${renderSince(row.createdAt, clock, 'Opened')}`,
-    held ? html`<p data-hold class="m-0 text-xs break-words text-held">${row.holds.map(holdLine).join('. ')}</p>` : '',
+    held ? html`<p data-hold class="m-0 text-xs break-words text-held">${holdSentences(row.holds)}</p>` : '',
     '',
   );
 };
@@ -221,7 +220,7 @@ const renderRunningRow = (row: RunningRow, clock: ViewClock, stage: Html): Html 
   return renderRow(
     row,
     row.pullRequestNumber === null ? `#${row.number}` : `PR #${row.pullRequestNumber}`,
-    html`${pullRequest} ${stage} <span class="${CHIP} text-forge">${KIND_LABELS[row.kind]}</span> ${renderUrgency(row.urgency)} <span class="${MUTED} whitespace-nowrap tabular-nums">running <span data-elapsed-since="${row.since}">${formatElapsed(clock.now.getTime() - Date.parse(row.since))}</span></span> ${renderSince(row.since, clock, 'Started')}`,
+    html`${pullRequest} ${stage} <span class="${CHIP} text-forge">${KIND_LABELS[row.kind]}</span> ${renderUrgency(row.urgency)} <span class="${MUTED} whitespace-nowrap tabular-nums">${renderRunningFor(row.since, clock)}</span> ${renderSince(row.since, clock, 'Started')}`,
     '',
     row.runId === null ? '' : renderOpenRun(row.runId),
   );

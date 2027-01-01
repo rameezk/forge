@@ -179,3 +179,25 @@ test('given a group with more rows than it shows at once, when grouped by Reposi
 
   assert.match(textOf(body.match(/<details data-more[\s\S]*?<\/summary>/)![0]), /Show all 7 Show fewer 1 more in forge/);
 });
+
+test('given a low ticket raised to normal by a ticket it blocks, when grouped, then its row shows no urgency', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [queued(1), queued(2, waitsOn(['forge', 1]))]);
+  grade(store, 'forge', 1, 'low');
+  grade(store, 'forge', 2, 'normal');
+
+  const response = await appOver(store, undefined, { ...EVERY_WORKER, clock: () => new Date(NOW) }).request('/next?group=repository');
+  const rows = groupsOf(await response.text()).flatMap((group) => group.rows);
+
+  assert.deepEqual(urgencyMarksOf(rows.find((row) => titleOf(row) === 'Ticket 1')!), []);
+});
+
+test('given two specs whose addresses differ only in punctuation, when grouped by Spec, then each keeps its own group', async () => {
+  const store = Store.open(':memory:');
+  const specIn = (repository: string): SpecRef => ({ number: 1, title: `Spec of ${repository}`, url: issueUrl(1, repository) });
+  frontier(store, 'forge', [ticket(2, { parent: specIn('a.b') }), ticket(3, { parent: specIn('a_b') })]);
+
+  const groups = groupsOf(await overviewOf(store, '/next?group=spec'));
+
+  assert.deepEqual(groups.map(({ name, rows }) => [name, rows.length]), [['Spec #1 Spec of a_b', 1], ['Spec #1 Spec of a.b', 1]]);
+});

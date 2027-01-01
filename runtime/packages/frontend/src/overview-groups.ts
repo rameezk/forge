@@ -1,6 +1,6 @@
 import { ticketKey, type Queue, type QueueHold, type SpecRef, type UrgencyLevel, type UrgencySource } from '@forge/shared';
-import { runningPullRequestOf, type Board, type BoardCard, type Stage } from './board.ts';
-import { outsideTimeline, type BlockedRow, type ByHandRow, type DoneRow, type FailedRow, type HandOffRow, type InReviewRow, type OverviewList, type RowSubject, type WaitingRow } from './overview-list.ts';
+import { runningPullRequestOf, type Board, type BoardCard, type CardUrgency, type Stage } from './board.ts';
+import { urgencyWorthShowing, type BlockedRow, type ByHandRow, type DoneRow, type FailedRow, type HandOffRow, type InReviewRow, type OverviewList, type RowSubject, type WaitingRow } from './overview-list.ts';
 
 export type Grouping = 'stage' | 'repository' | 'spec';
 
@@ -50,7 +50,7 @@ const runningRows = ({ running }: Queue, board: Board): RunningRow[] => {
       title,
       url,
       spec: card === undefined || card.stage === 'to-refine' ? null : card.ticket.parent,
-      urgency: outsideTimeline(card?.urgency ?? null),
+      urgency: urgencyWorthShowing(card?.urgency ?? null),
       kind,
       since,
       runId,
@@ -61,17 +61,18 @@ const runningRows = ({ running }: Queue, board: Board): RunningRow[] => {
 
 type QueuedTicket = Extract<Queue['entries'][number] | Queue['held'][number], { kind: 'dispatch' }>;
 
-const raisedUrgencyOf = ({ standing }: QueuedTicket): RaisedUrgency | null =>
-  standing.order === 'urgency' && standing.source.from === 'blocked-ticket' && standing.level !== 'normal'
-    ? { level: standing.level, source: standing.source }
-    : null;
+const urgencyOfQueued = ({ standing }: QueuedTicket, own: CardUrgency): Pick<QueuedRow, 'urgency' | 'raised'> => {
+  if (standing.order !== 'urgency' || standing.source.from !== 'blocked-ticket') return { urgency: urgencyWorthShowing(own), raised: null };
+  const { level, source } = standing;
+  return { urgency: null, raised: level === 'normal' ? null : { level, source } };
+};
 
 const queuedRows = ({ entries, held }: Queue, board: Board): QueuedRow[] => {
   const cards = cardsIn(board, 'waiting-for-slot');
   const row = (ticket: QueuedTicket, holds: QueueHold[]): QueuedRow => {
     const { repository, number, title, url, parent, createdAt } = ticket;
-    const urgency = outsideTimeline(cards.get(ticketKey(repository, number))?.urgency ?? null);
-    return { repository, number, title, url, spec: parent, urgency, createdAt, holds, raised: raisedUrgencyOf(ticket) };
+    const own = cards.get(ticketKey(repository, number))?.urgency ?? null;
+    return { repository, number, title, url, spec: parent, createdAt, holds, ...urgencyOfQueued(ticket, own) };
   };
   return [
     ...entries.flatMap((entry) => (entry.kind === 'dispatch' ? [row(entry, [])] : [])),
@@ -98,7 +99,7 @@ const repositoryHeading = (repository: string): Heading => ({ id: `repository-${
 const specHeading = (spec: SpecRef | null): Heading =>
   spec === null
     ? { id: 'no-spec', name: 'No spec', spec }
-    : { id: `spec-${spec.url.replace(/[^A-Za-z0-9]+/g, '-')}`, name: `Spec #${spec.number} ${spec.title}`, spec };
+    : { id: `spec-${encodeURIComponent(spec.url)}`, name: `Spec #${spec.number} ${spec.title}`, spec };
 
 const bySpec = ({ spec: a }: Heading, { spec: b }: Heading): number => {
   if (a === null || b === null) return Number(a === null) - Number(b === null);
