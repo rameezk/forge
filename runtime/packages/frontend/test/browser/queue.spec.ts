@@ -60,6 +60,7 @@ for (const [screen, viewport] of [['desktop', { width: 1280, height: 800 }], ['p
       expect((await line.boundingBox())!.y).toBeLessThan((await first.boundingBox())!.y);
       expect((await line.boundingBox())!.width).toBeCloseTo((await first.boundingBox())!.width, 0);
       expect(await sidewaysOverflow(page)).toBe(0);
+      for (const corner of ['border-top-left-radius', 'border-top-right-radius']) await expect(line).toHaveCSS(corner, '7px');
       await page.locator('body').evaluate((element) => element.setAttribute('data-not-reloaded', ''));
 
       dashboard.setDiskFree(0.1);

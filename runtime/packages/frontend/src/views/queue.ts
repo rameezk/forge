@@ -102,7 +102,7 @@ const renderBlockers = (blockers: readonly QueueBlocker[]) =>
     return rows.length === 0 ? '' : renderGroup(BLOCKER_GROUPS[state], html`data-queue-blockers="${state}"`, rows.map(renderBlocker));
   });
 
-const HOLD_MARK = 'bg-warning-soft px-3 py-2 text-[0.8125rem] font-semibold text-warning sm:px-4';
+const HOLD_MARK = 'bg-warning-soft first:rounded-t-[7px] px-3 py-2 text-[0.8125rem] font-semibold text-warning sm:px-4';
 
 const reviewLimitLine = html`<li data-queue-review-limit class="${HOLD_MARK}">Review limit: tickets below wait until a pull request merges or closes</li>`;
 
