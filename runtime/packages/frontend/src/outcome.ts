@@ -55,6 +55,11 @@ export const dispatchFailureText = (dispatch: DispatchRecord): string | null => 
   return `${label}${detailSuffix(dispatch)}`;
 };
 
+const CLOSED_PULL_REQUEST = 'Pull request closed';
+
+export const failedTicketText = (dispatch: DispatchRecord | undefined): string | null =>
+  dispatch?.state === 'failed' ? dispatchFailureText(dispatch) : CLOSED_PULL_REQUEST;
+
 export const pullRequestFailureReason = (workload: PullRequestWorkloadRecord): FailureReason | null => {
   const { reason, detail } = workload;
   if (reason === null) return null;
