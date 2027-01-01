@@ -75,3 +75,15 @@ test.describe('with script off', () => {
     });
   }
 });
+
+test('given a row waiting on a person on a laptop, when the Overview is opened, then since when sits at the right of the row', async ({ dashboard, page }) => {
+  const requests = [{ number: 2, title: 'Request 2', url: 'https://github.com/rameezk/forge/issues/2', createdAt: '2026-09-28T10:00:00.000Z' }];
+  dashboard.store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: '2026-09-28T10:00:00.000Z', tickets: [], closed: [], requests });
+  await page.setViewportSize({ width: 1728, height: 1000 });
+  await page.goto('/next');
+
+  const row = page.getByRole('region', { name: 'To refine' }).getByRole('article');
+  const [rowBox, sinceBox] = [await row.boundingBox(), await row.getByText(/^since/).boundingBox()];
+
+  expect(rowBox!.x + rowBox!.width - (sinceBox!.x + sinceBox!.width)).toBeLessThan(24);
+});

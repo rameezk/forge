@@ -5,7 +5,7 @@ import type { CardUrgency } from '../../board.ts';
 import type { ByHandRow, FailedRow, HandOffRow, InReviewRow, OverviewList, RowSubject, WaitingRow } from '../../overview-list.ts';
 import { NOT_GRADED_TEXT } from '../../run-wording.ts';
 import { crossIcon, personIcon } from './icons.ts';
-import { shortTime, type ViewClock } from './short-time.ts';
+import { renderSince, type ViewClock } from './short-time.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -123,7 +123,7 @@ const renderFailedRow = (row: FailedRow): Html =>
   );
 
 const renderWaitingRow = (row: WaitingRow, clock: ViewClock, marks: Html | '' = '', note: Html | '' = ''): Html =>
-  renderRow(row, `#${row.number}`, html`${renderUrgency(row.urgency)} ${marks} <span class="${MUTED} whitespace-nowrap tabular-nums">since ${shortTime(row.createdAt, clock, 'Opened')}</span>`, note, '');
+  renderRow(row, `#${row.number}`, html`${renderUrgency(row.urgency)} ${marks} ${renderSince(row.createdAt, clock, 'Opened')}`, note, '');
 
 const renderByHandRow = (row: ByHandRow, clock: ViewClock): Html =>
   renderWaitingRow(row, clock, row.assignees.length === 0 ? '' : html`<span data-assigned class="${MUTED}">assigned to ${row.assignees.join(', ')}</span>`);
