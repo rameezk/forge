@@ -3,6 +3,7 @@ import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { NextDisplay } from '../../display.ts';
 import { INSIGHTS_TABS, TAB_LABELS } from '../../insights-tabs.ts';
+import { renderActivityStrip } from './activity-strip.ts';
 import { renderAttentionBand } from './attention-band.ts';
 import { renderRailReadings } from './box-readings.ts';
 import { renderForgeStatus } from './forge-status.ts';
@@ -44,9 +45,12 @@ const LIVE_INDICATOR = "inline-flex items-center gap-1.5 before:size-1.5 before:
 
 const RAIL_BACKDROP = "lg:before:col-start-1 lg:before:row-start-1 lg:before:border-r lg:before:border-line lg:before:bg-surface lg:before:content-['']";
 
-const renderPageHeader = (current: NextPage, { assets }: NextDisplay): Html =>
-  html`<header class="sticky top-0 z-10 border-b border-line bg-surface lg:z-auto lg:col-start-1 lg:row-start-1 lg:flex lg:h-[calc(100dvh-var(--spacing-rail-foot))] lg:flex-col lg:self-start lg:border-r lg:border-b-0">
-    <a href="/next" class="flex h-masthead shrink-0 items-center gap-2 border-b border-line px-3.5 text-base font-extrabold tracking-tight text-fg no-underline lg:h-auto lg:gap-2.5 lg:border-b-0 lg:px-5 lg:py-4"><img src="${assets.logo}" alt="" width="28" height="28" class="size-6 lg:size-7" />Forge</a>
+const renderPageHeader = (current: NextPage, { assets, counts }: NextDisplay): Html =>
+  html`<header class="sticky top-0 z-10 border-b border-line bg-surface lg:col-start-1 lg:row-start-1 lg:flex lg:h-[calc(100dvh-var(--spacing-rail-foot))] lg:flex-col lg:self-start lg:border-r lg:border-b-0">
+    <div class="flex h-masthead shrink-0 items-center justify-between gap-2.5 border-b border-line px-3.5 lg:block lg:h-strip lg:border-b-0 lg:px-0">
+      <a href="/next" class="flex items-center gap-2 text-base font-extrabold tracking-tight text-fg no-underline lg:h-full lg:gap-2.5 lg:px-5"><img src="${assets.logo}" alt="" width="28" height="28" class="size-6 lg:size-7" />Forge</a>
+      ${renderActivityStrip(counts)}
+    </div>
     ${renderMenuBar(current)}
   </header>`;
 
@@ -75,7 +79,7 @@ export const nextLayout = (title: string, current: NextPage, currentUiHref: stri
       </head>
       <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] min-[150rem]:grid-cols-[15rem_minmax(0,1fr)] has-data-box-readings:[--spacing-rail-foot:19rem] ${RAIL_BACKDROP}">
         ${renderPageHeader(current, display)}
-        <div class="min-w-0 flex-1 lg:col-start-2 lg:row-start-1">
+        <div class="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:pt-strip">
           <main>
             ${renderAttentionBand(display)}
             <div class="px-4 py-5 lg:px-6">${body}</div>

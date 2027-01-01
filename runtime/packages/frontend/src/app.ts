@@ -18,7 +18,8 @@ import { boxSpanOf, parseBoxSpan } from './views/box-charts.ts';
 import { boxWorkloadOf, type BoxWorkload } from './views/box-workloads.ts';
 import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES } from './views/shared.ts';
-import type { AssetHrefs, NextAssetHrefs, Display } from './display.ts';
+import type { AssetHrefs, NextAssetHrefs, Display, NextDisplay } from './display.ts';
+import { readWhoActs } from './who-acts.ts';
 import { overviewPage } from './views/next/overview.ts';
 import { runOutcomeOf, type RunOutcome } from './outcome.ts';
 import type { DeployStatus } from './deploy-status.ts';
@@ -230,7 +231,14 @@ export const createApp = ({
 
   mountApi(app, store, clock, repositories, boardSettings, () => attentionItems(attentionInput()), queue);
 
-  app.get('/next', (c) => c.html(overviewPage({ ...displayOf(c), assets: nextAssets, box: store.box.latestSample() })));
+  const nextDisplayOf = (c: Context): NextDisplay => ({
+    ...displayOf(c),
+    assets: nextAssets,
+    counts: readWhoActs(store, boardSettings, clock()).counts,
+    box: store.box.latestSample(),
+  });
+
+  app.get('/next', (c) => c.html(overviewPage(nextDisplayOf(c))));
 
   app.get(QUEUE_PATH, (c) => {
     const shown = displayOf(c);

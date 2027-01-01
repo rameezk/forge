@@ -1,6 +1,7 @@
 import type { AutoMergeStatus, BoxSample, RepositoryProblems } from '@forge/shared';
 import type { DeployStatus } from './deploy-status.ts';
 import type { GradingAttention } from './grading.ts';
+import type { WhoActsCounts } from './who-acts.ts';
 
 export interface AssetHrefs {
   stylesheet: string;
@@ -27,4 +28,5 @@ export interface Display {
 export interface NextDisplay extends Display {
   assets: NextAssetHrefs;
   box: BoxSample | null;
+  counts: WhoActsCounts;
 }
