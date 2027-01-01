@@ -1,6 +1,8 @@
 import { html } from 'hono/html';
-import { diskLevelOf, FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample, type DiskLevel } from '@forge/shared';
+import { diskLevelOf, FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample, type DiskLevel, type FiguredRun } from '@forge/shared';
 import { formatMinute, gib, percentFree } from '../format.ts';
+import { renderHeaviest } from './box-heaviest.ts';
+import type { RunNames } from './workload-cell.ts';
 import { BOX_SPANS, axisOf, renderBoxCharts, unbrokenRuns, type BoxSpan } from './box-charts.ts';
 import { renderBoxWorkloads, type BoxWorkload } from './box-workloads.ts';
 import { CALLOUT, CARD, EMPTY, renderPresetChips, type Rendered } from './shared.ts';
@@ -18,6 +20,8 @@ export interface BoxView {
   now: number;
   span: BoxSpan;
   workloads: BoxWorkload[];
+  figuredRuns: FiguredRun[];
+  names: RunNames;
 }
 
 export const isOldSample = (latest: BoxSample | null, now: number): boolean => latest !== null && now - Date.parse(latest.sampledAt) > OLD_AFTER_MS;
@@ -150,7 +154,7 @@ const renderDisk = (reading: 'space' | 'inodes', label: string, { latest, recent
   });
 };
 
-export const renderBoxReadings = ({ latest, samples, now, span, workloads }: BoxView, timeZone: string, hrefOfSpan: (span: BoxSpan['key']) => string): Rendered => {
+export const renderBoxReadings = ({ latest, samples, now, span, workloads, figuredRuns, names }: BoxView, timeZone: string, hrefOfSpan: (span: BoxSpan['key']) => string): Rendered => {
   if (latest === null) return html`<p class="${EMPTY}" data-empty>The box has not been sampled yet.</p>`;
   const recent = samples.filter(({ sampledAt }) => Date.parse(sampledAt) >= now - BOX_HISTORY_MS);
   const readings: Readings = { latest, recent, now, old: isOldSample(latest, now) };
@@ -164,5 +168,6 @@ export const renderBoxReadings = ({ latest, samples, now, span, workloads }: Box
     </div>
     <div class="mt-5">${renderPresetChips('Range', BOX_SPANS, span.key, hrefOfSpan)}</div>
     ${renderBoxCharts(samples, latest, axis)}
-    ${renderBoxWorkloads(workloads, axis)}`;
+    ${renderBoxWorkloads(workloads, axis)}
+    ${renderHeaviest(figuredRuns, latest, names, span)}`;
 };

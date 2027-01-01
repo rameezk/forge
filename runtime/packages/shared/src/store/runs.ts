@@ -18,6 +18,7 @@ import type {
   RunRecord,
   RunResult,
   RunStatus,
+  FiguredRun,
   RunFigures,
 } from '../run.ts';
 import type { WorkloadFigures } from '../box-reading.ts';
@@ -509,6 +510,20 @@ export class Runs {
       .prepare('SELECT * FROM runs WHERE start_time <= $to AND (end_time IS NULL OR end_time >= $from) ORDER BY start_time, id')
       .all({ from, to }) as unknown as (RunRow & FiguresRow)[];
     return rows.map((row) => ({ run: fromRow(row), figures: figuresOf(row) }));
+  }
+
+  listFiguredRunsSince(since: string): FiguredRun[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT * FROM runs
+        WHERE substr(COALESCE(end_time, alive_at, start_time), 1, 19) >= substr($since, 1, 19)
+        ORDER BY start_time DESC`,
+      )
+      .all({ since }) as unknown as (RunRow & FiguresRow)[];
+    return rows.flatMap((row) => {
+      const figures = figuresOf(row);
+      return figures === null ? [] : [{ run: fromRow(row), figures }];
+    });
   }
 
   recordGeneration(generation: NewGeneration): void {

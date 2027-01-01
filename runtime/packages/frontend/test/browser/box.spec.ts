@@ -1,6 +1,6 @@
 import { expect, test } from './dashboard.ts';
-import type { Store } from '@forge/shared';
 import { runRecord } from '../fixtures.ts';
+import type { Store } from '@forge/shared';
 import type { Locator } from '@playwright/test';
 
 const GIB = 1024 ** 3;
@@ -242,5 +242,39 @@ for (const width of [390, 1280]) {
     });
     expect(pointedAt).toEqual(['command killed', 'Nix build killed']);
     expect(await page.locator('html').evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+const ranNamed = (store: Store, id: string, title: string, cpus: number): void => {
+  const ticket = { repository: 'a-repository-with-a-very-long-name-to-wrap', number: 1204, url: 'https://github.com/rameezk/forge/issues/1204' };
+  const startTime = new Date(Date.now() - 40 * MINUTE).toISOString();
+  store.runs.insertRun(runRecord({ id, ticket, startTime, endTime: new Date(Date.now() - 10 * MINUTE).toISOString() }));
+  store.workloads.startDispatch({ ...ticket, number: cpus }, id, startTime, 100, null, { title, spec: null });
+  store.runs.recordFigures(id, { memoryBytes: cpus * GIB, cpuTimeUsec: cpus * 30 * 60_000_000, killedCommands: 12 });
+};
+
+for (const width of [320, 390, 1280]) {
+  test(`given workloads with long names, when the Box tab is opened ${width}px wide, then the two lists sit ${width < 768 ? 'one under the other' : 'side by side'}, nothing widens the page and tapping an entry opens its run`, async ({ dashboard, page }) => {
+    sampled(dashboard.store, 0, 0.4);
+    ranNamed(dashboard.store, 'first', 'Carry-one-name-across-a-ticket-without-a-single-space-to-break-on-anywhere', 3);
+    ranNamed(dashboard.store, 'second', 'A shorter title', 2);
+    await page.setViewportSize({ width, height: 800 });
+
+    await page.goto('/insights?tab=box');
+
+    const lists = page.locator('[data-heaviest]');
+    await expect(lists).toHaveCount(2);
+    const [memory, cpu] = (await Promise.all((await lists.all()).map(async (list) => (await list.boundingBox())!))) as [{ x: number; y: number; width: number; height: number }, { x: number; y: number; width: number; height: number }];
+    if (width < 768) {
+      expect(cpu.x).toBe(memory.x);
+      expect(cpu.y).toBeGreaterThanOrEqual(memory.y + memory.height);
+    } else {
+      expect(cpu.y).toBe(memory.y);
+      expect(cpu.x).toBeGreaterThanOrEqual(memory.x + memory.width);
+    }
+    for (const list of await lists.all()) expect(await list.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect(await page.locator('html').evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
+    await lists.first().locator('[data-entry="second"] [data-share]').click({ force: true });
+    await expect(page).toHaveURL(/\/runs\/second$/);
   });
 }

@@ -67,6 +67,11 @@ export interface RunRecord {
   counters: RunCounters | null;
 }
 
+export interface FiguredRun {
+  run: RunRecord;
+  figures: RunFigures;
+}
+
 export interface InterruptedRun {
   id: string;
   lastSeen: string;
