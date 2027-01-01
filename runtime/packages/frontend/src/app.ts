@@ -19,7 +19,9 @@ import { renderDetail } from './views/run.ts';
 import { isRunPageSettled, readRunPage } from './run-page.ts';
 import { NAV_PAGES } from './views/shared.ts';
 import type { AssetHrefs, NextAssetHrefs, Display, NextDisplay, Activity } from './display.ts';
-import { readWhoActs } from './who-acts.ts';
+import { readBoard } from './board.ts';
+import { readLanded } from './landed.ts';
+import { readWhoActs, type WhoActs } from './who-acts.ts';
 import { overviewPage } from './views/next/overview.ts';
 import { nextRunPage } from './views/next/run.ts';
 import { runOutcomeOf, type RunOutcome } from './outcome.ts';
@@ -243,24 +245,26 @@ export const createApp = ({
     now: now.getTime(),
   });
 
-  const nextDisplayOf = (c: Context): NextDisplay => {
-    const now = clock();
-    return {
-      ...displayOf(c),
-      assets: nextAssets,
-      activity: activityAt(now),
-      box: store.box.latestSample(),
-      counts: readWhoActs(store, boardSettings, now).counts,
-    };
-  };
+  const nextDisplayOf = (c: Context, whoActs: WhoActs, now: Date): NextDisplay => ({
+    ...displayOf(c),
+    assets: nextAssets,
+    activity: activityAt(now),
+    box: store.box.latestSample(),
+    counts: whoActs.counts,
+  });
 
-  app.get('/next', (c) => c.html(overviewPage(nextDisplayOf(c))));
+  app.get('/next', (c) => {
+    const now = clock();
+    const board = readBoard(store, boardSettings, now);
+    const whoActs = readWhoActs(store, boardSettings, now, board);
+    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now), board, whoActs, landed: readLanded(board, timeZone, now), runningLimit: maxConcurrent }));
+  });
 
   app.get('/next/runs/:id', (c) => {
-    const shown = nextDisplayOf(c);
     const run = store.runs.getRun(c.req.param('id'));
     if (run === undefined) return c.notFound();
     const at = clock();
+    const shown = nextDisplayOf(c, readWhoActs(store, boardSettings, at), at);
     return c.html(nextRunPage(readRunPage(store, transcripts, run, at), shown, at.getTime()));
   });
 

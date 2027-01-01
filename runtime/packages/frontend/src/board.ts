@@ -69,6 +69,7 @@ export type BoardLane = RepositoryFrontier & { stages: BoardStages; specBands: S
 export interface Board {
   lanes: BoardLane[];
   totals: Record<Stage, number>;
+  running: number;
 }
 
 const emptyStages = (): BoardStages => Object.fromEntries(STAGES.map((stage) => [stage, [] as BoardCard[]])) as BoardStages;
@@ -256,5 +257,5 @@ export const readBoard = (store: Store, settings: BoardSettings, now: Date): Boa
   const reviews = pullRequestReviews(store, settings, at);
   const urgencies: UrgencyInputs = { grades: keyed(store.urgency.currentGrades()), attempts: keyed(store.urgency.currentAttempts()) };
   const lanes = buildLanes(frontier, keyed(dispatches), revisions, conflictResolutions, store.workloads.closesByPullRequest(), reviews, urgencies, ordering, (runId) => (runId == null ? undefined : store.runs.getRun(runId)), store.workloads.attemptedTickets());
-  return { lanes, totals: totals(lanes) };
+  return { lanes, totals: totals(lanes), running: store.workloads.liveWorkloads(at) };
 };

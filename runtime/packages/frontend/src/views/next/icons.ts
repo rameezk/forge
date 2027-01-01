@@ -1,7 +1,4 @@
 import { html } from 'hono/html';
-import type { HtmlEscapedString } from 'hono/utils/html';
-
-type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
 const SMALL_ICON = 'size-[52%]';
 
@@ -11,4 +8,4 @@ export const ANVIL_ICON = html`<svg data-icon="anvil" viewBox="4 12 108 108" ari
 
 export const CROSS_ICON = html`<svg data-icon="cross" viewBox="0 0 16 16" aria-hidden="true" class="${SMALL_ICON} fill-none stroke-current stroke-[2.2]" stroke-linecap="round"><path d="M4 4 L12 12" /><path d="M12 4 L4 12" /></svg>`;
 
-export const TICK_ICON = html`<svg data-icon="tick" viewBox="0 0 16 16" aria-hidden="true" class="${SMALL_ICON} fill-none stroke-current stroke-[2.2]" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 L6.5 12 L13 4.5" /></svg>`;
+export const TICK_ICON = html`<svg data-icon="tick" viewBox="0 0 16 16" aria-hidden="true" class="${SMALL_ICON} fill-none stroke-current stroke-[2.2]" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 L6.5 11.5 L12.5 4.5" /></svg>`;

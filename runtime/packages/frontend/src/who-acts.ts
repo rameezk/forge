@@ -1,5 +1,5 @@
 import { dispatchStanding, ticketKey, type AutoMergeOutlook, type Store } from '@forge/shared';
-import { readBoard, STAGES, type BoardCard, type BoardSettings } from './board.ts';
+import { readBoard, STAGES, type Board, type BoardCard, type BoardSettings } from './board.ts';
 import { openPullRequests } from './open-pull-requests.ts';
 
 export type Who = 'needs-a-person' | 'with-forge' | 'neither';
@@ -10,9 +10,15 @@ export interface WhoActsCounts {
   failed: number;
 }
 
+export type PersonTurn = 'to-review' | 'failed' | 'to-do-by-hand' | 'to-hand-off' | 'to-refine';
+
+type Turn = PersonTurn | 'with-forge' | 'neither';
+
 export interface WhoActs {
   of(repository: string, number: number): Who;
   counts: WhoActsCounts;
+  turns: Record<PersonTurn, number>;
+  waitingForSlot: number;
 }
 
 export type WhoActsSettings = BoardSettings & { feedbackRepositories: readonly string[] };
@@ -24,15 +30,17 @@ const pullRequestOf = (card: BoardCard): number | null => {
   return dispatchStanding(card.dispatch) === 'in-review' ? (card.dispatch?.pullRequest?.number ?? null) : null;
 };
 
-const whoActsOnCard = (card: BoardCard): Who => {
+const turnOnCard = (card: BoardCard): Turn => {
   switch (card.stage) {
     case 'to-refine':
-    case 'ready-for-human':
-    case 'ready-for-agent':
     case 'failed':
-      return 'needs-a-person';
+      return card.stage;
+    case 'ready-for-human':
+      return 'to-do-by-hand';
+    case 'ready-for-agent':
+      return card.ticket.assignees.length > 0 ? 'to-do-by-hand' : 'to-hand-off';
     case 'waiting-for-slot':
-      return card.ticket.assignees.length > 0 ? 'needs-a-person' : 'with-forge';
+      return card.ticket.assignees.length > 0 ? 'to-do-by-hand' : 'with-forge';
     case 'blocked':
       return card.ticket.forgeReady && !card.ticket.forHuman && card.ticket.assignees.length === 0 ? 'with-forge' : 'neither';
     case 'running':
@@ -43,12 +51,14 @@ const whoActsOnCard = (card: BoardCard): Who => {
   }
 };
 
-export const readWhoActs = (store: Store, settings: WhoActsSettings, now: Date): WhoActs => {
-  const { lanes, totals } = readBoard(store, settings, now);
-  const items = new Map<string, Who>();
+const whoOf = (turn: Turn): Who => (turn === 'with-forge' || turn === 'neither' ? turn : 'needs-a-person');
+
+export const readWhoActs = (store: Store, settings: WhoActsSettings, now: Date, board: Board = readBoard(store, settings, now)): WhoActs => {
+  const { lanes, totals } = board;
+  const items = new Map<string, Turn>();
   const standsFor = new Map<string, string>();
   for (const { repository, number, autoMerge, working } of openPullRequests(store, settings, now.toISOString())) {
-    items.set(ticketKey(repository, number), working !== null || FORGE_OUTLOOKS.has(autoMerge.outlook) ? 'with-forge' : 'needs-a-person');
+    items.set(ticketKey(repository, number), working !== null || FORGE_OUTLOOKS.has(autoMerge.outlook) ? 'with-forge' : 'to-review');
   }
   for (const { repository, stages } of lanes) {
     for (const stage of STAGES) {
@@ -56,7 +66,7 @@ export const readWhoActs = (store: Store, settings: WhoActsSettings, now: Date):
         const key = ticketKey(repository, card.ticket.number);
         const pullRequest = pullRequestOf(card);
         if (pullRequest === null) {
-          items.set(key, whoActsOnCard(card));
+          items.set(key, turnOnCard(card));
           continue;
         }
         const target = ticketKey(repository, pullRequest);
@@ -66,15 +76,25 @@ export const readWhoActs = (store: Store, settings: WhoActsSettings, now: Date):
     }
   }
   const all = [...items.values()];
+  const count = (turn: Turn): number => all.filter((value) => value === turn).length;
+  const turns: WhoActs['turns'] = {
+    'to-review': count('to-review'),
+    failed: count('failed'),
+    'to-do-by-hand': count('to-do-by-hand'),
+    'to-hand-off': count('to-hand-off'),
+    'to-refine': count('to-refine'),
+  };
   return {
     of: (repository, number) => {
       const key = ticketKey(repository, number);
-      return items.get(standsFor.get(key) ?? key) ?? 'neither';
+      return whoOf(items.get(standsFor.get(key) ?? key) ?? 'neither');
     },
     counts: {
-      needsAPerson: all.filter((value) => value === 'needs-a-person').length,
-      withForge: all.filter((value) => value === 'with-forge').length,
+      needsAPerson: Object.values(turns).reduce((sum, value) => sum + value, 0),
+      withForge: count('with-forge'),
       failed: totals.failed,
     },
+    turns,
+    waitingForSlot: lanes.flatMap(({ stages }) => stages['waiting-for-slot']).filter((card) => turnOnCard(card) === 'with-forge').length,
   };
 };

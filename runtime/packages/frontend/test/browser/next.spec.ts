@@ -23,7 +23,7 @@ test('given the current Board and a light appearance, when the operator follows 
   await page.getByRole('link', { name: 'Try the new UI' }).click();
 
   await expect(page).toHaveURL('/next');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Overview');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('0 things need you');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 17, 21)');
   await expect(page.getByRole('banner')).toHaveCSS('background-color', 'rgb(23, 26, 32)');
   await expect(page.getByRole('contentinfo')).toHaveCSS('background-color', 'rgb(23, 26, 32)');
@@ -328,7 +328,7 @@ const seedCounts = (store: Store) =>
     requests: [{ number: 4, title: 'Request', url: 'https://github.com/rameezk/forge/issues/4', createdAt: '2026-09-28T10:00:00.000Z' }],
   });
 
-const countLinks = (page: Page) => ['1 needs you', '1 with forge', '0 failed'].map((name) => page.getByRole('link', { name }));
+const countLinks = (page: Page) => ['1 needs you', '1 with forge', '0 failed'].map((name) => page.locator('[data-activity-strip]').getByRole('link', { name }));
 
 for (const [width, height, rail] of [[1024, 800, 216], [1728, 1000, 216], [3840, 1500, 240]] as const) {
   test(`given /next at ${width} wide with a long page, when it is scrolled, then the activity strip stays pinned beside the rail`, async ({ dashboard, page }) => {
@@ -372,5 +372,44 @@ for (const width of [320, 393] as const) {
       expect(count.x + count.width).toBeLessThanOrEqual(width);
     }
     expect(await sidewaysOverflow(page)).toBe(0);
+  });
+}
+
+const seedSummary = (store: Store) => {
+  const now = new Date().toISOString();
+  const url = (number: number) => `https://github.com/rameezk/forge/issues/${number}`;
+  const ticket = (number: number) => ({ number, title: `Ticket ${number}`, url: url(number), parent: null, createdAt: now });
+  store.frontier.replaceFrontier({
+    repository: 'forge',
+    github: 'rameezk/forge',
+    polledAt: now,
+    requests: Array.from({ length: 120 }, (_, index) => ({ number: 1000 + index, title: `Request ${index}`, url: url(1000 + index), createdAt: now })),
+    tickets: Array.from({ length: 150 }, (_, index) => ({ ...ticket(2000 + index), forgeReady: true, blocked: false, forHuman: false, unreadableBlockers: 0, blockedBy: [], assignees: [] })),
+    closed: Array.from({ length: 130 }, (_, index) => ({ ...ticket(3000 + index), closedAt: now, forHuman: false })),
+  });
+};
+
+for (const [width, height, inARow] of [[393, 852, false], [1024, 800, true], [1728, 1000, true]] as const) {
+  test(`given the Overview with large figures, when it is opened ${width} wide, then the three panels ${inARow ? 'sit in a row' : 'stack'} and the page does not scroll sideways`, async ({ dashboard, page }) => {
+    seedSummary(dashboard.store);
+    await page.setViewportSize({ width, height });
+    await page.goto('/next');
+    await fontsReady(page);
+
+    const panels = await Promise.all(['person', 'forge', 'landed'].map((panel) => boxOf(page.locator(`[data-panel="${panel}"]`))));
+    const [person, forge, landed] = panels as [(typeof panels)[number], (typeof panels)[number], (typeof panels)[number]];
+    if (inARow) {
+      expect([forge.y, landed.y]).toEqual([person.y, person.y]);
+      expect(forge.x).toBeGreaterThanOrEqual(person.x + person.width);
+      expect(landed.x).toBeGreaterThanOrEqual(forge.x + forge.width);
+    } else {
+      expect([forge.x, landed.x]).toEqual([person.x, person.x]);
+      expect(forge.y).toBeGreaterThanOrEqual(person.y + person.height);
+      expect(landed.y).toBeGreaterThanOrEqual(forge.y + forge.height);
+    }
+    expect(await sidewaysOverflow(page)).toBe(0);
+    for (const panel of ['person', 'forge', 'landed']) {
+      expect(await page.locator(`[data-panel="${panel}"]`).evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    }
   });
 }
