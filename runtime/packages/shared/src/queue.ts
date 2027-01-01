@@ -99,10 +99,22 @@ const ageOf = (createdAt: string, now: string): string => {
 const raisedReason = (raise: string, { repository, number }: DispatchRef, raised = 'Raised'): string =>
   `${raised} to ${raise} by ${repository}#${number}, which it blocks`;
 
+type UrgencyStanding = Extract<QueueStanding, { order: 'urgency' }>;
+
+const gradeStanding = (grade: DisplayedUrgencyGrade | null): UrgencyStanding => {
+  const order = 'urgency';
+  if (grade === null) return { order, level: 'normal', source: { from: 'no-grade' } };
+  const { level, confidence, uncertain } = grade;
+  return uncertain
+    ? { order, level: 'normal', source: { from: 'uncertain-grade', graded: level, confidence } }
+    : { order, level, source: { from: 'grade', confidence } };
+};
+
 const urgencyReason = (grade: DisplayedUrgencyGrade | null): string => {
-  if (grade === null) return 'No urgency grade, so ordered as normal';
-  if (grade.uncertain) return `Urgency graded ${grade.level} but uncertain, so ordered as normal`;
-  return `${grade.level[0]!.toUpperCase()}${grade.level.slice(1)} urgency`;
+  const { level, source } = gradeStanding(grade);
+  if (source.from === 'no-grade') return 'No urgency grade, so ordered as normal';
+  if (source.from === 'uncertain-grade') return `Urgency graded ${source.graded} but uncertain, so ordered as normal`;
+  return `${level[0]!.toUpperCase()}${level.slice(1)} urgency`;
 };
 
 const sameTicket = (a: DispatchRef, b: DispatchRef): boolean => a.repository === b.repository && a.number === b.number;
@@ -135,17 +147,10 @@ const reasonFor = (
   return [...standingReasons(entry.urgency, ownPriority, raisesOf(entry)), age].join('; ');
 };
 
-const urgencyStanding = (grade: DisplayedUrgencyGrade | null, { urgency: raise }: DispatchRaises): QueueStanding => {
-  const order = 'urgency';
-  if (raise !== null) {
-    const { repository, number } = raise.by;
-    return { order, level: raise.level, source: { from: 'blocked-ticket', repository, number } };
-  }
-  if (grade === null) return { order, level: 'normal', source: { from: 'no-grade' } };
-  const { level, confidence, uncertain } = grade;
-  return uncertain
-    ? { order, level: 'normal', source: { from: 'uncertain-grade', graded: level, confidence } }
-    : { order, level, source: { from: 'grade', confidence } };
+const urgencyStanding = (grade: DisplayedUrgencyGrade | null, { urgency: raise }: DispatchRaises): UrgencyStanding => {
+  if (raise === null) return gradeStanding(grade);
+  const { repository, number } = raise.by;
+  return { order: 'urgency', level: raise.level, source: { from: 'blocked-ticket', repository, number } };
 };
 
 const declares = (

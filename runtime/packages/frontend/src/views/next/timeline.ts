@@ -87,10 +87,10 @@ const sourceText = (source: UrgencySource, home: string): string => {
   }
 };
 
-const renderStanding = (standing: QueueStanding, home: string): Html =>
+const renderStanding = (standing: QueueStanding, home: string, level: string, source: string): Html =>
   standing.order === 'oldest'
-    ? html`<span data-age class="${SLOT_CHIP} text-fg">${standing.age}</span>`
-    : html`<span data-urgency="${standing.level}" title="Urgency ${standing.level}" class="${SLOT_CHIP} ${URGENCY_TONE[standing.level]}">${standing.level}</span><span data-urgency-source="${standing.source.from}" class="${SOURCE}">${sourceText(standing.source, home)}</span>`;
+    ? html`<span data-age class="${level} text-fg">${standing.age}</span>`
+    : html`<span data-urgency="${standing.level}" title="Urgency ${standing.level}" class="${level} ${URGENCY_TONE[standing.level]}">${standing.level}</span> <span data-urgency-source="${standing.source.from}" class="${source}">${sourceText(standing.source, home)}</span>`;
 
 const QUEUED_ROW = `${ROW} grid-cols-[auto_minmax(0,1fr)] [grid-template-areas:'title_title'_'urgency_source'_'tags_tags'] lg:[grid-template-areas:'urgency_title_title'_'urgency_source_tags']`;
 
@@ -101,22 +101,17 @@ const URGENCY_COLUMN: Record<QueueStanding['order'], string> = {
 
 const renderQueued = (work: Queued, clock: ViewClock): Html =>
   html`<li data-timeline-row="queued" class="${QUEUED_ROW} ${URGENCY_COLUMN[work.standing.order]}"><span aria-hidden="true" class="${QUEUED_MARK} border-forge"></span>
-    ${renderStanding(work.standing, work.repository)}
+    ${renderStanding(work.standing, work.repository, SLOT_CHIP, SOURCE)}
     ${renderTitle(work, work.url)}
     ${renderTags(work, html`${renderSpec(work)} ${renderSince(work.createdAt, clock, 'Opened')}`)}
   </li>`;
-
-const renderHeldStanding = (standing: QueueStanding, home: string): Html =>
-  standing.order === 'oldest'
-    ? html`<span data-held-standing class="whitespace-nowrap"><span data-age>${standing.age}</span></span>`
-    : html`<span data-held-standing class="min-w-0 break-words"><span data-urgency="${standing.level}" title="Urgency ${standing.level}" class="font-bold ${URGENCY_TONE[standing.level]}">${standing.level}</span> <span data-urgency-source="${standing.source.from}">${sourceText(standing.source, home)}</span></span>`;
 
 const renderHeld = (work: Held, clock: ViewClock): Html =>
   html`<li data-timeline-row="held" class="${QUEUED_ROW} ${URGENCY_COLUMN[work.standing.order]} before:border-dashed"><span aria-hidden="true" class="${QUEUED_MARK} border-held"></span>
     <span class="${SLOT_CHIP} text-held">held</span>
     ${renderTitle(work, work.url)}
     <span class="${SOURCE} text-held">${work.holds.map(holdLine).join('. ')}</span>
-    ${renderTags(work, html`${renderSpec(work)} ${renderHeldStanding(work.standing, work.repository)} ${renderSince(work.createdAt, clock, 'Opened')}`)}
+    ${renderTags(work, html`${renderSpec(work)} ${renderStanding(work.standing, work.repository, 'font-bold whitespace-nowrap', 'min-w-0 break-words')} ${renderSince(work.createdAt, clock, 'Opened')}`)}
   </li>`;
 
 export const renderTimeline = (queue: Queue, runningLimit: number, clock: ViewClock): Html | '' => {

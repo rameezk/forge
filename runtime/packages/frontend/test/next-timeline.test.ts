@@ -122,8 +122,8 @@ test('given a ticket whose address is not on GitHub, when the Overview is opened
   assert.doesNotMatch(timeline, /href="javascript:/);
 });
 
-const standingsOf = (timeline: string): [string, string, string][] =>
-  [...timeline.matchAll(/<li[^>]*\sdata-timeline-row="queued"[\s\S]*?<\/li>/g)].map((match) => {
+const standingsOf = (timeline: string, state = 'queued'): [string, string, string][] =>
+  [...timeline.matchAll(new RegExp(`<li[^>]*\\sdata-timeline-row="${state}"[\\s\\S]*?</li>`, 'g'))].map((match) => {
     const part = (attribute: string): string => textOf(match[0].match(new RegExp(`\\s${attribute}[^>]*>([^<]*)<`))?.[1] ?? '');
     return [part('data-title'), part('data-urgency'), part('data-urgency-source')];
   });
@@ -190,8 +190,6 @@ test('given a box that starts tickets oldest first, when the Overview is opened,
   assert.doesNotMatch(textOf(timeline), /urgency|critical|high|normal|Jev|graded|raised/i);
 });
 
-const heldStandingOf = (timeline: string): string => textOf(/<li[^>]*\sdata-timeline-row="held"[\s\S]*?<\/li>/.exec(timeline)?.[0].match(/<span data-held-standing[^>]*>([\s\S]*?)<\/span>\s*<\/span>/)?.[1] ?? '');
-
 test('given a held ticket, when the Overview is opened, then it says what stops it and shows its urgency and where that came from', async () => {
   const store = Store.open(':memory:');
   poll(store, 'dotfiles', [ticket(1)], ['its default branch does not require an approving review']);
@@ -200,7 +198,8 @@ test('given a held ticket, when the Overview is opened, then it says what stops 
   const byUrgency = timelineOf(await overviewOf(store));
   const oldestFirst = timelineOf(await overviewOf(store, { dispatchOrder: 'oldest' }));
 
-  assert.equal(heldStandingOf(byUrgency), 'high graded by Jev, 90% sure');
+  assert.deepEqual(standingsOf(byUrgency, 'held'), [['Ticket 1', 'high', 'graded by Jev, 90% sure']]);
   assert.match(textOf(byUrgency), /held Ticket 1 Its repository&#39;s default branch rules are not passing dotfiles #1/);
-  assert.equal(heldStandingOf(oldestFirst), 'open 1 day');
+  assert.deepEqual(standingsOf(oldestFirst, 'held'), [['Ticket 1', '', '']]);
+  assert.match(oldestFirst, /data-age[^>]*>open 1 day</);
 });
