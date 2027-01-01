@@ -90,7 +90,7 @@ for (const width of [320, 390]) {
 }
 
 for (const width of [320, 390]) {
-  test(`given a day of samples, when the Box tab is opened ${width}px wide, then the disk chart is narrow and the names of its two lines sit clear of each other and of the gridline labels`, async ({ dashboard, page }) => {
+  test(`given a day of samples, when the Box tab is opened ${width}px wide, then the disk chart is narrow and the names of its two lines sit clear of each other between the lowest two gridlines`, async ({ dashboard, page }) => {
     for (let minutesAgo = 120; minutesAgo >= 0; minutesAgo -= 1) sampled(dashboard.store, minutesAgo, 0.4);
     await page.setViewportSize({ width, height: 800 });
 
