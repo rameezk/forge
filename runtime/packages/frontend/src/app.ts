@@ -18,7 +18,7 @@ import { boxWorkloadOf, type BoxWorkload } from './views/box-workloads.ts';
 import { renderDetail } from './views/run.ts';
 import { isRunPageSettled, readRunPage } from './run-page.ts';
 import { NAV_PAGES } from './views/shared.ts';
-import type { AssetHrefs, NextAssetHrefs, Display, NextDisplay } from './display.ts';
+import type { AssetHrefs, NextAssetHrefs, Display, NextDisplay, Activity } from './display.ts';
 import { readWhoActs } from './who-acts.ts';
 import { overviewPage } from './views/next/overview.ts';
 import { nextRunPage } from './views/next/run.ts';
@@ -236,12 +236,23 @@ export const createApp = ({
 
   mountApi(app, store, clock, repositories, boardSettings, () => attentionItems(attentionInput()), queue);
 
-  const nextDisplayOf = (c: Context): NextDisplay => ({
-    ...displayOf(c),
-    assets: nextAssets,
-    counts: readWhoActs(store, boardSettings, clock()).counts,
-    box: store.box.latestSample(),
+  const activityAt = (now: Date): Activity => ({
+    running: queue().running,
+    runningLimit: maxConcurrent,
+    review: { ...store.workloads.reviewSlotsTaken(now.toISOString()), limit: maxOpenPullRequests },
+    now: now.getTime(),
   });
+
+  const nextDisplayOf = (c: Context): NextDisplay => {
+    const now = clock();
+    return {
+      ...displayOf(c),
+      assets: nextAssets,
+      activity: activityAt(now),
+      box: store.box.latestSample(),
+      counts: readWhoActs(store, boardSettings, now).counts,
+    };
+  };
 
   app.get('/next', (c) => c.html(overviewPage(nextDisplayOf(c))));
 
