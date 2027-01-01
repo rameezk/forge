@@ -80,3 +80,6 @@ export class FileTranscriptSource implements TranscriptSource {
     return path;
   }
 }
+
+export const isDownloadable = (transcripts: TranscriptSource, ref: string | null): ref is string =>
+  ref !== null && (transcripts.size(ref) ?? 0) > 0;

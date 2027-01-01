@@ -124,4 +124,4 @@ const foldedList = ({ lanes }: Board, clock: MatrixClock): Html => {
 export const renderMatrix = (board: Board, clock: MatrixClock): Html | '' =>
   board.lanes.length === 0
     ? ''
-    : html`<section data-matrix aria-label="Tickets by repository and stage" class="mt-4 overflow-hidden rounded-[10px] border border-line bg-surface">${table(board, clock)}${foldedList(board, clock)}</section>`;
+    : html`<section data-matrix aria-label="Tickets by repository and stage" class="overflow-hidden rounded-[10px] border border-line bg-surface">${table(board, clock)}${foldedList(board, clock)}</section>`;

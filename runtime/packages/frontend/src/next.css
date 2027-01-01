@@ -1,5 +1,6 @@
 @import "tailwindcss" source(none);
 @source "./views/next";
+@plugin "@tailwindcss/typography";
 @theme static {
   --font-sans: "JetBrains Mono", ui-monospace, monospace;
   --font-mono: var(--font-sans);
@@ -14,6 +15,7 @@
   --color-person: #FF9A5C;
   --color-forge: #93A6FF;
   --color-landed: #7AD3A2;
+  --color-landed-dim: #4E8A69;
   --color-problem: #FF8D85;
   --color-problem-soft: #3A1917;
   --color-held: #EBC46A;
@@ -46,4 +48,23 @@
     outline: 2px solid var(--color-fg);
     outline-offset: 2px;
   }
+}
+
+@utility prose-run {
+  --tw-prose-body: var(--color-fg);
+  --tw-prose-headings: var(--color-fg);
+  --tw-prose-bold: var(--color-fg);
+  --tw-prose-code: var(--color-fg);
+  --tw-prose-pre-code: var(--color-fg);
+  --tw-prose-quotes: var(--color-fg);
+  --tw-prose-links: var(--color-fg);
+  --tw-prose-lead: var(--color-muted);
+  --tw-prose-counters: var(--color-muted);
+  --tw-prose-bullets: var(--color-muted);
+  --tw-prose-captions: var(--color-muted);
+  --tw-prose-hr: var(--color-line);
+  --tw-prose-quote-borders: var(--color-line);
+  --tw-prose-th-borders: var(--color-line);
+  --tw-prose-td-borders: var(--color-line);
+  --tw-prose-pre-bg: var(--color-raised);
 }

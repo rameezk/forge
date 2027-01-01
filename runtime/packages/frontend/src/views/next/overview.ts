@@ -1,8 +1,32 @@
 import { html } from 'hono/html';
 import type { Board } from '../../board.ts';
 import type { NextDisplay } from '../../display.ts';
+import type { Landed } from '../../landed.ts';
+import type { WhoActs } from '../../who-acts.ts';
 import { nextLayout } from './layout.ts';
 import { renderMatrix } from './matrix.ts';
+import { renderSummary } from './summary.ts';
 
-export const overviewPage = (display: NextDisplay, board: Board, now: Date) =>
-  nextLayout('Overview', 'overview', '/', display, html`<h1 class="m-0 text-2xl font-extrabold tracking-tight">Overview</h1>${renderMatrix(board, { timeZone: display.timeZone, now })}`);
+export interface Overview {
+  display: NextDisplay;
+  board: Board;
+  whoActs: WhoActs;
+  landed: Landed;
+  runningLimit: number;
+  now: Date;
+}
+
+export const overviewPage = ({ display, board, whoActs, landed, runningLimit, now }: Overview) => {
+  const { needsAPerson } = whoActs.counts;
+  return nextLayout(
+    'Overview',
+    'overview',
+    '/',
+    display,
+    html`<div class="flex flex-col gap-4">
+      <h1 class="m-0 text-[22px] leading-7 font-extrabold tracking-tight lg:text-[23px] lg:leading-[30px]">${needsAPerson} ${needsAPerson === 1 ? 'thing needs' : 'things need'} you</h1>
+      ${renderSummary(board, whoActs, landed, runningLimit)}
+      ${renderMatrix(board, { timeZone: display.timeZone, now })}
+    </div>`,
+  );
+};

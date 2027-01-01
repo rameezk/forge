@@ -5,7 +5,7 @@ import type { Activity } from '../../display.ts';
 import { formatElapsed } from '../../format.ts';
 import { reviewFull, reviewTaken, type ReviewSlots } from '../../review-limit.ts';
 import type { WhoActsCounts } from '../../who-acts.ts';
-import { anvilIcon, crossIcon, personIcon } from './icons.ts';
+import { ANVIL_ICON, CROSS_ICON, PERSON_ICON } from './icons.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -16,14 +16,6 @@ const KIND_LABELS: Record<Running['kind'], string> = {
   revision: 'revision',
   'conflict-resolution': 'conflict resolution',
 };
-
-const SMALL_ICON = 'size-[52%]';
-
-const PERSON_ICON = personIcon(SMALL_ICON);
-
-const ANVIL_ICON = anvilIcon('size-[66%]');
-
-const CROSS_ICON = crossIcon(SMALL_ICON);
 
 interface Count {
   anchor: string;

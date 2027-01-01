@@ -11,6 +11,7 @@ The values live in the `@theme` block of `runtime/packages/frontend/src/next.css
 | Orange | person | #FF9A5C | A person acts |
 | Blue | forge | #93A6FF | Forge acts |
 | Green | landed | #7AD3A2 | Landed work |
+| Dim green | landed-dim | #4E8A69 | Landed work before today, in the Overview's day bars |
 | Red | problem | #FF8D85 | A problem |
 | Amber | held | #EBC46A | Held or low |
 

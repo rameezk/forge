@@ -17,3 +17,13 @@ export const crossIcon = (classes: string): Html =>
 
 export const tickIcon = (classes: string): Html =>
   html`<svg data-icon="tick" viewBox="0 0 16 16" aria-hidden="true" class="${classes} fill-none stroke-current stroke-[2.2]" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 L6.5 11.5 L12.5 4.5" /></svg>`;
+
+const SMALL_ICON = 'size-[52%]';
+
+export const PERSON_ICON = personIcon(SMALL_ICON);
+
+export const ANVIL_ICON = anvilIcon('size-[66%]');
+
+export const CROSS_ICON = crossIcon(SMALL_ICON);
+
+export const TICK_ICON = tickIcon(SMALL_ICON);

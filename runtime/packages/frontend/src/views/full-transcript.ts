@@ -1,7 +1,7 @@
 import { html } from 'hono/html';
 import type { GenerationRecord, HarnessEvent, RunRecord, RunSkillLoad, TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { isSettled } from './run.ts';
+import { isSettled } from '../run-page.ts';
 import { EMPTY, LINK, NEW_ACTIVITY_BUTTON, PAGE_TITLE, STACK, layout, renderStatus, type Display, type Rendered } from './shared.ts';
 import { transcriptItems, type TranscriptFilter, type TranscriptItem } from './transcript.ts';
 

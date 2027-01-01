@@ -10,13 +10,13 @@ import { renderForgeStatus } from './forge-status.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
-export type NextPage = 'overview';
+export type NextPage = 'overview' | 'workloads';
 
 const PAGES: { page: NextPage | null; href: string; label: string }[] = [
   { page: 'overview', href: '/next', label: 'Overview' },
   { page: null, href: '/', label: 'Board' },
   { page: null, href: QUEUE_PATH, label: 'Queue' },
-  { page: null, href: '/workloads', label: 'Workloads' },
+  { page: 'workloads', href: '/workloads', label: 'Workloads' },
   { page: null, href: '/insights', label: 'Insights' },
 ];
 
