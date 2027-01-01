@@ -56,6 +56,12 @@ export type BoardCard =
   | (CardState & { stage: 'running'; ticket: RunningSubject })
   | (CardState & { stage: Exclude<Stage, 'to-refine' | 'running' | 'done'>; ticket: Ticket });
 
+export const runningPullRequestOf = (card: BoardCard): number | null => {
+  if (card.stage !== 'running') return null;
+  if (card.workload?.pullRequest != null) return card.workload.pullRequest.number;
+  return isUntracked(card.ticket) && card.ticket.subject === 'pull request' ? card.ticket.number : null;
+};
+
 export type BoardStages = Record<Stage, BoardCard[]>;
 
 export interface SpecBand {

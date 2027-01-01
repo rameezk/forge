@@ -3,6 +3,7 @@ import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { CardUrgency } from '../../board.ts';
 import type { FailedRow, InReviewRow, OverviewList, RowSubject } from '../../overview-list.ts';
+import { NOT_GRADED_TEXT } from '../../run-wording.ts';
 import { crossIcon, personIcon } from './icons.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
@@ -21,14 +22,6 @@ const linked = (url: string, content: string, attributes: Html | '', classes: st
   isGithubUrl(url)
     ? html`<a href="${url}" target="_blank" rel="noopener noreferrer"${attributes} class="${classes}">${content}</a>`
     : html`<span${attributes} class="${classes}">${content}</span>`;
-
-const NOT_GRADED_TEXT: Record<GradingFailure, string> = {
-  temporary: 'not graded',
-  setup: 'not graded',
-  bug: 'not graded',
-  declined: 'declined',
-  'too-large': 'too large',
-};
 
 const renderNotGraded = (attribute: 'risk' | 'urgency', category: GradingFailure): Html => {
   const tone = category === 'setup' || category === 'bug' ? 'text-problem' : 'text-muted';

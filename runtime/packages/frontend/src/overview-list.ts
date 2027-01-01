@@ -1,5 +1,5 @@
 import { ticketKey, type OpenPullRequestView, type SpecRef } from '@forge/shared';
-import { STAGES, type Board, type BoardCard, type BoardLane, type CardUrgency } from './board.ts';
+import { runningPullRequestOf, STAGES, type Board, type BoardCard, type BoardLane, type CardUrgency } from './board.ts';
 import { failedTicketText } from './outcome.ts';
 import type { WhoActs } from './who-acts.ts';
 
@@ -42,13 +42,11 @@ const subjectOf = (repository: string, { ticket: { number, title, url, parent },
   urgency: plainNormal(urgency) ? null : urgency,
 });
 
-const pullRequestBeingRunOn = (card: BoardCard): number | null => {
-  if (card.stage !== 'running') return null;
-  if (card.workload?.pullRequest != null) return card.workload.pullRequest.number;
-  return 'subject' in card.ticket && card.ticket.subject === 'pull request' ? card.ticket.number : null;
-};
+const unlisted = (repository: string, url: string): RowSubject => ({ repository, number: null, title: null, url, spec: null, urgency: null });
 
-const subjectsOf = ({ repository, stages }: BoardLane, { number, url, tickets }: OpenPullRequestView): RowSubject[] => {
+const subjectsOf = (lane: BoardLane | undefined, { repository, number, url, tickets }: OpenPullRequestView): RowSubject[] => {
+  if (lane === undefined) return [unlisted(repository, url)];
+  const { stages } = lane;
   const inReview = stages['in-review'].flatMap((card) => (card.stage === 'in-review' && card.dispatch?.pullRequest?.number === number ? [subjectOf(repository, card)] : []));
   if (inReview.length > 0) return inReview;
   const closed = new Set(tickets.map((ticket) => ticket.number));
@@ -58,19 +56,27 @@ const subjectsOf = ({ repository, stages }: BoardLane, { number, url, tickets }:
       if (card.dispatch?.pullRequest?.number === number || closed.has(card.ticket.number)) return [subjectOf(repository, card)];
     }
   }
-  return [{ repository, number: null, title: null, url, spec: null, urgency: null }];
+  return [unlisted(repository, url)];
 };
 
 export const readOverviewList = ({ lanes }: Board, whoActs: WhoActs): OverviewList => {
-  const inReview = lanes.flatMap((lane) => {
-    const running = new Set(lane.stages.running.map(pullRequestBeingRunOn));
-    return whoActs.openPullRequests
-      .filter((pullRequest) => pullRequest.repository === lane.repository && !running.has(pullRequest.number))
-      .flatMap((pullRequest): InReviewRow[] => {
-        const needsAPerson = whoActs.of(lane.repository, pullRequest.number) === 'needs-a-person';
-        return subjectsOf(lane, pullRequest).map((subject) => ({ ...subject, pullRequest, needsAPerson }));
-      });
-  });
+  const running = new Set(
+    lanes.flatMap(({ repository, stages }) =>
+      stages.running.flatMap((card) => {
+        const number = runningPullRequestOf(card);
+        return number === null ? [] : [ticketKey(repository, number)];
+      }),
+    ),
+  );
+  const position = new Map(lanes.map(({ repository }, index) => [repository, index]));
+  const positionOf = ({ repository }: OpenPullRequestView): number => position.get(repository) ?? lanes.length;
+  const inReview = whoActs.openPullRequests
+    .filter(({ repository, number }) => !running.has(ticketKey(repository, number)))
+    .toSorted((a, b) => positionOf(a) - positionOf(b))
+    .flatMap((pullRequest): InReviewRow[] => {
+      const needsAPerson = whoActs.of(pullRequest.repository, pullRequest.number) === 'needs-a-person';
+      return subjectsOf(lanes[positionOf(pullRequest)], pullRequest).map((subject) => ({ ...subject, pullRequest, needsAPerson }));
+    });
   const failed = lanes.flatMap(({ repository, stages }) =>
     stages.failed.flatMap((card): FailedRow[] => {
       if (card.stage !== 'failed') return [];

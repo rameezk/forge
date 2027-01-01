@@ -1,5 +1,5 @@
 import { dispatchStanding, ticketKey, type AutoMergeOutlook, type OpenPullRequestView, type Store } from '@forge/shared';
-import { readBoard, STAGES, type Board, type BoardCard, type BoardSettings } from './board.ts';
+import { readBoard, runningPullRequestOf, STAGES, type Board, type BoardCard, type BoardSettings } from './board.ts';
 import { openPullRequests } from './open-pull-requests.ts';
 
 export type Who = 'needs-a-person' | 'with-forge' | 'neither';
@@ -27,7 +27,7 @@ export type WhoActsSettings = BoardSettings & { feedbackRepositories: readonly s
 const FORGE_OUTLOOKS: ReadonlySet<AutoMergeOutlook> = new Set(['undecided', 'will-auto-merge']);
 
 const pullRequestOf = (card: BoardCard): number | null => {
-  if (card.stage === 'running') return card.workload?.pullRequest?.number ?? null;
+  if (card.stage === 'running') return runningPullRequestOf(card);
   return dispatchStanding(card.dispatch) === 'in-review' ? (card.dispatch?.pullRequest?.number ?? null) : null;
 };
 

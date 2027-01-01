@@ -331,3 +331,13 @@ for (const [given, closed, sampled, turn] of [
     assert.deepEqual(reviewButtonIn(row), [pullUrl(20), 'Review PR #20']);
   });
 }
+
+test('given an open pull request of a repository the frontier no longer holds, when the Overview is opened, then it still has the row the figure counts', async () => {
+  const store = Store.open(':memory:');
+  watched(store, 20);
+
+  const body = await overviewOf(store);
+
+  assert.match(textOf(body), /1 to review/);
+  assert.deepEqual(rowsIn(body, 'in-review').map(headingIn), [['PR #20', 'forge PR #20']]);
+});
