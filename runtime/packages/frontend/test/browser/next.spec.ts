@@ -3,6 +3,8 @@ import { expect, test } from './dashboard.ts';
 
 test.use({ viewport: { width: 1728, height: 1000 }, colorScheme: 'light' });
 
+const fontsReady = (page: Page) => page.evaluate(() => (globalThis as unknown as { document: { fonts: { ready: Promise<unknown> } } }).document.fonts.ready);
+
 const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
 
 const sidewaysOverflow = (page: Page) => page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth);
@@ -66,6 +68,43 @@ test("given /next is open, when a managed repository's poll fails, then the band
 
   await expect(page.locator('[data-attention-band]')).toContainText('rameezk/forge: last poll failed');
   expect(await page.evaluate(() => (globalThis as unknown as { unreloaded?: boolean }).unreloaded)).toBe(true);
+});
+
+test('given a browser with no access to any other host, when /next is opened, then its text is set in the JetBrains Mono the dashboard serves', async ({ baseURL, dashboard, page }) => {
+  const elsewhere: string[] = [];
+  await page.route((url) => url.origin !== baseURL, (route) => {
+    elsewhere.push(route.request().url());
+    return route.abort();
+  });
+  dashboard.setDeployStatus({ forge: '0123456789abcdef0123456789abcdef01234567' });
+
+  await page.goto('/next');
+  await fontsReady(page);
+
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const { root } = await cdp.send('DOM.getDocument');
+  for (const selector of ['h1', '[data-menu-bar] a', '[data-rail-foot] code']) {
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+    const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+    expect(fonts.map(({ familyName, isCustomFont }) => [familyName, isCustomFont]), selector).toEqual([['JetBrains Mono', true]]);
+  }
+  expect(elsewhere).toEqual([]);
+});
+
+test('given a deploy error naming a flag, when /next is opened, then its two hyphens are drawn as two separate hyphens', async ({ dashboard, page }) => {
+  dashboard.setDeployStatus({ error: 'git push --force was refused' });
+  await page.goto('/next');
+  await fontsReady(page);
+  const command = page.getByText('git push --force was refused', { exact: true });
+  const drawn = await command.screenshot();
+
+  await command.evaluate((element) => {
+    element.innerHTML = element.textContent!.replaceAll('-', '<span style="display:inline-block">-</span>');
+  });
+
+  expect(drawn.equals(await command.screenshot())).toBe(true);
 });
 
 test.describe('with script off', () => {

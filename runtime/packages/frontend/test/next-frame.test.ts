@@ -78,6 +78,23 @@ test('given the new UI has its own stylesheet, when /next is requested, then it 
   assert.equal(await (await app.request(hrefs[0]!)).text(), '.next{}');
 });
 
+test('given the new UI has its own font, when /next is requested, then the dashboard serves the binary under a content-hashed, immutable path', async () => {
+  const font = new Uint8Array([0x77, 0x4f, 0x46, 0x32, 0x00, 0x80, 0xc3, 0xff]);
+  const app = appOver(Store.open(':memory:'), undefined, { font });
+  const body = await (await app.request('/next')).text();
+
+  const href = body.match(/@font-face\{[^}]*font-family:"JetBrains Mono";src:url\("([^"]*)"\) format\("woff2"\)/)?.[1] ?? '';
+  assert.match(href, /^\/assets\/jetbrains-mono-[0-9a-f]{16}\.woff2$/);
+  const served = await app.request(href);
+  assert.equal(served.headers.get('content-type'), 'font/woff2');
+  assert.match(served.headers.get('cache-control')!, /immutable/);
+  assert.deepEqual(new Uint8Array(await served.arrayBuffer()), font);
+});
+
+test('given the current UI, when the Board is requested, then it declares no font of its own', async () => {
+  assert.doesNotMatch(await pageOf('/'), /@font-face|woff2/);
+});
+
 test('given a page of the current UI, when it is requested, then its header holds the switch to the new UI', async () => {
   for (const path of ['/', '/queue', '/workloads', '/insights']) {
     const header = (await pageOf(path)).match(/<header[\s\S]*?<\/header>/)![0];

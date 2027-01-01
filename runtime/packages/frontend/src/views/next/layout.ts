@@ -1,7 +1,7 @@
 import { QUEUE_PATH } from '@forge/shared';
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import type { Display } from '../../display.ts';
+import type { NextDisplay } from '../../display.ts';
 import { INSIGHTS_TABS, TAB_LABELS } from '../../insights-tabs.ts';
 import { renderAttentionBand } from './attention-band.ts';
 import { renderForgeStatus } from './forge-status.ts';
@@ -43,13 +43,13 @@ const LIVE_INDICATOR = "inline-flex items-center gap-1.5 before:size-1.5 before:
 
 const RAIL_BACKDROP = "lg:before:col-start-1 lg:before:row-start-1 lg:before:border-r lg:before:border-line lg:before:bg-surface lg:before:content-['']";
 
-const renderPageHeader = (current: NextPage, { assets }: Display): Html =>
+const renderPageHeader = (current: NextPage, { assets }: NextDisplay): Html =>
   html`<header class="sticky top-0 z-10 border-b border-line bg-surface lg:z-auto lg:col-start-1 lg:row-start-1 lg:flex lg:h-[calc(100dvh-var(--spacing-rail-foot))] lg:flex-col lg:self-start lg:border-r lg:border-b-0">
     <a href="/next" class="flex h-masthead shrink-0 items-center gap-2 border-b border-line px-3.5 text-base font-extrabold tracking-tight text-fg no-underline lg:h-auto lg:gap-2.5 lg:border-b-0 lg:px-5 lg:py-4"><img src="${assets.logo}" alt="" width="28" height="28" class="size-6 lg:size-7" />Forge</a>
     ${renderMenuBar(current)}
   </header>`;
 
-const renderPageFooter = ({ timeZone, version, deploy }: Display, currentUiHref: string): Html =>
+const renderPageFooter = ({ timeZone, version, deploy }: NextDisplay, currentUiHref: string): Html =>
   html`<footer data-rail-foot class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-3.5 pt-4 pb-5 text-xs text-muted lg:sticky lg:bottom-0 lg:col-start-1 lg:row-start-1 lg:max-h-rail-foot lg:flex-col lg:self-end lg:overflow-y-auto lg:border-r lg:bg-surface lg:flex-nowrap lg:items-start lg:justify-start lg:gap-1.5 lg:px-5 lg:py-4">
     <span id="live" role="status" data-live${version === undefined ? '' : html` data-version="${version}"`} hidden class="${LIVE_INDICATOR}"></span>
     <span>Times in <span class="text-fg">${timeZone}</span></span>
@@ -57,7 +57,7 @@ const renderPageFooter = ({ timeZone, version, deploy }: Display, currentUiHref:
     <a href="${currentUiHref}" data-ui-switch class="rounded-sm text-fg underline decoration-line-strong underline-offset-3">Back to the current UI</a>
   </footer>`;
 
-export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: Display, body: Html): Html =>
+export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: NextDisplay, body: Html): Html =>
   html`<!doctype html>
     <html lang="en" class="scheme-dark">
       <head>
@@ -67,6 +67,7 @@ export const nextLayout = (title: string, current: NextPage, currentUiHref: stri
         <title>${title} | Forge</title>
         <link rel="icon" type="image/svg+xml" href="${display.assets.logo}" />
         <link rel="stylesheet" href="${display.assets.stylesheet}" />
+        <style>@font-face{font-family:"JetBrains Mono";src:url("${display.assets.font}") format("woff2");font-weight:100 800}</style>
         <script src="${display.assets.idiomorph}" defer></script>
         <script src="${display.assets.client}" defer></script>
       </head>
