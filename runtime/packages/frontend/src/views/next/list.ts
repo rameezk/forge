@@ -183,11 +183,12 @@ const reviewSummary = (rows: readonly InReviewRow[]): string => {
 const renderCard = (attributes: Html, groups: (Html | '')[]): Html | '' =>
   groups.every((group) => group === '') ? '' : html`<section ${attributes} class="overflow-hidden rounded-xl border border-line bg-surface">${groups}</section>`;
 
-export const renderList = ({ inReview, failed, blocked, done }: OverviewList, clock: ViewClock): Html =>
+export const renderList = ({ inReview, failed, blocked, done }: OverviewList, timeline: Html | '', clock: ViewClock): Html =>
   html`${renderCard(html`id="needs-you" aria-label="Needs you"`, [
     renderGroup({ id: 'in-review', name: 'In review', summary: reviewSummary(inReview), icon: personIcon('size-[13px]', 'A person acts here'), tone: 'text-person' }, inReview.map(renderInReviewRow)),
     renderGroup({ id: 'failed', name: 'Failed', summary: 'The run did not land. Retry it or fix the ticket.', icon: crossIcon('size-[13px]'), tone: 'text-problem' }, failed.map(renderFailedRow)),
   ])}
+  ${timeline}
   ${renderCard(html`aria-label="Blocked and done"`, [
     renderGroup({ id: 'blocked', name: 'Blocked', summary: 'Waiting on open blockers', icon: '', tone: 'text-fg' }, blocked.map(renderBlockedRow)),
     renderGroup({ id: 'done', name: 'Done', summary: 'Closed in the last 7 days, newest first', icon: tickIcon('size-[13px]'), tone: 'text-landed' }, done.map((row) => renderDoneRow(row, clock))),

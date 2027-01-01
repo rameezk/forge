@@ -200,7 +200,7 @@ for (const [name, tickets, closedTickets, groups] of [
   });
 }
 
-test('given tickets in review, failed, blocked and landed, when the Overview is opened, then the groups run In review, Failed, Blocked and Done', async () => {
+test('given tickets in review, failed, blocked and landed, when the Overview is opened, then the groups run In review, Failed, the timeline, Blocked and Done', async () => {
   const store = Store.open(':memory:');
   const dispatch = (number: number): number => {
     const start = store.workloads.startDispatch({ repository: 'forge', number, url: issueUrl(number) }, `run-${number}`, '2026-11-01T10:00:00.000Z', Number.POSITIVE_INFINITY, null);
@@ -213,5 +213,5 @@ test('given tickets in review, failed, blocked and landed, when the Overview is 
   ]);
   seed(store, { tickets: [blocked(2), ticket(4, { forgeReady: true })], closed: [closed(3, '2026-10-31T09:00:00.000Z')] });
 
-  assert.deepEqual(groupsOf(await overviewOf(store)), ['in-review', 'failed', 'blocked', 'done']);
+  assert.deepEqual(groupsOf(await overviewOf(store)), ['in-review', 'failed', 'with-forge', 'blocked', 'done']);
 });
