@@ -167,11 +167,11 @@ test('given rows in both groups, when the Overview is opened, then each group is
   assert.match(headOf(body, 'failed'), /^Failed 1 /);
 });
 
-test('given nothing in review or failed, when the Overview is opened, then there is no list', async () => {
+test('given nothing in review or failed, when the Overview is opened, then there is no Needs you list', async () => {
   const store = Store.open(':memory:');
   frontier(store, [ticket(2)]);
 
-  assert.doesNotMatch(await overviewOf(store), /id="needs-you"|data-group/);
+  assert.doesNotMatch(await overviewOf(store), /id="(?:needs-you|in-review|failed)"/);
 });
 
 const SPEC = { number: 80, title: 'Routes that work offline', url: issueUrl(80) };

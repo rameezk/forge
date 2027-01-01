@@ -1,0 +1,14 @@
+import { html } from 'hono/html';
+import type { HtmlEscapedString } from 'hono/utils/html';
+import { formatDate, formatMinute, formatStarted } from '../../format.ts';
+
+export interface ViewClock {
+  timeZone: string;
+  now: Date;
+}
+
+export const shortTime = (iso: string, { timeZone, now }: ViewClock, label: string): HtmlEscapedString | Promise<HtmlEscapedString> => {
+  const [date, time] = formatMinute(iso, timeZone).split(' ');
+  const day = date === formatDate(now.toISOString(), timeZone) ? '' : html`<span class="whitespace-nowrap">${date!.slice(5)}</span> `;
+  return html`<time datetime="${iso}" title="${label} ${formatStarted(iso, timeZone)}">${day}${time}</time>`;
+};

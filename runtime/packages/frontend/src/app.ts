@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { aggregateRisk, autoMergeStatus, holdsNewWork, type DiskReading, summarizeRisk, type DispatchOrder, type ManagedRepositoriesView, type QueueSettings, INSIGHT_KIND_FILTERS, noFailures, rawEventsRef, readQueue, DEFAULT_QUIET_PERIOD_SECONDS, QUEUE_PATH, requestRecordRef, UNKNOWN_COHORT, type InsightsFilter, type RunPullRequestWorkload, type AutoMergeStatus, type RunRecord, type Store } from '@forge/shared';
+import { aggregateRisk, autoMergeStatus, holdsNewWork, type DiskReading, summarizeRisk, type DispatchOrder, type ManagedRepositoriesView, type QueueSettings, INSIGHT_KIND_FILTERS, noFailures, rawEventsRef, readQueue, DEFAULT_QUIET_PERIOD_SECONDS, QUEUE_PATH, requestRecordRef, type Queue, UNKNOWN_COHORT, type InsightsFilter, type RunPullRequestWorkload, type AutoMergeStatus, type RunRecord, type Store } from '@forge/shared';
 import { mountApi } from './api.ts';
 import { assetPath } from './assets.ts';
 import { isDownloadable, type TranscriptSource } from './transcript.ts';
@@ -238,17 +238,17 @@ export const createApp = ({
 
   mountApi(app, store, clock, repositories, boardSettings, () => attentionItems(attentionInput()), queue);
 
-  const activityAt = (now: Date): Activity => ({
-    running: queue().running,
+  const activityAt = (now: Date, { running }: Queue): Activity => ({
+    running,
     runningLimit: maxConcurrent,
     review: { ...store.workloads.reviewSlotsTaken(now.toISOString()), limit: maxOpenPullRequests },
     now: now.getTime(),
   });
 
-  const nextDisplayOf = (c: Context, whoActs: WhoActs, now: Date): NextDisplay => ({
+  const nextDisplayOf = (c: Context, whoActs: WhoActs, now: Date, queued = queue()): NextDisplay => ({
     ...displayOf(c),
     assets: nextAssets,
-    activity: activityAt(now),
+    activity: activityAt(now, queued),
     box: store.box.latestSample(),
     counts: whoActs.counts,
   });
@@ -257,7 +257,8 @@ export const createApp = ({
     const now = clock();
     const board = readBoard(store, boardSettings, now);
     const whoActs = readWhoActs(store, boardSettings, now, board);
-    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now), board, whoActs, landed: readLanded(board, timeZone, now), runningLimit: maxConcurrent, now }));
+    const queued = queue();
+    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now, queued), board, whoActs, landed: readLanded(board, timeZone, now), queue: queued, runningLimit: maxConcurrent, now }));
   });
 
   app.get('/next/runs/:id', (c) => {

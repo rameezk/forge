@@ -1,6 +1,7 @@
 import { html } from 'hono/html';
 import { BLOCKER_STATES, isGithubUrl, type BlockerState, type Queue, type QueueBlocker, type QueueEntry, type QueueHold, type RunningWork, type Unblocked, type UnblockedTicket } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
+import { holdLine } from '../queue-wording.ts';
 import { renderUrgency } from './board.ts';
 import { EMPTY, externalLink, INLINE_DISCLOSURE, layout, PAGE_TITLE, PILL, SECTION_TITLE, type Display } from './shared.ts';
 
@@ -26,17 +27,6 @@ const renderChain = (tickets: readonly UnblockedTicket[], home: string, nested: 
       ${ticket.unblocks.length === 0 ? '' : renderChain(ticket.unblocks, home, true)}
     </li>`,
   )}</ul>`;
-
-const holdLine = (hold: QueueHold): string => {
-  switch (hold.reason) {
-    case 'poll-failed':
-      return "Its repository's last poll failed";
-    case 'no-ticket-worker':
-      return 'Its repository has no worker for tickets';
-    case 'branch-rules':
-      return `Its repository's default branch rules ${hold.failures === null ? 'have not been checked yet' : 'are not passing'}`;
-  }
-};
 
 const renderRow = (
   id: string,
