@@ -1,6 +1,6 @@
 import { html } from 'hono/html';
 import { scaleLinear } from 'd3-scale';
-import { FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample, type DiskFree } from '@forge/shared';
+import { FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample } from '@forge/shared';
 import { formatMinute, gib, partsIn, percentFree } from '../format.ts';
 import { CARD, type Rendered } from './shared.ts';
 
@@ -64,6 +64,13 @@ const worstSteps = <Value>(samples: BoxSample[], valueOf: (sample: BoxSample) =>
   });
   return unbrokenRuns(readings).map((run) => stepsIn(run, worse));
 };
+
+interface Line {
+  runs: Step<number>[][];
+  worse: (a: number, b: number) => number;
+}
+
+const worstLine = (samples: BoxSample[], valueOf: (sample: BoxSample) => number | null, worse: Line['worse']): Line => ({ runs: worstSteps(samples, valueOf, worse), worse });
 
 const stepsPath = (steps: Step<number>[], axis: Axis, ceiling: number): string =>
   steps
@@ -137,7 +144,7 @@ interface Figure {
 }
 
 const renderFigure = ({ chart, title, legend = '', summary, ceiling, axis, marks, levels = scaleLinear().domain([0, ceiling]).ticks(4), names = '' }: Figure): Rendered =>
-   html`<figure class="${CARD} m-0 mt-3 p-3 sm:p-4" data-box-chart="${chart}">
+  html`<figure class="${CARD} m-0 mt-3 p-3 sm:p-4" data-box-chart="${chart}">
     <figcaption class="mb-3">
       <span class="text-xs font-semibold uppercase tracking-[0.05em] text-muted">${title}</span>
       ${legend}
@@ -161,25 +168,24 @@ interface LineStyle {
   colour: string;
   dashes?: string;
   dot?: 'round' | 'square';
-  worse?: (a: number, b: number) => number;
 }
 
-const renderLine = (series: string, runs: Step<number>[][], axis: Axis, ceiling: number, { colour, dashes, dot = 'round', worse = Math.max }: LineStyle): Rendered =>
+const renderLine = (series: string, { runs, worse }: Line, axis: Axis, ceiling: number, { colour, dashes, dot = 'round' }: LineStyle): Rendered =>
   html`<path data-series="${series}" d="${linePath(runs, axis, ceiling)}" fill="none" class="${colour}" stroke="currentColor" stroke-width="2"${dashes === undefined ? '' : html` stroke-dasharray="${dashes}"`} stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path data-short="${series}" d="${dotsPath(runs, axis, ceiling, worse)}" class="${colour}" stroke="currentColor" stroke-width="3" stroke-linecap="${dot}" vector-effect="non-scaling-stroke"/>`;
 
 const renderCpuChart = (samples: BoxSample[], latest: BoxSample, axis: Axis): Rendered => {
   const cpus = latest.cpus ?? Math.max(0, ...samples.map((sample) => sample.cpus ?? 0));
   if (cpus === 0) return '';
-  const runs = worstSteps(samples, ({ cpu, cpus: own }) => (cpu === null ? null : cpu * (own ?? cpus)), Math.max);
-  const values = runs.flat().map(({ value }) => value);
+  const line = worstLine(samples, ({ cpu, cpus: own }) => (cpu === null ? null : cpu * (own ?? cpus)), Math.max);
+  const values = line.runs.flat().map(({ value }) => value);
   return renderFigure({
     chart: 'cpu',
     title: 'CPUs busy',
     summary: values.length === 0 ? 'no samples' : `peak ${Math.max(...values).toFixed(1)} of ${cpus} CPUs`,
     ceiling: cpus,
     axis,
-    marks: renderLine('cpu', runs, axis, cpus, { colour: 'text-series-1' }),
+    marks: renderLine('cpu', line, axis, cpus, { colour: 'text-series-1' }),
   });
 };
 
@@ -212,13 +218,13 @@ const renderMemoryLegend = (references: Reference[]): Rendered =>
 
 const renderMemoryChart = (samples: BoxSample[], latest: BoxSample, axis: Axis): Rendered => {
   const stacks = worstSteps(samples, stackOf, higherStack);
-  const box = worstSteps(samples, ({ memory }) => memory?.usedBytes ?? null, Math.max);
+  const box = worstLine(samples, ({ memory }) => memory?.usedBytes ?? null, Math.max);
   const references = [
     { reference: 'limit' as const, label: 'Shared limit', bytes: latest.workloadMemory.limitBytes, key: 'border-t border-dashed border-muted', dashes: '4 3' },
     { reference: 'total' as const, label: 'Box total', bytes: latest.memory?.totalBytes, key: 'border-t border-muted' },
   ].flatMap(({ bytes, ...rest }): Reference[] => (bytes === null || bytes === undefined ? [] : [{ ...rest, bytes }]));
   const totals = stacks.flat().map(({ value }) => value.total);
-  const used = box.flat().map(({ value }) => value);
+  const used = box.runs.flat().map(({ value }) => value);
   const ceiling = latest.memory?.totalBytes ?? Math.max(GIB, latest.workloadMemory.limitBytes ?? 0, ...totals, ...used);
   const areas = {
     workloads: areaPath(stacks, ({ workloads }) => workloads, () => 0, axis, ceiling),
@@ -249,25 +255,22 @@ const DISK_LIMITS = [
 ] as const;
 
 const renderDiskChart = (samples: BoxSample[], axis: Axis): Rendered => {
-  const lines = DISK_SERIES.map((line) => ({
-    ...line,
-    runs: worstSteps(samples, ({ disk }) => (disk === null ? null : disk[line.series] * 100), Math.min),
-  }));
-  const lowestOf = (series: keyof DiskFree): string => {
-    const shares = samples.flatMap(({ sampledAt, disk }) => (disk === null || Date.parse(sampledAt) < axis.from ? [] : [disk[series]]));
-    return shares.length === 0 ? 'no samples' : `${percentFree(Math.min(...shares))}%`;
-  };
+  const lines = DISK_SERIES.map((style) => ({ ...style, line: worstLine(samples, ({ disk }) => (disk === null ? null : disk[style.series] * 100), Math.min) }));
+  const [space, inodes] = lines.map(({ line }) => {
+    const values = line.runs.flat().map(({ value }) => value);
+    return values.length === 0 ? 'no samples' : `${percentFree(Math.min(...values) / 100)}%`;
+  });
   return renderFigure({
     chart: 'disk',
     title: 'Disk free, %',
     legend: renderLegend(DISK_SERIES),
-    summary: `space free is lowest at ${lowestOf('space')}, inodes free at ${lowestOf('inodes')}`,
+    summary: `space free is lowest at ${space}, inodes free at ${inodes}`,
     ceiling: 100,
     axis,
     levels: [0, 25, 50, 75, 100],
     names: html`${DISK_LIMITS.map(({ limit, share, label, text, place }) => html`<span class="absolute left-1 text-[0.7rem] font-semibold leading-none ${text}" style="${place}" data-limit-name="${limit}">${share * 100}% ${label}</span>`)}`,
     marks: html`${DISK_LIMITS.map(({ limit, share, stroke }) => html`<line data-limit="${limit}" x1="0" x2="100" y1="${down(share, 1)}" y2="${down(share, 1)}" class="${stroke}" vector-effect="non-scaling-stroke"/>`)}
-      ${lines.map(({ series, runs, ...style }) => renderLine(series, runs, axis, 100, { ...style, worse: Math.min }))}`,
+      ${lines.map(({ series, line, ...style }) => renderLine(series, line, axis, 100, style))}`,
   });
 };
 
