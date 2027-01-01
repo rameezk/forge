@@ -22,6 +22,9 @@ const dashboard = (t: TestContext, cpus: number | null = 4): Store => {
     cpuTotals: { busy: 0, total: 0 },
     cpu: 0.5,
     nixMemoryBytes: 0,
+    killTotals: null,
+    killedCommands: 0,
+    killedBuilds: 0,
     cpus,
     disk: { space: 0.5, inodes: 0.5 },
   });
