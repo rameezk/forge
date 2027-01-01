@@ -39,20 +39,57 @@ const boxMemoryOf = (meminfo: string): BoxMemory => {
   return { usedBytes: totalBytes - bytesOf('MemAvailable'), totalBytes };
 };
 
+type CgroupReader = (name: string) => string;
+
+const cgroupReaderOf = (directory: string): CgroupReader => (name) => readFileSync(join(directory, name), 'utf8').trim();
+
+const entriesOf = (stat: string): [string, number][] =>
+  stat.split('\n').map((line) => {
+    const [name, count] = line.split(' ');
+    return [name!, Number(count)];
+  });
+
+const countOf = (stat: string, name: string): number => {
+  const entry = entriesOf(stat).find(([key]) => key === name);
+  if (entry === undefined) throw new Error(`the kernel reports no ${name}`);
+  return entry[1];
+};
+
+const memoryInUseOf = (read: CgroupReader): number => {
+  const droppable = entriesOf(read('memory.stat'))
+    .filter(([name]) => DROPPABLE.includes(name))
+    .reduce((total, [, bytes]) => total + bytes, 0);
+  return Math.max(0, Number(read('memory.current')) - droppable);
+};
+
 export const boxReadingOf = (cgroupRoot = '/sys/fs/cgroup', procRoot = '/proc'): BoxReading => () => {
-  const read = (name: string): string => readFileSync(join(cgroupRoot, WORKLOAD_SLICE, name), 'utf8').trim();
-  const droppable = read('memory.stat')
-    .split('\n')
-    .map((line) => line.split(' '))
-    .filter(([name]) => DROPPABLE.includes(name!))
-    .reduce((total, [, bytes]) => total + Number(bytes), 0);
+  const read = cgroupReaderOf(join(cgroupRoot, WORKLOAD_SLICE));
   const limit = read('memory.max');
   return {
     cpuTotals: cpuTotalsOf(readFileSync(join(procRoot, 'stat'), 'utf8')),
     memory: boxMemoryOf(readFileSync(join(procRoot, 'meminfo'), 'utf8')),
     workloadMemory: {
-      usedBytes: Math.max(0, Number(read('memory.current')) - droppable),
+      usedBytes: memoryInUseOf(read),
       limitBytes: limit === 'max' ? null : Number(limit),
     },
+  };
+};
+
+export interface WorkloadFigures {
+  memoryBytes: number;
+  cpuTimeUsec: number;
+  killedCommands: number;
+}
+
+export type WorkloadReading = () => WorkloadFigures | null;
+
+export const workloadReadingOf = (cgroupRoot = '/sys/fs/cgroup', procRoot = '/proc'): WorkloadReading => () => {
+  const unit = /^0::\/(.*)$/m.exec(readFileSync(join(procRoot, 'self', 'cgroup'), 'utf8'))?.[1];
+  if (unit === undefined || !unit.startsWith(`${WORKLOAD_SLICE}/`)) return null;
+  const read = cgroupReaderOf(join(cgroupRoot, unit));
+  return {
+    memoryBytes: memoryInUseOf(read),
+    cpuTimeUsec: countOf(read('cpu.stat'), 'usage_usec'),
+    killedCommands: countOf(read('memory.events'), 'oom_kill'),
   };
 };

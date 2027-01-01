@@ -18,7 +18,9 @@ import type {
   RunRecord,
   RunResult,
   RunStatus,
+  RunFigures,
 } from '../run.ts';
+import type { WorkloadFigures } from '../box-reading.ts';
 
 type RunRow = {
   id: string;
@@ -470,6 +472,27 @@ export class Runs {
     this.#db
       .prepare(`UPDATE runs SET alive_at = $now WHERE id = $id AND status = 'running'`)
       .run({ id, now });
+  }
+
+  recordFigures(id: string, { memoryBytes, cpuTimeUsec, killedCommands }: WorkloadFigures): void {
+    this.#db
+      .prepare(
+        `UPDATE runs SET
+          peak_memory_bytes = MAX(COALESCE(peak_memory_bytes, 0), $memory),
+          cpu_time_usec = $cpu_time,
+          killed_commands = $killed
+        WHERE id = $id`,
+      )
+      .run({ id, memory: memoryBytes, cpu_time: cpuTimeUsec, killed: killedCommands });
+  }
+
+  figuresOfRun(id: string): RunFigures | null {
+    const row = this.#db
+      .prepare('SELECT peak_memory_bytes, cpu_time_usec, killed_commands FROM runs WHERE id = $id')
+      .get({ id }) as { peak_memory_bytes: number | null; cpu_time_usec: number | null; killed_commands: number | null } | undefined;
+    return row === undefined || row.peak_memory_bytes === null || row.cpu_time_usec === null || row.killed_commands === null
+      ? null
+      : { peakMemoryBytes: row.peak_memory_bytes, cpuTimeUsec: row.cpu_time_usec, killedCommands: row.killed_commands };
   }
 
   recordGeneration(generation: NewGeneration): void {

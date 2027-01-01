@@ -3,6 +3,7 @@ export type {
   ExceededLimit,
   ListPrice,
   RunCounters,
+  RunFigures,
   RunRecord,
   RunResult,
   RunStatus,
@@ -282,7 +283,7 @@ export { REVIEW_BUDGET, type InsightPullRequestSize, type PullRequestSize, type 
 export { type ListPriceEquivalent, type Runs, type WorkloadSpend } from './store/runs.ts';
 export { type Diagnoses } from './store/diagnoses.ts';
 export { type Box, type BoxSample } from './store/box.ts';
-export { boxReadingOf, type BoxFigures, type BoxMemory, type CpuTotals, type BoxReading, type WorkloadMemory } from './box-reading.ts';
+export { boxReadingOf, workloadReadingOf, type BoxFigures, type BoxMemory, type CpuTotals, type BoxReading, type WorkloadFigures, type WorkloadMemory, type WorkloadReading } from './box-reading.ts';
 export {
   parseTranscript,
   parseTranscriptLines,
