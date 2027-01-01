@@ -18,7 +18,18 @@ export interface Unblocked {
   unblockedCount: number;
 }
 
-type Unblocks = (repository: string, numbers: readonly number[]) => Unblocked;
+export interface QueuedWaiter {
+  repository: string;
+  issue: string;
+  ticket: Ticket;
+}
+
+export interface Chains {
+  waiting: readonly QueuedWaiter[];
+  behind: (repository: string, numbers: readonly number[]) => Unblocked;
+  behindBlocker: (blocker: string) => Unblocked;
+  holding: (waiter: QueuedWaiter) => Unblocked;
+}
 
 export const awaitsStart = (
   repository: string,
@@ -26,61 +37,78 @@ export const awaitsStart = (
   running: ReadonlySet<string>,
 ): boolean => forgeReady && !forHuman && !running.has(ticketKey(repository, number));
 
-interface Waiting {
-  repository: string;
-  issue: string;
-  ticket: Ticket;
-}
+type Behind = (blockers: ReadonlySet<string>, inChain: ReadonlySet<string>) => UnblockedTicket[];
+
+type Node = (waiter: QueuedWaiter, blockers: ReadonlySet<string>, inChain: ReadonlySet<string>) => UnblockedTicket;
 
 export const unblockChains = (
   frontier: readonly RepositoryFrontier[],
   running: ReadonlySet<string>,
   compare: (a: Ticket & { repository: string }, b: Ticket & { repository: string }) => number,
-): Unblocks => {
+): Chains => {
   const githubs = new Map(frontier.map(({ repository, github }) => [repository, github]));
   const repositories = new Map(frontier.map(({ repository, github }) => [github.toLowerCase(), repository]));
-  const waiting = new Map<string, Waiting[]>();
+  const waiting = new Map<string, QueuedWaiter[]>();
   const queued = frontier
     .flatMap(({ repository, tickets }) => tickets.map((ticket) => ({ ...ticket, repository })))
     .filter((ticket) => ticket.blocked && ticket.assignees.length === 0 && awaitsStart(ticket.repository, ticket, running))
     .toSorted(compare);
-  for (const ticket of queued) {
-    const { repository } = ticket;
-    const waiter = { repository, issue: issueKey(githubs.get(repository)!, ticket.number), ticket };
-    for (const { github, number } of ticket.blockedBy) {
+  const waiters = queued.map((ticket): QueuedWaiter => ({
+    repository: ticket.repository,
+    issue: issueKey(githubs.get(ticket.repository)!, ticket.number),
+    ticket,
+  }));
+  for (const waiter of waiters) {
+    for (const { github, number } of waiter.ticket.blockedBy) {
       const blocker = issueKey(github, number);
       waiting.set(blocker, [...(waiting.get(blocker) ?? []), waiter]);
     }
   }
-  return (repository, numbers) => {
+  const chain = (): { listed: Map<string, boolean>; node: Node; behind: Behind } => {
     const listed = new Map<string, boolean>();
-    const behind = (blockers: ReadonlySet<string>, inChain: ReadonlySet<string>): UnblockedTicket[] =>
+    const node: Node = ({ repository, issue, ticket }, blockers, inChain) => {
+      const shownAbove = listed.get(issue) === true;
+      let unblocks: UnblockedTicket[] = [];
+      if (!listed.has(issue)) {
+        listed.set(issue, false);
+        unblocks = behind(new Set([issue]), new Set([...inChain, issue]));
+        listed.set(issue, unblocks.length > 0);
+      }
+      return {
+        repository,
+        number: ticket.number,
+        url: ticket.url,
+        title: ticket.title,
+        alsoNeeds: ticket.blockedBy
+          .filter(({ github, number }) => !blockers.has(issueKey(github, number)))
+          .map(({ github, number, url }) => ({ repository: repositories.get(github.toLowerCase()) ?? github, number, url })),
+        unreadableBlockers: ticket.unreadableBlockers,
+        shownAbove,
+        unblocks,
+      };
+    };
+    const behind: Behind = (blockers, inChain) =>
       [...new Set([...blockers].flatMap((blocker) => waiting.get(blocker) ?? []))]
         .filter(({ issue }) => !inChain.has(issue))
-        .map(({ repository, issue, ticket }) => {
-          const shownAbove = listed.get(issue) === true;
-          let unblocks: UnblockedTicket[] = [];
-          if (!listed.has(issue)) {
-            listed.set(issue, false);
-            unblocks = behind(new Set([issue]), new Set([...inChain, issue]));
-            listed.set(issue, unblocks.length > 0);
-          }
-          return {
-            repository,
-            number: ticket.number,
-            url: ticket.url,
-            title: ticket.title,
-            alsoNeeds: ticket.blockedBy
-              .filter(({ github, number }) => !blockers.has(issueKey(github, number)))
-              .map(({ github, number, url }) => ({ repository: repositories.get(github.toLowerCase()) ?? github, number, url })),
-            unreadableBlockers: ticket.unreadableBlockers,
-            shownAbove,
-            unblocks,
-          };
-        });
-    const github = githubs.get(repository);
-    const roots = new Set(github === undefined ? [] : numbers.map((number) => issueKey(github, number)));
+        .map((waiter) => node(waiter, blockers, inChain));
+    return { listed, node, behind };
+  };
+  const from = (roots: ReadonlySet<string>): Unblocked => {
+    const { listed, behind } = chain();
     const unblocks = behind(roots, roots);
     return { unblocks, unblockedCount: listed.size };
+  };
+  return {
+    waiting: waiters,
+    behind: (repository, numbers) => {
+      const github = githubs.get(repository);
+      return from(new Set(github === undefined ? [] : numbers.map((number) => issueKey(github, number))));
+    },
+    behindBlocker: (blocker) => from(new Set([blocker])),
+    holding: (waiter) => {
+      const { listed, node } = chain();
+      const unblocks = [{ ...node(waiter, new Set(), new Set()), unreadableBlockers: 0 }];
+      return { unblocks, unblockedCount: listed.size };
+    },
   };
 };
