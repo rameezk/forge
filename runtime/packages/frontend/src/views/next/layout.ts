@@ -1,3 +1,4 @@
+import { QUEUE_PATH } from '@forge/shared';
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { Display } from '../../display.ts';
@@ -12,7 +13,7 @@ export type NextPage = 'overview';
 const PAGES: { page: NextPage | null; href: string; label: string }[] = [
   { page: 'overview', href: '/next', label: 'Overview' },
   { page: null, href: '/', label: 'Board' },
-  { page: null, href: '/queue', label: 'Queue' },
+  { page: null, href: QUEUE_PATH, label: 'Queue' },
   { page: null, href: '/workloads', label: 'Workloads' },
   { page: null, href: '/insights', label: 'Insights' },
 ];

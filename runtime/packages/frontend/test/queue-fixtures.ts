@@ -1,5 +1,6 @@
 import type { Store, Mergeable, Ticket, UrgencyLevel } from '@forge/shared';
 import type { AppOptions } from '../src/index.ts';
+import { textOf } from './html.ts';
 
 export const NOW = new Date('2026-09-29T12:00:00.000Z');
 
@@ -72,3 +73,12 @@ export const EVERY_WORKER: Partial<AppOptions> = {
   dispatchOrder: 'urgency',
   clock: () => NOW,
 };
+
+export const issueUrl = (repository: string, number: number): string => `https://github.com/rameezk/${repository}/issues/${number}`;
+
+export const waitsOn = (...blockers: [string, number][]): Partial<Ticket> => ({
+  blocked: true,
+  blockedBy: blockers.map(([repository, number]) => ({ github: `rameezk/${repository}`, number, url: issueUrl(repository, number) })),
+});
+
+export const plainText = (fragment: string): string => textOf(fragment).replaceAll('&#39;', "'");

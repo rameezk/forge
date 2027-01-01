@@ -5,7 +5,7 @@ import { Store, type Ticket } from '@forge/shared';
 import type { AppOptions } from '../src/index.ts';
 import { appOver } from './fixtures.ts';
 import { textOf } from './html.ts';
-import { EVERY_WORKER, grade, NOW, poll, pullUrl, ticket, watch } from './queue-fixtures.ts';
+import { EVERY_WORKER, grade, NOW, poll, pullUrl, ticket, plainText, waitsOn, watch } from './queue-fixtures.ts';
 
 const queuePage = async (store: Store, options: Partial<AppOptions> = {}): Promise<string> => {
   const res = await appOver(store, undefined, { ...EVERY_WORKER, ...options }).request('/queue');
@@ -66,7 +66,7 @@ const held = (body: string): string => body.match(/<section[^>]*\sdata-queue-hel
 const heldEntries = (body: string) =>
   entries(held(body)).map((entry) => ({
     ...read(entry),
-    reasons: [...entry.matchAll(/<p data-queue-hold[^>]*>[\s\S]*?<\/p>/g)].map(([reason]) => textOf(reason).replaceAll('&#39;', "'")),
+    reasons: [...entry.matchAll(/<p data-queue-hold[^>]*>[\s\S]*?<\/p>/g)].map(([reason]) => plainText(reason)),
   }));
 
 const failPoll = (store: Store, repository: string): void => {
@@ -274,11 +274,6 @@ test('given a disabled review limit, or room for every queued ticket, when the Q
   for (const maxOpenPullRequests of [null, 3]) {
     assert.deepEqual(rowsAndLimit(await queuePage(store, { maxOpenPullRequests })), [`1 ${ticket(1).url}`, `2 ${ticket(2).url}`]);
   }
-});
-
-const waitsOn = (...blockers: [string, number][]): Partial<Ticket> => ({
-  blocked: true,
-  blockedBy: blockers.map(([repository, number]) => ({ github: `rameezk/${repository}`, number, url: `https://github.com/rameezk/${repository}/issues/${number}` })),
 });
 
 const chainsOf = (body: string) =>

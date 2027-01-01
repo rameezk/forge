@@ -3,21 +3,13 @@ import assert from 'node:assert/strict';
 import { Store } from '@forge/shared';
 import type { QueueView, UnblockedTicket } from '@forge/shared';
 import { appOver } from './fixtures.ts';
-import { textOf } from './html.ts';
-import { EVERY_WORKER, grade, NOW, poll, pullUrl, ticket, watch } from './queue-fixtures.ts';
+import { EVERY_WORKER, grade, issueUrl, NOW, plainText, poll, pullUrl, ticket, waitsOn, watch } from './queue-fixtures.ts';
 
 test('given nothing running or waiting, when the queue route is requested, then it answers with an empty queue', async () => {
   const res = await appOver(Store.open(':memory:'), undefined, { clock: () => NOW }).request('/api/queue');
 
   assert.equal(res.status, 200);
   assert.deepEqual((await res.json()) as QueueView, { dashboard: '/queue', running: [], entries: [], reviewLimitAfter: null, held: [], blockers: [] });
-});
-
-const issueUrl = (repository: string, number: number): string => `https://github.com/rameezk/${repository}/issues/${number}`;
-
-const waitsOn = (...blockers: [string, number][]) => ({
-  blocked: true,
-  blockedBy: blockers.map(([repository, number]) => ({ github: `rameezk/${repository}`, number, url: issueUrl(repository, number) })),
 });
 
 const seedQueue = (): Store => {
@@ -32,7 +24,7 @@ const seedQueue = (): Store => {
 
 const HOLD_LINES = { 'branch-rules': "Its repository's default branch rules are not passing" };
 
-const textIn = (fragment: string, pattern: RegExp): string => textOf(fragment.match(pattern)?.[0] ?? '').replaceAll('&#39;', "'");
+const textIn = (fragment: string, pattern: RegExp): string => plainText(fragment.match(pattern)?.[0] ?? '');
 
 const linksIn = (fragment: string): string[] => [...fragment.matchAll(/<a href="([^"]*)"/g)].map(([, href]) => href!);
 
@@ -45,7 +37,7 @@ const pageRows = (section: string) =>
       position: textIn(own, /<span data-queue-position[^>]*>[\s\S]*?<\/span>/),
       url: linksIn(own)[0],
       reason: textIn(own, /<p data-queue-reason[^>]*>[\s\S]*?<\/p>/),
-      holds: [...own.matchAll(/<p data-queue-hold[^>]*>[\s\S]*?<\/p>/g)].map(([hold]) => textOf(hold).replaceAll('&#39;', "'")),
+      holds: [...own.matchAll(/<p data-queue-hold[^>]*>[\s\S]*?<\/p>/g)].map(([hold]) => plainText(hold)),
       chain: linksIn(fold),
     };
   });
