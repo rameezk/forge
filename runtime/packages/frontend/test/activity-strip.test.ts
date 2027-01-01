@@ -50,7 +50,7 @@ test('given requests, a queued ticket and a failed ticket, when /next is request
     ['/next#with-forge', '1 with forge', 'anvil'],
     ['/next#failed', '1 failed', 'cross'],
   ]);
-  assert.equal(textOf(strip), '3 need you 1 with forge 1 failed');
+  assert.match(textOf(strip), /^3 need you 1 with forge 1 failed Running /);
 });
 
 test('given one thing needing a person, when /next is requested, then the strip says it needs them', async () => {

@@ -160,23 +160,75 @@ test('given /next 1024 wide, when it is opened, then the rail shows down the sid
   expect(await sidewaysOverflow(page)).toBe(0);
 });
 
-test('given /next on a phone with a page longer than the screen, when it is scrolled down, then the logo row and the page tabs stay in view', async ({ dashboard, page }) => {
+const startWorkloads = (store: Store) => {
+  for (const number of [4, 5]) {
+    const now = new Date().toISOString();
+    const title = `A ticket title long enough that the strip has to cut it off, number ${number}`;
+    store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: now, closed: [], requests: [], tickets: [] });
+    store.workloads.startDispatch({ repository: 'forge', number, url: `https://github.com/rameezk/forge/issues/${number}` }, `run-${number}`, now, 10, null, { title, spec: null });
+  }
+};
+
+const longPage = (dashboard: { setDeployStatus: (status: { error: string }) => void }) =>
   dashboard.setDeployStatus({ error: Array.from({ length: 200 }, (_, line) => `line ${line}`).join('\n') });
+
+const scrollToEnd = async (page: Page, width: number, height: number) => {
+  await page.mouse.move(width / 2, height / 2);
+  await page.mouse.wheel(0, 100_000);
+  await expect.poll(async () => (await boxOf(page.locator('[data-attention-band]'))).y).toBeLessThan(-1000);
+};
+
+for (const [width, height, rail] of [[1024, 800, 216], [1728, 1000, 216], [3840, 1500, 240]] as const) {
+  test(`given /next at ${width} wide with a long page and an attention item, when it is scrolled down, then the strip stays in view and the band scrolls away`, async ({ dashboard, page }) => {
+    startWorkloads(dashboard.store);
+    longPage(dashboard);
+    await page.setViewportSize({ width, height });
+    await page.goto('/next');
+    const strip = page.getByRole('region', { name: 'What forge is doing now' });
+    const pinned = await boxOf(strip);
+    expect({ x: pinned.x, y: pinned.y, width: pinned.width }).toEqual({ x: rail, y: 0, width: width - rail });
+    expect((await boxOf(page.locator('[data-attention-band]'))).y).toBe(pinned.height);
+
+    await scrollToEnd(page, width, height);
+
+    expect(await boxOf(strip)).toEqual(pinned);
+    for (const part of ['[data-running-limit]', '[data-running-workload]', '[data-review-limit]', '#live']) {
+      await expect(strip.locator(part).last()).toBeInViewport({ ratio: 1 });
+    }
+    expect(await sidewaysOverflow(page)).toBe(0);
+  });
+}
+
+test('given /next on a phone with a long page, when it is scrolled down, then the limits line scrolls away and the logo row and the page tabs stay in view', async ({ dashboard, page }) => {
+  startWorkloads(dashboard.store);
+  longPage(dashboard);
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto('/next');
   const header = page.getByRole('banner');
-  const pinned = await boxOf(header);
-  expect(pinned.y).toBe(0);
-
-  await page.mouse.move(196, 426);
-  await page.mouse.wheel(0, 100_000);
-
-  await expect(page.getByRole('contentinfo')).toBeInViewport();
-  await expect.poll(async () => (await boxOf(page.locator('[data-attention-band]'))).y).toBeLessThan(-1000);
-  expect(await boxOf(header)).toEqual(pinned);
-  for (const name of ['Forge', 'Overview', 'Insights']) {
-    await expect(header.getByRole('link', { name, exact: true })).toBeInViewport();
+  const logo = header.getByRole('link', { name: 'Forge', exact: true });
+  const tabs = header.getByRole('navigation', { name: 'Main' });
+  const limits = [page.locator('[data-running-limit]'), page.locator('[data-review-limit]'), page.locator('#live')];
+  const [logoAt, tabsAt] = [await boxOf(logo), await boxOf(tabs)];
+  expect(logoAt.y).toBeLessThan(logoAt.height);
+  const line = await Promise.all(limits.map(boxOf));
+  for (const box of line) {
+    expect(box.y).toBeGreaterThanOrEqual(logoAt.y + logoAt.height);
+    expect(box.y + box.height).toBeLessThanOrEqual(tabsAt.y);
   }
+  expect(new Set(line.map((box) => Math.round(box.y + box.height / 2))).size).toBe(1);
+  await expect(page.locator('[data-running-workload]').first()).toBeHidden();
+  expect(await sidewaysOverflow(page)).toBe(0);
+
+  await scrollToEnd(page, 393, 852);
+
+  for (const limit of limits) await expect(limit).not.toBeInViewport();
+  const counts = page.locator('[data-activity-strip] a[href^="/next#"]');
+  await expect(counts).toHaveCount(3);
+  for (const count of await counts.all()) await expect(count).toBeInViewport({ ratio: 1 });
+  await expect(logo).toBeInViewport({ ratio: 1 });
+  await expect(tabs).toBeInViewport({ ratio: 1 });
+  expect((await boxOf(logo)).y).toBe(logoAt.y);
+  expect((await boxOf(tabs)).y).toBe(logoAt.height);
 });
 
 test('given /next on a phone, when the operator follows the deploy failure mark in the footer, then the error lands below the pinned rows', async ({ dashboard, page }) => {
@@ -187,9 +239,9 @@ test('given /next on a phone, when the operator follows the deploy failure mark 
 
   await page.getByRole('link', { name: 'deploy failed' }).click();
 
-  const header = await boxOf(page.getByRole('banner'));
+  const tabs = await boxOf(page.getByRole('navigation', { name: 'Main' }));
   await expect(page).toHaveURL('/next#deploy-error');
-  expect((await boxOf(page.locator('#deploy-error'))).y).toBeGreaterThanOrEqual(header.y + header.height);
+  expect((await boxOf(page.locator('#deploy-error'))).y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
 });
 
 const boxSample = (fields: Partial<BoxSample> = {}): BoxSample => ({
