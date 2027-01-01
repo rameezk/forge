@@ -1,7 +1,8 @@
 import { html } from 'hono/html';
 import { diskLevelOf, FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample, type DiskLevel } from '@forge/shared';
 import { formatMinute, gib, percentFree } from '../format.ts';
-import { BOX_SPANS, renderBoxCharts, unbrokenRuns, type BoxSpan } from './box-charts.ts';
+import { BOX_SPANS, axisOf, renderBoxCharts, unbrokenRuns, type BoxSpan } from './box-charts.ts';
+import { renderBoxWorkloads, type BoxWorkload } from './box-workloads.ts';
 import { CALLOUT, CARD, EMPTY, renderPresetChips, type Rendered } from './shared.ts';
 
 const BOX_HISTORY_MS = 60 * 60 * 1000;
@@ -16,6 +17,7 @@ export interface BoxView {
   samples: BoxSample[];
   now: number;
   span: BoxSpan;
+  workloads: BoxWorkload[];
 }
 
 export const isOldSample = (latest: BoxSample | null, now: number): boolean => latest !== null && now - Date.parse(latest.sampledAt) > OLD_AFTER_MS;
@@ -148,10 +150,11 @@ const renderDisk = (reading: 'space' | 'inodes', label: string, { latest, recent
   });
 };
 
-export const renderBoxReadings = ({ latest, samples, now, span }: BoxView, timeZone: string, hrefOfSpan: (span: BoxSpan['key']) => string): Rendered => {
+export const renderBoxReadings = ({ latest, samples, now, span, workloads }: BoxView, timeZone: string, hrefOfSpan: (span: BoxSpan['key']) => string): Rendered => {
   if (latest === null) return html`<p class="${EMPTY}" data-empty>The box has not been sampled yet.</p>`;
   const recent = samples.filter(({ sampledAt }) => Date.parse(sampledAt) >= now - BOX_HISTORY_MS);
   const readings: Readings = { latest, recent, now, old: isOldSample(latest, now) };
+  const axis = axisOf(now, timeZone, span);
   return html`${readings.old ? html`<p class="${CALLOUT} mb-3 bg-warning-soft text-warning">These readings are old: the box was last sampled at ${formatMinute(latest.sampledAt, timeZone)}.</p>` : ''}
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
       ${renderCpu(readings)}
@@ -160,5 +163,6 @@ export const renderBoxReadings = ({ latest, samples, now, span }: BoxView, timeZ
       ${renderDisk('inodes', 'Inodes', readings)}
     </div>
     <div class="mt-5">${renderPresetChips('Range', BOX_SPANS, span.key, hrefOfSpan)}</div>
-    ${renderBoxCharts(samples, latest, now, timeZone, span)}`;
+    ${renderBoxCharts(samples, latest, axis)}
+    ${renderBoxWorkloads(workloads, axis)}`;
 };

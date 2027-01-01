@@ -283,6 +283,17 @@ export interface WorkloadSpend {
   unpriced: boolean;
 }
 
+interface FiguresRow {
+  peak_memory_bytes: number | null;
+  cpu_time_usec: number | null;
+  killed_commands: number | null;
+}
+
+const figuresOf = ({ peak_memory_bytes, cpu_time_usec, killed_commands }: FiguresRow): RunFigures | null =>
+  peak_memory_bytes === null || cpu_time_usec === null || killed_commands === null
+    ? null
+    : { peakMemoryBytes: peak_memory_bytes, cpuTimeUsec: cpu_time_usec, killedCommands: killed_commands };
+
 export class Runs {
   readonly #db: Connection;
 
@@ -489,10 +500,15 @@ export class Runs {
   figuresOfRun(id: string): RunFigures | null {
     const row = this.#db
       .prepare('SELECT peak_memory_bytes, cpu_time_usec, killed_commands FROM runs WHERE id = $id')
-      .get({ id }) as { peak_memory_bytes: number | null; cpu_time_usec: number | null; killed_commands: number | null } | undefined;
-    return row === undefined || row.peak_memory_bytes === null || row.cpu_time_usec === null || row.killed_commands === null
-      ? null
-      : { peakMemoryBytes: row.peak_memory_bytes, cpuTimeUsec: row.cpu_time_usec, killedCommands: row.killed_commands };
+      .get({ id }) as FiguresRow | undefined;
+    return row === undefined ? null : figuresOf(row);
+  }
+
+  runsBetween(from: string, to: string): { run: RunRecord; figures: RunFigures | null }[] {
+    const rows = this.#db
+      .prepare('SELECT * FROM runs WHERE start_time <= $to AND (end_time IS NULL OR end_time >= $from) ORDER BY start_time, id')
+      .all({ from, to }) as unknown as (RunRow & FiguresRow)[];
+    return rows.map((row) => ({ run: fromRow(row), figures: figuresOf(row) }));
   }
 
   recordGeneration(generation: NewGeneration): void {
