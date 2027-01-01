@@ -65,7 +65,8 @@ export interface OverviewList {
 
 const NO_REASON_RECORDED = 'no reason recorded';
 
-const plainNormal = (urgency: CardUrgency): boolean => urgency !== null && !('category' in urgency) && urgency.level === 'normal' && !urgency.uncertain;
+export const outsideTimeline = (urgency: CardUrgency): CardUrgency =>
+  urgency !== null && !('category' in urgency) && urgency.level === 'normal' && !urgency.uncertain ? null : urgency;
 
 type TicketCard = Exclude<BoardCard, { stage: 'to-refine' | 'running' }>;
 
@@ -75,7 +76,7 @@ const subjectOf = (repository: string, { ticket: { number, title, url, parent },
   title,
   url,
   spec: parent,
-  urgency: plainNormal(urgency) ? null : urgency,
+  urgency: outsideTimeline(urgency),
 });
 
 const unlisted = (repository: string, url: string): RowSubject => ({ repository, number: null, title: null, url, spec: null, urgency: null });

@@ -74,7 +74,7 @@ const SLOT_CHIP = 'mt-1.5 mr-[9px] inline-flex h-6 min-w-[74px] items-center jus
 
 const SOURCE = 'mt-1.5 min-w-0 self-center text-xs break-words [grid-area:source] lg:mt-1 lg:mr-[9px]';
 
-const sourceText = (source: UrgencySource, home: string): string => {
+export const sourceText = (source: UrgencySource, home: string): string => {
   switch (source.from) {
     case 'grade':
       return `graded by Jev, ${percent(source.confidence)} sure`;
