@@ -270,3 +270,13 @@ test('given a finished run\'s page open under /next, when a live update is signa
 test('given no such run, when events are asked for its page under /next, then there is no stream', async () => {
   assert.equal((await appOver(Store.open(':memory:')).request('/events?page=%2Fnext%2Fruns%2Fabsent')).status, 404);
 });
+
+test('given limits that are said with a vowel, when the run page is opened under /next, then the card and meters say "an"', async () => {
+  for (const [timeoutSeconds, maxCostUsd, timeout, budget] of [[28800, 8, 'an 8h', 'an $8'], [660, 18, 'an 11m', 'an $18'], [3600, 1.5, 'a 1h', 'a $1.50']] as const) {
+    const body = await pageOf(storeWith({ timeoutSeconds, maxCostUsd }));
+
+    assert.ok(textOf(cardOf(body)).includes(`with ${timeout} timeout`), timeout);
+    assert.ok(textOf(tileOf(body, 'duration')).includes(`of ${timeout} timeout`), timeout);
+    assert.ok(textOf(tileOf(body, 'cost')).includes(`of ${budget} budget`), budget);
+  }
+});

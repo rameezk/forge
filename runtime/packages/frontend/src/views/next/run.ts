@@ -35,6 +35,8 @@ const OUTCOME_TEXT: Record<DispatchState, string> = {
 
 const capitalised = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
+const withArticle = (amount: string): string => `${/^\$?(8|1[18](?!\d))/.test(amount) ? 'an' : 'a'} ${amount}`;
+
 const STATE_MARK: Record<DispatchState, Html> = { running: ANVIL_ICON, done: TICK_ICON, failed: CROSS_ICON };
 
 interface Lead {
@@ -91,7 +93,7 @@ const renderOutcomeCard = (page: RunPage, kind: string | null, now: number): Htm
   return html`<section data-outcome-card aria-label="Outcome" class="flex flex-wrap items-start gap-3 rounded-xl border border-line bg-surface p-4">
     <span class="flex size-6 shrink-0 items-center justify-center ${tone}" aria-hidden="true">${mark}</span>
     <div class="min-w-0 flex-1 basis-60 break-words">
-      <p class="m-0 text-[15px]/6" data-outcome-sentence>${word} a ${kind ?? 'run'} ${renderRanFor(run, now)}${run.timeoutSeconds === null ? '' : html`, with a ${formatSpan(run.timeoutSeconds)} timeout`}.${beside}</p>
+      <p class="m-0 text-[15px]/6" data-outcome-sentence>${word} a ${kind ?? 'run'} ${renderRanFor(run, now)}${run.timeoutSeconds === null ? '' : html`, with ${withArticle(formatSpan(run.timeoutSeconds))} timeout`}.${beside}</p>
       ${reason === null ? '' : renderReason(reason)}
     </div>
     ${ticket === null ? '' : html`<a href="${ticketPath(ticket.repository, ticket.number)}" data-attempts class="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-line-strong px-3 text-fg no-underline hover:bg-raised">All attempts</a>`}
@@ -131,7 +133,7 @@ const renderDurationValue = ({ startTime, endTime, harnessStartTime, timeoutSeco
 const renderMeter = (name: string, label: string, limit: string, use: LimitUse | null): Html | '' => {
   if (use === null || use.limit <= 0) return '';
   const share = (use.used / use.limit) * 100;
-  const text = `${Math.round(share)}% of a ${limit}`;
+  const text = `${Math.round(share)}% of ${withArticle(limit)}`;
   return html`<div data-meter="${name}" role="meter" aria-label="${label} against the ${limit}" aria-valuemin="0" aria-valuemax="${use.limit}" aria-valuenow="${Number(Math.min(use.used, use.limit).toFixed(6))}" aria-valuetext="${text}" class="h-1.5 overflow-hidden rounded-full bg-raised"><span class="block h-full rounded-full bg-forge" style="width: ${Number(Math.min(share, 100).toFixed(1))}%"></span></div>
     <span class="text-xs text-muted">${text}</span>`;
 };
