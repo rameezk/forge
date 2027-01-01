@@ -20,6 +20,7 @@ import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES } from './views/shared.ts';
 import type { AssetHrefs, NextAssetHrefs, Display, NextDisplay } from './display.ts';
 import { readWhoActs } from './who-acts.ts';
+import { readBoard } from './board.ts';
 import { overviewPage } from './views/next/overview.ts';
 import { runOutcomeOf, type RunOutcome } from './outcome.ts';
 import type { DeployStatus } from './deploy-status.ts';
@@ -238,7 +239,10 @@ export const createApp = ({
     box: store.box.latestSample(),
   });
 
-  app.get('/next', (c) => c.html(overviewPage(nextDisplayOf(c))));
+  app.get('/next', (c) => {
+    const now = clock();
+    return c.html(overviewPage(nextDisplayOf(c), readBoard(store, boardSettings, now), now));
+  });
 
   app.get(QUEUE_PATH, (c) => {
     const shown = displayOf(c);
