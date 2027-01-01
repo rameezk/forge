@@ -45,7 +45,7 @@ for (const [width, height] of [[393, 852], [1024, 800], [1728, 1000], [3840, 150
     expect(
       await heading.evaluate((element) => {
         const box = element.getBoundingClientRect();
-        const topmost = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        const topmost = element.ownerDocument.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
         return element === topmost || element.contains(topmost);
       }),
     ).toBe(true);
