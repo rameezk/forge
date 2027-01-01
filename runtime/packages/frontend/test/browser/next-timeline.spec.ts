@@ -1,4 +1,5 @@
 import type { Store, Ticket } from '@forge/shared';
+import { runRecord } from '../fixtures.ts';
 import { expect, test } from './dashboard.ts';
 
 const url = (number: number): string => `https://github.com/rameezk/forge/issues/${number}`;
@@ -33,7 +34,7 @@ const seed = (store: Store) => {
   store.frontier.replaceFrontier({ ...polled, repository: 'almanac', github: 'rameezk/almanac', tickets: [ticket(41, 'Sunrise times follow daylight saving changes', { parent: null })] });
   store.frontier.recordBranchRules({ repository: 'forge', github: 'rameezk/forge', failures: [] });
   store.frontier.recordBranchRules({ repository: 'almanac', github: 'rameezk/almanac', failures: ['its default branch does not require an approving review'] });
-  store.runs.insertRun({ id: 'run-1231', worker: 'builder', harness: 'pi', model: 'z-ai/glm-5', reasoningEffort: null, startTime: new Date(Date.now() - 29 * 60_000).toISOString(), endTime: null, status: 'running', costStatus: 'billed', costUsd: 0, costEstimated: false, unconfirmedEstimateUsd: 0, listPrice: null, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, transcriptRef: 'run-1231.jsonl', sessionId: null, error: null, ticket: null, aliveAt: new Date().toISOString(), harnessStartTime: null, timeoutSeconds: null, maxCostUsd: null, exceededLimit: null, unrecognizedModel: null, counters: null });
+  store.runs.insertRun(runRecord({ id: 'run-1231', status: 'running', startTime: new Date(Date.now() - 29 * 60_000).toISOString(), endTime: null, aliveAt: new Date().toISOString() }));
   expect('started' in store.workloads.startDispatch({ repository: 'forge', number: 1231, url: url(1231) }, 'run-1231', new Date().toISOString(), 10, null)).toBe(true);
 };
 
@@ -51,6 +52,5 @@ for (const viewport of [{ width: 393, height: 852 }, { width: 1728, height: 600 
     await heading.click({ trial: true });
     expect(await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
     await expect(page.getByRole('link', { name: 'Open run' })).toHaveAttribute('href', '/next/runs/run-1231');
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${viewport.width}.png`, fullPage: viewport.width !== 3840 });
   });
 }

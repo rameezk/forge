@@ -1,41 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Store, type RunRecord } from '@forge/shared';
+import { Store } from '@forge/shared';
 import type { AppOptions } from '../src/index.ts';
-import { appOver } from './fixtures.ts';
+import { appOver, runRecord } from './fixtures.ts';
 import { textOf } from './html.ts';
 import { EVERY_WORKER, grade, issueUrl, NOW, poll, pullUrl, ticket } from './queue-fixtures.ts';
-
-const aRun = (id: string, startTime: string): RunRecord => ({
-  id,
-  worker: 'builder',
-  harness: 'pi',
-  model: 'z-ai/glm-5',
-  reasoningEffort: null,
-  startTime,
-  endTime: null,
-  status: 'running',
-  costStatus: 'billed',
-  costUsd: 0,
-  costEstimated: false,
-  unconfirmedEstimateUsd: 0,
-  listPrice: null,
-  inputTokens: 0,
-  outputTokens: 0,
-  cacheReadTokens: 0,
-  cacheWriteTokens: 0,
-  transcriptRef: `${id}.jsonl`,
-  sessionId: null,
-  error: null,
-  ticket: null,
-  aliveAt: null,
-  harnessStartTime: null,
-  timeoutSeconds: null,
-  maxCostUsd: null,
-  exceededLimit: null,
-  unrecognizedModel: null,
-  counters: null,
-});
 
 const overviewOf = async (store: Store, options: Partial<AppOptions> = {}): Promise<string> => {
   const response = await appOver(store, undefined, { ...EVERY_WORKER, ...options }).request('/next');
@@ -60,7 +29,7 @@ test('given one running workload and three queued tickets, when the Overview is 
   grade(store, 'forge', 4, 'critical');
   grade(store, 'forge', 3, 'high');
 
-  const timeline = timelineOf(await overviewOf(store));
+  const timeline = timelineOf(await overviewOf(store, { timeZone: 'UTC' }));
 
   assert.deepEqual(rowsOf(timeline), [
     ['running', 'Ticket 1'],
@@ -70,7 +39,7 @@ test('given one running workload and three queued tickets, when the Overview is 
   ]);
   assert.match(textOf(timeline), /^Running, then waiting for a slot 4 1 of 1 running, then the start order/);
   assert.doesNotMatch(timeline, /<ol[^>]*\bstart=|list-decimal/);
-  assert.match(textOf(timeline), /Ticket 4 forge #4 Ticket 3 forge #3 Ticket 2 forge #2/);
+  assert.match(textOf(timeline), /Ticket 4 forge #4 since 09-28 10:00 Ticket 3 forge #3 since 09-28 10:00 Ticket 2 forge #2/);
   assert.equal(linksTo(timeline, '/queue'), 1);
 });
 
@@ -91,7 +60,7 @@ test('given a running dispatch, revision and conflict resolution, when the Overv
   poll(store, 'forge', [ticket(1), ticket(5)]);
   const minutesAgo = (minutes: number): string => new Date(NOW.getTime() - minutes * 60_000).toISOString();
   for (const [number, startedAt] of [[1, 30], [2, 20], [3, 10]] as const) {
-    store.runs.insertRun(aRun(`run-${number}`, minutesAgo(startedAt)));
+    store.runs.insertRun(runRecord({ id: `run-${number}`, status: 'running', startTime: minutesAgo(startedAt), endTime: null }));
   }
   dispatch(store, 1, NOW.toISOString());
   pullWorkload(store, 'revision', 2, NOW.toISOString());
@@ -114,13 +83,13 @@ test('given queued tickets, one of them in a stopped repository, when the Overvi
   poll(store, 'dotfiles', [ticket(1)], ['its default branch does not require an approving review']);
   poll(store, 'forge', [ticket(2, { parent: { number: 9, title: 'A spec', url: issueUrl('forge', 9) } })]);
 
-  const timeline = timelineOf(await overviewOf(store));
+  const timeline = timelineOf(await overviewOf(store, { timeZone: 'UTC' }));
 
   assert.deepEqual(rowsOf(timeline), [
     ['queued', 'Ticket 2'],
     ['held', 'Ticket 1'],
   ]);
-  assert.match(textOf(timeline), /Ticket 2 forge #2 spec #9 Ticket 1 dotfiles #1 held Its repository&#39;s default branch rules are not passing/);
+  assert.match(textOf(timeline), /Ticket 2 forge #2 spec #9 since 09-28 10:00 Ticket 1 dotfiles #1 held Its repository&#39;s default branch rules are not passing/);
   assert.match(timeline, new RegExp(`<a href="${issueUrl('forge', 9)}"[^>]*title="#9 A spec"`));
   assert.equal(linksTo(timeline, '/queue'), 1);
 });
@@ -130,4 +99,25 @@ test('given nothing running or queued, when the Overview is opened, then it has 
   poll(store, 'forge', [ticket(1, { forHuman: true })]);
 
   assert.equal(timelineOf(await overviewOf(store)), '');
+});
+
+test('given queued and held tickets, when the Overview is opened, then each says since when it has been open', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'dotfiles', [ticket(1)], ['its default branch does not require an approving review']);
+  poll(store, 'forge', [ticket(2, { createdAt: NOW.toISOString() })]);
+
+  const timeline = textOf(timelineOf(await overviewOf(store, { timeZone: 'UTC' })));
+
+  assert.match(timeline, /Ticket 2 forge #2 since 12:00 /);
+  assert.match(timeline, /Ticket 1 dotfiles #1 held .*passing since 09-28 10:00$/);
+});
+
+test('given a ticket whose address is not on GitHub, when the Overview is opened, then its title is not a link', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1, { url: 'javascript:alert(1)' })]);
+
+  const timeline = timelineOf(await overviewOf(store));
+
+  assert.deepEqual(rowsOf(timeline), [['queued', 'Ticket 1']]);
+  assert.doesNotMatch(timeline, /href="javascript:/);
 });
