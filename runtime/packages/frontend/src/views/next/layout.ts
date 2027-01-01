@@ -5,6 +5,7 @@ import type { NextDisplay } from '../../display.ts';
 import { INSIGHTS_TABS, TAB_LABELS } from '../../insights-tabs.ts';
 import { renderActivityStrip } from './activity-strip.ts';
 import { renderAttentionBand } from './attention-band.ts';
+import { renderRailReadings } from './box-readings.ts';
 import { renderForgeStatus } from './forge-status.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
@@ -53,8 +54,9 @@ const renderPageHeader = (current: NextPage, { assets, counts }: NextDisplay): H
     ${renderMenuBar(current)}
   </header>`;
 
-const renderPageFooter = ({ timeZone, version, deploy }: NextDisplay, currentUiHref: string): Html =>
+const renderPageFooter = ({ timeZone, version, deploy, box }: NextDisplay, currentUiHref: string): Html =>
   html`<footer data-rail-foot class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-3.5 pt-4 pb-5 text-xs text-muted lg:sticky lg:bottom-0 lg:col-start-1 lg:row-start-1 lg:max-h-rail-foot lg:flex-col lg:self-end lg:overflow-y-auto lg:border-r lg:bg-surface lg:flex-nowrap lg:items-start lg:justify-start lg:gap-1.5 lg:px-5 lg:py-4">
+    ${renderRailReadings(box)}
     <span id="live" role="status" data-live${version === undefined ? '' : html` data-version="${version}"`} hidden class="${LIVE_INDICATOR}"></span>
     <span>Times in <span class="text-fg">${timeZone}</span></span>
     ${renderForgeStatus(deploy ?? null)}
@@ -75,7 +77,7 @@ export const nextLayout = (title: string, current: NextPage, currentUiHref: stri
         <script src="${display.assets.idiomorph}" defer></script>
         <script src="${display.assets.client}" defer></script>
       </head>
-      <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] min-[150rem]:grid-cols-[15rem_minmax(0,1fr)] ${RAIL_BACKDROP}">
+      <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] min-[150rem]:grid-cols-[15rem_minmax(0,1fr)] has-data-box-readings:[--spacing-rail-foot:19rem] ${RAIL_BACKDROP}">
         ${renderPageHeader(current, display)}
         <div class="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:pt-strip">
           <main>

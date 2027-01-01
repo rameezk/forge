@@ -235,6 +235,7 @@ export const createApp = ({
     ...displayOf(c),
     assets: nextAssets,
     counts: readWhoActs(store, boardSettings, clock()).counts,
+    box: store.box.latestSample(),
   });
 
   app.get('/next', (c) => c.html(overviewPage(nextDisplayOf(c))));
