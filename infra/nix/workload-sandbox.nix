@@ -305,7 +305,7 @@ testers.runNixOSTest {
         box.succeed("systemctl start --no-block forge-runner@hold")
         box.wait_until_succeeds("test -e /var/lib/forge/work/*/held.out", timeout=120)
         holding_since = box.succeed("date -u +%Y-%m-%dT%H:%M:%S.000Z").strip()
-        sampled = f"select count(*) from box_samples where sampled_at > '{holding_since}' and workload_memory_bytes >= 100000000 and workload_memory_bytes < workload_memory_limit_bytes and cpu_busy_share > 0 and box_memory_bytes > 0 and box_memory_bytes < box_memory_total_bytes and disk_space_free > 0 and disk_inodes_free > 0"
+        sampled = f"select count(*) from box_samples where sampled_at > '{holding_since}' and nix_memory_bytes > 0 and workload_memory_bytes - nix_memory_bytes >= 100000000 and cpu_count > 0 and workload_memory_bytes < workload_memory_limit_bytes and cpu_busy_share > 0 and box_memory_bytes > 0 and box_memory_bytes < box_memory_total_bytes and disk_space_free > 0 and disk_inodes_free > 0"
         try:
             box.wait_until_succeeds(f"sqlite3 /var/lib/forge/forge.db \"{sampled}\" | grep -qvx 0", timeout=180)
         except Exception:

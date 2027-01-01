@@ -18,23 +18,29 @@ interface Figures {
   cpu?: number | null;
   space?: number;
   inodes?: number;
+  nix?: number | null;
+  cpus?: number | null;
 }
 
-const sample = (minutes: number, { used = 4.7, limit = 6.1, box = 9.2, cpu = 0.37, space = 0.42, inodes = 0.9 }: Figures = {}): BoxSample => ({
+const sample = (minutes: number, { used = 4.7, limit = 6.1, box = 9.2, cpu = 0.37, space = 0.42, inodes = 0.9, nix = 0, cpus = 4 }: Figures = {}): BoxSample => ({
   sampledAt: minutesAgo(minutes),
   workloadMemory: { usedBytes: Math.round(used * GIB), limitBytes: limit === null ? null : Math.round(limit * GIB) },
   memory: { usedBytes: Math.round(box * GIB), totalBytes: Math.round(15.6 * GIB) },
   cpuTotals: { busy: 0, total: 0 },
   cpu,
+  nixMemoryBytes: nix === null ? null : Math.round(nix * GIB),
+  cpus,
   disk: { space, inodes },
 });
 
-const boxTab = async (t: TestContext, ...samples: BoxSample[]): Promise<string> => {
+const boxTabIn = async (t: TestContext, timeZone: string, ...samples: BoxSample[]): Promise<string> => {
   const store = Store.open(':memory:');
   t.after(() => store.close());
   for (const each of samples) store.box.recordSample(each);
-  return (await appOver(store, undefined, { clock: () => new Date(NOW) }).request('/insights?tab=box')).text();
+  return (await appOver(store, undefined, { clock: () => new Date(NOW), timeZone }).request('/insights?tab=box')).text();
 };
+
+const boxTab = (t: TestContext, ...samples: BoxSample[]): Promise<string> => boxTabIn(t, 'UTC', ...samples);
 
 type Reading = 'cpu' | 'memory' | 'space' | 'inodes';
 
@@ -129,4 +135,99 @@ test('given a figure that held all hour, when the Box tab is opened, then it is 
 
   assert.equal(readingOf(page, 'cpu'), 'CPU 37% Last hour: 37%');
   assert.equal(readingOf(page, 'inodes'), 'Inodes 90% free Last hour: 90% free');
+});
+
+type Chart = 'cpu' | 'memory';
+
+const chartOf = (page: string, chart: Chart): string => slice(page, new RegExp(`<figure[^>]*\\sdata-box-chart="${chart}"[\\s\\S]*?</figure>`));
+
+const pathIn = (page: string, chart: Chart, series: string): string => new RegExp(`data-series="${series}"[^>]*?\\sd="([^"]*)"`).exec(chartOf(page, chart))?.[1] ?? '';
+
+const heightsOf = (path: string, ceiling: number): number[] =>
+  [...path.matchAll(/M[\d.]+ ([\d.]+)|V([\d.]+)/g)].map((match) => Number((((100 - Number(match[1] ?? match[2])) / 100) * ceiling).toFixed(1)));
+
+const spanOf = (path: string): [number, number] => {
+  const at = [...path.matchAll(/(?:M|H)([\d.]+)/g)].map((match) => Number(match[1]));
+  return [Math.min(...at), Math.max(...at)];
+};
+
+const hoursOf = (page: string, chart: Chart): string[] => [...chartOf(page, chart).matchAll(/data-hour[^>]*>([^<]*)</g)].map((match) => match[1]!);
+
+const steadily = (from: number, to: number, figures: Figures = {}): BoxSample[] => Array.from({ length: from - to + 1 }, (_, index) => sample(from - index, figures));
+
+test('given samples older and newer than 24 hours, when the Box tab is opened, then CPU charts the CPUs busy over the last 24 hours in the display time zone', async (t) => {
+  const page = await boxTabIn(t, 'Africa/Johannesburg', sample(25 * 60, { cpu: 1 }), sample(12 * 60, { cpu: 0.5 }), sample(0, { cpu: 0.25 }));
+
+  assert.match(textOf(chartOf(page, 'cpu')), /^CPUs busy /);
+  assert.deepEqual(heightsOf(pathIn(page, 'cpu', 'cpu'), 4), [2, 1]);
+  assert.deepEqual(hoursOf(page, 'cpu'), ['15:00', '18:00', '21:00', '00:00', '03:00', '06:00', '09:00', '12:00']);
+  assert.match(textOf(page), /Last 24 hours, 2026-10-16 14:00 to 2026-10-17 14:00 \(Africa\/Johannesburg\)/);
+});
+
+test('given one busy minute between quiet ones, when the Box tab is opened, then the CPU chart reaches that height and says it shows the worst value', async (t) => {
+  const page = await boxTab(t, ...steadily(20, 11, { cpu: 0.25 }), sample(10, { cpu: 1 }), ...steadily(9, 0, { cpu: 0.25 }));
+
+  assert.equal(Math.max(...heightsOf(pathIn(page, 'cpu', 'cpu'), 4)), 4);
+  assert.match(textOf(page), /Each point shows the worst value in 5 minutes/);
+});
+
+const referenceOf = (page: string, reference: 'limit' | 'total', ceiling: number): number =>
+  Number((((100 - Number(new RegExp(`data-reference="${reference}"[^>]*?\\sy1="([\\d.]+)"`).exec(chartOf(page, 'memory'))?.[1])) / 100) * ceiling).toFixed(1));
+
+test('given one minute of high memory between quiet ones, when the Box tab is opened, then the memory stack is that minute\'s parts and the box line reaches the box\'s highest', async (t) => {
+  const page = await boxTab(t, sample(10, { used: 2, nix: 1.5, box: 5 }), sample(9, { used: 5, nix: 1, box: 8 }), sample(8, { used: 3, nix: 2.5, box: 11 }), sample(7, { used: 2, nix: 0, box: 5 }));
+
+  assert.deepEqual(heightsOf(pathIn(page, 'memory', 'workloads'), 15.6), [4, 0]);
+  assert.deepEqual(heightsOf(pathIn(page, 'memory', 'nix'), 15.6), [5, 4]);
+  assert.deepEqual(heightsOf(pathIn(page, 'memory', 'box'), 15.6), [11]);
+  assert.match(textOf(page), /the highest CPU and the highest memory\. The memory stack is the sample with the highest total/);
+});
+
+test('given samples from the last 24 hours, when the Box tab is opened, then the memory chart shares CPU\'s time axis and tells workloads, Nix builds, the whole box and both limits apart', async (t) => {
+  const page = await boxTab(t, sample(12 * 60), sample(0));
+
+  assert.match(textOf(chartOf(page, 'memory')), /^Memory, GiB Workloads Nix builds Whole box Shared limit 6\.1 GiB Box total 15\.6 GiB /);
+  assert.deepEqual([referenceOf(page, 'limit', 15.6), referenceOf(page, 'total', 15.6)], [6.1, 15.6]);
+  assert.deepEqual(hoursOf(page, 'memory'), hoursOf(page, 'cpu'));
+  assert.deepEqual(spanOf(pathIn(page, 'memory', 'box')), spanOf(pathIn(page, 'cpu', 'cpu')));
+});
+
+test('given samples saved before Nix builds were counted apart, when the Box tab is opened, then only the whole box is drawn for them', async (t) => {
+  const page = await boxTab(t, sample(0, { nix: null }));
+
+  assert.equal(pathIn(page, 'memory', 'workloads'), '');
+  assert.equal(pathIn(page, 'memory', 'nix'), '');
+  assert.notEqual(pathIn(page, 'memory', 'box'), '');
+});
+
+test('given an hour with no samples, when the Box tab is opened, then both charts break across it', async (t) => {
+  const page = await boxTab(t, ...steadily(180, 121), ...steadily(60, 0));
+
+  for (const [chart, series] of [['cpu', 'cpu'], ['memory', 'box'], ['memory', 'workloads'], ['memory', 'nix']] as const) {
+    const runs = pathIn(page, chart, series).match(/M[^M]*/g) ?? [];
+    assert.deepEqual(runs.map(spanOf), [[87.5, 91.67], [95.83, 100]], series);
+  }
+});
+
+test('given a few minutes with no samples, when the Box tab is opened, then both charts break across just those minutes', async (t) => {
+  const page = await boxTab(t, ...steadily(30, 9), ...steadily(5, 0));
+
+  for (const [chart, series] of [['cpu', 'cpu'], ['memory', 'box'], ['memory', 'workloads'], ['memory', 'nix']] as const) {
+    const runs = pathIn(page, chart, series).match(/M[^M]*/g) ?? [];
+    assert.deepEqual(runs.map(spanOf), [[97.92, 99.44], [99.65, 100]], series);
+  }
+});
+
+test('given a single sample between two gaps, when the Box tab is opened, then each line marks it with a dot', async (t) => {
+  const page = await boxTab(t, ...steadily(30, 20), sample(10, { cpu: 1, box: 15.6 }), ...steadily(5, 0));
+
+  for (const [chart, series] of [['cpu', 'cpu'], ['memory', 'box']] as const) {
+    assert.match(chartOf(page, chart), new RegExp(`data-short="${series}" d="M99\\.31 0\\.00h0"[^>]*stroke-linecap="round"`), series);
+  }
+});
+
+test('given two samples between two gaps, when the Box tab is opened, then the line marks their highest with a dot', async (t) => {
+  const page = await boxTab(t, ...steadily(30, 20), sample(10, { cpu: 0.5 }), sample(9, { cpu: 1 }), ...steadily(5, 0));
+
+  assert.match(chartOf(page, 'cpu'), /data-short="cpu" d="M99\.31 0\.00h0"/);
 });

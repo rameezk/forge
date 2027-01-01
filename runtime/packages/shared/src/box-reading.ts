@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface WorkloadMemory {
@@ -18,12 +18,16 @@ export interface BoxMemory {
 
 export interface BoxFigures {
   workloadMemory: WorkloadMemory;
+  nixMemoryBytes: number;
   memory: BoxMemory;
+  cpus: number;
   cpuTotals: CpuTotals;
 }
 
 export type BoxReading = () => BoxFigures;
 const WORKLOAD_SLICE = 'forge.slice/forge-workloads.slice';
+
+const NIX_DAEMON = 'nix-daemon.service';
 
 const DROPPABLE = ['active_file', 'inactive_file'];
 
@@ -62,16 +66,24 @@ const memoryInUseOf = (read: CgroupReader): number => {
   return Math.max(0, Number(read('memory.current')) - droppable);
 };
 
+const cpusOf = (stat: string): number => stat.match(/^cpu\d+ /gm)?.length ?? 0;
+
+const heldByStarted = (cgroup: string): number => (existsSync(cgroup) ? memoryInUseOf(cgroupReaderOf(cgroup)) : 0);
+
 export const boxReadingOf = (cgroupRoot = '/sys/fs/cgroup', procRoot = '/proc'): BoxReading => () => {
-  const read = cgroupReaderOf(join(cgroupRoot, WORKLOAD_SLICE));
+  const slice = join(cgroupRoot, WORKLOAD_SLICE);
+  const read = cgroupReaderOf(slice);
   const limit = read('memory.max');
+  const stat = readFileSync(join(procRoot, 'stat'), 'utf8');
   return {
-    cpuTotals: cpuTotalsOf(readFileSync(join(procRoot, 'stat'), 'utf8')),
+    cpuTotals: cpuTotalsOf(stat),
+    cpus: cpusOf(stat),
     memory: boxMemoryOf(readFileSync(join(procRoot, 'meminfo'), 'utf8')),
     workloadMemory: {
       usedBytes: memoryInUseOf(read),
       limitBytes: limit === 'max' ? null : Number(limit),
     },
+    nixMemoryBytes: heldByStarted(join(slice, NIX_DAEMON)),
   };
 };
 

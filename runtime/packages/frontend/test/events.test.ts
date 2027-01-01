@@ -416,6 +416,8 @@ test('given an open Box tab and a sampler that has stopped, when the last sample
     memory: null,
     cpuTotals: null,
     cpu: null,
+    nixMemoryBytes: null,
+    cpus: null,
     disk: null,
   });
   const page = '/insights?tab=box';

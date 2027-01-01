@@ -45,6 +45,28 @@ test('given the kernel\'s totals for the whole box, when the box is read, then i
   assert.deepEqual(memory, { usedBytes: 4000 * 1024, totalBytes: 16_000 * 1024 });
 });
 
+const shared = (t: TestContext): string => kernelWith(t, { 'memory.current': '6000\n', 'memory.max': '8000\n', 'memory.stat': stat });
+
+test('given Nix builds holding part of the shared memory, when the box is read, then theirs is given apart, without the cached files the kernel can drop', (t) => {
+  const root = shared(t);
+  const daemon = join(root, 'forge.slice', 'forge-workloads.slice', 'nix-daemon.service');
+  mkdirSync(daemon);
+  writeFileSync(join(daemon, 'memory.current'), '2500\n');
+  writeFileSync(join(daemon, 'memory.stat'), 'anon 1800\ninactive_file 600\nactive_file 100\n');
+
+  const { workloadMemory, nixMemoryBytes } = boxReadingOf(root, proc(t))();
+
+  assert.deepEqual({ total: workloadMemory.usedBytes, nixMemoryBytes }, { total: 4000, nixMemoryBytes: 1800 });
+});
+
+test('given the Nix daemon has not started, when the box is read, then Nix builds use no memory', (t) => {
+  assert.equal(boxReadingOf(shared(t), proc(t))().nixMemoryBytes, 0);
+});
+
+test('given a box with two CPUs, when the box is read, then it counts them', (t) => {
+  assert.equal(boxReadingOf(shared(t), directoryWith(t, { stat: 'cpu  1 1 1 1 1 1 1 1\ncpu0 1 1 1 1 1 1 1 1\ncpu1 1 1 1 1 1 1 1 1\n', meminfo: 'MemTotal: 2 kB\nMemAvailable: 1 kB\n' }))().cpus, 2);
+});
+
 const unitOf = (t: TestContext, path: string): { cgroup: string; proc: string } => ({
   cgroup: directoryWith(t, {
     'memory.current': '6000\n',

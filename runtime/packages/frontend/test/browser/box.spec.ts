@@ -12,6 +12,8 @@ const sampled = (store: Store, minutesAgo: number, cpu: number, inodes = 0.13): 
     memory: { usedBytes: 9.2 * GIB, totalBytes: 15.6 * GIB },
     cpuTotals: { busy: 0, total: 0 },
     cpu,
+    nixMemoryBytes: 0,
+    cpus: 4,
     disk: { space: 0.42, inodes },
   });
 
@@ -59,3 +61,30 @@ test('given 13% of inodes free, when the Box tab is opened on a wide window, the
   expect(new Set(tops).size).toBe(1);
   await expect(page.locator('[data-reading="inodes"] [data-value]')).toHaveCSS('color', LIGHT_WARNING);
 });
+
+for (const width of [320, 390]) {
+  test(`given a day of samples with an hour missing, when the Box tab is opened ${width}px wide, then the narrow charts keep readable hour labels and nothing widens the page`, async ({ dashboard, page }) => {
+    for (let minutesAgo = 24 * 60 - 1; minutesAgo >= 0; minutesAgo -= 1) if (minutesAgo < 300 || minutesAgo >= 360) sampled(dashboard.store, minutesAgo, 0.4);
+    await page.setViewportSize({ width, height: 800 });
+
+    await page.goto('/insights?tab=box');
+
+    for (const chart of await page.locator('[data-box-chart]').all()) {
+      const plot = (await chart.getByRole('img').boundingBox())!;
+      expect(plot.width).toBeGreaterThan(width / 2);
+      const labels = await chart.locator('[data-hour]').filter({ visible: true }).evaluateAll((elements) =>
+        elements.map((element) => {
+          const { left, right } = element.getBoundingClientRect();
+          const card = element.closest('figure')!.getBoundingClientRect();
+          return { left, right, size: parseFloat(element.ownerDocument.defaultView!.getComputedStyle(element).fontSize), inside: left >= card.left && right <= card.right };
+        }),
+      );
+      expect(labels.length).toBeGreaterThanOrEqual(3);
+      expect(labels.length).toBeLessThanOrEqual(5);
+      expect(labels.every(({ size, inside }) => size >= 11 && inside)).toBe(true);
+      expect(labels.slice(1).every(({ left }, index) => left > labels[index]!.right)).toBe(true);
+    }
+    await expect(page.locator('[data-box-chart]')).toHaveCount(2);
+    expect(await page.locator('html').evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}

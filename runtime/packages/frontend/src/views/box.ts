@@ -1,19 +1,19 @@
 import { html } from 'hono/html';
 import { diskLevelOf, FREE_EARLY_BELOW, HOLD_BELOW, type BoxSample, type DiskLevel } from '@forge/shared';
 import { formatMinute, gib } from '../format.ts';
+import { renderBoxCharts, unbrokenRuns } from './box-charts.ts';
 import { CALLOUT, CARD, EMPTY, type Rendered } from './shared.ts';
 
-export const BOX_HISTORY_MS = 60 * 60 * 1000;
+const BOX_HISTORY_MS = 60 * 60 * 1000;
 
 const OLD_AFTER_MS = 5 * 60 * 1000;
-const BROKEN_AFTER_MS = 150 * 1000;
 const WIDTH = 100;
 const HEIGHT = 32;
 const INSET = 2;
 
 export interface BoxView {
   latest: BoxSample | null;
-  recent: BoxSample[];
+  samples: BoxSample[];
   now: number;
 }
 
@@ -41,15 +41,16 @@ const pointsOf = (samples: BoxSample[], valueOf: (sample: BoxSample) => number |
   });
 
 const pathOf = (points: Point[], from: number, ceiling: number): string =>
-  points
-    .map(({ at, value }, index) => {
-      const x = (((at - from) / BOX_HISTORY_MS) * WIDTH).toFixed(2);
-      const y = (HEIGHT - INSET - Math.min(1, value / ceiling) * (HEIGHT - 2 * INSET)).toFixed(2);
-      const starts = index === 0 || at - points[index - 1]!.at > BROKEN_AFTER_MS;
-      if (!starts) return `L${x} ${y}`;
-      const next = points[index + 1];
-      const alone = next === undefined || next.at - at > BROKEN_AFTER_MS;
-      return `M${x} ${y}${alone ? 'h0' : ''}`;
+  unbrokenRuns(points)
+    .map((run) => {
+      const line = run
+        .map(({ at, value }, index) => {
+          const x = (((at - from) / BOX_HISTORY_MS) * WIDTH).toFixed(2);
+          const y = (HEIGHT - INSET - Math.min(1, value / ceiling) * (HEIGHT - 2 * INSET)).toFixed(2);
+          return `${index === 0 ? 'M' : 'L'}${x} ${y}`;
+        })
+        .join('');
+      return run.length === 1 ? `${line}h0` : line;
     })
     .join('');
 
@@ -148,8 +149,9 @@ const renderDisk = (reading: 'space' | 'inodes', label: string, { latest, recent
   });
 };
 
-export const renderBoxReadings = ({ latest, recent, now }: BoxView, timeZone: string): Rendered => {
+export const renderBoxReadings = ({ latest, samples, now }: BoxView, timeZone: string): Rendered => {
   if (latest === null) return html`<p class="${EMPTY}" data-empty>The box has not been sampled yet.</p>`;
+  const recent = samples.filter(({ sampledAt }) => Date.parse(sampledAt) >= now - BOX_HISTORY_MS);
   const readings: Readings = { latest, recent, now, old: isOldSample(latest, now) };
   return html`${readings.old ? html`<p class="${CALLOUT} mb-3 bg-warning-soft text-warning">These readings are old: the box was last sampled at ${formatMinute(latest.sampledAt, timeZone)}.</p>` : ''}
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -157,5 +159,6 @@ export const renderBoxReadings = ({ latest, recent, now }: BoxView, timeZone: st
       ${renderMemory(readings)}
       ${renderDisk('space', 'Disk space', readings)}
       ${renderDisk('inodes', 'Inodes', readings)}
-    </div>`;
+    </div>
+    ${renderBoxCharts(samples, latest, now, timeZone)}`;
 };

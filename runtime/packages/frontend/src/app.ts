@@ -12,7 +12,8 @@ import { parseTranscriptShow, renderFullTranscript } from './views/full-transcri
 import { parsePeriod } from './periods.ts';
 import { queuePage } from './views/queue.ts';
 import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderBox, renderCohortPage, renderInsights, renderReviewableSize, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
-import { BOX_HISTORY_MS, isOldSample } from './views/box.ts';
+import { isOldSample } from './views/box.ts';
+import { BOX_CHARTS_MS } from './views/box-charts.ts';
 import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES } from './views/shared.ts';
 import type { AssetHrefs, Display } from './display.ts';
@@ -293,8 +294,8 @@ export const createApp = ({
     const query = queryOf(c.req.query());
     if (query.tab === 'box') {
       const now = clock().getTime();
-      const recent = store.box.samplesSince(new Date(now - BOX_HISTORY_MS).toISOString());
-      return c.html(renderBox({ latest: store.box.latestSample(), recent, now }, query, shown));
+      const samples = store.box.samplesSince(new Date(now - BOX_CHARTS_MS).toISOString());
+      return c.html(renderBox({ latest: store.box.latestSample(), samples, now }, query, shown));
     }
     if (query.tab === 'risk') {
       const options = store.grades.riskOptions();
