@@ -110,3 +110,18 @@ test('given a search that hides a group, when the summary is read, then each fig
   assert.ok(whole.includes('#ready-for-human'));
   assert.deepEqual(searching, whole.map((anchor) => `/next${anchor}`));
 });
+
+test('given rows that name a pull request, when its number is submitted, then the in review and the done row are listed', async () => {
+  const store = Store.open(':memory:');
+  for (const [number, pullRequest] of [[2, 20], [3, 30]] as const) {
+    const start = store.workloads.startDispatch({ repository: 'forge', number, url: issueUrl('forge', number) }, `run-${number}`, NOW.toISOString(), Number.POSITIVE_INFINITY, null);
+    assert.ok('started' in start);
+    store.workloads.endDispatch(start.started, { state: 'done', pullRequest: { number: pullRequest, url: pullUrl('forge', pullRequest) } }, NOW.toISOString());
+    if (pullRequest === 30) store.workloads.recordPullRequest(start.started, { state: 'merged', settledAt: NOW.toISOString(), rework: 0 });
+  }
+  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW.toISOString(), tickets: [ticket(2, { forgeReady: false })], closed: [{ ...ticket(3), closedAt: NOW.toISOString() }], requests: [] });
+  watch(store, 'forge', [{ number: 20, closes: [2] }]);
+
+  assert.deepEqual(titlesIn(await found(store, '20')), ['Ticket 2']);
+  assert.deepEqual(titlesIn(await found(store, '#30')), ['Ticket 3']);
+});

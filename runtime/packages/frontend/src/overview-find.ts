@@ -6,6 +6,7 @@ interface Findable {
   repository: string;
   number: number | null;
   title: string | null;
+  pullRequestNumber?: number | undefined;
   spec?: SpecRef | null;
 }
 
@@ -26,8 +27,8 @@ export interface OverviewFind {
 const matcherOf = (term: string): ((item: Findable) => boolean) => {
   const sought = term.toLowerCase();
   const soughtNumber = /^#?(\d+)$/.exec(sought)?.[1];
-  return ({ repository, number, title, spec }) =>
-    String(number) === soughtNumber || [repository, title, spec?.title].some((text) => text?.toLowerCase().includes(sought) === true);
+  return ({ repository, number, pullRequestNumber, title, spec }) =>
+    [number, pullRequestNumber].some((candidate) => String(candidate) === soughtNumber) || [repository, title, spec?.title].some((text) => text?.toLowerCase().includes(sought) === true);
 };
 
 const runningTicketsOf = ({ lanes }: Board): Map<string, Findable[]> => {
@@ -50,10 +51,10 @@ export const overviewFind = (term: string, board: Board): OverviewFind | null =>
   const found = <Row extends RowSubject>(rows: Row[]): Row[] => rows.filter(matches);
   return {
     inList: (list) => ({
-      inReview: list.inReview.filter((row) => matches({ ...row, number: row.number ?? row.pullRequest.number })),
+      inReview: list.inReview.filter((row) => matches({ ...row, pullRequestNumber: row.pullRequest.number })),
       failed: found(list.failed),
       blocked: found(list.blocked),
-      done: found(list.done),
+      done: list.done.filter((row) => matches({ ...row, pullRequestNumber: row.merged?.number })),
       readyForHuman: found(list.readyForHuman),
       readyForAgent: found(list.readyForAgent),
       toRefine: found(list.toRefine),
