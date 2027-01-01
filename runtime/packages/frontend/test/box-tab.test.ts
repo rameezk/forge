@@ -137,7 +137,7 @@ test('given a figure that held all hour, when the Box tab is opened, then it is 
   assert.equal(readingOf(page, 'inodes'), 'Inodes 90% free Last hour: 90% free');
 });
 
-type Chart = 'cpu' | 'memory';
+type Chart = 'cpu' | 'memory' | 'disk';
 
 const chartOf = (page: string, chart: Chart): string => slice(page, new RegExp(`<figure[^>]*\\sdata-box-chart="${chart}"[\\s\\S]*?</figure>`));
 
@@ -230,4 +230,39 @@ test('given two samples between two gaps, when the Box tab is opened, then the l
   const page = await boxTab(t, ...steadily(30, 20), sample(10, { cpu: 0.5 }), sample(9, { cpu: 1 }), ...steadily(5, 0));
 
   assert.match(chartOf(page, 'cpu'), /data-short="cpu" d="M99\.31 0\.00h0"/);
+});
+
+const limitOf = (page: string, limit: 'early' | 'hold'): { at: number; name: string } => ({
+  at: Number((100 - Number(new RegExp(`data-limit="${limit}"[^>]*?\\sy1="([\\d.]+)"`).exec(chartOf(page, 'disk'))?.[1])).toFixed(2)),
+  name: textOf(slice(chartOf(page, 'disk'), new RegExp(`<span[^>]*\\sdata-limit-name="${limit}"[\\s\\S]*?</span>`))),
+});
+
+test('given samples from the last 24 hours, when the Box tab is opened, then a chart under memory shows space and inodes free on CPU\'s time axis, told apart by dashes, with named lines at 15% and 10%', async (t) => {
+  const page = await boxTab(t, sample(12 * 60, { space: 0.5, inodes: 0.75 }), sample(0, { space: 0.25, inodes: 0.5 }));
+
+  assert.match(textOf(chartOf(page, 'disk')), /^Disk free, % Space Inodes /);
+  assert.ok(page.indexOf('data-box-chart="disk"') > page.indexOf('data-box-chart="memory"'));
+  assert.deepEqual(heightsOf(pathIn(page, 'disk', 'space'), 100), [50, 25]);
+  assert.deepEqual(heightsOf(pathIn(page, 'disk', 'inodes'), 100), [75, 50]);
+  assert.deepEqual(hoursOf(page, 'disk'), hoursOf(page, 'cpu'));
+  assert.deepEqual(spanOf(pathIn(page, 'disk', 'space')), spanOf(pathIn(page, 'cpu', 'cpu')));
+  assert.doesNotMatch(openingTag(slice(chartOf(page, 'disk'), /<path data-series="space"[^>]*>/)), /stroke-dasharray/);
+  assert.match(openingTag(slice(chartOf(page, 'disk'), /<path data-series="inodes"[^>]*>/)), /stroke-dasharray/);
+  assert.deepEqual(limitOf(page, 'early'), { at: 15, name: '15% clean-up starts' });
+  assert.deepEqual(limitOf(page, 'hold'), { at: 10, name: '10% new work stops' });
+});
+
+test('given one sample with very few inodes free among healthy ones, when the Box tab is opened, then the disk chart reaches that low point and says it shows the lowest share free', async (t) => {
+  const page = await boxTab(t, ...steadily(20, 11), sample(10, { inodes: 0.03 }), ...steadily(9, 0));
+
+  assert.equal(Math.min(...heightsOf(pathIn(page, 'disk', 'inodes'), 100)), 3);
+  assert.match(textOf(page), /Free disk shows the lowest share\./);
+  assert.match(chartOf(page, 'disk'), /inodes free at 3%/);
+});
+
+test('given a few samples between two gaps, when the Box tab is opened, then each disk line marks their lowest with a dot of its own shape', async (t) => {
+  const page = await boxTab(t, ...steadily(30, 20), sample(11, { space: 0.4, inodes: 0.9 }), sample(10, { space: 0.2, inodes: 0.03 }), ...steadily(5, 0));
+
+  assert.match(chartOf(page, 'disk'), /data-short="space" d="M99\.31 80\.00h0"[^>]*stroke-linecap="round"/);
+  assert.match(chartOf(page, 'disk'), /data-short="inodes" d="M99\.31 97\.00h0"[^>]*stroke-linecap="square"/);
 });

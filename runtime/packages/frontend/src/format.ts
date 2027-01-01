@@ -142,3 +142,5 @@ export const joinNames = (names: string[]): string =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
 export const firstLine = (detail: string): string => detail.split('\n').find((line) => line.trim() !== '')?.trim() ?? '';
+
+export const percentFree = (share: number): number => Math.floor(share * 100 + 1e-9);

@@ -84,7 +84,30 @@ for (const width of [320, 390]) {
       expect(labels.every(({ size, inside }) => size >= 11 && inside)).toBe(true);
       expect(labels.slice(1).every(({ left }, index) => left > labels[index]!.right)).toBe(true);
     }
-    await expect(page.locator('[data-box-chart]')).toHaveCount(2);
+    await expect(page.locator('[data-box-chart]')).toHaveCount(3);
     expect(await page.locator('html').evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const width of [320, 390]) {
+  test(`given a day of samples, when the Box tab is opened ${width}px wide, then the disk chart is narrow and the names of its two lines sit clear of each other and of the gridline labels`, async ({ dashboard, page }) => {
+    for (let minutesAgo = 120; minutesAgo >= 0; minutesAgo -= 1) sampled(dashboard.store, minutesAgo, 0.4);
+    await page.setViewportSize({ width, height: 800 });
+
+    await page.goto('/insights?tab=box');
+
+    const chart = page.locator('[data-box-chart="disk"]');
+    const card = (await chart.boundingBox())!;
+    const plot = (await chart.getByRole('img').boundingBox())!;
+    expect(plot.width).toBeGreaterThan(width / 2);
+    expect(plot.width).toBeLessThan(width);
+    const early = (await chart.getByText('15% clean-up starts').boundingBox())!;
+    const hold = (await chart.getByText('10% new work stops').boundingBox())!;
+    const lineAt = (share: number): number => plot.y + plot.height * (1 - share);
+    expect(early.y + early.height).toBeLessThanOrEqual(lineAt(0.15) + 0.5);
+    expect(early.y).toBeGreaterThanOrEqual(lineAt(0.25));
+    expect(hold.y).toBeGreaterThanOrEqual(lineAt(0.1) - 0.5);
+    expect(hold.y + hold.height).toBeLessThanOrEqual(lineAt(0) + 0.5);
+    for (const name of [early, hold]) expect(name.x + name.width).toBeLessThanOrEqual(card.x + card.width);
   });
 }
