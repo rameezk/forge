@@ -3,11 +3,19 @@ import type { ConflictResolutionFailure } from './conflict-resolution.ts';
 import type { DiagnosisCategory, DiagnosisEvidence, DiagnosisRecord, DiagnosisState } from './diagnosis.ts';
 import type { Assignee, Blocker, PollFailure } from './frontier.ts';
 import type { RiskLevel } from './store/grades.ts';
+import type { UrgencyGrade } from './store/urgency.ts';
+import type { QueueEntry, QueueHold, QueueWait } from './queue.ts';
+import type { QueueBlocker } from './queue-blockers.ts';
+import type { Unblocked } from './queue-chains.ts';
 import type { FailingGate } from './auto-merge-verdict.ts';
 import type { GradingFailure } from './store/grading-policy.ts';
 import type { DispatchFailure, DispatchState, DispatchTicket, PullRequestRecord } from './dispatch.ts';
 
 export const BOX_API_PREFIX = '/api';
+
+export const QUEUE_ROUTE = `${BOX_API_PREFIX}/queue`;
+
+export const QUEUE_PATH = '/queue';
 
 export const RUNNING_ROUTE = `${BOX_API_PREFIX}/running`;
 
@@ -236,3 +244,31 @@ export interface AttentionItemView {
 }
 
 export type AttentionView = AttentionItemView[];
+
+export interface QueueWorkView extends Unblocked {
+  kind: QueueEntry['kind'];
+  repository: string;
+  number: number;
+  url: string;
+  title: string | null;
+  urgency: Pick<UrgencyGrade, 'level' | 'confidence' | 'uncertain'> | null;
+}
+
+export interface QueueEntryView extends QueueWorkView {
+  position: number;
+  reason: string;
+  wait: QueueWait | null;
+}
+
+export interface QueueHeldView extends QueueWorkView {
+  holds: QueueHold[];
+}
+
+export interface QueueView {
+  dashboard: string;
+  running: QueueWorkView[];
+  entries: QueueEntryView[];
+  reviewLimitAfter: number | null;
+  held: QueueHeldView[];
+  blockers: QueueBlocker[];
+}

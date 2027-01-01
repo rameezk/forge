@@ -1,4 +1,4 @@
-import { isInRepository, READY_FOR_AGENT, type FrontierView, type ManagedRepositoryView, type RepositoryView, type RunningPullRequestWorkload, type RunningView, type RunningWorkload, type TicketView } from '@forge/shared';
+import { isInRepository, READY_FOR_AGENT, type FrontierView, type ManagedRepositoryView, type QueueView, type RepositoryView, type RunningPullRequestWorkload, type RunningView, type RunningWorkload, type TicketView } from '@forge/shared';
 import type { Box } from './box.ts';
 import type { GitHub } from './github.ts';
 
@@ -27,6 +27,7 @@ export type ReleaseResult = { released: true; github: string; assignee: string }
 export interface Operations {
   ticket(input: TicketInput): Promise<TicketView>;
   running(): Promise<RunningView>;
+  queue(): Promise<QueueView>;
   frontier(input: { repository?: string }): Promise<FrontierView>;
   repository(input: { repository: string }): Promise<RepositoryView>;
   dispatch(input: TicketInput): Promise<DispatchResult>;
@@ -69,6 +70,11 @@ export const createOperations = ({ box, github }: OperationsDeps): Operations =>
       revisions: pullRequests(running.revisions),
       conflictResolutions: pullRequests(running.conflictResolutions),
     };
+  },
+
+  async queue() {
+    const queue = await box.queue();
+    return { ...queue, dashboard: box.link(queue.dashboard) };
   },
 
   async dispatch({ repository: name, number }) {

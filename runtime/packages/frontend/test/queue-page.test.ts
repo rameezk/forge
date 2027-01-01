@@ -1,82 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { Store, type Mergeable, type Ticket, type UrgencyLevel } from '@forge/shared';
+import { Store, type Ticket } from '@forge/shared';
 import type { AppOptions } from '../src/index.ts';
 import { appOver } from './fixtures.ts';
 import { textOf } from './html.ts';
-
-const NOW = new Date('2026-09-29T12:00:00.000Z');
-
-const ticket = (number: number, overrides: Partial<Ticket> = {}): Ticket => ({
-  number,
-  title: `Ticket ${number}`,
-  url: `https://github.com/rameezk/forge/issues/${number}`,
-  parent: null,
-  createdAt: `2026-09-28T10:00:${String(number % 60).padStart(2, '0')}Z`,
-  forgeReady: true,
-  forHuman: false,
-  blocked: false,
-  blockedBy: [],
-  unreadableBlockers: 0,
-  assignees: [],
-  version: `v${number}`,
-  ...overrides,
-});
-
-const poll = (store: Store, repository: string, tickets: Ticket[], failures: string[] = []): void => {
-  const github = `rameezk/${repository}`;
-  store.frontier.replaceFrontier({ repository, github, polledAt: NOW.toISOString(), tickets, closed: [], requests: [] });
-  store.frontier.recordBranchRules({ repository, github, failures });
-};
-
-const grade = (store: Store, repository: string, number: number, level: UrgencyLevel, uncertain = false): void => {
-  store.urgency.recordGrade({
-    repository,
-    number,
-    version: `v${number}`,
-    fingerprint: 'fingerprint',
-    model: 'typesafe/jev-1.13',
-    probabilities: { critical: 0.25, high: 0.25, normal: 0.25, low: 0.25 },
-    score: 0.5,
-    confidence: 0.9,
-    level,
-    uncertain,
-    costUsd: 0,
-    gradedAt: NOW.toISOString(),
-  });
-};
-
-const pullUrl = (repository: string, number: number): string => `https://github.com/rameezk/${repository}/pull/${number}`;
-
-const watch = (
-  store: Store,
-  repository: string,
-  pulls: { number: number; closes?: number[]; mergeable?: Mergeable; feedbackAt?: string }[],
-): void => {
-  store.workloads.recordWatchedPullRequests(
-    repository,
-    pulls.map(({ number, closes = [], mergeable = 'MERGEABLE', feedbackAt = null }) => ({
-      number,
-      url: pullUrl(repository, number),
-      closes,
-      newestFeedbackAt: feedbackAt,
-      mergeable,
-      headSha: 'head',
-      defaultSha: 'default',
-      draft: false,
-    })),
-  );
-};
-
-const EVERY_WORKER: Partial<AppOptions> = {
-  ticketRepositories: ['forge', 'dotfiles', 'notes'],
-  feedbackRepositories: ['forge', 'dotfiles', 'notes'],
-  conflictRepositories: ['forge', 'dotfiles', 'notes'],
-  quietPeriodSeconds: 600,
-  dispatchOrder: 'urgency',
-  clock: () => NOW,
-};
+import { EVERY_WORKER, grade, NOW, poll, pullUrl, ticket, watch } from './queue-fixtures.ts';
 
 const queuePage = async (store: Store, options: Partial<AppOptions> = {}): Promise<string> => {
   const res = await appOver(store, undefined, { ...EVERY_WORKER, ...options }).request('/queue');
