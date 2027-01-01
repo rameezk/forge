@@ -32,6 +32,9 @@ const boxTab = async (t: TestContext, seed: (store: Store) => void, span = '24h'
     cpuTotals: null,
     cpu: 0.5,
     nixMemoryBytes: 0,
+    killTotals: null,
+    killedCommands: 0,
+    killedBuilds: 0,
     cpus: 4,
     disk: null,
   });
