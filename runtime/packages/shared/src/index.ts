@@ -392,5 +392,5 @@ export {
 export type { OperatorTicket } from './operator-ticket.ts';
 export { diskReadingOf, diskLevelOf, FREE_EARLY_BELOW, HOLD_BELOW, type DiskLevel, freeShareOf, holdsNewWork, requireRoomForWork, LOW_DISK_HOLD, type DiskFree, type DiskReading } from './disk.ts';
 export { BLOCKER_STATES, type BlockerState, type QueueBlocker } from './queue-blockers.ts';
-export { readQueue, DEFAULT_QUIET_PERIOD_SECONDS, type Queue, type RepositoryTicket, type QueueEntry, type QueuedPullRequest, type RunningWork, type QueueRepository, type QueueSettings, type QueueWait, type QueueHold, type QueueNewWorkHold } from './queue.ts';
+export { readQueue, DEFAULT_QUIET_PERIOD_SECONDS, type Queue, type RepositoryTicket, type QueueEntry, type QueuedPullRequest, type RunningWork, type QueueRepository, type QueueSettings, type QueueWait, type QueueHold, type QueueNewWorkHold, type QueueStanding, type UrgencySource } from './queue.ts';
 export type { Unblocked, UnblockedTicket } from './queue-chains.ts';

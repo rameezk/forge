@@ -1,4 +1,4 @@
-import { certainUrgencies, rankDispatches, type DispatchOrder, type DispatchRaises, type DispatchRanking, type DispatchRef } from './dispatch-order.ts';
+import { certainUrgencies, dispatchRefOf, rankDispatches, type DispatchOrder, type DispatchRaises, type DispatchRanking, type DispatchRef } from './dispatch-order.ts';
 import { holdsNewWork, type DiskReading } from './disk.ts';
 import { ticketKey, type DispatchRecord } from './dispatch.ts';
 import { blockersOutside, type QueueBlocker } from './queue-blockers.ts';
@@ -7,7 +7,7 @@ import type { RepositoryFrontier, Ticket } from './frontier.ts';
 import type { ConflictResolutionRecord } from './conflict-resolution.ts';
 import type { RevisedPullRequest, RevisionRecord } from './revision.ts';
 import type { Store } from './store/store.ts';
-import type { DisplayedUrgencyGrade } from './store/urgency.ts';
+import type { DisplayedUrgencyGrade, UrgencyLevel } from './store/urgency.ts';
 
 export const DEFAULT_QUIET_PERIOD_SECONDS = 600;
 
@@ -29,10 +29,20 @@ export type RepositoryTicket = Ticket & { repository: string };
 
 export type QueuedPullRequest = RevisedPullRequest & { title: string | null; urgency: null };
 
+export type UrgencySource =
+  | { from: 'grade'; confidence: number }
+  | { from: 'uncertain-grade'; graded: UrgencyLevel; confidence: number }
+  | { from: 'blocked-ticket'; repository: string; number: number }
+  | { from: 'no-grade' };
+
+export type QueueStanding =
+  | { order: 'urgency'; level: UrgencyLevel; source: UrgencySource }
+  | { order: 'oldest'; age: string };
+
 export type QueueEntry =
   | ({ kind: 'conflict-resolution' } & QueuedPullRequest)
   | ({ kind: 'revision' } & QueuedPullRequest)
-  | ({ kind: 'dispatch'; urgency: DisplayedUrgencyGrade | null } & RepositoryTicket);
+  | ({ kind: 'dispatch'; urgency: DisplayedUrgencyGrade | null; standing: QueueStanding } & RepositoryTicket);
 
 export interface RunningWork {
   kind: QueueEntry['kind'];
@@ -123,6 +133,19 @@ const reasonFor = (
   if (settings.order === 'oldest') return `Oldest first; ${age}`;
   const ownPriority = settings.repositories[entry.repository]?.priority ?? 0;
   return [...standingReasons(entry.urgency, ownPriority, raisesOf(entry)), age].join('; ');
+};
+
+const urgencyStanding = (grade: DisplayedUrgencyGrade | null, { urgency: raise }: DispatchRaises): QueueStanding => {
+  const order = 'urgency';
+  if (raise !== null) {
+    const { repository, number } = raise.by;
+    return { order, level: raise.level, source: { from: 'blocked-ticket', repository, number } };
+  }
+  if (grade === null) return { order, level: 'normal', source: { from: 'no-grade' } };
+  const { level, confidence, uncertain } = grade;
+  return uncertain
+    ? { order, level: 'normal', source: { from: 'uncertain-grade', graded: level, confidence } }
+    : { order, level, source: { from: 'grade', confidence } };
 };
 
 const declares = (
@@ -306,7 +329,14 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
   const entries: QueueEntry[] = [
     ...conflicts.map((pull): QueueEntry => ({ kind: 'conflict-resolution', ...queued(pull) })),
     ...revisions.map((pull): QueueEntry => ({ kind: 'revision', ...queued(pull) })),
-    ...tickets.map((ticket): QueueEntry => ({ kind: 'dispatch', ...ticket, urgency: store.urgency.currentGrade(ticket.repository, ticket.number) })),
+    ...tickets.map((ticket): QueueEntry => {
+      const urgency = store.urgency.currentGrade(ticket.repository, ticket.number);
+      const standing: QueueStanding =
+        settings.order === 'oldest'
+          ? { order: 'oldest', age: ageOf(ticket.createdAt, now) }
+          : urgencyStanding(urgency, raisesOf(dispatchRefOf(ticket.repository, ticket)));
+      return { kind: 'dispatch', ...ticket, urgency, standing };
+    }),
   ];
   const holdsOf = holdsOn(settings, frontier);
   const chains = unblockChains(frontier, running, compare);
