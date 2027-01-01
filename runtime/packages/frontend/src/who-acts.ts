@@ -12,10 +12,11 @@ export interface WhoActsCounts {
 
 export type PersonTurn = 'to-review' | 'failed' | 'to-do-by-hand' | 'to-hand-off' | 'to-refine';
 
-type Turn = PersonTurn | 'with-forge' | 'neither';
+export type Turn = PersonTurn | 'with-forge' | 'neither';
 
 export interface WhoActs {
   of(repository: string, number: number): Who;
+  turnOf(repository: string, number: number): Turn;
   counts: WhoActsCounts;
   turns: Record<PersonTurn, number>;
   waitingForSlot: number;
@@ -88,11 +89,13 @@ export const readWhoActs = (store: Store, settings: WhoActsSettings, now: Date, 
     'to-hand-off': count('to-hand-off'),
     'to-refine': count('to-refine'),
   };
+  const turnOf = (repository: string, number: number): Turn => {
+    const key = ticketKey(repository, number);
+    return items.get(standsFor.get(key) ?? key) ?? 'neither';
+  };
   return {
-    of: (repository, number) => {
-      const key = ticketKey(repository, number);
-      return whoOf(items.get(standsFor.get(key) ?? key) ?? 'neither');
-    },
+    of: (repository, number) => whoOf(turnOf(repository, number)),
+    turnOf,
     counts: {
       needsAPerson: Object.values(turns).reduce((sum, value) => sum + value, 0),
       withForge: count('with-forge'),

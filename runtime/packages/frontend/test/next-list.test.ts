@@ -341,3 +341,82 @@ test('given an open pull request of a repository the frontier no longer holds, w
   assert.match(textOf(body), /1 to review/);
   assert.deepEqual(rowsIn(body, 'in-review').map(headingIn), [['PR #20', 'forge PR #20']]);
 });
+
+const noteIn = (row: string): string => textOf(/<p[^>]*\sdata-hand-off[^>]*>[\s\S]*?<\/p>/.exec(row)?.[0] ?? '');
+
+test('given a ready-for-agent ticket with no standing approval, when the Overview is opened, then its row is under Ready for agent and says how to hand it off, and the figure jumps there', async () => {
+  const store = Store.open(':memory:');
+  frontier(store, [ticket(4, { forgeReady: false })]);
+
+  const body = await overviewOf(store);
+  const rows = rowsIn(body, 'ready-for-agent');
+
+  assert.equal(rows.length, 1);
+  assert.deepEqual(headingIn(rows[0]!), ['Ticket 4', 'forge #4 since 09-28 10:00']);
+  assert.equal(noteIn(rows[0]!), 'Not handed off yet. Add forge:ready to hand it off.');
+  assert.match(body, /<a href="#ready-for-agent"[^>]*\sdata-figure/);
+});
+
+const groupsIn = (body: string): string[] => [...body.matchAll(/<section id="([^"]*)"[^>]*\sdata-group/g)].map((match) => match[1]!);
+
+const request = (number: number) => ({ number, title: `Request ${number}`, url: issueUrl(number), createdAt: '2026-09-28T10:00:00.000Z' });
+
+test('given a pull request to review, a failed ticket, a ready-for-human ticket, a ticket to hand off and a request, when the Overview is opened, then the groups run In review, Failed, Ready for human, Ready for agent, To refine', async () => {
+  const store = Store.open(':memory:');
+  opened(store, 2, 20);
+  ended(store, 3, 'errored', null);
+  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: '2026-11-01T10:00:00.000Z', tickets: [ticket(2, { forgeReady: false }), ticket(3, { forgeReady: false }), ticket(4, { forgeReady: false }), ticket(5, { forHuman: true, forgeReady: false })], closed: [], requests: [request(6)] });
+
+  const body = await overviewOf(store);
+
+  assert.deepEqual(groupsIn(body), ['in-review', 'failed', 'ready-for-human', 'ready-for-agent', 'to-refine']);
+  assert.deepEqual(headingIn(rowsIn(body, 'ready-for-human')[0]!), ['Ticket 5', 'forge #5 since 09-28 10:00']);
+  assert.deepEqual(headingIn(rowsIn(body, 'to-refine')[0]!), ['Request 6', 'forge #6 since 09-28 10:00']);
+  for (const group of groupsIn(body)) assert.match(body, new RegExp(`<a href="#${group}"[^>]*\\sdata-figure`));
+});
+
+const assigneeIn = (row: string): string => textOf(/<span[^>]*\sdata-assigned[^>]*>([^<]*)</.exec(row)?.[1] ?? '');
+
+for (const [given, forgeReady] of [
+  ['a ready-for-agent ticket not handed off', false],
+  ['a forge:ready ticket waiting for a slot', true],
+] as const) {
+  test(`given ${given} that is assigned, when the Overview is opened, then it is to do by hand, under Ready for human with who has it, and not one to hand off`, async () => {
+    const store = Store.open(':memory:');
+    frontier(store, [ticket(4, { forgeReady, assignees: [{ login: 'octocat', avatarUrl: '' }] })]);
+
+    const body = await overviewOf(store);
+
+    assert.deepEqual(groupsIn(body), ['ready-for-human']);
+    assert.equal(assigneeIn(rowsIn(body, 'ready-for-human')[0]!), 'assigned to octocat');
+  });
+}
+
+const foldedIn = (body: string, group: string): { summary: string; rows: number; shown: number } => {
+  const section = groupIn(body, group);
+  const fold = /<details[^>]*\sdata-more[^>]*>\s*<summary[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/.exec(section);
+  const rows = rowsIn(body, group).length;
+  const hidden = fold?.[2]!.match(/\sdata-row[\s>]/g)?.length ?? 0;
+  return { summary: textOf(fold?.[1] ?? ''), rows, shown: rows - hidden };
+};
+
+for (const [requests, summary, shown] of [
+  [4, '', 4],
+  [7, 'Show all 7 Show fewer 3 more in To refine', 4],
+] as const) {
+  test(`given ${requests} requests, when the Overview is opened, then To refine shows ${shown} at once and folds the rest`, async () => {
+    const store = Store.open(':memory:');
+    store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: '2026-11-01T10:00:00.000Z', tickets: [], closed: [], requests: Array.from({ length: requests }, (_, index) => request(index + 2)) });
+
+    assert.deepEqual(foldedIn(await overviewOf(store), 'to-refine'), { summary, rows: requests, shown });
+  });
+}
+
+test('given a ready-for-agent ticket whose approval no longer stands, when the Overview is opened, then its row says to review it before handing it off', async () => {
+  const store = Store.open(':memory:');
+  frontier(store, [ticket(4, { forgeReady: false, awaitingRedispatch: true })]);
+
+  const row = rowsIn(await overviewOf(store), 'ready-for-agent')[0]!;
+
+  assert.equal(noteIn(row), 'Awaiting re-dispatch: it or its spec was edited after approval, or ready-for-agent came from someone without write access. Review it, then add forge:ready to hand it off.');
+});

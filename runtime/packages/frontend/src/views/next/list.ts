@@ -1,11 +1,11 @@
-import { isGithubUrl, RETRIED_GRADING_FAILURES, type AutoMergeOutlook, type GradingFailure, type PullRequestRiskView, type RiskLevel, type SpecRef, type UrgencyLevel } from '@forge/shared';
+import { FORGE_READY, isGithubUrl, RETRIED_GRADING_FAILURES, type AutoMergeOutlook, type GradingFailure, type PullRequestRiskView, type RiskLevel, type SpecRef, type UrgencyLevel } from '@forge/shared';
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { CardUrgency } from '../../board.ts';
-import type { BlockedRow, BlockedStanding, DoneRow, FailedRow, InReviewRow, OverviewList, RowSubject } from '../../overview-list.ts';
+import type { BlockedRow, BlockedStanding, ByHandRow, DoneRow, FailedRow, HandOffRow, InReviewRow, OverviewList, RowSubject, WaitingRow } from '../../overview-list.ts';
 import { NOT_GRADED_TEXT } from '../../run-wording.ts';
 import { crossIcon, personIcon, tickIcon } from './icons.ts';
-import { shortTime, type ViewClock } from './short-time.ts';
+import { renderSince, shortTime, type ViewClock } from './short-time.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -61,15 +61,15 @@ const renderUrgency = (urgency: CardUrgency): Html | '' => {
   return html`<span data-urgency="${level}" title="${title}" class="${CHIP} ${URGENCY_TONE[level]}">${level}${uncertain ? ', uncertain' : ''}</span>`;
 };
 
-interface Turn {
+interface TurnChip {
   turn: string;
   label: string;
   tone: string;
 }
 
-const WORKING: Turn = { turn: 'working', label: 'forge is working on it', tone: 'text-forge' };
+const WORKING: TurnChip = { turn: 'working', label: 'forge is working on it', tone: 'text-forge' };
 
-const OUTLOOK_TURNS: Record<AutoMergeOutlook, Turn | null> = {
+const OUTLOOK_TURNS: Record<AutoMergeOutlook, TurnChip | null> = {
   none: null,
   held: { turn: 'held', label: 'held from auto-merge', tone: 'text-held' },
   sampled: { turn: 'sampled', label: 'sampled for you', tone: 'text-person' },
@@ -122,6 +122,19 @@ const renderFailedRow = (row: FailedRow): Html =>
     row.runId === null ? '' : renderOpenRun(row.runId),
   );
 
+const renderWaitingRow = (row: WaitingRow, clock: ViewClock, marks: Html | '' = '', note: Html | '' = ''): Html =>
+  renderRow(row, `#${row.number}`, html`${renderUrgency(row.urgency)} ${marks} ${renderSince(row.createdAt, clock, 'Opened')}`, note, '');
+
+const renderByHandRow = (row: ByHandRow, clock: ViewClock): Html =>
+  renderWaitingRow(row, clock, row.assignees.length === 0 ? '' : html`<span data-assigned class="${MUTED}">assigned to ${row.assignees.join(', ')}</span>`);
+
+const handOffText = ({ awaitingRedispatch }: HandOffRow): string =>
+  awaitingRedispatch
+    ? `Awaiting re-dispatch: it or its spec was edited after approval, or ready-for-agent came from someone without write access. Review it, then add ${FORGE_READY} to hand it off.`
+    : `Not handed off yet. Add ${FORGE_READY} to hand it off.`;
+
+const renderHandOffRow = (row: HandOffRow, clock: ViewClock): Html => renderWaitingRow(row, clock, '', html`<p data-hand-off class="m-0 text-xs text-muted">${handOffText(row)}</p>`);
+
 const STANDINGS: Record<BlockedStanding, string> = {
   queued: 'queued',
   'ready-for-human': 'ready for human',
@@ -144,33 +157,36 @@ const renderMerged = ({ number, url, auto }: NonNullable<DoneRow['merged']>): Ht
 const renderDoneRow = (row: DoneRow, clock: ViewClock): Html =>
   renderRow(row, `#${row.number}`, html`${row.merged === null ? '' : renderMerged(row.merged)} <span data-closed class="${MUTED} ml-auto whitespace-nowrap tabular-nums">${shortTime(row.closedAt, clock, 'Closed')}</span>`, '', '');
 
+const SHOWN_WHERE_A_PERSON_ACTS = 4;
+
+const SHOWN_OF_THE_REST = 6;
+
 interface Group {
   id: string;
   name: string;
   summary: string;
   icon: Html | '';
   tone: string;
+  shown: number;
 }
 
-const SHOWN_ROWS = 6;
-
-const renderFold = (name: string, rows: Html[]): Html | '' => {
-  const folded = rows.length - SHOWN_ROWS;
-  return folded <= 0
+const renderRest = ({ name, shown }: Pick<Group, 'name' | 'shown'>, rows: Html[]): Html | '' => {
+  const rest = rows.slice(shown);
+  return rest.length === 0
     ? ''
-    : html`<details class="group border-t border-line">
-      <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2 text-[13px] font-bold hover:bg-raised lg:min-h-0 lg:px-4 lg:text-[12.5px] [&::-webkit-details-marker]:hidden"><svg aria-hidden="true" viewBox="0 0 9 9" class="size-[9px] shrink-0 fill-current text-muted group-open:rotate-90"><path d="M2 1l5 3.5L2 8z" /></svg><span class="group-open:hidden">Show all ${rows.length}</span> <span class="hidden group-open:inline">Show fewer</span> <span class="font-normal text-muted group-open:hidden">${folded} more in ${name}</span></summary>
-      <div class="border-t border-line">${rows.slice(SHOWN_ROWS)}</div>
-    </details>`;
+    : html`<details data-more class="group/more">
+        <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2.5 border-t border-line px-3.5 text-[13px] hover:bg-raised lg:min-h-[38px] lg:px-4 [&::-webkit-details-marker]:hidden before:text-[0.6rem] before:text-muted before:content-['▶'] group-open/more:before:rotate-90"><span class="font-bold group-open/more:hidden">Show all ${rows.length}</span> <span class="hidden font-bold group-open/more:inline">Show fewer</span> <span class="text-muted group-open/more:hidden">${rest.length} more in ${name}</span></summary>
+        ${rest}
+      </details>`;
 };
 
-const renderGroup = ({ id, name, summary, icon, tone }: Group, rows: Html[]): Html | '' =>
+const renderGroup = ({ id, name, summary, icon, tone, shown }: Group, rows: Html[]): Html | '' =>
   rows.length === 0
     ? ''
     : html`<section id="${id}" data-group aria-label="${name}" class="border-t border-line first:border-t-0">
       <header class="flex flex-wrap items-center gap-x-2.5 gap-y-1 bg-raised px-3.5 py-2 lg:px-4">${icon === '' ? '' : html`<span class="inline-flex ${tone}">${icon}</span>`} <h2 class="m-0 text-sm font-bold ${tone}">${name}</h2> <span class="text-sm font-bold tabular-nums">${rows.length}</span> <span class="hidden text-xs text-muted lg:inline">${summary}</span></header>
-      ${rows.slice(0, SHOWN_ROWS)}
-      ${renderFold(name, rows)}
+      ${rows.slice(0, shown)}
+      ${renderRest({ name, shown }, rows)}
     </section>`;
 
 const reviewSummary = (rows: readonly InReviewRow[]): string => {
@@ -180,16 +196,21 @@ const reviewSummary = (rows: readonly InReviewRow[]): string => {
   return `Pull requests open · ${parts.filter((part) => part !== null).join(', ')}`;
 };
 
+const personGroup = (id: string, name: string, summary: string): Group => ({ id, name, summary, icon: personIcon('size-[13px]', 'A person acts here'), tone: 'text-person', shown: SHOWN_WHERE_A_PERSON_ACTS });
+
 const renderCard = (attributes: Html, groups: (Html | '')[]): Html | '' =>
   groups.every((group) => group === '') ? '' : html`<section ${attributes} class="overflow-hidden rounded-xl border border-line bg-surface">${groups}</section>`;
 
-export const renderList = ({ inReview, failed, blocked, done }: OverviewList, timeline: Html | '', clock: ViewClock): Html =>
+export const renderList = (list: OverviewList, timeline: Html | '', clock: ViewClock): Html =>
   html`${renderCard(html`id="needs-you" aria-label="Needs you"`, [
-    renderGroup({ id: 'in-review', name: 'In review', summary: reviewSummary(inReview), icon: personIcon('size-[13px]', 'A person acts here'), tone: 'text-person' }, inReview.map(renderInReviewRow)),
-    renderGroup({ id: 'failed', name: 'Failed', summary: 'The run did not land. Retry it or fix the ticket.', icon: crossIcon('size-[13px]'), tone: 'text-problem' }, failed.map(renderFailedRow)),
+    renderGroup(personGroup('in-review', 'In review', reviewSummary(list.inReview)), list.inReview.map(renderInReviewRow)),
+    renderGroup({ id: 'failed', name: 'Failed', summary: 'The run did not land. Retry it or fix the ticket.', icon: crossIcon('size-[13px]'), tone: 'text-problem', shown: SHOWN_WHERE_A_PERSON_ACTS }, list.failed.map(renderFailedRow)),
+    renderGroup(personGroup('ready-for-human', 'Ready for human', 'Tickets to do by hand'), list.readyForHuman.map((row) => renderByHandRow(row, clock))),
+    renderGroup(personGroup('ready-for-agent', 'Ready for agent', 'Tickets to hand off to forge'), list.readyForAgent.map((row) => renderHandOffRow(row, clock))),
+    renderGroup(personGroup('to-refine', 'To refine', 'Requests waiting to be refined into tickets'), list.toRefine.map((row) => renderWaitingRow(row, clock))),
   ])}
   ${timeline}
   ${renderCard(html`aria-label="Blocked and done"`, [
-    renderGroup({ id: 'blocked', name: 'Blocked', summary: 'Waiting on open blockers', icon: '', tone: 'text-fg' }, blocked.map(renderBlockedRow)),
-    renderGroup({ id: 'done', name: 'Done', summary: 'Closed in the last 7 days, newest first', icon: tickIcon('size-[13px]'), tone: 'text-landed' }, done.map((row) => renderDoneRow(row, clock))),
+    renderGroup({ id: 'blocked', name: 'Blocked', summary: 'Waiting on open blockers', icon: '', tone: 'text-fg', shown: SHOWN_OF_THE_REST }, list.blocked.map(renderBlockedRow)),
+    renderGroup({ id: 'done', name: 'Done', summary: 'Closed in the last 7 days, newest first', icon: tickIcon('size-[13px]'), tone: 'text-landed', shown: SHOWN_OF_THE_REST }, list.done.map((row) => renderDoneRow(row, clock))),
   ])}`;
