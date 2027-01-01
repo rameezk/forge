@@ -240,16 +240,60 @@ interface Reference {
   dashes?: string;
 }
 
+interface Kill {
+  at: number;
+  text: string;
+}
+
+const KILLED = [
+  { what: 'command', countOf: ({ killedCommands }: BoxSample) => killedCommands },
+  { what: 'Nix build', countOf: ({ killedBuilds }: BoxSample) => killedBuilds },
+];
+
+const killsIn = (samples: BoxSample[], { timeZone }: Axis): Kill[] =>
+  samples.flatMap((sample) =>
+    KILLED.flatMap(({ what, countOf }) => {
+      const count = countOf(sample);
+      if (count === 0) return [];
+      const times = count === 1 ? '' : ` ${count} times`;
+      return [{ at: Date.parse(sample.sampledAt), text: `${what} killed${times}, ${formatMinute(sample.sampledAt, timeZone)}` }];
+    }),
+  );
+
+const MARKS_APART = 0.02;
+
+const closeTogether = (kills: Kill[], { from, now }: Axis): Kill[][] => {
+  const marks: Kill[][] = [];
+  for (const kill of kills) {
+    const mark = marks.at(-1);
+    if (mark !== undefined && kill.at - mark[0]!.at < (now - from) * MARKS_APART) mark.push(kill);
+    else marks.push([kill]);
+  }
+  return marks;
+};
+
+const renderKillMarks = (kills: Kill[], axis: Axis): Rendered[] => {
+  return closeTogether(kills, axis).map((together) => {
+    const x = across(together[0]!.at, axis);
+    return html`<g data-kill><title>${together.map(({ text }) => text).join('\n')}</title>
+      <path d="M${x} 0h0" class="stroke-error" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      <line x1="${x}" x2="${x}" y1="0" y2="100" class="stroke-error" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+      <line x1="${x}" x2="${x}" y1="0" y2="100" stroke="transparent" stroke-width="10" vector-effect="non-scaling-stroke"/>
+    </g>`;
+  });
+};
+
 const renderLegend = (keys: readonly { label: string; key: string; width?: string }[]): Rendered =>
   html`<ul class="m-0 mt-1 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[0.8rem] text-muted">
     ${keys.map(({ label, key, width = 'w-3' }) => html`<li class="flex items-center gap-1.5"><span aria-hidden="true" class="inline-block ${width} ${key}"></span>${label}</li>`)}
   </ul>`;
 
-const renderMemoryLegend = (references: Reference[]): Rendered =>
+const renderMemoryLegend = (references: Reference[], anyKilled: boolean): Rendered =>
   renderLegend([
     ...PARTS.map(({ label, key }) => ({ label, key })),
     { label: 'Whole box', key: 'border-t-2 border-fg' },
     ...references.map(({ label, bytes, key }) => ({ label: `${label} ${gib(bytes)} GiB`, key })),
+    ...(anyKilled ? [{ label: 'Killed', key: 'h-3 rounded-full bg-error' }] : []),
   ]);
 
 const renderMemoryChart = (samples: BoxSample[], latest: BoxSample, axis: Axis): Rendered => {
@@ -267,16 +311,18 @@ const renderMemoryChart = (samples: BoxSample[], latest: BoxSample, axis: Axis):
     nix: areaPath(stacks, ({ total }) => total, ({ workloads }) => workloads, axis, ceiling),
   };
   const peakOf = (values: number[]): string => (values.length === 0 ? 'no samples' : `${gib(Math.max(...values))} GiB`);
+  const kills = killsIn(samples, axis);
   return renderFigure({
     chart: 'memory',
     title: 'Memory, GiB',
-    legend: renderMemoryLegend(references),
-    summary: `workloads and Nix builds peak at ${peakOf(totals)}, the whole box at ${peakOf(used)}`,
+    legend: renderMemoryLegend(references, kills.length > 0),
+    summary: `workloads and Nix builds peak at ${peakOf(totals)}, the whole box at ${peakOf(used)}${kills.map(({ text }) => `; ${text}`).join('')}`,
     ceiling: ceiling / GIB,
     axis,
     marks: html`${PARTS.map(({ series, fill }) => html`<path data-series="${series}" d="${areas[series]}" class="${fill}"/>`)}
       ${references.map(({ reference, bytes, dashes }) => html`<line data-reference="${reference}" x1="0" x2="100" y1="${down(bytes, ceiling)}" y2="${down(bytes, ceiling)}" class="stroke-muted"${dashes === undefined ? '' : html` stroke-dasharray="${dashes}"`} vector-effect="non-scaling-stroke"/>`)}
-      ${renderLine('box', box, axis, ceiling, { colour: 'text-fg' })}`,
+      ${renderLine('box', box, axis, ceiling, { colour: 'text-fg' })}
+      ${renderKillMarks(kills, axis)}`,
   });
 };
 

@@ -252,6 +252,13 @@ testers.runNixOSTest {
         assert (memory, cpu) == ("1", "1"), (worker, recorded)
         return int(killed)
 
+    def sampled_kills():
+        box.succeed("systemctl restart forge-box-sample")
+        totals = "coalesce(sum(killed_commands), 0), coalesce(sum(killed_builds), 0)"
+        saved = box.succeed(f"sqlite3 /var/lib/forge/forge.db 'select {totals} from box_samples'").strip()
+        commands, builds = saved.split("|")
+        return int(commands), int(builds)
+
     box.wait_for_unit("multi-user.target")
 
     with subtest("a workload can write its HOME and /tmp"):
@@ -259,6 +266,7 @@ testers.runNixOSTest {
         assert box.succeed("cat /var/lib/forge/work/*/planted.out").strip() == "planted"
 
     with subtest("a command that exhausts the workload's memory is killed alone, and the workload carries on"):
+        assert sampled_kills() == (0, 0), sampled_kills()
         box.succeed("systemctl start forge-runner@hog")
         assert box.succeed("cat /var/lib/forge/work/*/hog.out").strip() == "137"
         status = box.succeed("sqlite3 /var/lib/forge/forge.db \"select status from runs where worker = 'hog'\"").strip()
@@ -266,6 +274,8 @@ testers.runNixOSTest {
         kill = box.succeed("dmesg | grep oom-kill:")
         assert "constraint=CONSTRAINT_MEMCG" in kill and "forge-runner@hog.service" in kill, kill
         assert figures_of("hog") >= 1, figures_of("hog")
+        commands, builds = sampled_kills()
+        assert commands >= 1 and builds == 0, (commands, builds)
 
     with subtest("a fan-out of commands each smaller than the harness is killed before the harness, and the workload carries on"):
         box.succeed("dmesg --clear")
@@ -282,6 +292,7 @@ testers.runNixOSTest {
 
     with subtest("a runaway nix daemon build is killed inside the shared budget, and the daemon and the box carry on"):
         box.succeed("dmesg --clear")
+        commands_before, builds_before = sampled_kills()
         box.succeed("systemctl start forge-runner@build")
         assert box.succeed("cat /var/lib/forge/work/*/build.out").strip() != "0"
         assert box.succeed("cat /var/lib/forge/work/*/build-after.out").strip() == "0"
@@ -290,6 +301,8 @@ testers.runNixOSTest {
         kill = box.succeed("dmesg | grep oom-kill:")
         assert "constraint=CONSTRAINT_MEMCG" in kill and "oom_memcg=/forge.slice/forge-workloads.slice" in kill and "nix-daemon.service" in kill, kill
         assert figures_of("build") == 0, figures_of("build")
+        commands, builds = sampled_kills()
+        assert commands == commands_before and builds > builds_before, (commands_before, builds_before, commands, builds)
         box.succeed("systemctl is-active nix-daemon.service forge-frontend.service sshd.service")
 
     with subtest("workloads running at once are killed together inside the shared budget, and the box carries on"):

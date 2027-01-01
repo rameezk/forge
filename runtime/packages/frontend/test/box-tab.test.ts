@@ -29,6 +29,9 @@ const sample = (minutes: number, { used = 4.7, limit = 6.1, box = 9.2, cpu = 0.3
   cpuTotals: { busy: 0, total: 0 },
   cpu,
   nixMemoryBytes: nix === null ? null : Math.round(nix * GIB),
+  killTotals: null,
+  killedCommands: 0,
+  killedBuilds: 0,
   cpus,
   disk: { space, inodes },
 });
@@ -366,4 +369,43 @@ test('given no sample holds a disk reading, when the Box tab is opened, then the
   const page = await boxTab(t, { ...sample(0), disk: null });
 
   assert.match(chartOf(page, 'disk'), /aria-label="Disk free, % over the last 24 hours: no samples"/);
+});
+
+const killed = (minutes: number, killedCommands: number, killedBuilds = 0): BoxSample => ({ ...sample(minutes), killedCommands, killedBuilds });
+
+const killMarksOf = (page: string): { at: number; hover: string }[] =>
+  [...chartOf(page, 'memory').matchAll(/<g data-kill>\s*<title>([^<]*)<\/title>\s*<path d="M([\d.]+) /g)].map(([, hover, at]) => ({ at: Number(at), hover: hover! }));
+
+test('given a killed command and a killed Nix build in the last 24 hours, when the Box tab is opened, then the memory chart marks each where it was first seen and says which was killed and when', async (t) => {
+  const page = await boxTabIn(t, 'Africa/Johannesburg', killed(12 * HOUR, 1), sample(12 * HOUR - 1), killed(6 * HOUR, 0, 1), sample(0));
+
+  assert.deepEqual(killMarksOf(page), [
+    { at: 50, hover: 'command killed, 2026-10-17 02:00' },
+    { at: 75, hover: 'Nix build killed, 2026-10-17 08:00' },
+  ]);
+  assert.match(textOf(chartOf(page, 'memory')), / Box total 15\.6 GiB Killed /);
+  assert.match(chartOf(page, 'memory'), /aria-label="[^"]*; command killed, 2026-10-17 02:00; Nix build killed, 2026-10-17 08:00"/);
+  assert.doesNotMatch(chartOf(page, 'cpu'), /data-kill/);
+});
+
+test('given kills a minute apart, when the Box tab is opened, then one mark names each of them with its own time', async (t) => {
+  const page = await boxTab(t, killed(9, 2), killed(8, 1, 3));
+
+  assert.deepEqual(killMarksOf(page).map(({ hover }) => hover.split('\n')), [['command killed 2 times, 2026-10-17 11:51', 'command killed, 2026-10-17 11:52', 'Nix build killed 3 times, 2026-10-17 11:52']]);
+});
+
+test('given nothing was killed, when the Box tab is opened, then the memory chart has no mark and no key for one', async (t) => {
+  const page = await boxTab(t, sample(1), sample(0));
+
+  assert.deepEqual(killMarksOf(page), []);
+  assert.doesNotMatch(textOf(chartOf(page, 'memory')), /Killed/);
+});
+
+test('given kills a few minutes apart, too close to point at separately, when the Box tab is opened, then they share one mark, and kills further apart keep their own', async (t) => {
+  const page = await boxTab(t, killed(60, 1), killed(6, 1), killed(4, 0, 1), sample(0));
+
+  assert.deepEqual(killMarksOf(page).map(({ hover }) => hover.split('\n')), [
+    ['command killed, 2026-10-17 11:00'],
+    ['command killed, 2026-10-17 11:54', 'Nix build killed, 2026-10-17 11:56'],
+  ]);
 });
