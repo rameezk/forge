@@ -129,7 +129,7 @@ for (const [width, height] of [[393, 852], [1023, 800]] as const) {
     await page.goto('/next');
 
     const header = page.getByRole('banner');
-    const logoRow = await boxOf(header.getByRole('link', { name: 'Forge' }));
+    const logoRow = await boxOf(header.getByRole('link', { name: 'Forge', exact: true }));
     const tabs = await Promise.all(['Overview', 'Board', 'Queue', 'Workloads', 'Insights'].map((name) => boxOf(header.getByRole('link', { name, exact: true }))));
     expect(new Set(tabs.map((tab) => tab.y)).size).toBe(1);
     expect(tabs[0]!.y).toBeGreaterThanOrEqual(logoRow.y + logoRow.height);
@@ -205,7 +205,7 @@ test('given /next on a phone with a long page, when it is scrolled down, then th
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto('/next');
   const header = page.getByRole('banner');
-  const logo = header.getByRole('link', { name: 'Forge' });
+  const logo = header.getByRole('link', { name: 'Forge', exact: true });
   const tabs = header.getByRole('navigation', { name: 'Main' });
   const limits = [page.locator('[data-running-limit]'), page.locator('[data-review-limit]'), page.locator('#live')];
   const [logoAt, tabsAt] = [await boxOf(logo), await boxOf(tabs)];
@@ -240,3 +240,60 @@ test('given /next on a phone, when the operator follows the deploy failure mark 
   await expect(page).toHaveURL('/next#deploy-error');
   expect((await boxOf(page.locator('#deploy-error'))).y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
 });
+
+const seedCounts = (store: Store) =>
+  store.frontier.replaceFrontier({
+    repository: 'forge',
+    github: 'rameezk/forge',
+    polledAt: new Date().toISOString(),
+    closed: [],
+    tickets: [{ number: 2, title: 'Queued', url: 'https://github.com/rameezk/forge/issues/2', parent: null, createdAt: '2026-09-28T10:00:00.000Z', forgeReady: true, blocked: false, forHuman: false, unreadableBlockers: 0, blockedBy: [], assignees: [] }],
+    requests: [{ number: 4, title: 'Request', url: 'https://github.com/rameezk/forge/issues/4', createdAt: '2026-09-28T10:00:00.000Z' }],
+  });
+
+const countLinks = (page: Page) => ['1 needs you', '1 with forge', '0 failed'].map((name) => page.getByRole('link', { name }));
+
+for (const [width, height, rail] of [[1024, 800, 216], [1728, 1000, 216], [3840, 1500, 240]] as const) {
+  test(`given /next at ${width} wide with a long page, when it is scrolled, then the activity strip stays pinned beside the rail`, async ({ dashboard, page }) => {
+    seedCounts(dashboard.store);
+    dashboard.setDeployStatus({ error: Array.from({ length: 200 }, (_, line) => `line ${line}`).join('\n') });
+    await page.setViewportSize({ width, height });
+    await page.goto('/next');
+    const strip = page.locator('[data-activity-strip]');
+    const pinned = await boxOf(strip);
+    expect({ x: pinned.x, y: pinned.y, width: pinned.width }).toEqual({ x: rail, y: 0, width: width - rail });
+    expect((await boxOf(page.locator('[data-attention-band]'))).y).toBeGreaterThanOrEqual(pinned.height);
+
+    await page.mouse.move(width / 2, height / 2);
+    await page.mouse.wheel(0, 100_000);
+
+    await expect.poll(async () => (await boxOf(page.locator('[data-attention-band]'))).y).toBeLessThan(-1000);
+    expect(await boxOf(strip)).toEqual(pinned);
+    for (const link of countLinks(page)) await expect(link).toBeInViewport();
+    for (const [index, colour] of ['rgb(255, 154, 92)', 'rgb(147, 166, 255)', 'rgb(255, 141, 133)'].entries()) {
+      await expect(strip.locator('[data-icon]').nth(index).locator('..')).toHaveCSS('background-color', colour);
+    }
+    await expect(strip.getByText('with forge', { exact: true })).toBeVisible({ visible: width >= 1440 });
+    expect(await sidewaysOverflow(page)).toBe(0);
+  });
+}
+
+for (const width of [320, 393] as const) {
+  test(`given /next on a phone ${width} wide, when it is opened, then the three counts sit beside the logo`, async ({ dashboard, page }) => {
+    seedCounts(dashboard.store);
+    await page.setViewportSize({ width, height: 852 });
+    await page.goto('/next');
+
+    const logo = await boxOf(page.getByRole('banner').getByRole('link', { name: 'Forge', exact: true }));
+    for (const [index, icon] of ['person', 'anvil', 'cross'].entries()) {
+      await expect(countLinks(page)[index]!.locator(`[data-icon="${icon}"]`)).toBeVisible();
+    }
+    const counts = await Promise.all(countLinks(page).map(boxOf));
+    for (const count of counts) {
+      expect(count.x).toBeGreaterThanOrEqual(logo.x + logo.width);
+      expect(count.y + count.height / 2).toBeCloseTo(logo.y + logo.height / 2, 0);
+      expect(count.x + count.width).toBeLessThanOrEqual(width);
+    }
+    expect(await sidewaysOverflow(page)).toBe(0);
+  });
+}

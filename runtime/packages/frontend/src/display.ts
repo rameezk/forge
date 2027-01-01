@@ -2,6 +2,7 @@ import type { AutoMergeStatus, Queue, RepositoryProblems } from '@forge/shared';
 import type { DeployStatus } from './deploy-status.ts';
 import type { GradingAttention } from './grading.ts';
 import type { ReviewSlots } from './review-limit.ts';
+import type { WhoActsCounts } from './who-acts.ts';
 
 export interface AssetHrefs {
   stylesheet: string;
@@ -35,4 +36,5 @@ export interface Activity {
 export interface NextDisplay extends Display {
   assets: NextAssetHrefs;
   activity: Activity;
+  counts: WhoActsCounts;
 }

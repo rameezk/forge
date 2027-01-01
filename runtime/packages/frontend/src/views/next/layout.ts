@@ -42,10 +42,10 @@ const renderMenuBar = (current: NextPage): Html =>
 
 const RAIL_BACKDROP = "lg:before:col-start-1 lg:before:row-start-1 lg:before:border-r lg:before:border-line lg:before:bg-surface lg:before:content-['']";
 
-const renderPageHeader = (current: NextPage, { assets, activity, version }: NextDisplay): Html =>
+const renderPageHeader = (current: NextPage, { assets, counts, activity, version }: NextDisplay): Html =>
   html`<header class="max-lg:contents lg:sticky lg:top-0 lg:z-10 lg:col-start-1 lg:row-start-1 lg:flex lg:h-[calc(100dvh-var(--spacing-rail-foot))] lg:flex-col lg:self-start lg:border-r lg:border-line lg:bg-surface">
-    <a href="/next" class="flex h-masthead shrink-0 items-center gap-2 border-b border-line bg-surface px-3.5 text-base font-extrabold tracking-tight text-fg no-underline max-lg:sticky max-lg:top-0 max-lg:z-10 lg:h-strip lg:gap-2.5 lg:border-b-0 lg:px-5"><img src="${assets.logo}" alt="" width="28" height="28" class="size-6 lg:size-7" />Forge</a>
-    ${renderActivityStrip(activity, version)}
+    <a href="/next" class="flex h-masthead shrink-0 items-center gap-2 px-3.5 text-base font-extrabold tracking-tight text-fg no-underline max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:self-start lg:h-strip lg:gap-2.5 lg:px-5"><img src="${assets.logo}" alt="" width="28" height="28" class="size-6 lg:size-7" />Forge</a>
+    ${renderActivityStrip(counts, activity, version)}
     ${renderMenuBar(current)}
   </header>`;
 
