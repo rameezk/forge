@@ -5,7 +5,7 @@ import { averageCpusBusy, formatCpusBusy, formatMemory, formatMinute, formatStep
 import { runOutcomeOf, runStateOf } from '../outcome.ts';
 import { across, down, renderFigure, renderLegend, renderTicks, showsBars, type Axis } from './box-charts.ts';
 import { CARD, WORKLOAD_TONE, type Rendered } from './shared.ts';
-import { workloadKindOf } from './workload-cell.ts';
+import { workloadKindOf } from '../workload-kind.ts';
 
 export interface BoxWorkload {
   runId: string;

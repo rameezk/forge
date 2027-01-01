@@ -1,22 +1,16 @@
 import { html, raw } from 'hono/html';
-import { hasUnbillableId, isGithubUrl, type RunFingerprint, type GenerationKind, type GenerationRecord, type HarnessEvent, type DispatchRecord, type DiagnosisRecord, DIAGNOSIS_CATEGORY_LABELS, type PullRequestRecord, type RunPullRequestWorkload, type RunCounters, type RunFigures, type RunRecord, type RunSkillLoad, type SkillCoverage, type Ticket, type TicketTitle } from '@forge/shared';
+import { isGithubUrl, type RunFingerprint, type GenerationRecord, type HarnessEvent, type DispatchRecord, type DiagnosisRecord, DIAGNOSIS_CATEGORY_LABELS, type PullRequestRecord, type RunPullRequestWorkload, type RunCounters, type RunFigures, type RunRecord, type RunSkillLoad, type SkillCoverage, type Ticket, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { cacheHitRate, formatBudget, formatCost, averageCpusBusy, formatCpusBusy, formatMemory, formatSpan, formatSpend, formatStepDuration, formatTime, formatTokens } from '../format.ts';
-import { isCall, traceOf } from '../trace.ts';
+import { cacheHitRate, formatCost, averageCpusBusy, formatCpusBusy, formatMemory, formatSpan, formatStepDuration, formatTime, formatTokens } from '../format.ts';
 import { renderTrace } from './trace.ts';
 import { summarizeSkillLoads, type SkillSummary } from '../skills.ts';
-import type { CallEfforts, RequestRecordView, ToolDefinition, WorkloadContext } from '../request-record.ts';
-import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, configuredEffort, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, SHORT_SHA_LENGTH, type Display, PAGE_TITLE, renderRunLead, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE, renderTicketSpecLine, renderOutcome, type RunPageReason } from './shared.ts';
-import { runOutcomeOf, runReasonOf, type RunOutcome, type RunReason } from '../outcome.ts';
+import type { ToolDefinition, WorkloadContext } from '../request-record.ts';
+import { transcriptTurnHref, type Downloads, type RunPage } from '../run-page.ts';
+import { LIST_PRICE_TITLE, UNBILLABLE_IDS_WARNING, unrecognizedModelWarning } from '../run-wording.ts';
+import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, SHORT_SHA_LENGTH, type Display, PAGE_TITLE, renderRunLead, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE, renderTicketSpecLine, renderOutcome } from './shared.ts';
+import type { RunOutcome } from '../outcome.ts';
 import { renderWorkloadCell } from './workload-cell.ts';
 import { renderWidget } from './widget.ts';
-import { anchorId, toolCallAnchor } from './transcript.ts';
-
-export const isSettled = (run: Pick<RunRecord, 'endTime' | 'costStatus'>): boolean =>
-  run.endTime !== null && run.costStatus !== 'pending';
-
-export const isRunPageSettled = (run: Pick<RunRecord, 'endTime' | 'costStatus'>, outcome: RunOutcome | null): boolean =>
-  isSettled(run) && outcome?.state !== 'running';
 
 const WARNING_CALLOUT = `${CALLOUT} bg-warning-soft text-warning`;
 
@@ -28,18 +22,13 @@ const renderCache = (run: RunRecord): Rendered =>
     ? NOT_RECORDED
     : html`${formatTokens(run.cacheReadTokens)} read / ${formatTokens(run.cacheWriteTokens)} write`;
 
-const renderListPriceTotal = (run: RunRecord, generations: GenerationRecord[]): Rendered => {
-  if (run.costStatus !== 'subscription') return '';
-  const priced = generations.flatMap(({ listPriceEquivalentUsd }) =>
-    listPriceEquivalentUsd === null ? [] : [listPriceEquivalentUsd],
-  );
-  if (priced.length === 0) return '';
-  const total = priced.reduce((sum, usd) => sum + usd, 0);
-  return html`<span data-list-price-equivalent title="What this workload would have cost at the model's list price. Not billed.">${formatCost(total)} list price${priced.length < generations.length ? html`<wbr>${PARTIAL_BADGE}` : ''}</span>`;
-};
+const renderListPriceTotal = ({ listPriceTotal }: RunPage): Rendered =>
+  listPriceTotal === null
+    ? ''
+    : html`<span data-list-price-equivalent title="${raw(LIST_PRICE_TITLE)}">${formatCost(listPriceTotal.usd)} list price${listPriceTotal.partial ? html`<wbr>${PARTIAL_BADGE}` : ''}</span>`;
 
-const renderListPriceEquivalent = (run: RunRecord, generations: GenerationRecord[]): Rendered => {
-  const total = renderListPriceTotal(run, generations);
+const renderListPriceEquivalent = (page: RunPage): Rendered => {
+  const total = renderListPriceTotal(page);
   return total === ''
     ? ''
     : html`<dt class="${META_TERM}">List-price equivalent</dt>
@@ -60,51 +49,22 @@ const renderProviders = (run: RunRecord, generations: GenerationRecord[]): Rende
   return settling ? html`<span class="${PENDING}">pending</span>` : NOT_RECORDED;
 };
 
-const sentEfforts = (calls: GenerationRecord[], efforts: CallEfforts): (string | undefined)[] => {
-  const seen = new Map<string | null, number>();
-  return calls.map(({ subagent }) => {
-    const index = seen.get(subagent) ?? 0;
-    seen.set(subagent, index + 1);
-    return efforts.get(subagent)?.[index];
-  });
-};
-
-const summaryEffort = (run: Pick<RunRecord, 'reasoningEffort'>, sent: (string | undefined)[]): string =>
-  sent.some((effort) => effort !== undefined && effort !== configuredEffort(run))
-    ? 'varied'
-    : configuredEffort(run);
-
-const renderUnbillableIds = (run: RunRecord, generations: GenerationRecord[]): Rendered =>
-  run.costStatus !== 'subscription' && generations.some(hasUnbillableId)
-    ? html`<p class="${WARNING_CALLOUT} mb-4" data-unbillable-ids>The harness returned ids that cannot be billed: some generations carry ids that are not OpenRouter generation ids, so their cost is unconfirmed.</p>`
+const renderUnbillableIds = ({ run, unbillable }: RunPage): Rendered =>
+  run.costStatus !== 'subscription' && unbillable
+    ? html`<p class="${WARNING_CALLOUT} mb-4" data-unbillable-ids>${UNBILLABLE_IDS_WARNING}</p>`
     : '';
 
 const renderUnrecognizedModel = (run: RunRecord): Rendered =>
   run.unrecognizedModel === null
     ? ''
-    : html`<p class="${WARNING_CALLOUT} mb-4" data-unrecognized-model>The pinned Claude Code does not recognize the model ${run.unrecognizedModel}, so this run may have had a smaller context window and output limit.</p>`;
+    : html`<p class="${WARNING_CALLOUT} mb-4" data-unrecognized-model>${unrecognizedModelWarning(run.unrecognizedModel)}</p>`;
 
-const renderExceeded = (run: RunRecord): Rendered => {
-  if (run.status !== 'exceeded' || run.endTime === null) return '';
-  if (run.exceededLimit === 'budget' && run.maxCostUsd !== null) {
-    return html`<p class="${WARNING_CALLOUT} mb-4" data-exceeded>Stopped at ${formatSpend(run.costUsd)} of a ${formatBudget(run.maxCostUsd)} budget</p>`;
-  }
-  if (run.exceededLimit === 'timeout' && run.timeoutSeconds !== null) {
-    const stoppedAfter = (Date.parse(run.endTime) - Date.parse(run.harnessStartTime ?? run.startTime)) / 1000;
-    return html`<p class="${WARNING_CALLOUT} mb-4" data-exceeded>Stopped after ${formatSpan(stoppedAfter)} of a ${formatSpan(run.timeoutSeconds)} timeout</p>`;
-  }
-  return '';
-};
+const renderExceeded = ({ stoppedNote }: RunPage): Rendered =>
+  stoppedNote === null ? '' : html`<p class="${WARNING_CALLOUT} mb-4" data-exceeded>${stoppedNote}</p>`;
 
 const META_TERM = 'text-muted';
 
 const META_VALUE = 'm-0 min-w-0 break-words tabular-nums';
-
-export interface Downloads {
-  transcript: boolean;
-  rawEvents: boolean;
-  requestRecord: boolean;
-}
 
 const DOWNLOADS: { key: keyof Downloads; path: string; label: string }[] = [
   { key: 'transcript', path: 'transcript.jsonl', label: 'Transcript' },
@@ -228,15 +188,11 @@ const renderFigureTiles = (run: RunRecord, figures: RunFigures | null): Rendered
     ${renderTile('killed-commands', 'Killed commands', figures === null ? absent : html`${figures.killedCommands}`, figures === null ? '' : html`out of memory`)}`;
 };
 
-const renderTiles = (
-  run: RunRecord,
-  generations: GenerationRecord[],
-  misses: number,
-  hasCalls: boolean,
-  pullRequest: PullRequestRecord | null,
-  figures: RunFigures | null,
-): Rendered => html`<div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:last-child]:col-span-2" data-tiles>
-    ${renderTile('cost', 'Cost', renderRunCost(run, generations.some(hasUnbillableId)), renderListPriceTotal(run, generations))}
+const renderTiles = (page: RunPage): Rendered => {
+  const { run, unbillable, pullRequest, figures, trace: { misses, calls } } = page;
+  const hasCalls = calls > 0;
+  return html`<div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:last-child]:col-span-2" data-tiles>
+    ${renderTile('cost', 'Cost', renderRunCost(run, unbillable), renderListPriceTotal(page))}
     ${renderTile('duration', 'Duration', html`<span data-duration>${renderDuration(run)}</span>`, run.endTime === null || run.timeoutSeconds === null ? '' : html`timeout ${formatSpan(run.timeoutSeconds)}`)}
     ${renderTile('tokens', 'Tokens', html`${formatTokens(run.inputTokens)} in`, html`${formatTokens(run.outputTokens)} out`)}
     ${renderTile('cache-hit', 'Cache hit', renderCacheHitRate(run), hasCalls ? html`${misses} ${misses === 1 ? 'miss' : 'misses'}` : '')}
@@ -244,6 +200,7 @@ const renderTiles = (
     ${renderTile('pull-request', 'Pull request', pullRequest === null ? html`<span class="${PENDING}">none</span>` : renderPullRequestValue(pullRequest))}
     ${renderFigureTiles(run, figures)}
   </div>`;
+};
 
 const renderSummary = (run: RunRecord, effort: string, outcome: RunOutcome | null, workload: RunPullRequestWorkload | null, dispatch: DispatchRecord | null, diagnosis: boolean, worker: string | null, timeZone: string): Rendered => html`<p class="m-0 mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[0.9rem]" data-summary>
     ${renderRunLead(run.status, outcome)}
@@ -254,14 +211,9 @@ const renderSummary = (run: RunRecord, effort: string, outcome: RunOutcome | nul
     ${renderTimestamp(run.startTime, timeZone)}
   </p>`;
 
-const renderRunDetails = (
-  run: RunRecord,
-  generations: GenerationRecord[],
-  workload: RunPullRequestWorkload | null,
-  skillLoads: RunSkillLoad[],
-  downloads: Downloads,
-  config: RunFingerprint | null,
-): Rendered => html`<details open class="${BLOCK} mb-4 border-line" data-run-details data-collapsed-on-phone>
+const renderRunDetails = (page: RunPage): Rendered => {
+  const { run, generations, workload, skillLoads, downloads, config } = page;
+  return html`<details open class="${BLOCK} mb-4 border-line" data-run-details data-collapsed-on-phone>
     <summary class="${DISCLOSURE}"><span class="${SECTION_TITLE}">Run details</span></summary>
     <dl class="m-0 grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-6 gap-y-2 border-t border-line px-4 py-3 text-[0.9rem]">
       <dt class="${META_TERM}">Harness</dt>
@@ -271,31 +223,14 @@ const renderRunDetails = (
       <dd class="${META_VALUE}">${renderProviders(run, generations)}</dd>
       <dt class="${META_TERM}">Cache</dt>
       <dd class="${META_VALUE}">${renderCache(run)}</dd>
-      ${renderListPriceEquivalent(run, generations)}
+      ${renderListPriceEquivalent(page)}
       ${renderCounters(run.counters)}
       ${renderSkills(skillLoads)}
       ${renderPullRequestWorkload(workload)}
       ${renderDownloads(run, downloads)}
     </dl>
   </details>`;
-
-const withInFlightCall = (runId: string, reason: RunReason | null, events: HarnessEvent[]): RunPageReason | null => {
-  const death = events.findLast((event) => event.type === 'result')?.signalDeath;
-  if (reason === null || death?.toolCallId == null) return reason;
-  const anchor = toolCallAnchor(events, death.toolCallId);
-  if (anchor === null) return reason;
-  const name = events.find((event) => event.type === 'tool_call' && event.id === death.toolCallId);
-  return {
-    ...reason,
-    toolCall: {
-      href: `/runs/${encodeURIComponent(runId)}/transcript#${anchorId(anchor)}`,
-      label: name?.type === 'tool_call' ? `${name.name} ${death.toolCallId}` : death.toolCallId,
-    },
-  };
 };
-
-const transcriptTurnHref = (runId: string, turn: number): string =>
-  `/runs/${encodeURIComponent(runId)}/transcript#event-${turn - 1}`;
 
 const renderEarlierDiagnosis = (diagnosis: DiagnosisRecord, timeZone: string): Rendered =>
   html`<li data-earlier-diagnosis><a href="/runs/${encodeURIComponent(diagnosis.runId)}" class="${LINK}">${renderClock(diagnosis.startedAt, timeZone)}</a> <span class="text-muted">${diagnosis.verdict === null ? diagnosis.state : DIAGNOSIS_CATEGORY_LABELS[diagnosis.verdict.category]}</span></li>`;
@@ -327,53 +262,31 @@ const renderDiagnosisOf = (diagnosisOf: DiagnosisRecord | null): Rendered =>
     ? ''
     : html`<p class="m-0 mt-2 text-[0.9rem]">Diagnosis of <a href="/runs/${encodeURIComponent(diagnosisOf.failedRunId)}" class="${LINK}" data-diagnosis-of>${diagnosisOf.failedRunId}</a></p>`;
 
-export const renderDetail = (
-  run: RunRecord,
-  ticketTitle: TicketTitle | null,
-  events: HarnessEvent[],
-  { context, efforts: recordedEfforts }: RequestRecordView,
-  generations: GenerationRecord[],
-  pullRequest: PullRequestRecord | null,
-  workload: RunPullRequestWorkload | null,
-  dispatch: DispatchRecord | null,
-  skillLoads: RunSkillLoad[],
-  downloads: Downloads,
-  config: RunFingerprint | null,
-  figures: RunFigures | null,
-  diagnoses: DiagnosisRecord[],
-  diagnosisOf: DiagnosisRecord | null,
-  display: Display,
-  now: number,
-): HtmlEscapedString | Promise<HtmlEscapedString> => {
+export const renderDetail = (page: RunPage, display: Display): HtmlEscapedString | Promise<HtmlEscapedString> => {
+  const { run, ticketTitle, events, context, workload, dispatch, diagnoses, diagnosisOf, outcome, live, reason, trace, effort } = page;
   const running = run.endTime === null;
-  const stopped = renderExceeded(run);
-  const outcome = runOutcomeOf(workload?.workload, dispatch ?? undefined);
-  const live = !isRunPageSettled(run, outcome);
-  const reason = withInFlightCall(run.id, runReasonOf(run, outcome), events);
   const subscription = run.costStatus === 'subscription';
-  const trace = traceOf(events, generations, subscription, running ? now : null);
-  const efforts = sentEfforts(generations.filter(isCall), recordedEfforts);
   const heading = ticketTitle?.title ?? run.worker;
   const body = html`<div class="flex flex-col gap-2 lg:grid lg:gap-x-6 lg:h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_minmax(0,1fr)]">
       <header class="min-w-0 lg:col-span-2" data-run-head>
         <p class="m-0 mb-4 text-[0.9rem]"><a href="/workloads" class="${LINK}">&larr; Workloads</a></p>
         <h1 class="${PAGE_TITLE} break-words">${heading}</h1>
         ${ticketTitle === null ? '' : renderTicketSpecLine(ticketTitle)}
-        ${renderSummary(run, summaryEffort(run, efforts), outcome, workload, dispatch, diagnosisOf !== null, ticketTitle === null ? null : run.worker, display.timeZone)}
+        ${renderSummary(run, effort, outcome, workload, dispatch, diagnosisOf !== null, ticketTitle === null ? null : run.worker, display.timeZone)}
         ${reason === null ? '' : renderReasonBlock(reason)}
         ${renderDiagnosisOf(diagnosisOf)}
         ${renderDiagnosis(run, diagnoses, display.timeZone)}
       </header>
       <div class="min-w-0 lg:min-h-0 lg:overflow-y-auto lg:pr-2" data-figures>
-        ${renderTiles(run, generations, trace.misses, trace.calls > 0, pullRequest, figures)}
-        ${stopped}
-        ${renderUnbillableIds(run, generations)}
+        ${renderTiles(page)}
+        ${renderExceeded(page)}
+        ${renderUnbillableIds(page)}
         ${renderUnrecognizedModel(run)}
-        ${renderRunDetails(run, generations, workload, skillLoads, downloads, config)}
+        ${renderRunDetails(page)}
         ${renderContext(context)}
         ${renderTrace(trace, subscription, run.id, running)}
       </div>
       <div class="min-w-0 lg:min-h-0">${renderWidget(run, events, display.timeZone)}</div>
     </div>`;
-  return layout(heading, null, live, display, body, 'desktop');
+  return layout(heading, null, live, display, body, 'desktop', `/next/runs/${encodeURIComponent(run.id)}`);
 };
