@@ -152,3 +152,10 @@ test('given tickets closed on three of the last seven days in the display time z
   ]);
   assert.match(body, /role="img" aria-label="Tickets landed on each of the last 7 days: Mon 1, Tue 0, Wed 0, Thu 1, Fri 0, Sat 0, Sun 2"/);
 });
+
+test('given nothing running and nothing queued, when the Overview is opened, then no empty row of squares indents the slot note', async () => {
+  const body = await overviewOf(Store.open(':memory:'), { maxConcurrent: 1 });
+
+  assert.match(textOf(body), /of 1 slot/);
+  assert.doesNotMatch(body, /<span aria-hidden="true" class="flex max-w-\[168px\][^"]*">\s*<\/span>/);
+});

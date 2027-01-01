@@ -54,10 +54,10 @@ const renderPersonPanel = ({ turns, counts }: WhoActs): Html =>
     ${TURNS.map(({ turn, anchor, label, tone, bar }) => renderFigure({ anchor, value: turns[turn], label, tone, extra: renderShare(turns[turn], counts.needsAPerson, bar) }))}
   </div>`);
 
-const renderSquares = (count: number, square: string): Html =>
-  html`<span aria-hidden="true" class="flex max-w-[168px] flex-wrap gap-[2.5px] lg:max-w-[220px] lg:gap-[3px]">${Array.from({ length: count }, () => html`<i class="block size-[7px] rounded-[2px] lg:size-2 ${square}"></i>`)}</span>`;
+const renderSquares = (count: number, square: string): Html | '' =>
+  count === 0 ? '' : html`<span aria-hidden="true" class="flex max-w-[168px] flex-wrap gap-[2.5px] lg:max-w-[220px] lg:gap-[3px]">${Array.from({ length: count }, () => html`<i class="block size-[7px] rounded-[2px] lg:size-2 ${square}"></i>`)}</span>`;
 
-const renderExtra = (content: Html): Html => html`<span class="mt-[5px] flex min-h-[18px] flex-wrap items-center gap-x-2 gap-y-1">${content}</span>`;
+const renderExtra = (content: Html | ''): Html => html`<span class="mt-[5px] flex min-h-[18px] flex-wrap items-center gap-x-2 gap-y-1">${content}</span>`;
 
 const renderForgePanel = ({ running, totals }: Board, { waitingForSlot }: WhoActs, runningLimit: number): Html =>
   renderPanel('forge', FORGE, html`<div class="grid grid-cols-3 gap-3">
