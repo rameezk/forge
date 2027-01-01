@@ -152,7 +152,7 @@ const ran = (store: Store, id: string, title: string, cpus: number): void => {
 };
 
 for (const width of [320, 390, 1280]) {
-  test(`given workloads with long names, when the Box tab is opened ${width}px wide, then the two lists sit ${width < 640 ? 'one under the other' : 'side by side'}, nothing widens the page and tapping an entry opens its run`, async ({ dashboard, page }) => {
+  test(`given workloads with long names, when the Box tab is opened ${width}px wide, then the two lists sit ${width < 768 ? 'one under the other' : 'side by side'}, nothing widens the page and tapping an entry opens its run`, async ({ dashboard, page }) => {
     sampled(dashboard.store, 0, 0.4);
     ran(dashboard.store, 'first', 'Carry-one-name-across-a-ticket-without-a-single-space-to-break-on-anywhere', 3);
     ran(dashboard.store, 'second', 'A shorter title', 2);
@@ -163,7 +163,7 @@ for (const width of [320, 390, 1280]) {
     const lists = page.locator('[data-heaviest]');
     await expect(lists).toHaveCount(2);
     const [memory, cpu] = (await Promise.all((await lists.all()).map(async (list) => (await list.boundingBox())!))) as [{ x: number; y: number; width: number; height: number }, { x: number; y: number; width: number; height: number }];
-    if (width < 640) {
+    if (width < 768) {
       expect(cpu.x).toBe(memory.x);
       expect(cpu.y).toBeGreaterThanOrEqual(memory.y + memory.height);
     } else {

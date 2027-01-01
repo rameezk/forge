@@ -2,7 +2,7 @@ import { html } from 'hono/html';
 import { DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, type DiagnosisCategory, type ListPriceEquivalent, type RunRecord, type DispatchState, type PullRequestWorkloadRecord, type RunPullRequestWorkload, type DispatchRecord, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { ANY_TIME, ANY_TIME_LABEL, currentRange, filterWorkloads, isFiltered, paginate, RANGE_PRESETS, STATUSES, type Page, workloadsHref, type WorkloadFilter } from '../workload-filter.ts';
-import { renderWorkloadCell } from './workload-cell.ts';
+import { renderWorkloadCell, type RunNames } from './workload-cell.ts';
 import { formatCost, formatTotal, isSubscription, pendingCount, totalCost, totalUnconfirmedEstimate } from '../format.ts';
 import { type Rendered, renderRunCost, SUBSCRIPTION_BADGE, PARTIAL_BADGE, TD, NUMERIC, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, CLICKABLE_ROW, STRETCHED_LINK, LINK, configuredEffort, renderTimestamp, renderDuration, renderRunLead, renderCacheHitRate, NUMERIC_WRAPPING, layout, renderTile, pendingBadge, renderUnconfirmedTotal, renderRangePresets, CHIP, CHIP_CURRENT, CHIP_IDLE } from './shared.ts';
 import { reasonLine, runOutcomeOf, runReasonOf, runStateOf, type RunOutcome } from '../outcome.ts';
@@ -194,12 +194,9 @@ export const renderList = (
   filter: WorkloadFilter,
   requestedPage: number,
   equivalents: Map<string, ListPriceEquivalent>,
-  pullRequestWorkloads: ReadonlyMap<string, RunPullRequestWorkload>,
-  dispatches: ReadonlyMap<string, DispatchRecord>,
-  diagnoses: ReadonlySet<string>,
+  { pullRequestWorkloads, dispatches, diagnoses, titles }: RunNames,
   categories: ReadonlyMap<string, DiagnosisCategory>,
   cohorts: ReadonlyMap<string, string>,
-  titles: ReadonlyMap<string, TicketTitle>,
   display: Display,
   now: number,
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {

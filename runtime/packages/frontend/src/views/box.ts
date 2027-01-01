@@ -18,7 +18,7 @@ export interface BoxView {
   samples: BoxSample[];
   now: number;
   span: BoxSpan;
-  ran: FiguredRun[];
+  figuredRuns: FiguredRun[];
   names: RunNames;
 }
 
@@ -152,7 +152,7 @@ const renderDisk = (reading: 'space' | 'inodes', label: string, { latest, recent
   });
 };
 
-export const renderBoxReadings = ({ latest, samples, now, span, ran, names }: BoxView, timeZone: string, hrefOfSpan: (span: BoxSpan['key']) => string): Rendered => {
+export const renderBoxReadings = ({ latest, samples, now, span, figuredRuns, names }: BoxView, timeZone: string, hrefOfSpan: (span: BoxSpan['key']) => string): Rendered => {
   if (latest === null) return html`<p class="${EMPTY}" data-empty>The box has not been sampled yet.</p>`;
   const recent = samples.filter(({ sampledAt }) => Date.parse(sampledAt) >= now - BOX_HISTORY_MS);
   const readings: Readings = { latest, recent, now, old: isOldSample(latest, now) };
@@ -165,5 +165,5 @@ export const renderBoxReadings = ({ latest, samples, now, span, ran, names }: Bo
     </div>
     <div class="mt-5">${renderPresetChips('Range', BOX_SPANS, span.key, hrefOfSpan)}</div>
     ${renderBoxCharts(samples, latest, now, timeZone, span)}
-    ${renderHeaviest(ran, latest, names, span)}`;
+    ${renderHeaviest(figuredRuns, latest, names, span)}`;
 };

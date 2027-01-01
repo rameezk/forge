@@ -257,9 +257,8 @@ export const createApp = ({
     const shown = displayOf(c);
     const at = clock();
     const now = at.toISOString();
-    const { pullRequestWorkloads, dispatches, diagnoses, titles } = runNamesAt(now);
     const categories = store.diagnoses.latestDiagnosisCategories(now);
-    return c.html(renderList(store.runs.listRuns(), parseWorkloadFilter(c.req.query()), parsePage(c.req.query()), store.runs.listPriceEquivalents(), pullRequestWorkloads, dispatches, diagnoses, categories, store.runs.runCohorts(), titles, shown, at.getTime()));
+    return c.html(renderList(store.runs.listRuns(), parseWorkloadFilter(c.req.query()), parsePage(c.req.query()), store.runs.listPriceEquivalents(), runNamesAt(now), categories, store.runs.runCohorts(), shown, at.getTime()));
   });
 
   const queryOf = (query: Record<string, string>): InsightsQuery => {
@@ -310,7 +309,7 @@ export const createApp = ({
       const span = boxSpanOf(query.span);
       const since = new Date(now - span.ms).toISOString();
       const samples = store.box.samplesSince(since);
-      return c.html(renderBox({ latest: store.box.latestSample(), samples, now, span, ran: store.runs.listFiguredRunsSince(since), names: runNamesAt(new Date(now).toISOString()) }, query, shown));
+      return c.html(renderBox({ latest: store.box.latestSample(), samples, now, span, figuredRuns: store.runs.listFiguredRunsSince(since), names: runNamesAt(new Date(now).toISOString()) }, query, shown));
     }
     if (query.tab === 'risk') {
       const options = store.grades.riskOptions();
