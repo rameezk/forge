@@ -4,8 +4,7 @@ import { streamSSE } from 'hono/streaming';
 import { aggregateRisk, autoMergeStatus, holdsNewWork, type DiskReading, summarizeRisk, type DispatchOrder, type ManagedRepositoriesView, type QueueSettings, INSIGHT_KIND_FILTERS, noFailures, rawEventsRef, readQueue, DEFAULT_QUIET_PERIOD_SECONDS, QUEUE_PATH, requestRecordRef, UNKNOWN_COHORT, type InsightsFilter, type RunPullRequestWorkload, type AutoMergeStatus, type RunRecord, type Store } from '@forge/shared';
 import { mountApi } from './api.ts';
 import { assetPath } from './assets.ts';
-import { readRequestRecord } from './request-record.ts';
-import type { TranscriptSource } from './transcript.ts';
+import { isDownloadable, type TranscriptSource } from './transcript.ts';
 import { renderTicketAttempts } from './views/attempts.ts';
 import { boardPage, type BoardPageSettings } from './views/board.ts';
 import { parseTranscriptShow, renderFullTranscript } from './views/full-transcript.ts';
@@ -16,11 +15,13 @@ import { isOldSample } from './views/box.ts';
 import type { RunNames } from './views/workload-cell.ts';
 import { boxSpanOf, parseBoxSpan } from './views/box-charts.ts';
 import { boxWorkloadOf, type BoxWorkload } from './views/box-workloads.ts';
-import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
+import { renderDetail } from './views/run.ts';
+import { isRunPageSettled, readRunPage } from './run-page.ts';
 import { NAV_PAGES } from './views/shared.ts';
 import type { AssetHrefs, NextAssetHrefs, Display, NextDisplay, Activity } from './display.ts';
 import { readWhoActs } from './who-acts.ts';
 import { overviewPage } from './views/next/overview.ts';
+import { nextRunPage } from './views/next/run.ts';
 import { runOutcomeOf, type RunOutcome } from './outcome.ts';
 import type { DeployStatus } from './deploy-status.ts';
 import { attentionItems, type AttentionInput } from './attention.ts';
@@ -37,10 +38,12 @@ const COHORT_PAGE = new RegExp(`^/cohorts/(?:${UNKNOWN_COHORT}|[0-9a-f]{64})(?:\
 
 const VERSION_ATTRIBUTE = / data-version="[^"]*"/;
 
+const NEXT_RUN_PAGE = /^\/next\/runs\/([^/?]+)(?:\?.*)?$/;
+
 const DETAIL_PAGE = /^\/runs\/([^/?]+)(?:\/transcript)?(?:\?.*)?$/;
 
-const runOfDetailPage = (page: string): string | undefined => {
-  const encoded = DETAIL_PAGE.exec(page)?.[1];
+const runOfPage = (pattern: RegExp, page: string): string | undefined => {
+  const encoded = pattern.exec(page)?.[1];
   if (encoded === undefined) return undefined;
   try {
     return decodeURIComponent(encoded);
@@ -167,7 +170,9 @@ export const createApp = ({
     if (path === QUEUE_PATH) return pageCheck(queueDigest);
     if (path === '/insights' && new URL(page, 'http://dashboard').searchParams.get('tab') === 'box') return pageCheck(() => isOldSample(store.box.latestSample(), clock().getTime()));
     if (NAV_PAGES.has(path) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return pageCheck();
-    const runId = runOfDetailPage(page);
+    const nextRunId = runOfPage(NEXT_RUN_PAGE, page);
+    if (nextRunId !== undefined) return store.runs.getRun(nextRunId) === undefined ? undefined : pageCheck(() => outcomeOfRun(nextRunId)?.state);
+    const runId = runOfPage(DETAIL_PAGE, page);
     if (runId === undefined || store.runs.getRun(runId) === undefined) return undefined;
     return () => {
       const run = store.runs.getRun(runId);
@@ -250,6 +255,14 @@ export const createApp = ({
   };
 
   app.get('/next', (c) => c.html(overviewPage(nextDisplayOf(c))));
+
+  app.get('/next/runs/:id', (c) => {
+    const shown = nextDisplayOf(c);
+    const run = store.runs.getRun(c.req.param('id'));
+    if (run === undefined) return c.notFound();
+    const at = clock();
+    return c.html(nextRunPage(readRunPage(store, transcripts, run, at), shown, at.getTime()));
+  });
 
   app.get(QUEUE_PATH, (c) => {
     const shown = displayOf(c);
@@ -396,25 +409,11 @@ export const createApp = ({
     return c.html(renderTicketAttempts(ticket, attempts, ticketTitle, shown));
   });
 
-  const downloadable = (ref: string | null): ref is string =>
-    ref !== null && (transcripts.size(ref) ?? 0) > 0;
-
-  const downloadsOf = (run: RunRecord): Downloads => ({
-    transcript: downloadable(run.transcriptRef),
-    rawEvents: downloadable(rawEventsRef(run.id)),
-    requestRecord: downloadable(requestRecordRef(run.id)),
-  });
-
   app.get('/runs/:id', (c) => {
     const shown = displayOf(c);
     const run = store.runs.getRun(c.req.param('id'));
     if (run === undefined) return c.notFound();
-    const events =
-      run.transcriptRef === null ? [] : transcripts.read(run.transcriptRef);
-    const record = readRequestRecord((visit) => transcripts.scanRecords(requestRecordRef(run.id), visit));
-    const at = clock();
-    const now = at.toISOString();
-    return c.html(renderDetail(run, store.workloads.ticketTitleOfRun(run.id), events, record, store.runs.listGenerations(run.id), store.workloads.pullRequestOfRun(run.id), store.workloads.pullRequestWorkloadOfRun(run.id, now), store.workloads.dispatchOfRun(run.id, now), store.runs.listSkillLoads(run.id), downloadsOf(run), store.runs.getFingerprint(run.id), store.runs.figuresOfRun(run.id), store.diagnoses.diagnosesOf(run.id, now), store.diagnoses.diagnosisOfRun(run.id, now), shown, at.getTime()));
+    return c.html(renderDetail(readRunPage(store, transcripts, run, clock()), shown));
   });
 
   app.get('/runs/:id/transcript', (c) => {
@@ -429,7 +428,7 @@ export const createApp = ({
     app.get(path, (c) => {
       const run = store.runs.getRun(c.req.param('id'));
       const ref = run === undefined ? null : refOf(run);
-      if (!downloadable(ref)) return c.notFound();
+      if (!isDownloadable(transcripts, ref)) return c.notFound();
       return c.body(transcripts.stream(ref), 200, {
         'Content-Type': 'application/x-ndjson; charset=utf-8',
         'Content-Disposition': `attachment; filename="${ref}"`,

@@ -77,6 +77,9 @@ export const readRequestRecord = (
 
 export const DEFAULT_EFFORT = 'default';
 
+export const configuredEffort = (run: { reasoningEffort: string | null }): string =>
+  run.reasoningEffort ?? DEFAULT_EFFORT;
+
 export type CallEfforts = ReadonlyMap<string | null, readonly string[]>;
 
 const KNOWN_EFFORTS = new Set(['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
