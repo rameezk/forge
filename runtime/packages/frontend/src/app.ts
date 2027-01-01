@@ -244,6 +244,7 @@ export const createApp = ({
       ...displayOf(c),
       assets: nextAssets,
       activity: activityAt(now),
+      box: store.box.latestSample(),
       counts: readWhoActs(store, boardSettings, now).counts,
     };
   };

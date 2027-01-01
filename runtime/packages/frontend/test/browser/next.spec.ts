@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import type { Store } from '@forge/shared';
+import type { BoxSample, Store } from '@forge/shared';
 import { expect, test } from './dashboard.ts';
 
 test.use({ viewport: { width: 1728, height: 1000 }, colorScheme: 'light' });
@@ -239,6 +239,80 @@ test('given /next on a phone, when the operator follows the deploy failure mark 
   const tabs = await boxOf(page.getByRole('navigation', { name: 'Main' }));
   await expect(page).toHaveURL('/next#deploy-error');
   expect((await boxOf(page.locator('#deploy-error'))).y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
+});
+
+const boxSample = (fields: Partial<BoxSample> = {}): BoxSample => ({
+  sampledAt: new Date().toISOString(),
+  workloadMemory: { usedBytes: 5.9 * 1024 ** 3, limitBytes: 6.1 * 1024 ** 3 },
+  memory: null,
+  cpuTotals: null,
+  cpu: 1,
+  nixMemoryBytes: null,
+  killTotals: null,
+  killedCommands: 0,
+  killedBuilds: 0,
+  cpus: null,
+  disk: { space: 0.09, inodes: 0.13 },
+  ...fields,
+});
+
+const meterTracks = async (page: Page) => {
+  const boxes = await Promise.all((await page.getByRole('contentinfo').locator('[data-reading] [data-meter]').all()).map(boxOf));
+  return { count: boxes.length, starts: new Set(boxes.map((box) => box.x)).size, widths: new Set(boxes.map((box) => box.width)).size, shortest: Math.min(...boxes.map((box) => box.width)) };
+};
+
+const expectEvenMeters = async (page: Page) => {
+  const { shortest, ...tracks } = await meterTracks(page);
+  expect(tracks).toEqual({ count: 4, starts: 1, widths: 1 });
+  expect(shortest).toBeGreaterThanOrEqual(30);
+};
+
+const readingValues = (page: Page) => page.getByRole('contentinfo').locator('[data-reading] [data-value]');
+
+test('given samples on a phone, when /next is opened, then the page footer holds the four readings', async ({ dashboard, page }) => {
+  dashboard.store.box.recordSample(boxSample());
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto('/next');
+
+  await expect(readingValues(page)).toHaveText(['100%', '5.9/6.1 GiB', '9% free', '13% free']);
+  for (const value of await readingValues(page).all()) await expect(value).toBeVisible();
+  await expectEvenMeters(page);
+  expect(await sidewaysOverflow(page)).toBe(0);
+});
+
+for (const [width, height, rail] of [[1024, 700, 216], [1728, 1000, 216], [3840, 1500, 240]] as const) {
+  test(`given samples and the forge commit ${width} wide, when /next is opened, then the foot of the rail shows every reading in its colour without scrolling`, async ({ dashboard, page }) => {
+    dashboard.store.box.recordSample(boxSample());
+    dashboard.setDeployStatus({ forge: 'a'.repeat(40), upstream: 'rameezk/forge', upstreamHead: 'b'.repeat(40), behind: 3, error: 'building the system failed' });
+    await page.setViewportSize({ width, height });
+    await page.goto('/next');
+    await fontsReady(page);
+
+    await expectRail(page, rail, height);
+    await expectEvenMeters(page);
+    const values = await readingValues(page).all();
+    for (const [index, colour] of ['rgb(236, 238, 242)', 'rgb(236, 238, 242)', 'rgb(255, 141, 133)', 'rgb(235, 196, 106)'].entries()) {
+      await expect(values[index]!).toHaveCSS('color', colour);
+      await expect(values[index]!).toBeInViewport({ ratio: 1 });
+    }
+    const footer = page.getByRole('contentinfo');
+    expect(await footer.evaluate((element) => [element.scrollHeight - element.clientHeight, element.scrollWidth - element.clientWidth])).toEqual([0, 0]);
+    for (const value of values) expect(await value.evaluate((element) => element.getClientRects().length)).toBe(1);
+  });
+}
+
+test('given /next is open, when the box records a new sample, then the rail shows its readings without a reload', async ({ dashboard, page }) => {
+  dashboard.store.box.recordSample(boxSample({ sampledAt: new Date(Date.now() - 60_000).toISOString() }));
+  await page.goto('/next');
+  await expect(page.getByRole('status')).toHaveText('Live');
+  await page.evaluate(() => {
+    (globalThis as unknown as { unreloaded: boolean }).unreloaded = true;
+  });
+
+  dashboard.store.box.recordSample(boxSample({ cpu: 0.25 }));
+
+  await expect(readingValues(page).first()).toHaveText('25%');
+  expect(await page.evaluate(() => (globalThis as unknown as { unreloaded?: boolean }).unreloaded)).toBe(true);
 });
 
 const seedCounts = (store: Store) =>
