@@ -261,10 +261,10 @@ export const createApp = ({
   });
 
   app.get('/next/runs/:id', (c) => {
-    const shown = nextDisplayOf(c);
     const run = store.runs.getRun(c.req.param('id'));
     if (run === undefined) return c.notFound();
     const at = clock();
+    const shown = nextDisplayOf(c, readWhoActs(store, boardSettings, at), at);
     return c.html(nextRunPage(readRunPage(store, transcripts, run, at), shown, at.getTime()));
   });
 
