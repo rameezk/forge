@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { boxReadingOf, diskReadingOf, errorMessage, Store, type BoxReading, type CpuTotals, type DiskReading } from '@forge/shared';
+import { boxReadingOf, diskReadingOf, errorMessage, Store, type BoxReading, type BoxSample, type CpuTotals, type DiskReading, type KillTotal, type KillTotals } from '@forge/shared';
 import { stateDirOf } from './workload.ts';
 
 export interface BoxSampleSeams {
@@ -17,13 +17,28 @@ const busyShareBetween = (earlier: CpuTotals | null | undefined, later: CpuTotal
   return total > 0 && busy >= 0 ? Math.min(1, busy / total) : null;
 };
 
+const killedSince = (earlier: KillTotal, later: KillTotal): number => later.total - (earlier.countedBy === later.countedBy ? earlier.total : 0);
+
+const killedBetween = (earlier: KillTotals | null | undefined, later: KillTotals): Pick<BoxSample, 'killedCommands' | 'killedBuilds'> => {
+  if (!earlier) return { killedCommands: 0, killedBuilds: 0 };
+  const killedBuilds = killedSince(earlier.nix, later.nix);
+  return { killedCommands: Math.max(0, killedSince(earlier.slice, later.slice) - killedBuilds), killedBuilds };
+};
+
 export const main = async (env: NodeJS.ProcessEnv, { reading = boxReadingOf(), disk, now = () => new Date().toISOString() }: BoxSampleSeams = {}): Promise<number> => {
   const store = Store.open(join(stateDirOf(env), 'forge.db'));
   try {
     const sampledAt = now();
-    const figures = reading();
-    const cpu = busyShareBetween(store.box.latestSample()?.cpuTotals, figures.cpuTotals);
-    store.box.recordSample({ sampledAt, ...figures, cpu, disk: (disk ?? diskReadingOf(stateDirOf(env)))() });
+    const { killTotals, ...figures } = reading();
+    const previous = store.box.latestSample();
+    store.box.recordSample({
+      sampledAt,
+      ...figures,
+      cpu: busyShareBetween(previous?.cpuTotals, figures.cpuTotals),
+      killTotals,
+      ...killedBetween(previous?.killTotals, killTotals),
+      disk: (disk ?? diskReadingOf(stateDirOf(env)))(),
+    });
     store.box.deleteSamplesBefore(new Date(Date.parse(sampledAt) - KEPT_FOR_MS).toISOString());
     return 0;
   } finally {
