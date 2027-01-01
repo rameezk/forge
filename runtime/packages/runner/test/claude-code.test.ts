@@ -73,6 +73,7 @@ interface Scenario {
   pause?: { after: string; ms: number };
   rewrite?: (stream: string) => string;
   lateRequestsMs?: number;
+  rewriteIndex?: (index: string) => string;
   requests?: Record<string, unknown>;
   toolsDie?: boolean;
   stderr?: string;
@@ -124,6 +125,7 @@ const runClaude = async ({
   rewrite,
   requests = {},
   lateRequestsMs,
+  rewriteIndex,
   toolsDie,
   stderr,
 }: Scenario): Promise<Outcome> => {
@@ -141,6 +143,9 @@ const runClaude = async ({
   const bodies = join(stateDir, 'recorded-bodies');
   if (existsSync(join(recorded, 'bodies'))) {
     cpSync(join(recorded, 'bodies'), bodies, { recursive: true });
+  }
+  if (rewriteIndex !== undefined) {
+    writeFileSync(join(bodies, 'index.jsonl'), rewriteIndex(readFileSync(join(bodies, 'index.jsonl'), 'utf8')));
   }
   for (const [file, body] of Object.entries(requests)) {
     writeFileSync(join(bodies, file), JSON.stringify(body));
@@ -972,6 +977,18 @@ test('given a claude-code worker whose request bodies are still being written wh
 
   assert.equal(code, 0);
   assert.deepEqual(requestScopes(requestRecord), ['parent', 'parent', 'parent']);
+});
+
+test('given a claude-code worker whose request bodies take more than 2 seconds to finish and whose index claims when the wait began, when its workload runs, then the run succeeds, waiting no longer than 2 seconds for each and recording none', async () => {
+  const { code, requestRecord } = await runClaude({
+    fixture: 'compaction',
+    requests: requestsFor('compaction'),
+    lateRequestsMs: 10_000,
+    rewriteIndex: (index) => index.replaceAll('{"', '{"awaitedSince":1e300,"'),
+  });
+
+  assert.equal(code, 0);
+  assert.deepEqual(requestScopes(requestRecord), []);
 });
 
 test('given a claude-code worker on a recording where a subagent compacted its context and its request bodies were recorded, when its workload runs, then the compaction request is recorded under that subagent\'s scope in generation order', async () => {

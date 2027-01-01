@@ -179,7 +179,6 @@ interface IndexEntry {
   response_file?: unknown;
   query_source?: unknown;
   model?: unknown;
-  awaitedSince?: number;
 }
 
 interface Recorded {
@@ -236,6 +235,7 @@ class RecordedBodies {
   readonly #dir: string;
   readonly #entries = new Map<string, IndexEntry>();
   readonly #compactions: IndexEntry[] = [];
+  readonly #awaitedSince = new Map<unknown, number>();
   #offset = 0;
   #closed = false;
 
@@ -252,15 +252,11 @@ class RecordedBodies {
     return this.#awaits(this.#entries.get(messageId));
   }
 
-  compactionAwaitsRequest(): boolean {
-    this.#refresh();
-    return this.#awaits(this.#compactions[0]);
-  }
-
   #awaits(entry: IndexEntry | undefined): boolean {
     if (this.#closed || entry === undefined || !nonEmpty(entry.request_file)) return false;
-    entry.awaitedSince ??= Date.now();
-    if (Date.now() - entry.awaitedSince >= REQUEST_BODY_GRACE_MS) return false;
+    const since = this.#awaitedSince.get(entry.message_id) ?? Date.now();
+    this.#awaitedSince.set(entry.message_id, since);
+    if (Date.now() - since >= REQUEST_BODY_GRACE_MS) return false;
     return this.#requestOf(entry) === null;
   }
 
@@ -269,12 +265,14 @@ class RecordedBodies {
     return this.#compactions.length > 0;
   }
 
-  peekCompaction(): Recorded | null {
+  peekCompaction(): Recorded | 'awaiting-request' | null {
     this.#refresh();
     const entry = this.#compactions[0];
     if (entry === undefined) return null;
     const recorded = this.#recorded(entry);
-    if (recorded !== null) this.#compactions.shift();
+    if (recorded === null) return null;
+    if (this.#awaits(entry)) return 'awaiting-request';
+    this.#compactions.shift();
     return recorded;
   }
 
@@ -607,8 +605,8 @@ class ClaudeCodeStream implements HarnessStream {
   async *#releaseCompaction(
     entry: Extract<Entry, { kind: 'compaction' }>,
   ): AsyncGenerator<HarnessEvent, boolean> {
-    if (this.#bodies.compactionAwaitsRequest()) return false;
     const recorded = this.#bodies.peekCompaction();
+    if (recorded === 'awaiting-request') return false;
     if (recorded === null) {
       this.#compactionSince ??= Date.now();
       if (this.#expired(this.#compactionSince)) {
