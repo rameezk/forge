@@ -26,7 +26,7 @@ const seed = (store: Store) => poll(store, [ticket(1), ticket(2), ticket(3)]);
 
 const rows = (page: Page) =>
   page.locator('[data-queue-entry]').evaluateAll((entries) =>
-    entries.map((entry) => `${entry.querySelector('[data-queue-position]')!.textContent} ${entry.querySelector('a')!.textContent}`),
+    entries.map((entry) => `${entry.querySelector('[data-queue-position]')?.textContent ?? ''} ${entry.querySelector('a')!.textContent}`),
   );
 
 const sidewaysOverflow = (page: Page) => page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth);
@@ -133,3 +133,24 @@ test('given an entry that unblocks other tickets, when the page is opened on a d
   expect(chain!.x).toBeGreaterThan(title!.x + title!.width - 1);
   expect(await sidewaysOverflow(page)).toBe(0);
 });
+
+for (const [screen, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]] as const) {
+  test(`given a blocker not handed off, when it is handed off while the Queue page is open on a ${screen}, then it and its chain move into the numbered entries`, async ({ page, dashboard }) => {
+    const { store } = dashboard;
+    const blocker = issue(9, 'a-repository-with-a-very-long-name-that-cannot-break');
+    const held = titled(2, 'Show the chains behind each entry, with a title long enough to wrap on a narrow phone screen', issue(1), blocker);
+    poll(store, [{ ...titled(1, 'Read the queue'), forgeReady: false }, held]);
+    await page.setViewportSize(viewport);
+    await page.goto('/queue');
+    await expect(page.locator('#live')).toHaveAttribute('data-state', 'live');
+    await expect(page.locator('[data-queue-blockers] h2')).toHaveText(['Not handed off', 'Outside forge']);
+    expect(await sidewaysOverflow(page)).toBe(0);
+
+    poll(store, [titled(1, 'Read the queue'), held]);
+
+    await expect(page.locator('[data-queue-blockers] h2')).toHaveText(['Outside forge']);
+    await expect.poll(() => rows(page).then((all) => all[0])).toBe('1 #1');
+    await expect(page.locator('[data-queue] [data-queue-node]').filter({ hasText: 'Show the chains' }).first()).toBeAttached();
+    expect(await sidewaysOverflow(page)).toBe(0);
+  });
+}

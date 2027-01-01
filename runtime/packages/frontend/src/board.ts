@@ -1,4 +1,4 @@
-import { certainUrgencies, dispatchOrder, dispatchRefOf, newestClosedFirst, oldestFirst, ticketKey, type ClosedTicket, type ConflictResolutionRecord, type DisplayedUrgencyGrade, type DispatchOrder, type DispatchOrdering, type DispatchRecord, type FailingGate, type PullRequestWorkloadRecord, type RecordedRiskGrade, type RefinementRequest, type RepositoryFrontier, type RevisionRecord, type RunRecord, type SpecRef, type Store, type Ticket, type UrgencyAttempt } from '@forge/shared';
+import { certainUrgencies, dispatchOrder, dispatchRefOf, dispatchStanding, newestClosedFirst, oldestFirst, ticketKey, type ClosedTicket, type ConflictResolutionRecord, type DisplayedUrgencyGrade, type DispatchOrder, type DispatchOrdering, type DispatchRecord, type FailingGate, type PullRequestWorkloadRecord, type RecordedRiskGrade, type RefinementRequest, type RepositoryFrontier, type RevisionRecord, type RunRecord, type SpecRef, type Store, type Ticket, type UrgencyAttempt } from '@forge/shared';
 import { NO_REVIEW, pullRequestReviews, type PullRequestReviews, type PullRequestReviewSettings, type PullRequestRisk } from './pull-request-review.ts';
 
 export const STAGES = ['to-refine', 'blocked', 'ready-for-human', 'ready-for-agent', 'waiting-for-slot', 'running', 'in-review', 'failed', 'done'] as const;
@@ -98,12 +98,8 @@ const specBandsOf = (stages: BoardStages): SpecBand[] => {
 const stageOf = (ticket: Ticket, dispatch: DispatchRecord | undefined): Exclude<Stage, 'to-refine' | 'running' | 'done'> => {
   if (ticket.blocked) return 'blocked';
   if (ticket.forHuman) return 'ready-for-human';
-  if (dispatch?.state === 'failed') return 'failed';
-  if (dispatch?.state === 'done') {
-    const state = dispatch.pullRequest?.state;
-    if (state === 'open') return 'in-review';
-    if (state === 'closed') return 'failed';
-  }
+  const standing = dispatchStanding(dispatch);
+  if (standing !== null) return standing;
   return ticket.forgeReady ? 'waiting-for-slot' : 'ready-for-agent';
 };
 

@@ -1,7 +1,7 @@
 import { html } from 'hono/html';
 import { scaleLinear } from 'd3-scale';
 import type { BoxSample } from '@forge/shared';
-import { formatMinute, partsIn } from '../format.ts';
+import { formatMinute, gib, partsIn } from '../format.ts';
 import { CARD, type Rendered } from './shared.ts';
 
 export const BOX_CHARTS_MS = 24 * 60 * 60 * 1000;
@@ -174,8 +174,6 @@ const renderCpuChart = (samples: BoxSample[], latest: BoxSample, axis: Axis): Re
 };
 
 const GIB = 1024 ** 3;
-
-const gib = (bytes: number): string => (bytes / GIB).toFixed(1);
 
 const PARTS = [
   { series: 'workloads', label: 'Workloads', key: 'h-2.5 bg-series-1', fill: 'fill-series-1' },

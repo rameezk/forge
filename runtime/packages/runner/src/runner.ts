@@ -10,6 +10,7 @@ import {
   type RunTicket,
   type Runs,
   type TokenUsage,
+  type WorkloadReading,
   countEvent,
   noCounters,
   notOpenRouterIdReason,
@@ -46,6 +47,7 @@ export interface RunWorkloadOptions {
   secrets?: () => readonly string[];
   ticket?: RunTicket;
   forgeGitSha?: string | null;
+  reading?: WorkloadReading;
 }
 
 export interface WorkloadResult {
@@ -161,8 +163,19 @@ export const runWorkload = async (
     unrecognizedModel: null,
     counters: null,
   });
+  const recordFigures = (): void => {
+    try {
+      const figures = options.reading?.();
+      if (figures) runs.recordFigures(id, figures);
+    } catch (error) {
+      process.stderr.write(`run ${id}: could not record its figures: ${errorMessage(error)}\n`);
+    }
+  };
   const stopHeartbeat = startHeartbeat(
-    () => runs.touchRun(id, now()),
+    () => {
+      runs.touchRun(id, now());
+      recordFigures();
+    },
     (error) =>
       process.stderr.write(
         `run ${id}: could not refresh its heartbeat: ${errorMessage(error)}\n`,
@@ -321,6 +334,7 @@ export const runWorkload = async (
     fingerprint?.finish();
     stopTimeout();
     stopHeartbeat();
+    recordFigures();
     await transcript.close();
     rawEvents.close();
     requestRecord.close();

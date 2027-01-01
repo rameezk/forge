@@ -1,5 +1,6 @@
 import { certainUrgencies, rankDispatches, type DispatchOrder, type DispatchRaises, type DispatchRanking, type DispatchRef } from './dispatch-order.ts';
-import { ticketKey } from './dispatch.ts';
+import { ticketKey, type DispatchRecord } from './dispatch.ts';
+import { blockersOutside, type QueueBlocker } from './queue-blockers.ts';
 import { awaitsStart, unblockChains, type Unblocked } from './queue-chains.ts';
 import type { RepositoryFrontier, Ticket } from './frontier.ts';
 import type { ConflictResolutionRecord } from './conflict-resolution.ts';
@@ -54,6 +55,7 @@ export interface Queue {
   entries: (QueueEntry & { reason: string; wait: QueueWait | null } & Unblocked)[];
   reviewLimitAfter: number | null;
   held: (QueueEntry & { holds: QueueHold[] } & Unblocked)[];
+  blockers: QueueBlocker[];
   assigned: RepositoryTicket[];
 }
 
@@ -117,10 +119,9 @@ const declares = (
   trigger: 'ticket' | 'feedback' | 'conflict',
 ): boolean => Object.hasOwn(repositories, name) && repositories[name]?.on?.[trigger] !== undefined;
 
-const runningDispatches = (store: Store, now: string): Set<string> =>
+const runningDispatches = (latestDispatches: readonly DispatchRecord[]): Set<string> =>
   new Set(
-    store.workloads
-      .listDispatches(now)
+    latestDispatches
       .filter(({ state }) => state === 'running')
       .map(({ repository, number }) => ticketKey(repository, number)),
   );
@@ -184,6 +185,7 @@ const runningWork = (
   store: Store,
   titles: ReadonlyMap<string, string>,
   closes: ReadonlyMap<string, readonly number[]>,
+  latestDispatches: readonly DispatchRecord[],
   now: string,
   unblocked: (work: Pick<QueueEntry, 'kind' | 'repository' | 'number'>) => Unblocked,
 ): Queue['running'] => {
@@ -197,7 +199,7 @@ const runningWork = (
       startedAt,
     }));
   return [
-    ...store.workloads.listDispatches(now).map(({ repository, number, url, state, startedAt }) => ({
+    ...latestDispatches.map(({ repository, number, url, state, startedAt }) => ({
       work: {
         kind: 'dispatch' as const,
         repository,
@@ -274,7 +276,8 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
         declares(settings, repository, 'feedback') && !resolving.has(ticketKey(repository, number)),
     );
   const frontier = store.frontier.listFrontier();
-  const running = runningDispatches(store, now);
+  const latestDispatches = store.workloads.listDispatches(now);
+  const running = runningDispatches(latestDispatches);
   const { tickets, assigned, compare, raisesOf } = readyTickets(store, settings, frontier, running);
   const titles = knownTitles(store, frontier);
   const closes = store.workloads.closesByPullRequest();
@@ -289,9 +292,10 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
     ...tickets.map((ticket): QueueEntry => ({ kind: 'dispatch', ...ticket, urgency: store.urgency.currentGrade(ticket.repository, ticket.number) })),
   ];
   const holdsOf = holdsOn(settings, frontier);
-  const chainsBehind = unblockChains(frontier, running, compare);
-  const unblocked = ({ kind, repository, number }: Pick<QueueEntry, 'kind' | 'repository' | 'number'>) =>
-    chainsBehind(repository, kind === 'dispatch' ? [number] : (closes.get(ticketKey(repository, number)) ?? []));
+  const chains = unblockChains(frontier, running, compare);
+  const ticketsOf = ({ kind, repository, number }: Pick<QueueEntry, 'kind' | 'repository' | 'number'>) =>
+    kind === 'dispatch' ? [number] : (closes.get(ticketKey(repository, number)) ?? []);
+  const unblocked = (work: Pick<QueueEntry, 'kind' | 'repository' | 'number'>) => chains.behind(work.repository, ticketsOf(work));
   const startable: QueueEntry[] = [];
   const held: Queue['held'] = [];
   for (const entry of entries) {
@@ -299,8 +303,12 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
     if (holds.length === 0) startable.push(entry);
     else held.push({ ...entry, holds, ...unblocked(entry) });
   }
+  const current = runningWork(store, titles, closes, latestDispatches, now, unblocked);
+  const inQueue = new Set(
+    [...current, ...entries].flatMap((work) => ticketsOf(work).map((number) => ticketKey(work.repository, number))),
+  );
   return {
-    running: runningWork(store, titles, closes, now, unblocked),
+    running: current,
     entries: withWaits(store, settings, now, startable).map((entry) => ({
       ...entry,
       reason: reasonFor(entry, settings, raisesOf, now),
@@ -308,6 +316,7 @@ export const readQueue = (store: Store, settings: QueueSettings, now: string): Q
     })),
     reviewLimitAfter: reviewLimitAfter(store, settings, now, startable),
     held,
+    blockers: blockersOutside(frontier, chains, inQueue, titles, latestDispatches),
     assigned,
   };
 };

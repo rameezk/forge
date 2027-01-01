@@ -30,6 +30,12 @@ export interface RunCounters {
   compactions: number;
 }
 
+export interface RunFigures {
+  peakMemoryBytes: number;
+  cpuTimeUsec: number;
+  killedCommands: number;
+}
+
 export interface RunRecord {
   id: string;
   worker: string;

@@ -536,3 +536,94 @@ test('given a held ticket and a held revision that others wait on, when the queu
     ],
   );
 });
+
+const groups = ({ blockers }: Queue): [string, string, Chain][] =>
+  blockers.map(({ state, ticket: blocker, unblocks }) => [state, blocker === null ? 'unreadable' : `${blocker.repository}#${blocker.number}`, chain(unblocks)]);
+
+test('given queued tickets blocked by a ticket in review, a failed one, an assigned one, one not handed off and ones forge cannot read, when the queue is read, then each blocker is in its own group in that order with what it holds up behind it', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [
+    ticket(1, { forgeReady: false }),
+    ticket(2, { assignees: [{ login: 'octocat', avatarUrl: '' }] }),
+    ticket(3, { forgeReady: false }),
+    ticket(4, { forgeReady: false }),
+    ticket(11, waitsOn(1)),
+    ticket(12, waitsOn(2)),
+    ticket(13, waitsOn(3)),
+    ticket(14, waitsOn(4)),
+    ticket(15, { blocked: true, unreadableBlockers: 1 }),
+    ticket(16, waitsOn(['elsewhere', 9])),
+    ticket(17, waitsOn(15)),
+  ]);
+  leaveOpenPullRequest(store, 4);
+  start(store, 3);
+  store.workloads.endDispatch(store.workloads.listDispatches(NOW).find(({ number }) => number === 3)!.id, { state: 'failed', reason: 'errored', detail: 'boom' }, NOW);
+
+  const queue = readQueue(store, settings(), NOW);
+
+  assert.deepEqual(groups(queue), [
+    ['in-review', 'forge#4', { 'forge#14': {} }],
+    ['failed', 'forge#3', { 'forge#13': {} }],
+    ['person', 'forge#2', { 'forge#12': {} }],
+    ['not-handed-off', 'forge#1', { 'forge#11': {} }],
+    ['outside', 'rameezk/elsewhere#9', { 'forge#16': {} }],
+    ['outside', 'unreadable', { 'forge#15': { 'forge#17': {} } }],
+  ]);
+  assert.deepEqual(summary(queue), []);
+});
+
+test('given a blocker not handed off, when a maintainer hands it off and the next sync polls its repository, then it and its chain move into the numbered entries', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1, { forgeReady: false }), ticket(2, waitsOn(1))]);
+  assert.deepEqual(groups(readQueue(store, settings(), NOW)), [['not-handed-off', 'forge#1', { 'forge#2': {} }]]);
+
+  poll(store, 'forge', [ticket(1), ticket(2, waitsOn(1))]);
+  const queue = readQueue(store, settings(), NOW);
+
+  assert.deepEqual(chains(queue), [['forge#1', { 'forge#2': {} }]]);
+  assert.deepEqual(groups(queue), []);
+});
+
+test('given blockers that are running, held, closed by a due revision or queued behind another, when the queue is read, then none is listed as a blocker outside the queue', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2, { forgeReady: false }), ticket(3, waitsOn(1)), ticket(4, waitsOn(3, 2))]);
+  poll(store, 'dotfiles', [ticket(5), ticket(6, waitsOn(['dotfiles', 5]))], ['no required checks']);
+  start(store, 1);
+  watch(store, 'forge', 50, { closes: [2], feedbackAt: '2026-09-29T11:00:00.000Z' });
+
+  assert.deepEqual(groups(readQueue(store, settings(), NOW)), []);
+});
+
+test('given blockers for a person, not handed off, awaiting approval again and unlabelled, when the queue is read, then each says what would clear it', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [
+    ticket(1, { forHuman: true, forgeReady: false }),
+    ticket(2, { assignees: [{ login: 'octocat', avatarUrl: '' }] }),
+    ticket(3, { forgeReady: false }),
+    ticket(4, { forgeReady: false, awaitingRedispatch: true }),
+    ticket(10, waitsOn(1, 2, 3, 4, 5)),
+  ]);
+
+  assert.deepEqual(
+    readQueue(store, settings(), NOW).blockers.map(({ ticket: blocker, state, clears }) => [blocker?.number, state, clears]),
+    [
+      [1, 'person', 'Clears when a person finishes it and closes it'],
+      [2, 'person', 'Assigned to octocat; clears when it is closed or unassigned and handed off'],
+      [3, 'not-handed-off', 'Apply forge:ready to hand it off'],
+      [4, 'not-handed-off', 'Needs approving again: a maintainer removes and reapplies ready-for-agent'],
+      [5, 'not-handed-off', 'Label it ready-for-agent, then apply forge:ready'],
+    ],
+  );
+});
+
+test('given a failed blocker that is no longer labelled ready-for-agent, when the queue is read, then it is Failed and says to label it again before retrying', () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(2, waitsOn(1))]);
+  start(store, 1);
+  store.workloads.endDispatch(store.workloads.listDispatches(NOW)[0]!.id, { state: 'failed', reason: 'errored', detail: 'boom' }, NOW);
+
+  assert.deepEqual(
+    readQueue(store, settings(), NOW).blockers.map(({ state, clears }) => [state, clears]),
+    [['failed', 'Label it ready-for-agent, then apply forge:ready to retry']],
+  );
+});

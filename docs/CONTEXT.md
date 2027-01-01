@@ -315,7 +315,7 @@ A `ready-for-agent` ticket labelled `forge:ready` that forge has not started yet
 _Avoid_: pending, waiting
 
 **Queue**:
-The work forge has yet to start: the conflict resolutions and revisions that are due and the queued tickets, in the order forge will start them. A queued ticket with open blockers has no position in that order and is shown behind each of its blockers. Work with no open blocker whose repository is stopped has no position either, and is listed as Held with what stops it. Diagnoses and assigned tickets are never in it.
+The work forge has yet to start: the conflict resolutions and revisions that are due and the queued tickets, in the order forge will start them. A queued ticket with open blockers has no position in that order and is shown behind each of its blockers. Work with no open blocker whose repository is stopped has no position either, and is listed as Held with what stops it. A blocker that is neither running nor in the queue is listed after these with what it holds up and what would clear it, grouped as In review, Failed, Waiting on a person, Not handed off or Outside forge. Diagnoses and assigned tickets are never in it.
 _Avoid_: up next, backlog
 
 **Blocked**:

@@ -1,6 +1,6 @@
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { Store } from '@forge/shared';
+import { Store, type RunFigures, type WorkloadReading } from '@forge/shared';
 import { runWorkload, type LookUpModel } from '../src/index.ts';
 import {
   aWorker,
@@ -731,4 +731,66 @@ test('given a worker with no timeout and a workspace whose setup never finishes,
 
   assert.equal(run?.status, 'error');
   assert.equal(run?.error, 'setup did not finish within 0.2s, stuck in the clone');
+});
+
+const beatingRun = async (t: TestContext, readings: WorkloadReading) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const store = Store.open(':memory:');
+  let clock = '2026-09-21T10:00:00.000Z';
+  const beats: { aliveAt: string | null; figures: RunFigures | null }[] = [];
+  const harness = fakeHarness(
+    [message({ generationId: 'gen-a' }), result({ status: 'success' })],
+    {
+      beforeEach: (index) => {
+        clock = index === 0 ? '2026-09-21T10:00:20.000Z' : '2026-09-21T10:00:40.000Z';
+        t.mock.timers.tick(20_000);
+        beats.push({ aliveAt: store.runs.getRun('run-1')?.aliveAt ?? null, figures: store.runs.figuresOfRun('run-1') });
+      },
+    },
+  );
+
+  await runWorkload({
+    runs: store.runs,
+    harness,
+    worker: aWorker(),
+    openTranscript: arrayTranscripts().open,
+    openRawEvents: discardLines,
+    openRequestRecord: discardLines,
+    openWorkspace: () => ({ workDir: '/work/run-1', instruction: STANDING_INSTRUCTION }),
+    now: () => clock,
+    newId: () => 'run-1',
+    reading: readings,
+    ...withoutModelEntry,
+  });
+  return { store, beats };
+};
+
+test('given a workload whose memory rises and falls and that has a command killed, when it ends, then its run holds the highest memory reading, its CPU time and the kill, including what happened after the last heartbeat', async (t) => {
+  const readings = [
+    { memoryBytes: 300, cpuTimeUsec: 1_000, killedCommands: 0 },
+    { memoryBytes: 900, cpuTimeUsec: 2_000, killedCommands: 0 },
+    { memoryBytes: 100, cpuTimeUsec: 3_000, killedCommands: 1 },
+  ];
+
+  const { store, beats } = await beatingRun(t, () => readings.shift()!);
+
+  assert.deepEqual(beats.map(({ figures }) => figures?.peakMemoryBytes), [300, 900]);
+  assert.deepEqual(store.runs.figuresOfRun('run-1'), { peakMemoryBytes: 900, cpuTimeUsec: 3_000, killedCommands: 1 });
+});
+
+test('given a box reading that fails, when the runner refreshes its heartbeat, then the heartbeat is still refreshed, the workload carries on and no figure is recorded', async (t) => {
+  const stderr: string[] = [];
+  t.mock.method(process.stderr, 'write', (line: string) => {
+    stderr.push(line);
+    return true;
+  });
+
+  const { store, beats } = await beatingRun(t, () => {
+    throw new Error('EACCES: memory.current');
+  });
+
+  assert.deepEqual(beats.map(({ aliveAt }) => aliveAt), ['2026-09-21T10:00:20.000Z', '2026-09-21T10:00:40.000Z']);
+  assert.equal(store.runs.getRun('run-1')?.status, 'success');
+  assert.equal(store.runs.figuresOfRun('run-1'), null);
+  assert.match(stderr.join(''), /run run-1: could not record its figures: EACCES: memory\.current/);
 });

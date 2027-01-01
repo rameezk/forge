@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { Store, errorMessage, type RunRecord, type RunTicket } from '@forge/shared';
+import { Store, errorMessage, workloadReadingOf, type RunRecord, type RunTicket, type WorkloadReading } from '@forge/shared';
 import { setupTimeoutOf, sharedMemoryMaxOf, type RuntimeConfig } from './config.ts';
 import type { Worker, Workspace } from './harness.ts';
 import { withContext } from './prompts.ts';
@@ -57,6 +57,7 @@ export interface LaunchOptions {
   secrets?: () => readonly string[];
   runId?: string;
   box?: Box;
+  reading?: WorkloadReading;
   log?: (line: string) => void;
 }
 
@@ -92,6 +93,7 @@ export const launchWorkload = async ({
   secrets = () => [],
   runId = randomUUID(),
   box = thisBox(),
+  reading = workloadReadingOf(),
   log = console.error,
 }: LaunchOptions): Promise<LaunchResult> => {
   const stateDir = stateDirOf(env);
@@ -142,6 +144,7 @@ export const launchWorkload = async ({
       newId: () => runId,
       lookUpModel,
       secrets: runSecrets,
+      reading,
       forgeGitSha: env.FORGE_GIT_SHA === undefined || env.FORGE_GIT_SHA === '' ? null : env.FORGE_GIT_SHA,
       ...(ticket === undefined ? {} : { ticket }),
     });
