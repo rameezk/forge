@@ -85,6 +85,7 @@ const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 const MAX_REQUEST_BYTES = 32 * 1024 * 1024;
 
 const BODIES_POLL_MS = 20;
+const REQUEST_BODY_GRACE_MS = 2_000;
 
 const SYNTHETIC_MODEL = '<synthetic>';
 
@@ -178,6 +179,7 @@ interface IndexEntry {
   response_file?: unknown;
   query_source?: unknown;
   model?: unknown;
+  awaitedSince?: number;
 }
 
 interface Recorded {
@@ -235,9 +237,31 @@ class RecordedBodies {
   readonly #entries = new Map<string, IndexEntry>();
   readonly #compactions: IndexEntry[] = [];
   #offset = 0;
+  #closed = false;
 
   constructor(dir: string) {
     this.#dir = dir;
+  }
+
+  close(): void {
+    this.#closed = true;
+  }
+
+  awaitsRequest(messageId: string): boolean {
+    this.#refresh();
+    return this.#awaits(this.#entries.get(messageId));
+  }
+
+  compactionAwaitsRequest(): boolean {
+    this.#refresh();
+    return this.#awaits(this.#compactions[0]);
+  }
+
+  #awaits(entry: IndexEntry | undefined): boolean {
+    if (this.#closed || entry === undefined || !nonEmpty(entry.request_file)) return false;
+    entry.awaitedSince ??= Date.now();
+    if (Date.now() - entry.awaitedSince >= REQUEST_BODY_GRACE_MS) return false;
+    return this.#requestOf(entry) === null;
   }
 
   hasUnclaimedCompactions(): boolean {
@@ -273,7 +297,12 @@ class RecordedBodies {
 
   request(messageId: string): unknown {
     this.#refresh();
-    const file = nonEmpty(this.#entries.get(messageId)?.request_file);
+    const entry = this.#entries.get(messageId);
+    return entry === undefined ? null : this.#requestOf(entry);
+  }
+
+  #requestOf(entry: IndexEntry): unknown {
+    const file = nonEmpty(entry.request_file);
     if (file === null || basename(file) !== file) return null;
     const text = readRegularFile(join(this.#dir, file), MAX_REQUEST_BYTES);
     return text === null ? null : parseJson(text);
@@ -475,6 +504,7 @@ class ClaudeCodeStream implements HarnessStream {
   }
 
   async *#finish(): AsyncGenerator<HarnessEvent> {
+    this.#bodies.close();
     this.#endAll('the end of the stream');
     yield* this.#drainAll();
     while (this.malformed === null && this.#bodies.hasUnclaimedCompactions()) {
@@ -571,12 +601,13 @@ class ClaudeCodeStream implements HarnessStream {
     const complete =
       turn.end !== null ||
       (recorded.contentBlocks > 0 && recorded.contentBlocks <= turn.blocks);
-    return complete ? recorded : undefined;
+    return complete && !this.#bodies.awaitsRequest(turn.messageId) ? recorded : undefined;
   }
 
   async *#releaseCompaction(
     entry: Extract<Entry, { kind: 'compaction' }>,
   ): AsyncGenerator<HarnessEvent, boolean> {
+    if (this.#bodies.compactionAwaitsRequest()) return false;
     const recorded = this.#bodies.peekCompaction();
     if (recorded === null) {
       this.#compactionSince ??= Date.now();

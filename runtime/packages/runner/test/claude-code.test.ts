@@ -72,6 +72,7 @@ interface Scenario {
   indexAs?: 'fifo' | 'symlink';
   pause?: { after: string; ms: number };
   rewrite?: (stream: string) => string;
+  lateRequestsMs?: number;
   requests?: Record<string, unknown>;
   toolsDie?: boolean;
   stderr?: string;
@@ -122,6 +123,7 @@ const runClaude = async ({
   pause,
   rewrite,
   requests = {},
+  lateRequestsMs,
   toolsDie,
   stderr,
 }: Scenario): Promise<Outcome> => {
@@ -149,6 +151,7 @@ const runClaude = async ({
       ...claudeReplay(fixture, claudeRecord),
       FAKE_CLAUDE_STREAM: stream,
       FAKE_CLAUDE_BODIES: bodies,
+      ...(lateRequestsMs === undefined ? {} : { FAKE_CLAUDE_LATE_REQUESTS_MS: String(lateRequestsMs) }),
       ...(lingerMs === undefined ? {} : { FAKE_CLAUDE_LINGER_MS: String(lingerMs) }),
       ...(stderr === undefined ? {} : { FAKE_CLAUDE_STDERR: stderr }),
       ...(indexAs === 'fifo' ? { FAKE_CLAUDE_MKFIFO: commandPath('mkfifo') } : {}),
@@ -954,6 +957,17 @@ test('given a claude-code worker on a recording where claude compacted its conte
   const { code, requestRecord } = await runClaude({
     fixture: 'compaction',
     requests: requestsFor('compaction'),
+  });
+
+  assert.equal(code, 0);
+  assert.deepEqual(requestScopes(requestRecord), ['parent', 'parent', 'parent']);
+});
+
+test('given a claude-code worker whose request bodies are still being written when their responses are recorded, when its workload runs, then the request record still holds one request line per generation', async () => {
+  const { code, requestRecord } = await runClaude({
+    fixture: 'compaction',
+    requests: requestsFor('compaction'),
+    lateRequestsMs: 200,
   });
 
   assert.equal(code, 0);
