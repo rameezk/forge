@@ -13,7 +13,9 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const daysBefore = (days: number): string => new Date(Date.parse(NOW) - days * DAY).toISOString();
 
-const figures = (usedBytes: number, cpuTotals = { busy: 0, total: 0 }) => ({ workloadMemory: { usedBytes, limitBytes: 6000 }, memory: { usedBytes: 9000, totalBytes: 16_000 }, nixMemoryBytes: 300, cpus: 4, cpuTotals });
+const killsOf = (slice: number, nix: number, countedBy = 'first-boot') => ({ slice: { total: slice, countedBy }, nix: { total: nix, countedBy } });
+
+const figures = (usedBytes: number, cpuTotals = { busy: 0, total: 0 }) => ({ workloadMemory: { usedBytes, limitBytes: 6000 }, memory: { usedBytes: 9000, totalBytes: 16_000 }, nixMemoryBytes: 300, cpus: 4, cpuTotals, kills: killsOf(0, 0) });
 
 const holding = (usedBytes: number): BoxReading => () => figures(usedBytes);
 
@@ -76,4 +78,31 @@ test('given Nix builds holding memory on a box with four CPUs, when the job runs
   await sample(stateDir, NOW, 4700);
 
   assert.deepEqual(samplesIn(t, stateDir, 'workload_memory_bytes, nix_memory_bytes, cpu_count'), [{ workload_memory_bytes: 4700, nix_memory_bytes: 300, cpu_count: 4 }]);
+});
+
+const killsSavedAfter = async (t: TestContext, ...readings: ReturnType<typeof killsOf>[]) => {
+  const stateDir = stateDirOf(t);
+  for (const [minute, kills] of readings.entries()) {
+    await main({ FORGE_STATE_DIR: stateDir }, { reading: () => ({ ...figures(1), kills }), now: () => new Date(Date.parse(NOW) + minute * 60_000).toISOString() });
+  }
+  return samplesIn(t, stateDir, 'killed_commands AS commands, killed_builds AS builds').map((row) => Object.values(row));
+};
+
+test('given a command and then a Nix build are killed, when the job runs after each, then each is saved once, by what was killed, on the sample that first saw it', async (t) => {
+  assert.deepEqual(await killsSavedAfter(t, killsOf(0, 0), killsOf(1, 0), killsOf(1, 0), killsOf(2, 1), killsOf(2, 1)), [[0, 0], [1, 0], [0, 0], [0, 1], [0, 0]]);
+});
+
+test('given kills counted before the first sample, when the job first runs, then none is saved as new', async (t) => {
+  assert.deepEqual(await killsSavedAfter(t, killsOf(3, 1), killsOf(3, 1)), [[0, 0], [0, 0]]);
+});
+
+test('given a restart sets the kernel\'s counts back to zero, when the job runs, then no kill is saved again, and one since the restart is saved even if the count is no higher than before', async (t) => {
+  assert.deepEqual(await killsSavedAfter(t, killsOf(0, 0), killsOf(2, 1), killsOf(0, 0, 'second-boot')), [[0, 0], [1, 1], [0, 0]]);
+  assert.deepEqual(await killsSavedAfter(t, killsOf(2, 1), killsOf(2, 1, 'second-boot')), [[0, 0], [1, 1]]);
+});
+
+test('given only the Nix daemon starts again, when the job runs, then the builds it killed before are saved neither again nor as commands', async (t) => {
+  const restarted = { slice: { total: 2, countedBy: 'first-boot' }, nix: { total: 0, countedBy: 'restarted' } };
+
+  assert.deepEqual(await killsSavedAfter(t, killsOf(0, 0), killsOf(2, 2), restarted), [[0, 0], [0, 2], [0, 0]]);
 });

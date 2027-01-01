@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface WorkloadMemory {
@@ -16,12 +16,23 @@ export interface BoxMemory {
   totalBytes: number;
 }
 
+export interface KillTotal {
+  total: number;
+  countedBy: string | null;
+}
+
+export interface KillTotals {
+  slice: KillTotal;
+  nix: KillTotal;
+}
+
 export interface BoxFigures {
   workloadMemory: WorkloadMemory;
   nixMemoryBytes: number;
   memory: BoxMemory;
   cpus: number;
   cpuTotals: CpuTotals;
+  kills: KillTotals;
 }
 
 export type BoxReading = () => BoxFigures;
@@ -66,6 +77,13 @@ const memoryInUseOf = (read: CgroupReader): number => {
   return Math.max(0, Number(read('memory.current')) - droppable);
 };
 
+const killedIn = (read: CgroupReader): number => countOf(read('memory.events'), 'oom_kill');
+
+const killTotalOf = (cgroup: string, bootId: string): KillTotal => ({
+  total: killedIn(cgroupReaderOf(cgroup)),
+  countedBy: `${bootId}:${statSync(cgroup).ino}`,
+});
+
 const cpusOf = (stat: string): number => stat.match(/^cpu\d+ /gm)?.length ?? 0;
 
 const heldByStarted = (cgroup: string): number => (existsSync(cgroup) ? memoryInUseOf(cgroupReaderOf(cgroup)) : 0);
@@ -75,7 +93,13 @@ export const boxReadingOf = (cgroupRoot = '/sys/fs/cgroup', procRoot = '/proc'):
   const read = cgroupReaderOf(slice);
   const limit = read('memory.max');
   const stat = readFileSync(join(procRoot, 'stat'), 'utf8');
+  const bootId = readFileSync(join(procRoot, 'sys', 'kernel', 'random', 'boot_id'), 'utf8').trim();
+  const daemon = join(slice, NIX_DAEMON);
   return {
+    kills: {
+      slice: killTotalOf(slice, bootId),
+      nix: existsSync(daemon) ? killTotalOf(daemon, bootId) : { total: 0, countedBy: null },
+    },
     cpuTotals: cpuTotalsOf(stat),
     cpus: cpusOf(stat),
     memory: boxMemoryOf(readFileSync(join(procRoot, 'meminfo'), 'utf8')),
@@ -83,7 +107,7 @@ export const boxReadingOf = (cgroupRoot = '/sys/fs/cgroup', procRoot = '/proc'):
       usedBytes: memoryInUseOf(read),
       limitBytes: limit === 'max' ? null : Number(limit),
     },
-    nixMemoryBytes: heldByStarted(join(slice, NIX_DAEMON)),
+    nixMemoryBytes: heldByStarted(daemon),
   };
 };
 
@@ -102,6 +126,6 @@ export const workloadReadingOf = (cgroupRoot = '/sys/fs/cgroup', procRoot = '/pr
   return {
     memoryBytes: memoryInUseOf(read),
     cpuTimeUsec: countOf(read('cpu.stat'), 'usage_usec'),
-    killedCommands: countOf(read('memory.events'), 'oom_kill'),
+    killedCommands: killedIn(read),
   };
 };
