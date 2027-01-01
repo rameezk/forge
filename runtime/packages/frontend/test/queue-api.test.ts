@@ -9,7 +9,7 @@ test('given nothing running or waiting, when the queue route is requested, then 
   const res = await appOver(Store.open(':memory:'), undefined, { clock: () => NOW }).request('/api/queue');
 
   assert.equal(res.status, 200);
-  assert.deepEqual((await res.json()) as QueueView, { dashboard: '/queue', running: [], entries: [], reviewLimitAfter: null, held: [], blockers: [] });
+  assert.deepEqual((await res.json()) as QueueView, { dashboard: '/queue', newWorkHeld: null, running: [], entries: [], reviewLimitAfter: null, held: [], blockers: [] });
 });
 
 const seedQueue = (): Store => {
@@ -92,3 +92,16 @@ test('given running, numbered, held and blocked work and a review limit reached 
   );
   assert.deepEqual(linksIn(page.match(/<section data-queue-blockers="not-handed-off"[\s\S]*?<\/section>/)![0].split('<details')[0]!), [issueUrl('forge', 8)]);
 });
+
+for (const [held, space, expected] of [['a low disk is holding new work', 0.09, { reason: 'low-disk' }], ['there is enough free disk', 0.1, null]] as const) {
+  test(`given ${held}, when the queue route is read, then it says whether new work is held and the entries keep their numbers`, async () => {
+    const store = Store.open(':memory:');
+    poll(store, 'forge', [ticket(1), ticket(2)]);
+    const app = appOver(store, undefined, { ...EVERY_WORKER, disk: () => ({ space, inodes: 0.5 }) });
+
+    const queue = (await (await app.request('/api/queue')).json()) as QueueView;
+
+    assert.deepEqual(queue.newWorkHeld, expected);
+    assert.deepEqual(queue.entries.map(({ position, number }) => [position, number]), [[1, 1], [2, 2]]);
+  });
+}

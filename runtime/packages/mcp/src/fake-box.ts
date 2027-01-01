@@ -19,7 +19,7 @@ export class FakeBox implements Box {
   readonly #queue: QueueView;
   #failure: string | null = null;
 
-  constructor({ tickets = [], running = { dispatches: [], revisions: [], conflictResolutions: [] }, managed = [], frontier = [], repositories = [], queue = { dashboard: QUEUE_PATH, running: [], entries: [], reviewLimitAfter: null, held: [], blockers: [] } }: FakeBoxState = {}) {
+  constructor({ tickets = [], running = { dispatches: [], revisions: [], conflictResolutions: [] }, managed = [], frontier = [], repositories = [], queue = { dashboard: QUEUE_PATH, newWorkHeld: null, running: [], entries: [], reviewLimitAfter: null, held: [], blockers: [] } }: FakeBoxState = {}) {
     this.#tickets = tickets;
     this.#running = running;
     this.#managed = managed;

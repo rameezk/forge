@@ -167,8 +167,9 @@ const queueWork = ({ kind, repository, number, url, title, urgency, unblocks, un
   unblockedCount,
 });
 
-export const queueView = ({ running, entries, reviewLimitAfter, held, blockers }: Queue): QueueView => ({
+export const queueView = ({ newWorkHeld, running, entries, reviewLimitAfter, held, blockers }: Queue): QueueView => ({
   dashboard: QUEUE_PATH,
+  newWorkHeld,
   running: running.map(queueWork),
   entries: entries.map((entry, index) => ({ position: index + 1, ...queueWork(entry), reason: entry.reason, wait: entry.wait })),
   reviewLimitAfter,

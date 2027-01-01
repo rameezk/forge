@@ -44,9 +44,16 @@ test('given the MCP server, when a client lists its tools, then the tools that l
   }
 });
 
+test('given the MCP server, when a client lists its tools, then the queue tool says that nothing in the queue starts while new work is held', async () => {
+  const { tools } = await (await connected(new FakeBox())).listTools();
+
+  assert.match(tools.find(({ name }) => name === 'queue')?.description ?? '', /While newWorkHeld is not null, nothing in the queue starts/);
+});
+
 test('given a fake box with a queue, when a client calls the queue tool, then the result is what the box answered with its dashboard link made absolute', async () => {
   const queue: QueueView = {
     dashboard: '/queue',
+    newWorkHeld: { reason: 'low-disk' },
     running: [],
     entries: [
       { position: 1, kind: 'dispatch', repository: 'forge', number: 7, url: 'https://github.com/rameezk/forge/issues/7', title: 'Read the queue', urgency: null, reason: 'Oldest first; open 1 day', wait: null, unblocks: [], unblockedCount: 0 },
@@ -66,7 +73,7 @@ test('given a fake box with nothing running or waiting, when a client calls the 
   const result = await (await connected(new FakeBox())).callTool({ name: 'queue', arguments: {} });
 
   assert.notEqual(result.isError, true);
-  assert.deepEqual(JSON.parse((result.content as { text: string }[])[0]!.text), { dashboard: 'http://box.test/queue', running: [], entries: [], reviewLimitAfter: null, held: [], blockers: [] });
+  assert.deepEqual(JSON.parse((result.content as { text: string }[])[0]!.text), { dashboard: 'http://box.test/queue', newWorkHeld: null, running: [], entries: [], reviewLimitAfter: null, held: [], blockers: [] });
 });
 
 test('given a fake box and GitHub, when a client calls claim, then the operator is assigned and the result carries the prompt', async () => {

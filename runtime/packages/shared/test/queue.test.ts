@@ -21,6 +21,7 @@ const settings = (overrides: Partial<QueueSettings> = {}): QueueSettings => ({
   maxOpenPullRequests: null,
   order: 'urgency',
   quietPeriodSeconds: 600,
+  disk: () => ({ space: 1, inodes: 1 }),
   ...overrides,
 });
 
@@ -626,4 +627,22 @@ test('given a failed blocker that is no longer labelled ready-for-agent, when th
     readQueue(store, settings(), NOW).blockers.map(({ state, clears }) => [state, clears]),
     [['failed', 'Label it ready-for-agent, then apply forge:ready to retry']],
   );
+});
+
+for (const [scarce, free] of [['space', { space: 0.09, inodes: 0.5 }], ['inodes', { space: 0.5, inodes: 0.09 }]] as const) {
+  test(`given less than 10% of the disk's ${scarce} is free, when the queue is read, then new work is held for the low disk and the entries are unchanged`, () => {
+    const store = Store.open(':memory:');
+    poll(store, 'forge', [ticket(1), ticket(2)]);
+
+    const queue = readQueue(store, settings({ disk: () => free }), NOW);
+
+    assert.deepEqual(queue.newWorkHeld, { reason: 'low-disk' });
+    assert.deepEqual(queue.entries, readQueue(store, settings(), NOW).entries);
+  });
+}
+
+test('given 10% of both space and inodes is free, when the queue is read, then new work is not held', () => {
+  const queue = readQueue(Store.open(':memory:'), settings({ disk: () => ({ space: 0.1, inodes: 0.1 }) }), NOW);
+
+  assert.equal(queue.newWorkHeld, null);
 });

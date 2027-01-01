@@ -231,9 +231,9 @@ const leaveOpenPullRequest = (store: Store, number: number): void => {
   store.workloads.endDispatch(start.started, { state: 'done', pullRequest: { number: number + 100, url: pullUrl('forge', number + 100) } }, at);
 };
 
-const rowsAndLimit = (body: string): string[] =>
-  (body.match(/<li[^>]*\sdata-queue-(?:entry|review-limit)[\s\S]*?<\/li>/g) ?? []).map((row) =>
-    row.includes('data-queue-review-limit') ? textOf(row) : `${read(row).position} ${read(row).link}`,
+const rowsAndMarks = (body: string): string[] =>
+  (body.match(/<li[^>]*\sdata-queue-(?:entry|review-limit|low-disk)[\s\S]*?<\/li>/g) ?? []).map((row) =>
+    /\sdata-queue-(?:review-limit|low-disk)/.test(row) ? textOf(row) : `${read(row).position} ${read(row).link}`,
   );
 
 const LIMIT_LINE = 'Review limit: tickets below wait until a pull request merges or closes';
@@ -243,7 +243,7 @@ test('given room for two more dispatches and four queued tickets, when the Queue
   poll(store, 'forge', [ticket(1), ticket(2), ticket(3), ticket(4)]);
   leaveOpenPullRequest(store, 7);
 
-  assert.deepEqual(rowsAndLimit(await queuePage(store, { maxOpenPullRequests: 3 })), [
+  assert.deepEqual(rowsAndMarks(await queuePage(store, { maxOpenPullRequests: 3 })), [
     `1 ${ticket(1).url}`,
     `2 ${ticket(2).url}`,
     LIMIT_LINE,
@@ -258,7 +258,7 @@ test('given the review limit is reached, a revision due and two queued tickets, 
   watch(store, 'forge', [{ number: 50, feedbackAt: '2026-09-29T11:00:00.000Z' }]);
   leaveOpenPullRequest(store, 7);
 
-  assert.deepEqual(rowsAndLimit(await queuePage(store, { maxOpenPullRequests: 1 })), [
+  assert.deepEqual(rowsAndMarks(await queuePage(store, { maxOpenPullRequests: 1 })), [
     `1 ${pullUrl('forge', 50)}`,
     LIMIT_LINE,
     `2 ${ticket(1).url}`,
@@ -272,8 +272,19 @@ test('given a disabled review limit, or room for every queued ticket, when the Q
   leaveOpenPullRequest(store, 7);
 
   for (const maxOpenPullRequests of [null, 3]) {
-    assert.deepEqual(rowsAndLimit(await queuePage(store, { maxOpenPullRequests })), [`1 ${ticket(1).url}`, `2 ${ticket(2).url}`]);
+    assert.deepEqual(rowsAndMarks(await queuePage(store, { maxOpenPullRequests })), [`1 ${ticket(1).url}`, `2 ${ticket(2).url}`]);
   }
+});
+
+test('given a low disk is holding new work, when the Queue page is opened, then a line above the first numbered entry says so and the entries keep their numbers, and with enough free disk there is no line', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1), ticket(2)]);
+  store.workloads.startDispatch({ repository: 'forge', number: 4, url: ticket(4).url }, 'run-4', NOW.toISOString(), 10, null);
+  const rows = async (space: number) => rowsAndMarks(await queuePage(store, { disk: () => ({ space, inodes: 0.5 }) }));
+  const numbered = [`1 ${ticket(1).url}`, `2 ${ticket(2).url}`];
+
+  assert.deepEqual(await rows(0.09), [`Now ${ticket(4).url}`, 'New work is held because the disk is low', ...numbered]);
+  assert.deepEqual(await rows(0.1), [`Now ${ticket(4).url}`, ...numbered]);
 });
 
 const chainsOf = (body: string) =>

@@ -102,7 +102,11 @@ const renderBlockers = (blockers: readonly QueueBlocker[]) =>
     return rows.length === 0 ? '' : renderGroup(BLOCKER_GROUPS[state], html`data-queue-blockers="${state}"`, rows.map(renderBlocker));
   });
 
-const reviewLimitLine = html`<li data-queue-review-limit class="bg-warning-soft px-3 py-2 text-[0.8125rem] font-semibold text-warning sm:px-4">Review limit: tickets below wait until a pull request merges or closes</li>`;
+const HOLD_MARK = 'bg-warning-soft first:rounded-t-[7px] px-3 py-2 text-[0.8125rem] font-semibold text-warning sm:px-4';
+
+const reviewLimitLine = html`<li data-queue-review-limit class="${HOLD_MARK}">Review limit: tickets below wait until a pull request merges or closes</li>`;
+
+const lowDiskLine = html`<li data-queue-low-disk class="${HOLD_MARK}">New work is held because the disk is low</li>`;
 
 const LIST = 'm-0 list-none divide-y divide-line rounded-lg border border-line bg-surface p-0';
 
@@ -111,10 +115,11 @@ const renderGroup = (title: string, marker: unknown, rows: unknown) => html`<sec
   <ul class="${LIST}">${rows}</ul>
 </section>`;
 
-export const queuePage = ({ running, entries, reviewLimitAfter, held, blockers }: Queue, display: Display): HtmlEscapedString | Promise<HtmlEscapedString> => {
+export const queuePage = ({ newWorkHeld, running, entries, reviewLimitAfter, held, blockers }: Queue, display: Display): HtmlEscapedString | Promise<HtmlEscapedString> => {
   const numbered = entries.map((entry, index) => renderEntry(index + 1, entry));
   if (reviewLimitAfter !== null) numbered.splice(reviewLimitAfter, 0, reviewLimitLine);
-  const rows = [...running.map((work) => renderEntry('Now', work)), ...numbered];
+  const holding = newWorkHeld !== null && entries.length > 0 ? [lowDiskLine] : [];
+  const rows = [...running.map((work) => renderEntry('Now', work)), ...holding, ...numbered];
   const body = html`<h1 class="${PAGE_TITLE}">Queue</h1>
     ${rows.length === 0 ? '' : html`<ol data-queue class="${LIST}">${rows}</ol>`}
     ${entries.length === 0 ? html`<p class="${EMPTY}${rows.length === 0 ? '' : ' mt-3'}">Nothing to start.</p>` : ''}
