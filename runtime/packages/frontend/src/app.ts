@@ -230,7 +230,7 @@ export const createApp = ({
 
   mountApi(app, store, clock, repositories, boardSettings, () => attentionItems(attentionInput()), queue);
 
-  app.get('/next', (c) => c.html(overviewPage({ ...displayOf(c), assets: nextAssets })));
+  app.get('/next', (c) => c.html(overviewPage({ ...displayOf(c), assets: nextAssets, box: store.box.latestSample() })));
 
   app.get(QUEUE_PATH, (c) => {
     const shown = displayOf(c);

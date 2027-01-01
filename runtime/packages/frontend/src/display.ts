@@ -1,4 +1,4 @@
-import type { AutoMergeStatus, RepositoryProblems } from '@forge/shared';
+import type { AutoMergeStatus, BoxSample, RepositoryProblems } from '@forge/shared';
 import type { DeployStatus } from './deploy-status.ts';
 import type { GradingAttention } from './grading.ts';
 
@@ -26,4 +26,5 @@ export interface Display {
 
 export interface NextDisplay extends Display {
   assets: NextAssetHrefs;
+  box: BoxSample | null;
 }
