@@ -16,7 +16,7 @@ import { isOldSample } from './views/box.ts';
 import { boxSpanOf, parseBoxSpan } from './views/box-charts.ts';
 import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES } from './views/shared.ts';
-import type { AssetHrefs, Display } from './display.ts';
+import type { AssetHrefs, NextAssetHrefs, Display } from './display.ts';
 import { overviewPage } from './views/next/overview.ts';
 import { runOutcomeOf, type RunOutcome } from './outcome.ts';
 import type { DeployStatus } from './deploy-status.ts';
@@ -56,6 +56,7 @@ export interface AppOptions {
   transcripts: TranscriptSource;
   css: string;
   nextCss?: string;
+  font?: Uint8Array<ArrayBuffer>;
   logo: string;
   idiomorph: string;
   client: string;
@@ -82,6 +83,7 @@ export const createApp = ({
   transcripts,
   css,
   nextCss = '',
+  font = new Uint8Array(),
   logo,
   idiomorph,
   client,
@@ -111,8 +113,9 @@ export const createApp = ({
   };
   const display: Display = { assets, timeZone };
   const darkLogo = logo.replace(/@media \(prefers-color-scheme:dark\)\{(\.m\{[^}]*\})\}/, '$1');
-  const nextAssets: AssetHrefs = {
+  const nextAssets: NextAssetHrefs = {
     ...assets,
+    font: assetPath('jetbrains-mono', 'woff2', font),
     stylesheet: assetPath('next', 'css', nextCss),
     logo: assetPath('logo-dark', 'svg', darkLogo),
   };
@@ -204,7 +207,7 @@ export const createApp = ({
     return version === undefined ? { ...display, ...problems } : { ...display, version, ...problems };
   };
 
-  const serveImmutable = (href: string, body: string, contentType: string): void => {
+  const serveImmutable = (href: string, body: string | Uint8Array<ArrayBuffer>, contentType: string): void => {
     app.get(href, (c) => {
       c.header('Cache-Control', 'public, max-age=31536000, immutable');
       return c.body(body, 200, { 'Content-Type': contentType });
@@ -217,6 +220,7 @@ export const createApp = ({
   serveImmutable(assets.client, client, 'text/javascript; charset=utf-8');
   serveImmutable(nextAssets.stylesheet, nextCss, 'text/css; charset=utf-8');
   serveImmutable(nextAssets.logo, darkLogo, 'image/svg+xml; charset=utf-8');
+  serveImmutable(nextAssets.font, font, 'font/woff2');
 
   const boardSettings: BoardPageSettings = { maxConcurrent, maxOpenPullRequests, gradingRepositories, autoMergeRepositories, feedbackRepositories, dispatchOrder, repositoryPriorities };
 

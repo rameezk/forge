@@ -1,7 +1,7 @@
 import { QUEUE_PATH } from '@forge/shared';
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import type { Display } from '../../display.ts';
+import type { NextDisplay } from '../../display.ts';
 import { INSIGHTS_TABS, TAB_LABELS } from '../../insights-tabs.ts';
 import { renderAttentionBand } from './attention-band.ts';
 import { renderForgeStatus } from './forge-status.ts';
@@ -39,7 +39,7 @@ const renderMenuBar = (current: NextPage): Html =>
 
 const LIVE_INDICATOR = "inline-flex items-center gap-1.5 before:size-1.5 before:rounded-full before:bg-current before:content-[''] data-[state=live]:before:bg-landed data-[state=reconnecting]:before:bg-held";
 
-const renderRailFoot = ({ timeZone, version, deploy }: Display, currentUiHref: string): Html =>
+const renderRailFoot = ({ timeZone, version, deploy }: NextDisplay, currentUiHref: string): Html =>
   html`<div data-rail-foot class="flex shrink-0 flex-col items-start gap-1.5 border-t border-line px-5 py-4 text-xs text-muted">
     <span id="live" role="status" data-live${version === undefined ? '' : html` data-version="${version}"`} hidden class="${LIVE_INDICATOR}"></span>
     <span>Times in <span class="text-fg">${timeZone}</span></span>
@@ -47,14 +47,14 @@ const renderRailFoot = ({ timeZone, version, deploy }: Display, currentUiHref: s
     <a href="${currentUiHref}" data-ui-switch class="rounded-sm text-fg underline decoration-line-strong underline-offset-3">Back to the current UI</a>
   </div>`;
 
-const renderRail = (current: NextPage, display: Display, currentUiHref: string): Html =>
+const renderRail = (current: NextPage, display: NextDisplay, currentUiHref: string): Html =>
   html`<aside data-rail class="flex flex-col border-line bg-surface lg:sticky lg:top-0 lg:h-dvh lg:self-start lg:border-r">
     <a href="/next" class="flex shrink-0 items-center gap-2.5 px-5 py-4 text-base font-extrabold tracking-tight text-fg no-underline"><img src="${display.assets.logo}" alt="" width="28" height="28" class="size-7" />Forge</a>
     ${renderMenuBar(current)}
     ${renderRailFoot(display, currentUiHref)}
   </aside>`;
 
-export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: Display, body: Html): Html =>
+export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: NextDisplay, body: Html): Html =>
   html`<!doctype html>
     <html lang="en" class="scheme-dark">
       <head>
@@ -64,6 +64,7 @@ export const nextLayout = (title: string, current: NextPage, currentUiHref: stri
         <title>${title} | Forge</title>
         <link rel="icon" type="image/svg+xml" href="${display.assets.logo}" />
         <link rel="stylesheet" href="${display.assets.stylesheet}" />
+        <style>@font-face{font-family:"JetBrains Mono";src:url("${display.assets.font}") format("woff2");font-weight:100 800}</style>
         <script src="${display.assets.idiomorph}" defer></script>
         <script src="${display.assets.client}" defer></script>
       </head>

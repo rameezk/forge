@@ -1,6 +1,8 @@
 @import "tailwindcss" source(none);
 @source "./views/next";
 @theme static {
+  --font-sans: "JetBrains Mono", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --color-*: initial;
   --color-bg: #0F1115;
   --color-surface: #171A20;
@@ -17,6 +19,9 @@
   --color-held: #EBC46A;
 }
 @layer base {
+  html {
+    font-variant-ligatures: none;
+  }
   :focus-visible {
     outline: 2px solid var(--color-fg);
     outline-offset: 2px;
