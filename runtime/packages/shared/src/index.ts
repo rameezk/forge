@@ -1,6 +1,7 @@
 export type {
   CostStatus,
   ExceededLimit,
+  FiguredRun,
   ListPrice,
   RunCounters,
   RunFigures,

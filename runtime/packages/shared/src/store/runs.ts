@@ -18,6 +18,7 @@ import type {
   RunRecord,
   RunResult,
   RunStatus,
+  FiguredRun,
   RunFigures,
 } from '../run.ts';
 import type { WorkloadFigures } from '../box-reading.ts';
@@ -278,6 +279,13 @@ export interface ListPriceEquivalent {
   partial: boolean;
 }
 
+type FiguresRow = { peak_memory_bytes: number | null; cpu_time_usec: number | null; killed_commands: number | null };
+
+const figuresFromRow = (row: FiguresRow): RunFigures | null =>
+  row.peak_memory_bytes === null || row.cpu_time_usec === null || row.killed_commands === null
+    ? null
+    : { peakMemoryBytes: row.peak_memory_bytes, cpuTimeUsec: row.cpu_time_usec, killedCommands: row.killed_commands };
+
 export interface WorkloadSpend {
   costUsd: number;
   unpriced: boolean;
@@ -489,10 +497,22 @@ export class Runs {
   figuresOfRun(id: string): RunFigures | null {
     const row = this.#db
       .prepare('SELECT peak_memory_bytes, cpu_time_usec, killed_commands FROM runs WHERE id = $id')
-      .get({ id }) as { peak_memory_bytes: number | null; cpu_time_usec: number | null; killed_commands: number | null } | undefined;
-    return row === undefined || row.peak_memory_bytes === null || row.cpu_time_usec === null || row.killed_commands === null
-      ? null
-      : { peakMemoryBytes: row.peak_memory_bytes, cpuTimeUsec: row.cpu_time_usec, killedCommands: row.killed_commands };
+      .get({ id }) as FiguresRow | undefined;
+    return row === undefined ? null : figuresFromRow(row);
+  }
+
+  listFiguredRunsSince(since: string): FiguredRun[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT * FROM runs
+        WHERE substr(COALESCE(end_time, alive_at, start_time), 1, 19) >= substr($since, 1, 19)
+        ORDER BY start_time DESC`,
+      )
+      .all({ since }) as (RunRow & FiguresRow)[];
+    return rows.flatMap((row) => {
+      const figures = figuresFromRow(row);
+      return figures === null ? [] : [{ run: fromRow(row), figures }];
+    });
   }
 
   recordGeneration(generation: NewGeneration): void {

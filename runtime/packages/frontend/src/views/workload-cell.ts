@@ -1,6 +1,13 @@
 import { html } from 'hono/html';
-import { isGithubUrl, type DispatchRecord, type PullRequestWorkloadRecord, type RunPullRequestWorkload, type RunTicket } from '@forge/shared';
+import { isGithubUrl, type DispatchRecord, type PullRequestWorkloadRecord, type RunPullRequestWorkload, type RunTicket, type TicketTitle } from '@forge/shared';
 import { externalLink, renderRunTicket, type Rendered } from './shared.ts';
+
+export interface RunNames {
+  pullRequestWorkloads: ReadonlyMap<string, RunPullRequestWorkload>;
+  dispatches: ReadonlyMap<string, DispatchRecord>;
+  diagnoses: ReadonlySet<string>;
+  titles: ReadonlyMap<string, TicketTitle>;
+}
 
 const WORKLOAD_KIND_LABEL = { revision: 'revision', 'conflict-resolution': 'conflict resolution' } as const;
 

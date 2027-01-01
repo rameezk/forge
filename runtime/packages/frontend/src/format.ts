@@ -1,4 +1,4 @@
-import type { RunRecord } from '@forge/shared';
+import type { RunFigures, RunRecord } from '@forge/shared';
 
 export const formatCost = (usd: number): string => `$${usd.toFixed(6)}`;
 
@@ -96,6 +96,12 @@ export const gib = (bytes: number): string => (bytes / 1024 ** 3).toFixed(1);
 export const formatMemory = (bytes: number): string => (bytes < 1024 ** 3 ? `${Math.round(bytes / 1024 ** 2)} MiB` : `${gib(bytes)} GiB`);
 
 export const formatCpusBusy = (cpus: number): string => (cpus > 0 && cpus < 0.01 ? '<0.01' : cpus.toFixed(2));
+
+export const averageCpusBusy = (run: RunRecord, { cpuTimeUsec }: RunFigures): number | null => {
+  const measuredUntil = run.endTime ?? run.aliveAt;
+  const milliseconds = measuredUntil === null ? 0 : Date.parse(measuredUntil) - Date.parse(run.startTime);
+  return milliseconds > 0 ? cpuTimeUsec / 1000 / milliseconds : null;
+};
 
 export const formatSpan = (totalSeconds: number): string => {
   const seconds = Math.max(0, Math.round(totalSeconds));
