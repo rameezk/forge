@@ -417,6 +417,9 @@ test('given an open Box tab and a sampler that has stopped, when the last sample
     cpuTotals: null,
     cpu: null,
     nixMemoryBytes: null,
+    killTotals: null,
+    killedCommands: 0,
+    killedBuilds: 0,
     cpus: null,
     disk: null,
   });
