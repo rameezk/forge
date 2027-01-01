@@ -18,7 +18,19 @@ interface Figure {
 const renderFigure = ({ anchor, value, label, tone, extra }: Figure): Html =>
   html`<a href="#${anchor}" data-figure class="group flex min-w-0 flex-col gap-0.5 rounded-sm no-underline"><span data-value class="text-[23px] leading-[27px] font-extrabold tracking-tight tabular-nums lg:text-[27px] lg:leading-[31px] ${value === 0 ? 'text-muted' : tone}">${value}</span> <span data-label class="text-[12.5px] leading-[17px] text-fg group-hover:underline">${label}</span> ${extra}</a>`;
 
-const renderPanel = (panel: string, title: string, subtitle: string, icon: Html, badge: string, heading: string, figures: Html): Html =>
+interface Role {
+  title: string;
+  subtitle: string;
+  icon: Html;
+  badge: string;
+  heading: string;
+}
+
+const PERSON: Role = { title: 'You', subtitle: 'a person acts', icon: PERSON_ICON, badge: 'bg-person', heading: 'text-person' };
+const FORGE: Role = { title: 'Forge', subtitle: 'an agent acts, or will', icon: ANVIL_ICON, badge: 'bg-forge', heading: 'text-forge' };
+const LANDED: Omit<Role, 'subtitle'> = { title: 'Landed', icon: TICK_ICON, badge: 'bg-landed', heading: 'text-landed' };
+
+const renderPanel = (panel: string, { title, subtitle, icon, badge, heading }: Role, figures: Html): Html =>
   html`<div data-panel="${panel}" class="@container flex min-w-0 flex-col gap-3 bg-surface px-3.5 pt-3.5 pb-4 lg:px-[18px]">
     <div class="flex min-w-0 items-center gap-2.5"><span aria-hidden="true" class="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-bg ${badge}">${icon}</span><h2 class="m-0 text-sm font-bold ${heading}">${title}</h2><span class="text-muted">${subtitle}</span></div>
     ${figures}
@@ -38,7 +50,7 @@ const renderShare = (value: number, total: number, bar: string): Html =>
   html`<span aria-hidden="true" class="mt-2 block h-[5px] overflow-hidden rounded-full bg-raised"><span class="block h-full rounded-full ${bar}" style="width: ${value === 0 ? EMPTY_SHARE : ((value / total) * 100).toFixed(1)}%"></span></span>`;
 
 const renderPersonPanel = ({ turns, counts }: WhoActs): Html =>
-  renderPanel('person', 'You', 'a person acts', PERSON_ICON, 'bg-person', 'text-person', html`<div class="grid grid-cols-3 gap-x-3 gap-y-3.5 @[30rem]:grid-cols-5 @[30rem]:gap-[18px]">
+  renderPanel('person', PERSON, html`<div class="grid grid-cols-3 gap-x-3 gap-y-3.5 @[30rem]:grid-cols-5 @[30rem]:gap-[18px]">
     ${TURNS.map(({ turn, anchor, label, tone, bar }) => renderFigure({ anchor, value: turns[turn], label, tone, extra: renderShare(turns[turn], counts.needsAPerson, bar) }))}
   </div>`);
 
@@ -48,7 +60,7 @@ const renderSquares = (count: number, square: string): Html =>
 const renderExtra = (content: Html): Html => html`<span class="mt-[5px] flex min-h-[18px] flex-wrap items-center gap-x-2 gap-y-1">${content}</span>`;
 
 const renderForgePanel = ({ running, totals }: Board, { waitingForSlot }: WhoActs, runningLimit: number): Html =>
-  renderPanel('forge', 'Forge', 'an agent acts, or will', ANVIL_ICON, 'bg-forge', 'text-forge', html`<div class="grid grid-cols-3 gap-3">
+  renderPanel('forge', FORGE, html`<div class="grid grid-cols-3 gap-3">
     ${renderFigure({ anchor: 'with-forge', value: running, label: 'running', tone: running >= runningLimit ? 'text-held' : 'text-forge', extra: renderExtra(html`${renderSquares(running, 'bg-forge')}<span class="text-muted">of ${runningLimit} ${runningLimit === 1 ? 'slot' : 'slots'}</span>`) })}
     ${renderFigure({ anchor: 'with-forge', value: waitingForSlot, label: 'waiting for a slot', tone: 'text-forge', extra: renderExtra(renderSquares(waitingForSlot, 'border-[1.5px] border-forge')) })}
     ${renderFigure({ anchor: 'blocked', value: totals.blocked, label: 'blocked', tone: 'text-forge', extra: renderExtra(html`<span class="text-muted">wait on other tickets</span>`) })}
@@ -70,7 +82,7 @@ const renderDayBars = ({ days }: Landed): Html => {
 };
 
 const renderLandedPanel = (landed: Landed): Html =>
-  renderPanel('landed', 'Landed', `last ${landed.days.length} days`, TICK_ICON, 'bg-landed', 'text-landed', html`<div class="flex flex-wrap items-end justify-between gap-4">
+  renderPanel('landed', { ...LANDED, subtitle: `last ${landed.days.length} days` }, html`<div class="flex flex-wrap items-end justify-between gap-4">
     ${renderFigure({ anchor: 'done', value: landed.total, label: landed.total === 1 ? 'ticket landed' : 'tickets landed', tone: 'text-landed', extra: renderExtra(html`<span class="text-muted">${landed.today} so far today</span>`) })}
     ${renderDayBars(landed)}
   </div>`);
