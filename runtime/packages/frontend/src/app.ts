@@ -14,6 +14,7 @@ import { queuePage } from './views/queue.ts';
 import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderBox, renderCohortPage, renderInsights, renderReviewableSize, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
 import { isOldSample } from './views/box.ts';
 import { boxSpanOf, parseBoxSpan } from './views/box-charts.ts';
+import { boxWorkloadOf, type BoxWorkload } from './views/box-workloads.ts';
 import { isRunPageSettled, renderDetail, type Downloads } from './views/run.ts';
 import { NAV_PAGES } from './views/shared.ts';
 import type { AssetHrefs, Display } from './display.ts';
@@ -235,11 +236,8 @@ export const createApp = ({
 
   app.get('/runs', (c) => c.redirect(`/workloads${new URL(c.req.url).search}`));
 
-  app.get('/workloads', (c) => {
-    const shown = displayOf(c);
-    const at = clock();
-    const now = at.toISOString();
-    const pullRequestWorkloads = new Map<string, RunPullRequestWorkload>([
+  const pullRequestWorkloadsByRun = (now: string): Map<string, RunPullRequestWorkload> =>
+    new Map<string, RunPullRequestWorkload>([
       ...store.workloads.listRevisions(now).flatMap((workload): [string, RunPullRequestWorkload][] =>
         workload.runId === null ? [] : [[workload.runId, { kind: 'revision', workload }]],
       ),
@@ -247,6 +245,22 @@ export const createApp = ({
         workload.runId === null ? [] : [[workload.runId, { kind: 'conflict-resolution', workload }]],
       ),
     ]);
+
+  const boxWorkloadsBetween = (from: number, to: number): BoxWorkload[] => {
+    const now = new Date(to).toISOString();
+    const pullRequestWorkloads = pullRequestWorkloadsByRun(now);
+    const dispatches = store.workloads.mapRunDispatches(now);
+    const diagnoses = new Set(store.diagnoses.listDiagnoses(now).map(({ runId }) => runId));
+    return store.runs.runsBetween(new Date(from).toISOString(), now).map(({ run, figures }) =>
+      boxWorkloadOf(run, figures, pullRequestWorkloads.get(run.id), dispatches.get(run.id), diagnoses.has(run.id)),
+    );
+  };
+
+  app.get('/workloads', (c) => {
+    const shown = displayOf(c);
+    const at = clock();
+    const now = at.toISOString();
+    const pullRequestWorkloads = pullRequestWorkloadsByRun(now);
     const diagnoses = store.diagnoses.listDiagnoses(now);
     const categories = store.diagnoses.latestDiagnosisCategories(now);
     return c.html(renderList(store.runs.listRuns(), parseWorkloadFilter(c.req.query()), parsePage(c.req.query()), store.runs.listPriceEquivalents(), pullRequestWorkloads, store.workloads.mapRunDispatches(now), new Set(diagnoses.map(({ runId }) => runId)), categories, store.runs.runCohorts(), store.workloads.mapRunTicketTitles(), shown, at.getTime()));
@@ -299,7 +313,7 @@ export const createApp = ({
       const now = clock().getTime();
       const span = boxSpanOf(query.span);
       const samples = store.box.samplesSince(new Date(now - span.ms).toISOString());
-      return c.html(renderBox({ latest: store.box.latestSample(), samples, now, span }, query, shown));
+      return c.html(renderBox({ latest: store.box.latestSample(), samples, now, span, workloads: boxWorkloadsBetween(now - span.ms, now) }, query, shown));
     }
     if (query.tab === 'risk') {
       const options = store.grades.riskOptions();

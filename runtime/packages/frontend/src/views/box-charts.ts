@@ -10,6 +10,10 @@ const SAMPLE_MS = MINUTE_MS;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
+const BARS_UP_TO_MS = DAY_MS;
+
+export const showsBars = ({ ms }: BoxSpan): boolean => ms <= BARS_UP_TO_MS;
+
 export const BOX_SPANS = [
   { key: '1h', label: '1 h', covers: 'hour', ms: HOUR_MS, point: '1 minute', bucketMs: MINUTE_MS, ticks: { minutes: 15, phoneMinutes: 30 } },
   { key: '6h', label: '6 h', covers: '6 hours', ms: 6 * HOUR_MS, point: '2 minutes', bucketMs: 2 * MINUTE_MS, ticks: { minutes: 60, phoneMinutes: 120 } },
@@ -28,16 +32,16 @@ const BROKEN_AFTER_MS = 150 * 1000;
 
 const TICK_STEP_MS = 15 * 60 * 1000;
 
-interface Axis {
+export interface Axis {
   from: number;
   now: number;
   span: BoxSpan;
   timeZone: string;
 }
 
-const across = (at: number, { from, now }: Axis): string => Math.min(100, Math.max(0, ((at - from) / (now - from)) * 100)).toFixed(2);
+export const across = (at: number, { from, now }: Axis): string => Math.min(100, Math.max(0, ((at - from) / (now - from)) * 100)).toFixed(2);
 
-const down = (value: number, ceiling: number): string => (100 - Math.min(1, value / ceiling) * 100).toFixed(2);
+export const down = (value: number, ceiling: number): string => (100 - Math.min(1, value / ceiling) * 100).toFixed(2);
 
 interface Step<Value> {
   start: number;
@@ -160,7 +164,7 @@ const ticksOf = (axis: Axis): Tick[] => {
   return 'days' in ticks ? dayTicks(axis, ticks.days) : clockTicks(axis, ticks.minutes, ticks.phoneMinutes);
 };
 
-const renderTicks = (axis: Axis): Rendered =>
+export const renderTicks = (axis: Axis): Rendered =>
   html`<div aria-hidden="true" class="relative col-start-2 h-5 text-[0.7rem] text-muted tabular-nums">
     ${ticksOf(axis).map(
       ({ at, label, onPhone }) => html`<span class="absolute top-1 -translate-x-1/2 whitespace-nowrap ${onPhone ? '' : 'hidden sm:inline'}" style="left: ${across(at, axis)}%" data-tick>${label}</span>`,
@@ -168,7 +172,7 @@ const renderTicks = (axis: Axis): Rendered =>
   </div>`;
 
 interface Figure {
-  chart: 'cpu' | 'memory' | 'disk';
+  chart: 'cpu' | 'memory' | 'disk' | 'workloads';
   title: string;
   legend?: Rendered;
   summary: string;
@@ -179,7 +183,7 @@ interface Figure {
   names?: Rendered;
 }
 
-const renderFigure = ({ chart, title, legend = '', summary, ceiling, axis, marks, levels = scaleLinear().domain([0, ceiling]).ticks(4), names = '' }: Figure): Rendered =>
+export const renderFigure = ({ chart, title, legend = '', summary, ceiling, axis, marks, levels = scaleLinear().domain([0, ceiling]).ticks(4), names = '' }: Figure): Rendered =>
   html`<figure class="${CARD} m-0 mt-3 p-3 sm:p-4" data-box-chart="${chart}">
     <figcaption class="mb-3">
       <span class="text-xs font-semibold uppercase tracking-[0.05em] text-muted">${title}</span>
@@ -240,7 +244,7 @@ interface Reference {
   dashes?: string;
 }
 
-const renderLegend = (keys: readonly { label: string; key: string; width?: string }[]): Rendered =>
+export const renderLegend = (keys: readonly { label: string; key: string; width?: string }[]): Rendered =>
   html`<ul class="m-0 mt-1 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[0.8rem] text-muted">
     ${keys.map(({ label, key, width = 'w-3' }) => html`<li class="flex items-center gap-1.5"><span aria-hidden="true" class="inline-block ${width} ${key}"></span>${label}</li>`)}
   </ul>`;
@@ -310,10 +314,12 @@ const renderDiskChart = (samples: BoxSample[], axis: Axis): Rendered => {
   });
 };
 
-export const renderBoxCharts = (samples: BoxSample[], latest: BoxSample, now: number, timeZone: string, span: BoxSpan): Rendered => {
-  const axis: Axis = { from: now - span.ms, now, span, timeZone };
+export const axisOf = (now: number, timeZone: string, span: BoxSpan): Axis => ({ from: now - span.ms, now, span, timeZone });
+
+export const renderBoxCharts = (samples: BoxSample[], latest: BoxSample, axis: Axis): Rendered => {
+  const { now, timeZone, span } = axis;
   const edge = (at: number): string => formatMinute(new Date(at).toISOString(), timeZone);
-  return html`<p class="m-0 mt-2 text-[0.8rem] text-muted">Last ${span.covers}, ${edge(axis.from)} to ${edge(now)} (${timeZone}). Each point shows the worst value in ${span.point}: the highest CPU and the highest memory. The memory stack is the sample with the highest total, so its parts add up. Free disk shows the lowest share.</p>
+  return html`<p class="m-0 mt-2 text-[0.8rem] text-muted">Last ${span.covers}, ${edge(axis.from)} to ${edge(now)} (${timeZone}). Each point shows the worst value in ${span.point}: the highest CPU and the highest memory. The memory stack is the sample with the highest total, so its parts add up. Free disk shows the lowest share.${showsBars(span) ? '' : ' Workloads show the most workloads running at once.'}</p>
     ${renderCpuChart(samples, latest, axis)}
     ${renderMemoryChart(samples, latest, axis)}
     ${renderDiskChart(samples, axis)}`;

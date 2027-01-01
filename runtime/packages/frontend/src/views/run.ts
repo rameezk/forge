@@ -1,7 +1,7 @@
 import { html, raw } from 'hono/html';
 import { hasUnbillableId, isGithubUrl, type RunFingerprint, type GenerationKind, type GenerationRecord, type HarnessEvent, type DispatchRecord, type DiagnosisRecord, DIAGNOSIS_CATEGORY_LABELS, type PullRequestRecord, type RunPullRequestWorkload, type RunCounters, type RunFigures, type RunRecord, type RunSkillLoad, type SkillCoverage, type Ticket, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { cacheHitRate, formatBudget, formatCost, formatCpusBusy, formatMemory, formatSpan, formatSpend, formatStepDuration, formatTime, formatTokens } from '../format.ts';
+import { cacheHitRate, formatBudget, formatCost, averageCpusBusy, formatCpusBusy, formatMemory, formatSpan, formatSpend, formatStepDuration, formatTime, formatTokens } from '../format.ts';
 import { isCall, traceOf } from '../trace.ts';
 import { renderTrace } from './trace.ts';
 import { summarizeSkillLoads, type SkillSummary } from '../skills.ts';
@@ -220,15 +220,9 @@ const renderConfig = (config: RunFingerprint | null): Rendered =>
           ? html`<span class="text-muted">unknown</span>`
           : html`<span title="${config.forgeGitSha}">${config.forgeGitSha.slice(0, SHORT_SHA_LENGTH)}</span>`}</dd>`}`;
 
-const cpusBusy = (run: RunRecord, { cpuTimeUsec }: RunFigures): number | null => {
-  const measuredUntil = run.endTime ?? run.aliveAt;
-  const milliseconds = measuredUntil === null ? 0 : Date.parse(measuredUntil) - Date.parse(run.startTime);
-  return milliseconds > 0 ? cpuTimeUsec / 1000 / milliseconds : null;
-};
-
 const renderFigureTiles = (run: RunRecord, figures: RunFigures | null): Rendered => {
   const absent = run.endTime === null ? html`<span class="${PENDING}">pending</span>` : NOT_RECORDED;
-  const average = figures === null ? null : cpusBusy(run, figures);
+  const average = figures === null ? null : averageCpusBusy(run, figures);
   return html`${renderTile('peak-memory', 'Peak memory', figures === null ? absent : html`${formatMemory(figures.peakMemoryBytes)}`)}
     ${renderTile('cpus-busy', 'CPUs busy', average === null ? absent : html`${formatCpusBusy(average)}`, figures === null ? '' : html`${formatStepDuration(figures.cpuTimeUsec / 1000)} CPU time`)}
     ${renderTile('killed-commands', 'Killed commands', figures === null ? absent : html`${figures.killedCommands}`, figures === null ? '' : html`out of memory`)}`;
