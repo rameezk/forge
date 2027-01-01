@@ -170,21 +170,22 @@ const renderTiles = (page: RunPage): Html => {
 
 const WARNING = 'm-0 rounded-xl border border-line bg-surface px-4 py-2.5 break-words text-held';
 
-const renderWarnings = ({ run, unbillable, stoppedNote }: RunPage): Html =>
-  html`${stoppedNote === null ? '' : html`<p class="${WARNING}" data-exceeded>${stoppedNote}</p>`}
-    ${run.costStatus !== 'subscription' && unbillable ? html`<p class="${WARNING}" data-unbillable-ids>${UNBILLABLE_IDS_WARNING}</p>` : ''}
-    ${run.unrecognizedModel === null ? '' : html`<p class="${WARNING}" data-unrecognized-model>${unrecognizedModelWarning(run.unrecognizedModel)}</p>`}`;
+const warningsOf = ({ run, unbillable, stoppedNote }: RunPage): Html[] => [
+  ...(stoppedNote === null ? [] : [html`<p class="${WARNING}" data-exceeded>${stoppedNote}</p>`]),
+  ...(run.costStatus !== 'subscription' && unbillable ? [html`<p class="${WARNING}" data-unbillable-ids>${UNBILLABLE_IDS_WARNING}</p>`] : []),
+  ...(run.unrecognizedModel === null ? [] : [html`<p class="${WARNING}" data-unrecognized-model>${unrecognizedModelWarning(run.unrecognizedModel)}</p>`]),
+];
 
 const PAGE = 'flex min-w-0 flex-col gap-4 lg:grid lg:min-h-[calc(100dvh-var(--spacing-strip)-2.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_auto_minmax(18.75rem,1fr)] min-[150rem]:grid-cols-[48.75rem_minmax(0,1fr)]';
 
 const FIGURES = 'lg:col-span-2 min-[150rem]:col-span-1 min-[150rem]:col-start-1';
 
 const renderSide = (page: RunPage, timeZone: string): Html | '' => {
-  const { run, diagnosisOf, diagnoses, stoppedNote, unbillable } = page;
-  const warned = stoppedNote !== null || (run.costStatus !== 'subscription' && unbillable) || run.unrecognizedModel !== null;
-  if (!warned && diagnosisOf === null && diagnoses.length === 0) return '';
+  const { diagnosisOf, diagnoses } = page;
+  const warnings = warningsOf(page);
+  if (warnings.length === 0 && diagnosisOf === null && diagnoses.length === 0) return '';
   return html`<div class="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-5 lg:overflow-y-auto lg:contain-size" data-run-side>
-    ${renderWarnings(page)}
+    ${warnings}
     ${diagnosisOf === null ? '' : html`<p class="m-0">Diagnosis of <a href="${runHref(diagnosisOf.failedRunId)}" class="${LINK}" data-diagnosis-of>${diagnosisOf.failedRunId}</a></p>`}
     ${renderDiagnosis(page, timeZone)}
   </div>`;

@@ -133,3 +133,17 @@ test('given a very long message and subagent narration, when the run page is ope
 
   assert.deepEqual(rowsOf(body).map((row) => row.match(/x{10,}/)?.[0].length), [2000, 2000]);
 });
+
+test('given a very long tool argument and subagent task, when the run page is opened under /next, then each row carries only far more than a line can show', async () => {
+  const long = 'x'.repeat(50_000);
+
+  const body = await pageOf([call('c1', long), answer('c1', 'ok'), spawn('call_a', long)]);
+
+  assert.deepEqual(rowsOf(body).map((row) => row.match(/x{10,}/g)!.map((run) => run.length)), [[2000, 2000], [2000, 2000]]);
+});
+
+test('given a compaction, when the run page is opened under /next, then its row does not repeat its kind', async () => {
+  const body = await pageOf([{ type: 'compaction', summary: null, error: 'out of room' } as HarnessEvent]);
+
+  assert.deepEqual(rowsOf(body).map((row) => textOf(row)), ['Compaction failed: out of room error']);
+});
