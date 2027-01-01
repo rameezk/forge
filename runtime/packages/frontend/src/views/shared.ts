@@ -1,5 +1,5 @@
 import { html, raw } from 'hono/html';
-import { cohortHref, cohortLabel, isGithubUrl, ticketPath, type AttentionItemView, type AutoMergeStatus, type ConfigFingerprint, type DispatchState, type PullRequestState, type RepositoryProblems, type RevisionState, type RunRecord, type RunStatus, type RunTicket, type TicketTitle } from '@forge/shared';
+import { QUEUE_PATH, cohortHref, cohortLabel, isGithubUrl, ticketPath, type AttentionItemView, type AutoMergeStatus, type ConfigFingerprint, type DispatchState, type PullRequestState, type RepositoryProblems, type RevisionState, type RunRecord, type RunStatus, type RunTicket, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { forgeCommitHref, isLatest, shortCommit, type DeployStatus } from '../deploy-status.ts';
 import { formatTotal, cacheHitRate, formatBudget, formatCost, formatDate, formatDuration, formatElapsed, firstLine, formatSpan, formatSpend, formatStarted, formatTokens } from '../format.ts';
@@ -19,7 +19,7 @@ type Page = 'board' | 'queue' | 'workloads' | 'insights';
 
 const NAV: { page: Page; href: string; label: string }[] = [
   { page: 'board', href: '/', label: 'Board' },
-  { page: 'queue', href: '/queue', label: 'Queue' },
+  { page: 'queue', href: QUEUE_PATH, label: 'Queue' },
   { page: 'workloads', href: '/workloads', label: 'Workloads' },
   { page: 'insights', href: '/insights', label: 'Insights' },
 ];

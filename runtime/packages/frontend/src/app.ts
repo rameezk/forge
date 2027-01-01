@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { aggregateRisk, autoMergeStatus, holdsNewWork, type DiskReading, summarizeRisk, type DispatchOrder, type ManagedRepositoriesView, type QueueSettings, INSIGHT_KIND_FILTERS, noFailures, rawEventsRef, readQueue, DEFAULT_QUIET_PERIOD_SECONDS, requestRecordRef, UNKNOWN_COHORT, type InsightsFilter, type RunPullRequestWorkload, type AutoMergeStatus, type RunRecord, type Store } from '@forge/shared';
+import { aggregateRisk, autoMergeStatus, holdsNewWork, type DiskReading, summarizeRisk, type DispatchOrder, type ManagedRepositoriesView, type QueueSettings, INSIGHT_KIND_FILTERS, noFailures, rawEventsRef, readQueue, DEFAULT_QUIET_PERIOD_SECONDS, QUEUE_PATH, requestRecordRef, UNKNOWN_COHORT, type InsightsFilter, type RunPullRequestWorkload, type AutoMergeStatus, type RunRecord, type Store } from '@forge/shared';
 import { mountApi } from './api.ts';
 import { assetPath } from './assets.ts';
 import { readRequestRecord } from './request-record.ts';
@@ -157,7 +157,7 @@ export const createApp = ({
     if (page === undefined) return undefined;
     const path = page.split('?')[0]!;
     if (path === '/next') return pageCheck();
-    if (path === '/queue') return pageCheck(queueDigest);
+    if (path === QUEUE_PATH) return pageCheck(queueDigest);
     if (path === '/insights' && new URL(page, 'http://dashboard').searchParams.get('tab') === 'box') return pageCheck(() => isOldSample(store.box.latestSample(), clock().getTime()));
     if (NAV_PAGES.has(path) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return pageCheck();
     const runId = runOfDetailPage(page);
@@ -221,11 +221,11 @@ export const createApp = ({
 
   app.get('/', (c) => c.html(boardPage({ store, settings: boardSettings, now: clock(), group: c.req.query('group'), display: displayOf(c) })));
 
-  mountApi(app, store, clock, repositories, boardSettings, () => attentionItems(attentionInput()));
+  mountApi(app, store, clock, repositories, boardSettings, () => attentionItems(attentionInput()), queue);
 
   app.get('/next', (c) => c.html(overviewPage({ ...displayOf(c), assets: nextAssets })));
 
-  app.get('/queue', (c) => {
+  app.get(QUEUE_PATH, (c) => {
     const shown = displayOf(c);
     return c.html(queuePage(queue(), shown));
   });

@@ -7,8 +7,10 @@ import {
   FAILED_TICKETS_ROUTE,
   FRONTIER_ROUTE,
   PULL_REQUESTS_ROUTE,
+  QUEUE_ROUTE,
   REPOSITORIES_ROUTE,
   REVIEW_LIMIT_ROUTE,
+  QUEUE_PATH,
   runPath,
   ticketPath,
   type AttemptView,
@@ -20,6 +22,11 @@ import {
   type RepositoryView,
   type Ticket,
   type PullRequestWorkloadRecord,
+  type Queue,
+  type QueueView,
+  type QueueWorkView,
+  type RunningWork,
+  type Unblocked,
   type ReviewLimitView,
   type ManagedRepositoriesView,
   type RunningPullRequestWorkload,
@@ -149,10 +156,30 @@ export const repositoryView = ({ repository, github, polledAt, lastError, branch
   ruleFailures: branchRules ?? [],
 });
 
+const queueWork = ({ kind, repository, number, url, title, urgency, unblocks, unblockedCount }: RunningWork & Unblocked): QueueWorkView => ({
+  kind,
+  repository,
+  number,
+  url,
+  title,
+  urgency: urgency === null ? null : { level: urgency.level, confidence: urgency.confidence, uncertain: urgency.uncertain },
+  unblocks,
+  unblockedCount,
+});
+
+export const queueView = ({ running, entries, reviewLimitAfter, held, blockers }: Queue): QueueView => ({
+  dashboard: QUEUE_PATH,
+  running: running.map(queueWork),
+  entries: entries.map((entry, index) => ({ position: index + 1, ...queueWork(entry), reason: entry.reason, wait: entry.wait })),
+  reviewLimitAfter,
+  held: held.map((entry) => ({ ...queueWork(entry), holds: entry.holds })),
+  blockers,
+});
+
 const reviewLimitView = (store: Store, settings: BoardPageSettings, now: Date): ReviewLimitView =>
   reviewLimit({ ...store.workloads.reviewSlotsTaken(now.toISOString()), limit: settings.maxOpenPullRequests }, readBoard(store, settings, now).lanes);
 
-export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: ManagedRepositoriesView, settings: BoardPageSettings, attention: () => AttentionView): void => {
+export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: ManagedRepositoriesView, settings: BoardPageSettings, attention: () => AttentionView, queue: () => Queue): void => {
   app.get(`${BOX_API_PREFIX}/tickets/:repository/:number`, (c) => {
     const raw = c.req.param('number');
     const number = Number(raw);
@@ -161,6 +188,8 @@ export const mountApi = (app: Hono, store: Store, clock: () => Date, managed: Ma
   });
 
   app.get(FRONTIER_ROUTE, (c) => c.json(frontierView(store.frontier.listFrontier())));
+
+  app.get(QUEUE_ROUTE, (c) => c.json(queueView(queue())));
 
   app.get(ATTENTION_ROUTE, (c) => c.json(attention()));
 

@@ -147,7 +147,7 @@ Then follow the scaffolded repository's [README](templates/operator/README.md) t
 
 ## Ask forge from your own agents
 
-`forge-mcp` lets your own agents ask forge what is running and why a ticket failed.
+`forge-mcp` lets your own agents ask forge what is running, what it will start next, why a ticket is not running and why one failed.
 
 ### Install it with home-manager
 

@@ -1,4 +1,4 @@
-import { ticketPath, type FrontierView, type ManagedRepositoriesView, type RepositoryFrontierView, type RepositoryView, type RunningView, type TicketView } from '@forge/shared';
+import { QUEUE_PATH, ticketPath, type FrontierView, type ManagedRepositoriesView, type QueueView, type RepositoryFrontierView, type RepositoryView, type RunningView, type TicketView } from '@forge/shared';
 import type { Box } from './box.ts';
 
 export interface FakeBoxState {
@@ -7,6 +7,7 @@ export interface FakeBoxState {
   managed?: ManagedRepositoriesView;
   frontier?: RepositoryFrontierView[];
   repositories?: RepositoryView[];
+  queue?: QueueView;
 }
 
 export class FakeBox implements Box {
@@ -15,14 +16,16 @@ export class FakeBox implements Box {
   readonly #managed: ManagedRepositoriesView;
   readonly #frontier: RepositoryFrontierView[];
   readonly #repositories: RepositoryView[];
+  readonly #queue: QueueView;
   #failure: string | null = null;
 
-  constructor({ tickets = [], running = { dispatches: [], revisions: [], conflictResolutions: [] }, managed = [], frontier = [], repositories = [] }: FakeBoxState = {}) {
+  constructor({ tickets = [], running = { dispatches: [], revisions: [], conflictResolutions: [] }, managed = [], frontier = [], repositories = [], queue = { dashboard: QUEUE_PATH, running: [], entries: [], reviewLimitAfter: null, held: [], blockers: [] } }: FakeBoxState = {}) {
     this.#tickets = tickets;
     this.#running = running;
     this.#managed = managed;
     this.#frontier = frontier;
     this.#repositories = repositories;
+    this.#queue = queue;
   }
 
   fail(message: string): void {
@@ -60,6 +63,11 @@ export class FakeBox implements Box {
   async frontier(): Promise<FrontierView> {
     this.#check();
     return { repositories: this.#frontier };
+  }
+
+  async queue(): Promise<QueueView> {
+    this.#check();
+    return this.#queue;
   }
 
   async repository(name: string): Promise<RepositoryView> {

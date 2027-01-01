@@ -151,3 +151,19 @@ test('given a repository named like a dot segment, when the HTTP box reads its h
   const http = new HttpBox('http://127.0.0.1:1');
   for (const repository of ['.', '..']) await assert.rejects(http.repository(repository), /repository/);
 });
+
+test('given a box serving the queue route, when the HTTP box reads the queue, then it asks that route and returns its body', async () => {
+  const body = { dashboard: '/queue', running: [], entries: [], reviewLimitAfter: null, held: [], blockers: [] };
+  const requests: string[] = [];
+  const box = await serving((req, res) => {
+    requests.push(`${req.method} ${req.url}`);
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify(body));
+  });
+  try {
+    assert.deepEqual(await new HttpBox(box.address).queue(), body);
+    assert.deepEqual(requests, ['GET /api/queue']);
+  } finally {
+    box.close();
+  }
+});
