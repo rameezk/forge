@@ -1,4 +1,4 @@
-import { dispatchStanding, ticketKey, type AutoMergeOutlook, type Store } from '@forge/shared';
+import { dispatchStanding, ticketKey, type AutoMergeOutlook, type OpenPullRequestView, type Store } from '@forge/shared';
 import { readBoard, STAGES, type Board, type BoardCard, type BoardSettings } from './board.ts';
 import { openPullRequests } from './open-pull-requests.ts';
 
@@ -19,6 +19,7 @@ export interface WhoActs {
   counts: WhoActsCounts;
   turns: Record<PersonTurn, number>;
   waitingForSlot: number;
+  openPullRequests: readonly OpenPullRequestView[];
 }
 
 export type WhoActsSettings = BoardSettings & { feedbackRepositories: readonly string[] };
@@ -57,7 +58,8 @@ export const readWhoActs = (store: Store, settings: WhoActsSettings, now: Date, 
   const { lanes, totals } = board;
   const items = new Map<string, Turn>();
   const standsFor = new Map<string, string>();
-  for (const { repository, number, autoMerge, working } of openPullRequests(store, settings, now.toISOString())) {
+  const open = openPullRequests(store, settings, now.toISOString());
+  for (const { repository, number, autoMerge, working } of open) {
     items.set(ticketKey(repository, number), working !== null || FORGE_OUTLOOKS.has(autoMerge.outlook) ? 'with-forge' : 'to-review');
   }
   for (const { repository, stages } of lanes) {
@@ -95,6 +97,7 @@ export const readWhoActs = (store: Store, settings: WhoActsSettings, now: Date, 
       failed: totals.failed,
     },
     turns,
+    openPullRequests: open,
     waitingForSlot: lanes.flatMap(({ stages }) => stages['waiting-for-slot']).filter((card) => turnOnCard(card) === 'with-forge').length,
   };
 };
