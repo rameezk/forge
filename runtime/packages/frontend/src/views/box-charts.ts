@@ -23,6 +23,7 @@ export type BoxSpan = (typeof BOX_SPANS)[number];
 export const parseBoxSpan = (value: string | undefined): BoxSpan['key'] | undefined => BOX_SPANS.find(({ key }) => key === value)?.key;
 
 export const boxSpanOf = (key: BoxSpan['key'] | undefined): BoxSpan => BOX_SPANS.find((span) => span.key === (key ?? '24h'))!;
+
 const BROKEN_AFTER_MS = 150 * 1000;
 
 const TICK_STEP_MS = 15 * 60 * 1000;
