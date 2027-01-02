@@ -317,7 +317,7 @@ const renderStages = (stages: BoardStages, context: CardContext, limits: HeaderL
   })}</div>`;
 
 const renderBand = ({ spec, stages, count }: SpecBand, context: CardContext, limits: HeaderLimits, totals: Board['totals'], busy: Set<Stage>): Html =>
-  html`<div id="${laneId(context.repository)}-spec-${spec === null ? 'none' : spec.number}" data-spec-band="${spec === null ? 'none' : spec.number}">
+  html`<div id="${laneId(context.repository)}-spec-${spec === null ? 'none' : spec.number}" data-spec-band="${spec === null ? 'none' : spec.number}" class="ultrawide:scroll-mt-board-head">
     <header data-band-head class="border-t border-dashed border-line-strong px-3.5 py-2 text-[13px] leading-5 wrap-anywhere">
       ${spec === null ? html`<span class="mr-1.5 font-bold text-muted">No spec</span>` : html`<span class="mr-1 tabular-nums">${linked(spec.url, `#${spec.number}`, '', LINK)}</span> <span class="mr-1.5 font-bold">${spec.title}</span>`}
       <span class="${MUTED} whitespace-nowrap tabular-nums">${count} ${count === 1 ? 'ticket' : 'tickets'}</span>

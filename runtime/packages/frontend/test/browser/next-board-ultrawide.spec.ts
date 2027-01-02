@@ -81,6 +81,18 @@ for (const width of [2400, 3840] as const) {
   });
 }
 
+test('given the Board under /next grouped by Spec, when a spec band address is opened 3840 wide, then the band lands below the pinned column headers', async ({ dashboard, page }) => {
+  for (const repository of ['dotfiles', 'forge', 'hud']) {
+    seed(dashboard.store, tickets(1, 4, { parent: { number: 440, title: 'Live updates', url: 'https://github.com/rameezk/forge/issues/440' } }), { repository });
+  }
+  await page.setViewportSize({ width: 3840, height: 700 });
+
+  await page.goto('/next/board?group=spec#lane-forge-spec-440');
+
+  const header = await boxOf(page.locator('[data-column-header="blocked"]'));
+  await expect.poll(async () => (await boxOf(page.locator('#lane-forge-spec-440 [data-band-head]'))).y).toBeGreaterThanOrEqual(header.y + header.height);
+});
+
 const blockedFarAhead = [...tickets(1, 30, { blocked: true }), ...tickets(100, 2, { forHuman: true }), ticket(200)];
 
 test('given far more tickets in Blocked than in any other stage, when the Board under /next is opened 3840 wide, then Blocked is double width with its cards two across', async ({ dashboard, page }) => {
