@@ -65,8 +65,8 @@ const renderRow = (run: RunRecord, row: WidgetRow, index: number, timeZone: stri
   return html`<li id="activity-event-${row.anchor}" data-activity-row data-kind="${row.kind}" class="${index < PHONE_LIMIT ? '' : 'max-lg:hidden'}">${link}</li>`;
 };
 
-export const renderRecentActivity = (run: RunRecord, { rows, failed }: RecentActivity, timeZone: string, besideSide: boolean): Html =>
-  html`<section data-activity aria-label="Recent activity" class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface lg:row-start-5 lg:contain-size ${besideSide ? 'lg:col-start-2' : 'lg:col-span-2'} min-[150rem]:col-span-1 min-[150rem]:col-start-2 min-[150rem]:row-start-2 min-[150rem]:row-end-[-1]">
+export const renderRecentActivity = (run: RunRecord, { rows, failed }: RecentActivity, timeZone: string, besideSide: boolean, besideTrace: boolean): Html =>
+  html`<section data-activity aria-label="Recent activity" class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface lg:row-start-5 lg:contain-size ${besideSide ? 'lg:col-start-2' : 'lg:col-span-2'} min-[150rem]:col-span-1 ${besideTrace ? 'min-[150rem]:col-start-3' : 'min-[150rem]:col-start-2'} min-[150rem]:row-start-2 min-[150rem]:row-end-[-1]">
     <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line px-3.5 py-2.5 lg:px-4">
       <h2 class="m-0 text-sm font-extrabold">Recent activity</h2>
       <span class="text-xs text-muted">newest first</span>

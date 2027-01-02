@@ -7,10 +7,12 @@ import { renderMarkdown } from '../../markdown.ts';
 import { runStateOf, statusBesideOutcome } from '../../outcome.ts';
 import { transcriptTurnHref, type LimitUse, type RunPage, type RunPageReason } from '../../run-page.ts';
 import { ESTIMATED_TITLE, LIST_PRICE_TITLE, OUTCOME_TITLE, PARTIAL_TITLE, PENDING_TITLE, STATUS_TITLE, SUBSCRIPTION_TITLE, UNBILLABLE_IDS_WARNING, UNBILLABLE_TITLE, UNCONFIRMED_ESTIMATE_TITLE, UNCONFIRMED_TITLE, unrecognizedModelWarning } from '../../run-wording.ts';
+import { traceViewOf } from '../../trace-view.ts';
 import { workloadKindOf } from '../../workload-kind.ts';
 import { renderRecentActivity } from './activity.ts';
 import { ANVIL_ICON, CROSS_ICON, TICK_ICON } from './icons.ts';
 import { nextLayout } from './layout.ts';
+import { renderTrace } from './trace.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -176,15 +178,25 @@ const warningsOf = ({ run, unbillable, stoppedNote }: RunPage): Html[] => [
   ...(run.unrecognizedModel === null ? [] : [html`<p class="${WARNING}" data-unrecognized-model>${unrecognizedModelWarning(run.unrecognizedModel)}</p>`]),
 ];
 
-const PAGE = 'flex min-w-0 flex-col gap-4 lg:grid lg:min-h-[calc(100dvh-var(--spacing-strip)-2.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_auto_minmax(18.75rem,1fr)] min-[150rem]:grid-cols-[48.75rem_minmax(0,1fr)]';
+const PAGE = 'flex min-w-0 flex-col gap-4 lg:grid lg:min-h-[calc(100dvh-var(--spacing-strip)-2.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_auto_minmax(18.75rem,1fr)]';
+
+const TWO_PANES = 'min-[150rem]:grid-cols-[48.75rem_minmax(0,1fr)]';
+
+const THREE_PANES = 'min-[150rem]:grid-cols-[48.75rem_minmax(0,1fr)_minmax(0,1.2fr)]';
 
 const FIGURES = 'lg:col-span-2 min-[150rem]:col-span-1 min-[150rem]:col-start-1';
 
-const renderSide = (page: RunPage, timeZone: string): Html | '' => {
+const SIDE = 'contents lg:max-[150rem]:col-start-1 lg:max-[150rem]:row-start-5 lg:max-[150rem]:flex lg:max-[150rem]:min-w-0 lg:max-[150rem]:flex-col lg:max-[150rem]:gap-4 lg:max-[150rem]:overflow-y-auto lg:max-[150rem]:contain-size lg:max-[150rem]:*:shrink-0';
+
+const NOTES = 'flex min-w-0 flex-col gap-4 min-[150rem]:col-start-1 min-[150rem]:row-start-5 min-[150rem]:overflow-y-auto min-[150rem]:contain-size';
+
+const TRACE_PANE = 'max-lg:order-last min-[150rem]:col-start-2 min-[150rem]:row-start-2 min-[150rem]:row-end-[-1] min-[150rem]:overflow-y-auto min-[150rem]:contain-size';
+
+const renderNotes = (page: RunPage, timeZone: string): Html | '' => {
   const { diagnosisOf, diagnoses } = page;
   const warnings = warningsOf(page);
   if (warnings.length === 0 && diagnosisOf === null && diagnoses.length === 0) return '';
-  return html`<div class="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-5 lg:overflow-y-auto lg:contain-size" data-run-side>
+  return html`<div class="${NOTES}">
     ${warnings}
     ${diagnosisOf === null ? '' : html`<p class="m-0">Diagnosis of <a href="${runHref(diagnosisOf.failedRunId)}" class="${LINK}" data-diagnosis-of>${diagnosisOf.failedRunId}</a></p>`}
     ${renderDiagnosis(page, timeZone)}
@@ -246,8 +258,11 @@ export const nextRunPage = (page: RunPage, display: NextDisplay, now: number): H
   const { run, ticketTitle, workload, dispatch, diagnosisOf } = page;
   const heading = ticketTitle?.title ?? run.worker;
   const kind = workloadKindOf(workload ?? undefined, dispatch ?? undefined, diagnosisOf !== null);
-  const side = renderSide(page, display.timeZone);
-  const body = html`<div class="${PAGE}">
+  const notes = renderNotes(page, display.timeZone);
+  const traced = page.trace.calls > 0;
+  const trace = traced ? renderTrace(traceViewOf(page.trace, run.costStatus === 'subscription', run.id, page.live), TRACE_PANE) : '';
+  const sided = traced || notes !== '';
+  const body = html`<div class="${PAGE} ${traced ? THREE_PANES : TWO_PANES}">
     <header class="min-w-0 lg:col-span-2" data-run-head>
       <p class="m-0 mb-2 text-xs"><a href="/workloads" class="${LINK}">&larr; Workloads</a></p>
       <h1 class="m-0 break-words text-xl font-extrabold tracking-tight">${heading}</h1>
@@ -256,8 +271,8 @@ export const nextRunPage = (page: RunPage, display: NextDisplay, now: number): H
     <div class="min-w-0 ${FIGURES}">${renderOutcomeCard(page, kind, now)}</div>
     <div class="min-w-0 ${FIGURES}">${renderFacts(page, kind, display)}</div>
     <div class="min-w-0 ${FIGURES}">${renderTiles(page)}</div>
-    ${side}
-    ${renderRecentActivity(run, page.activity, display.timeZone, side !== '')}
+    ${sided ? html`<div class="${SIDE}" data-run-side>${notes}${trace}</div>` : ''}
+    ${renderRecentActivity(run, page.activity, display.timeZone, sided, traced)}
   </div>`;
   return nextLayout(heading, 'workloads', `/runs/${encodeURIComponent(run.id)}`, display, body);
 };
