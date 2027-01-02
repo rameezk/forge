@@ -263,7 +263,7 @@ const renderDiagnosisOf = (diagnosisOf: DiagnosisRecord | null): Rendered =>
     : html`<p class="m-0 mt-2 text-[0.9rem]">Diagnosis of <a href="/runs/${encodeURIComponent(diagnosisOf.failedRunId)}" class="${LINK}" data-diagnosis-of>${diagnosisOf.failedRunId}</a></p>`;
 
 export const renderDetail = (page: RunPage, display: Display): HtmlEscapedString | Promise<HtmlEscapedString> => {
-  const { run, ticketTitle, events, context, workload, dispatch, diagnoses, diagnosisOf, outcome, live, reason, trace, effort } = page;
+  const { run, ticketTitle, activity, context, workload, dispatch, diagnoses, diagnosisOf, outcome, live, reason, trace, effort } = page;
   const running = run.endTime === null;
   const subscription = run.costStatus === 'subscription';
   const heading = ticketTitle?.title ?? run.worker;
@@ -286,7 +286,7 @@ export const renderDetail = (page: RunPage, display: Display): HtmlEscapedString
         ${renderContext(context)}
         ${renderTrace(trace, subscription, run.id, running)}
       </div>
-      <div class="min-w-0 lg:min-h-0">${renderWidget(run, events, display.timeZone)}</div>
+      <div class="min-w-0 lg:min-h-0">${renderWidget(run, activity, display.timeZone)}</div>
     </div>`;
   return layout(heading, null, live, display, body, 'desktop', `/next/runs/${encodeURIComponent(run.id)}`);
 };
