@@ -3,7 +3,8 @@ import type { GenerationRecord, HarnessEvent, RunRecord, RunSkillLoad, TicketTit
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { isSettled } from '../run-page.ts';
 import { EMPTY, LINK, NEW_ACTIVITY_BUTTON, PAGE_TITLE, STACK, layout, renderStatus, type Display, type Rendered } from './shared.ts';
-import { transcriptItems, type TranscriptFilter, type TranscriptItem } from './transcript.ts';
+import type { TranscriptFilter } from '../transcript-entries.ts';
+import { transcriptItems, type TranscriptItem } from './transcript.ts';
 
 export type TranscriptShow = 'all' | TranscriptFilter;
 
@@ -63,5 +64,5 @@ export const renderFullTranscript = (
       <div class="min-w-0 flex-1">${listed}</div>
     </div>
     ${live ? NEW_ACTIVITY_BUTTON : ''}`;
-  return layout(`${run.worker} transcript`, null, live, display, body);
+  return layout(`${run.worker} transcript`, null, live, display, body, 'scroll', `/next${hrefOf(run, 'all')}`);
 };

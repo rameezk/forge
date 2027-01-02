@@ -1,5 +1,5 @@
 import { html, raw } from 'hono/html';
-import { cohortHref, cohortLabel, DIAGNOSIS_CATEGORY_LABELS, isGithubUrl, ticketPath, type DiagnosisRecord, type DispatchState, type TicketTitle, type PullRequestRecord, type PullRequestState, type RunRecord, type RunStatus, type RunPullRequestWorkload, type RunSkillLoad } from '@forge/shared';
+import { cohortHref, cohortLabel, DIAGNOSIS_CATEGORY_LABELS, isGithubUrl, ticketPath, type DiagnosisRecord, type DispatchState, type TicketTitle, type PullRequestRecord, type PullRequestState, type RunRecord, type RunPullRequestWorkload, type RunSkillLoad } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { NextDisplay } from '../../display.ts';
 import { averageCpusBusy, cacheHitRate, capitalised, firstLine, formatBudget, formatCacheTokens, formatCost, formatCpusBusy, formatDuration, formatElapsed, formatMemory, formatSpan, SHORT_SHA_LENGTH, formatSpend, formatStarted, formatStepDuration, formatTime, formatTokens } from '../../format.ts';
@@ -14,23 +14,12 @@ import { workloadKindOf } from '../../workload-kind.ts';
 import { renderRecentActivity } from './activity.ts';
 import { ANVIL_ICON, CROSS_ICON, TICK_ICON } from './icons.ts';
 import { nextLayout } from './layout.ts';
+import { CHIP, LINK, renderStatusChip, STATUS_TEXT } from './common.ts';
 import { renderTrace } from './trace.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
 const runHref = (runId: string): string => `/next/runs/${encodeURIComponent(runId)}`;
-
-const LINK = 'rounded-sm text-fg underline decoration-line-strong underline-offset-3 hover:decoration-fg';
-
-const CHIP = 'inline-flex shrink-0 items-center rounded-full bg-raised px-2 py-0.5 text-xs font-semibold';
-
-const STATUS_TEXT: Record<RunStatus, string> = {
-  success: 'text-landed',
-  error: 'text-problem',
-  running: 'text-forge',
-  interrupted: 'text-held',
-  exceeded: 'text-held',
-};
 
 const OUTCOME_TEXT: Record<DispatchState, string> = {
   running: 'text-forge',
@@ -65,7 +54,7 @@ const renderLead = ({ run, outcome }: RunPage): Lead => {
     tone,
     mark: STATE_MARK[outcome.state],
     word: html`<strong class="${tone}" data-outcome="${outcome.state}" title="${OUTCOME_TITLE[outcome.state]}">${capitalised(outcome.state)}</strong>`,
-    beside: beside === null ? '' : html` <span class="${CHIP} ${STATUS_TEXT[run.status]}" data-status="${run.status}" title="${STATUS_TITLE[run.status]}">${beside}</span>`,
+    beside: beside === null ? '' : html` ${renderStatusChip(run.status, beside)}`,
   };
 };
 
@@ -82,7 +71,7 @@ const renderReason = ({ label, detail, stopped, toolCall }: RunPageReason): Html
   const line = firstLine(detail);
   return html`<details class="group mt-1.5 min-w-0" data-reason>
     <summary data-reason-summary class="cursor-pointer list-none truncate rounded-sm [&::-webkit-details-marker]:hidden before:mr-2 before:inline-block before:w-3 before:text-center before:text-[0.65rem] before:text-muted before:content-['▶'] group-open:before:rotate-90">${named}${label === null ? line : html`<span class="group-open:hidden">: ${line}</span>`}</summary>
-    <div class="pt-2 pl-5"><div class="prose prose-sm max-w-none break-words prose-run prose-pre:overflow-x-auto prose-code:before:content-none prose-code:after:content-none" data-markdown>${raw(renderMarkdown(detail))}</div>${toolCall === undefined ? '' : html`<p class="m-0 mt-2"><span class="text-muted">In flight</span> <a href="${toolCall.href}" class="${LINK}" data-signal-tool-call>${toolCall.label}</a></p>`}</div>
+    <div class="pt-2 pl-5"><div class="prose prose-sm max-w-none break-words prose-run prose-pre:overflow-x-auto prose-code:before:content-none prose-code:after:content-none" data-markdown>${raw(renderMarkdown(detail))}</div>${toolCall === undefined ? '' : html`<p class="m-0 mt-2"><span class="text-muted">In flight</span> <a href="/next${toolCall.href}" class="${LINK}" data-signal-tool-call>${toolCall.label}</a></p>`}</div>
   </details>`;
 };
 
@@ -344,7 +333,7 @@ const renderDiagnosis = ({ run, diagnoses }: RunPage, timeZone: string): Html | 
         : html`<p class="m-0"><span class="${CHIP}" data-diagnosis-category="${verdict.category}">${DIAGNOSIS_CATEGORY_LABELS[verdict.category]}</span></p>
           <ul class="m-0 flex list-none flex-col gap-1 p-0" data-diagnosis-evidence-list>${verdict.evidence.map(
             ({ turn, note }) =>
-              html`<li><a href="${transcriptTurnHref(run.id, turn)}" class="${LINK}" data-diagnosis-evidence>Turn ${turn}</a> <span>${note}</span></li>`,
+              html`<li><a href="/next${transcriptTurnHref(run.id, turn)}" class="${LINK}" data-diagnosis-evidence>Turn ${turn}</a> <span>${note}</span></li>`,
           )}</ul>
           <p class="m-0"><span class="text-xs text-muted">Suggested fix</span> <span data-diagnosis-fix>${verdict.suggestedFix}</span></p>`;
   return html`<section class="flex flex-col gap-2 break-words rounded-xl border border-line bg-surface p-4" data-diagnosis data-diagnosis-state="${latest.state}">

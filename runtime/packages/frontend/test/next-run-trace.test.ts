@@ -83,7 +83,7 @@ const summaryOf = (body: string): string => textOf(body.match(/<summary[^>]*\sda
 const viewsOf = (body: string): string[] =>
   [...body.matchAll(/<button[^>]*\sdata-trace-view="([^"]*)"([^>]*)>/g)].map(([, view, rest]) => `${view}${rest}`.replace(/\sclass="[^"]*"/, ''));
 
-test('given a run with model calls, tool calls, a retried call and a subagent, when its run page is opened in both UIs, then both show the same folded trace with the same steps, details and views', async () => {
+test('given a run with model calls, tool calls, a retried call and a subagent, when its run page is opened in both UIs, then both show the same folded trace with the same steps, details and views, and each links to the transcript in its own UI', async () => {
   const get = seeded();
 
   const [current, next] = [await get('/runs/run-01'), await get('/next/runs/run-01')];
@@ -92,7 +92,10 @@ test('given a run with model calls, tool calls, a retried call and a subagent, w
   assert.deepEqual(steps.map(({ key, kind }) => `${key} ${kind}`), ['0 generation', '0-0 tool', '1 generation', '1-0 subagent', '1-0-0 generation', '2 generation']);
   assert.deepEqual(steps, stepsOf(current));
   assert.equal(detailsOf(next).length, steps.length);
-  assert.deepEqual(detailsOf(next), detailsOf(current));
+  assert.deepEqual(detailsOf(next), detailsOf(current).map((detail) => detail.replace(/ (\/runs\/\S+)$/, ' /next$1')));
+  const transcript = await get('/next/runs/run-01/transcript');
+  const targets = detailsOf(next).map((detail) => attributeOf(detail, /#(event-\d+)$/));
+  assert.deepEqual(targets.filter((target) => !transcript.includes(`id="${target}"`)), []);
   assert.equal(summaryOf(next), summaryOf(current));
   assert.deepEqual(viewsOf(next), viewsOf(current));
   assert.match(next, /<details(?![^>]*\sopen)[^>]*\sdata-trace-section/);

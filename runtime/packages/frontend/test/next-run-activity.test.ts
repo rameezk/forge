@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Store, transcriptLine, type HarnessEvent, type RunRecord } from '@forge/shared';
 import { appOver, runRecord } from './fixtures.ts';
-import { textOf } from './html.ts';
+import { linksIn, textOf } from './html.ts';
 
 const usage = { inputTokens: 5, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
@@ -39,9 +39,6 @@ const activityOf = (body: string): string => body.match(/<section[^>]*\sdata-act
 
 const rowsOf = (body: string): string[] => activityOf(body).match(/<li[^>]*\sdata-activity-row[\s>][\s\S]*?<\/li>/g) ?? [];
 
-const linksIn = (markup: string): [string, string][] =>
-  [...markup.matchAll(/<a\s[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((match) => [textOf(match[2]!), match[1]!]);
-
 test('given a transcript of messages, thinking and tool calls, when its run page is opened under /next, then the recent activity lists them newest first with each message in full', async () => {
   const body = await pageOf([
     prompt('Build the ticket.\n\nRead it first.'),
@@ -70,8 +67,8 @@ test('given a run with more events than the recent activity shows, when its run 
   const rows = rowsOf(body);
   assert.equal(rows.length, 50);
   assert.deepEqual([textOf(rows[0]!), textOf(rows[49]!)], ['step 60', 'step 11']);
-  assert.deepEqual(linksIn(rows[0]!), [['step 60', '/runs/run-01/transcript#event-59']]);
-  assert.ok(linksIn(activityOf(body)).some(([label, href]) => label === 'Open full transcript' && href === '/runs/run-01/transcript'));
+  assert.deepEqual(linksIn(rows[0]!), [['step 60', '/next/runs/run-01/transcript#event-59']]);
+  assert.ok(linksIn(activityOf(body)).some(([label, href]) => label === 'Open full transcript' && href === '/next/runs/run-01/transcript'));
   assert.doesNotMatch(body, /data-transcript=|data-message=/);
 });
 
@@ -106,7 +103,7 @@ test('given a run page in both UIs, when they are opened, then both list the sam
   const next = eventsLinked(await pageOf(events));
 
   assert.equal(next.length, 4);
-  assert.deepEqual(next, eventsLinked(await pageOf(events, '/runs/run-01')));
+  assert.deepEqual(next, eventsLinked(await pageOf(events, '/runs/run-01')).map((href) => `/next${href}`));
 });
 
 test("given a running workload's page open under /next, when it writes a new event, then a live update is signalled", async (t) => {

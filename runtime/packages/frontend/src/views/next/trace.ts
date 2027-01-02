@@ -4,6 +4,7 @@ import { formatCost } from '../../format.ts';
 import { ESTIMATED_TITLE, SUBSCRIPTION_TITLE } from '../../run-wording.ts';
 import type { Step, StepKind } from '../../trace.ts';
 import { BILLED_TITLE, CACHE_MISS_NOTE, CACHE_MISS_TITLE, DETAILS_LABEL, KIND_LABELS, KIND_TITLES, kindName, MISSES_TITLE, NO_STEP_CHOSEN, RETRY_TITLE, retryLabel, STEP_LIST_PRICE_TITLE, TRANSCRIPT_LINK_TEXT, UNNAMED_STEP, UNTIMED_NOTE, type TraceRow, type TraceView } from '../../trace-view.ts';
+import { LINK } from './common.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -122,7 +123,7 @@ const renderDetail = (row: TraceRow): Html => {
       <dl class="${TERMS}" data-detail-meta>${detail.meta.map(({ name, label, value }) => renderTerm(label, value ?? notRecorded, html`data-detail-${name}`))}${detail.costed ? renderTerm('Cost', html`${renderCost(step)}`, html`data-detail-cost`) : ''}</dl>
       ${renderTokens(row)}
       ${detail.excerpts.map(renderExcerpt)}
-      <a href="${detail.transcriptHref}" class="self-start rounded-sm text-fg underline decoration-line-strong underline-offset-3 hover:decoration-fg" data-detail-transcript>${TRANSCRIPT_LINK_TEXT}</a>
+      <a href="/next${detail.transcriptHref}" class="self-start ${LINK}" data-detail-transcript>${TRANSCRIPT_LINK_TEXT}</a>
     </section>`;
 };
 

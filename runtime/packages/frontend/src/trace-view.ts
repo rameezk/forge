@@ -1,6 +1,6 @@
 import { cacheHitRate, formatCost, formatStepDuration, formatTokens } from './format.ts';
 import type { Step, StepKind, Trace } from './trace.ts';
-import { anchorId } from './views/transcript.ts';
+import { anchorId } from './transcript-entries.ts';
 
 export const KIND_LABELS: Record<StepKind, string> = {
   generation: 'generation',
