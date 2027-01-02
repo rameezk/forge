@@ -65,6 +65,11 @@ const FITS = {
     column: 'lg:flex lg:min-h-0 lg:flex-col',
     box: 'lg:flex lg:min-h-0 lg:flex-1 lg:flex-col',
   },
+  grow: {
+    body: '',
+    column: 'lg:flex lg:flex-col',
+    box: 'lg:flex lg:flex-1 lg:flex-col',
+  },
   ultrawide: {
     body: '',
     column: 'ultrawide:flex ultrawide:flex-col',
@@ -72,7 +77,7 @@ const FITS = {
   },
 };
 
-export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: NextDisplay, body: Html, { fits = 'none' }: { fits?: 'lg' | 'ultrawide' | 'none' } = {}): Html => {
+export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: NextDisplay, body: Html, { fits = 'none' }: { fits?: 'lg' | 'grow' | 'ultrawide' | 'none' } = {}): Html => {
   const fit = FITS[fits];
   return html`<!doctype html>
     <html lang="en" class="scheme-dark">
@@ -90,10 +95,7 @@ export const nextLayout = (title: string, current: NextPage, currentUiHref: stri
       <body class="flex min-h-dvh flex-col bg-bg text-[13px] text-fg lg:grid lg:grid-cols-[var(--spacing-rail)_minmax(0,1fr)] has-data-box-readings:[--spacing-rail-foot:19rem] ${RAIL_BACKDROP} ${fit.body}">
         ${renderPageHeader(current, display)}
         <div class="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:pt-strip ${fit.column}">
-          <main class="${fit.box}">
-            ${renderAttentionBand(display)}
-            <div class="px-4 py-5 lg:px-6 ${fit.box}">${body}</div>
-          </main>
+          <main class="${fit.box}">${renderAttentionBand(display)}<div class="px-4 py-5 lg:px-6 ${fit.box}">${body}</div></main>
         </div>
         ${renderPageFooter(display, currentUiHref)}
       </body>
