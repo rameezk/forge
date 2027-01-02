@@ -271,7 +271,7 @@ const groupControlOf = (body: string): string[][] =>
   [...(body.match(/<nav aria-label="Group by"[\s\S]*?<\/nav>/)?.[0] ?? '').matchAll(/<a href="([^"]*)"([^>]*)>([^<]*)<\/a>/g)].map(([, href, attributes, label]) => [label ?? '', href ?? '', /aria-current="true"/.test(attributes ?? '') ? 'current' : '']);
 
 
-test('given the Board under /next, when it is opened with each grouping, then the control marks the one in the address and an unknown one shows none', async () => {
+test('given the Board under /next, when it is opened with each grouping, then the control marks the one in the address and an unknown one draws no bands', async () => {
   const store = underSpecs();
 
   assert.deepEqual(groupControlOf(await boardAt(store, '/next/board')), [['None', '/next/board', 'current'], ['Spec', '/next/board?group=spec', '']]);

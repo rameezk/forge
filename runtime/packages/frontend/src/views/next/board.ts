@@ -2,7 +2,7 @@ import { GATE_LABELS, isGithubRepository, isGithubUrl, isInRepository, notGraded
 import { html, raw } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { laneId } from '../../attention.ts';
-import { AUTO_MERGED_TITLE, AWAITING_REDISPATCH_TITLE, BOARD_GROUPINGS, BOARD_STAGES, boardGroupingOf, boardGroupingQuery, cardDestination, HOLD_TITLE, PAUSED_TITLE, REVIEW_HELD_TITLE, SAMPLED_TITLE, type BoardGrouping, type CardDestination } from '../../board-card.ts';
+import { AUTO_MERGED_TITLE, AWAITING_REDISPATCH_TITLE, BOARD_GROUPINGS, BOARD_STAGES, boardGroupingOf, boardGroupingQuery, cardDestination, HOLD_TITLE, PAUSED_TITLE, REVIEW_HELD_TITLE, SAMPLED_TITLE, type CardDestination } from '../../board-card.ts';
 import { STAGES, type Board, type BoardCard, type BoardLane, type BoardStages, type CardUrgency, type SpecBand, type Stage } from '../../board.ts';
 import type { Activity, NextDisplay } from '../../display.ts';
 import { formatDate, formatElapsed, formatStarted } from '../../format.ts';
@@ -252,9 +252,11 @@ const renderLaneCounts = ({ stages }: BoardLane): Html => {
 
 const CALLOUT = 'm-0 mx-3.5 mb-2 rounded-lg bg-problem-soft px-2.5 py-2 text-xs break-words';
 
-const renderLane = (lane: BoardLane, clock: ViewClock, full: boolean, limits: HeaderLimits, grouped: boolean): Html => {
+type BoardContext = Omit<CardContext, 'github' | 'repository'>;
+
+const renderLane = (lane: BoardLane, board: BoardContext, limits: HeaderLimits): Html => {
   const empty = STAGES.every((stage) => lane.stages[stage].length === 0);
-  const { timeZone } = clock;
+  const { timeZone } = board;
   return html`<section id="${laneId(lane.repository)}" data-repository="${lane.repository}"${empty ? raw(' data-empty data-collapsed') : ''}${lane.lastError === null ? '' : raw(' data-stale')} class="group/lane border-t border-line first:border-t-0">
     <div class="flow-root bg-surface lg:sticky lg:left-0 lg:max-w-[calc(100vw-var(--spacing-rail)-3.125rem)]">
       <header data-lane-toggle role="button" tabindex="0" aria-expanded="${empty ? 'false' : 'true'}" class="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2 hover:bg-raised">
@@ -267,7 +269,7 @@ const renderLane = (lane: BoardLane, clock: ViewClock, full: boolean, limits: He
       ${lane.lastError === null ? '' : html`<p data-poll-error class="${CALLOUT}">Last poll failed ${timestamp(lane.lastError.failedAt, formatStarted(lane.lastError.failedAt, timeZone))}: ${lane.lastError.message}</p>`}
       ${lane.branchRules === null || lane.branchRules.length === 0 ? '' : html`<p data-branch-rules class="${CALLOUT}">No new work starts here until a sync finds its default branch rules passing: ${lane.branchRules.join('; ')}</p>`}
     </div>
-    ${renderLaneBody(lane, { ...clock, github: lane.github, repository: lane.repository, reviewFull: full, grouped }, limits)}
+    ${renderLaneBody(lane, { ...board, github: lane.github, repository: lane.repository }, limits)}
   </section>`;
 };
 
@@ -288,10 +290,9 @@ export interface NextBoard {
 }
 
 export const nextBoardPage = ({ display, board: { lanes, totals }, now, group }: NextBoard): Html => {
-  const clock = { timeZone: display.timeZone, now };
-  const full = reviewFull(display.activity.review);
   const limits = headerLimits(display.activity);
   const grouping = boardGroupingOf(group);
+  const context: BoardContext = { timeZone: display.timeZone, now, reviewFull: reviewFull(display.activity.review), grouped: grouping === 'spec' };
   const choices = BOARD_GROUPINGS.map(({ value, label }) => ({ label, href: `/next/board${boardGroupingQuery(value)}`, current: value === grouping }));
   return nextLayout(
     'Board',
@@ -307,7 +308,7 @@ export const nextBoardPage = ({ display, board: { lanes, totals }, now, group }:
         : html`<div data-board class="overflow-clip rounded-xl border border-line bg-bg lg:min-h-80 lg:flex-1 lg:overflow-auto lg:scroll-pt-28">
             <div class="lg:min-w-[76.5rem]">
               ${renderColumnHeaders(totals, limits)}
-              ${lanes.map((lane) => renderLane(lane, clock, full, limits, grouping === 'spec'))}
+              ${lanes.map((lane) => renderLane(lane, context, limits))}
             </div>
           </div>`}`,
     { fits: 'lg' },
