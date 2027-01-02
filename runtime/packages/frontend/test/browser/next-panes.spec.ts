@@ -177,7 +177,12 @@ test('given the grouped list scrolled down 3840 wide, when a live update arrives
 test('given the Overview 3840 wide, when the operator searches, then the panes list only what matches and a search for nothing says so across them', async ({ dashboard, page }) => {
   seed(dashboard.store);
   await page.setViewportSize({ width: 3840, height: 1500 });
+  const timelineRows = page.locator('[data-timeline-row]');
+  await page.goto('/next');
+  await expect(timelineRows).not.toHaveCount(0);
+
   await page.goto('/next?find=529');
+  await expect(timelineRows).toHaveCount(0);
   const needsYou = page.getByRole('region', { name: 'Needs you' });
 
   await expect(page.getByRole('article')).toHaveCount(await needsYou.getByRole('article').count());
