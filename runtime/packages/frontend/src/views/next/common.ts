@@ -2,7 +2,7 @@ import type { RunStatus } from '@forge/shared';
 import { html, raw } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatBudget, formatCost, formatSpend } from '../../format.ts';
-import type { Cost } from '../../full-transcript.ts';
+import type { Cost } from '../../run-page.ts';
 import { ESTIMATED_TITLE, PENDING_TITLE, STATUS_TITLE, SUBSCRIPTION_TITLE, UNBILLABLE_TITLE, UNCONFIRMED_ESTIMATE_TITLE, UNCONFIRMED_TITLE } from '../../run-wording.ts';
 
 export const LINK = 'rounded-sm text-fg underline decoration-line-strong underline-offset-3 hover:decoration-fg';

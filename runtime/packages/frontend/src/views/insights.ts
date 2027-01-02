@@ -15,7 +15,8 @@ import { FINGERPRINT_FIELDS } from '../fingerprint-fields.ts';
 import { joinNames } from '../format.ts';
 import { cacheHitRate, formatCost, formatMinute, formatStarted, formatMeasure, formatElapsed, formatRate, formatBudget } from '../format.ts';
 import { needsOperator, type GradingAttention } from '../grading.ts';
-import { type Rendered, ROW, renderCohortLink, externalLink, SUBSCRIPTION_BADGE, CARD, type Cost, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded, renderRangePresets } from './shared.ts';
+import { type Rendered, ROW, renderCohortLink, externalLink, SUBSCRIPTION_BADGE, CARD, type Display, PAGE_TITLE, EMPTY, TABLE, layout, TD, PILL, LINK, TH, renderGradingSucceeded, renderRangePresets } from './shared.ts';
+import type { Cost } from '../run-page.ts';
 import { INSIGHTS_TABS, TAB_LABELS, type InsightsTab } from '../insights-tabs.ts';
 
 export { INSIGHTS_TABS, type InsightsTab };

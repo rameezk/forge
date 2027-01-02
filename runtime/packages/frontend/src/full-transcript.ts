@@ -1,7 +1,6 @@
 import type { GenerationRecord, HarnessEvent, MessageEvent, RunRecord, RunSkillLoad, RunStatus, ToolCallEvent, ToolResultEvent } from '@forge/shared';
 import { anchorOf, argumentFields, givenTask, kindsOf, listedEntries, narrationOf, reportMessage, taskText, withoutToolOnlyPreambles, type ScopedEvent, type SubagentGroup, type ToolResults, type TranscriptEntry, type TranscriptFilter } from './transcript-entries.ts';
-
-export type Cost = Pick<RunRecord, 'costStatus' | 'costUsd' | 'costEstimated' | 'unconfirmedEstimateUsd'>;
+import type { Cost } from './run-page.ts';
 
 export type TranscriptShow = 'all' | TranscriptFilter;
 

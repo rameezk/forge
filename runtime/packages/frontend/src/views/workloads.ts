@@ -4,7 +4,8 @@ import type { HtmlEscapedString } from 'hono/utils/html';
 import { ANY_TIME, ANY_TIME_LABEL, currentRange, filterWorkloads, isFiltered, paginate, RANGE_PRESETS, STATUSES, type Page, workloadsHref, type WorkloadFilter } from '../workload-filter.ts';
 import { renderWorkloadCell, type RunNames } from './workload-cell.ts';
 import { formatCost, formatTotal, isSubscription, pendingCount, totalCost, totalUnconfirmedEstimate } from '../format.ts';
-import { type Rendered, renderRunCost, SUBSCRIPTION_BADGE, PARTIAL_BADGE, TD, NUMERIC, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, type Cost, CLICKABLE_ROW, STRETCHED_LINK, LINK, configuredEffort, renderTimestamp, renderDuration, renderRunLead, renderCacheHitRate, NUMERIC_WRAPPING, layout, renderTile, pendingBadge, renderUnconfirmedTotal, renderRangePresets, CHIP, CHIP_CURRENT, CHIP_IDLE } from './shared.ts';
+import { type Rendered, renderRunCost, SUBSCRIPTION_BADGE, PARTIAL_BADGE, TD, NUMERIC, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, CLICKABLE_ROW, STRETCHED_LINK, LINK, configuredEffort, renderTimestamp, renderDuration, renderRunLead, renderCacheHitRate, NUMERIC_WRAPPING, layout, renderTile, pendingBadge, renderUnconfirmedTotal, renderRangePresets, CHIP, CHIP_CURRENT, CHIP_IDLE } from './shared.ts';
+import type { Cost } from '../run-page.ts';
 import { reasonLine, runOutcomeOf, runReasonOf, runStateOf, type RunOutcome } from '../outcome.ts';
 
 const renderReasonLine = (run: RunRecord, outcome: RunOutcome | null): Rendered => {

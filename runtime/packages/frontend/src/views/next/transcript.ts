@@ -76,12 +76,12 @@ const renderTool = (call: ToolCallEvent, result: ToolResultEvent | undefined): H
 const renderNote = (kind: string, tone: string, text: string, timeZone: string): Html =>
   renderRow(undefined, html`<span class="wrap-anywhere ${tone}">${text}</span>`, timeZone, html`data-event="${kind}"`);
 
-const renderTask = (kind: string, body: Html): Html =>
+const renderLabelled = (kind: string, body: Html): Html =>
   html`<div class="${ROW_GRID}" data-message="${kind}">${renderTimeCell(undefined, '')}<div class="min-w-0 leading-5"><p class="m-0 mb-1"><strong class="capitalize">${kind}</strong></p>${body}</div></div>`;
 
-const renderPlain = (kind: string, text: string): Html => renderTask(kind, html`<pre class="${TEXT}">${text}</pre>`);
+const renderPlain = (kind: string, text: string): Html => renderLabelled(kind, html`<pre class="${TEXT}">${text}</pre>`);
 
-const renderProse = (kind: string, text: string): Html => renderTask(kind, renderMarkdownBody(text));
+const renderProse = (kind: string, text: string): Html => renderLabelled(kind, renderMarkdownBody(text));
 
 const renderFigures = ({ kinds, status, inputTokens, outputTokens, cost, messages }: SubagentFigures): Html =>
   html`<span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted tabular-nums" data-subagent-figures>
