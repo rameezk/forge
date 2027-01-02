@@ -54,23 +54,32 @@ test('given no ticket in Ready for agent, when the Board under /next is opened 3
   expect(await sidewaysOverflow(page.locator('html'))).toBe(0);
 });
 
-test('given more lanes than a screen holds, when the Board under /next is scrolled 3840 wide, then the page scrolls and the column headers stay below the activity strip', async ({ dashboard, page }) => {
-  for (const repository of ['dotfiles', 'forge', 'hud']) {
-    dashboard.store.frontier.replaceFrontier({ repository, github: `rameezk/${repository}`, polledAt: NOW, requests: [], closed: [], tickets: tickets(1, 4, {}) });
-  }
-  await openBoard(page, 900);
+for (const width of [2400, 3840] as const) {
+  test(`given more lanes than a screen holds, when the Board under /next is scrolled ${width} wide, then the page scrolls, the column headers stay below the activity strip and nothing lands under them`, async ({ dashboard, page }) => {
+    for (const repository of ['dotfiles', 'forge', 'hud']) {
+      dashboard.store.frontier.replaceFrontier({ repository, github: `rameezk/${repository}`, polledAt: NOW, requests: [], closed: [], tickets: tickets(1, 4, {}) });
+    }
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/next/board');
 
-  expect(await page.locator('[data-board]').evaluate((board) => board.scrollHeight - board.clientHeight)).toBe(0);
-  await page.mouse.wheel(0, 600);
-  await expect.poll(() => page.locator('html').evaluate((element) => element.scrollTop)).toBeGreaterThan(300);
+    expect(await page.locator('[data-board]').evaluate((board) => board.scrollHeight - board.clientHeight)).toBe(0);
+    expect(await sidewaysOverflow(page.locator('html'))).toBe(0);
+    await page.mouse.wheel(0, 500);
+    await expect.poll(() => page.locator('html').evaluate((element) => element.scrollTop)).toBeGreaterThan(300);
 
-  const strip = await boxOf(page.locator('[data-activity-strip]'));
-  const header = await boxOf(page.locator('[data-column-header="blocked"]'));
-  expect(Math.abs(header.y - (strip.y + strip.height))).toBeLessThanOrEqual(2);
+    const strip = await boxOf(page.locator('[data-activity-strip]'));
+    const header = await boxOf(page.locator('[data-column-header="blocked"]'));
+    expect(Math.abs(header.y - (strip.y + strip.height))).toBeLessThanOrEqual(2);
 
-  await page.goto('/next/board#lane-hud');
-  await expect.poll(async () => (await boxOf(page.locator('section[data-repository="hud"] h2'))).y).toBeGreaterThanOrEqual(header.y + header.height);
-});
+    const above = page.locator('section[data-repository="dotfiles"] article a').first();
+    await above.evaluate((link, under) => link.ownerDocument.documentElement.scrollBy(0, link.getBoundingClientRect().y - under), header.y + 10);
+    await above.focus();
+    await expect.poll(async () => (await boxOf(above)).y).toBeGreaterThanOrEqual(header.y + header.height);
+
+    await page.goto('/next/board#lane-hud');
+    await expect.poll(async () => (await boxOf(page.locator('section[data-repository="hud"] h2'))).y).toBeGreaterThanOrEqual(header.y + header.height);
+  });
+}
 
 const blockedFarAhead = [...tickets(1, 30, { blocked: true }), ...tickets(100, 2, { forHuman: true }), ticket(200)];
 
@@ -92,6 +101,16 @@ test('given far more tickets in Blocked than in any other stage, when the Board 
   expect(third!.x).toBe(first!.x);
   expect(await sidewaysOverflow(page.locator('[data-board]'))).toBe(0);
   expect(await sidewaysOverflow(page.locator('html'))).toBe(0);
+});
+
+test('given far more tickets in Blocked than in any other stage, spread thinly over many repositories, when the Board under /next is opened 3840 wide, then Blocked is double width', async ({ dashboard, page }) => {
+  for (const repository of ['dotfiles', 'forge', 'hud']) {
+    dashboard.store.frontier.replaceFrontier({ repository, github: `rameezk/${repository}`, polledAt: NOW, requests: [], closed: [], tickets: tickets(1, 4, { blocked: true }) });
+  }
+
+  await openBoard(page);
+
+  expect(await widthOf(page.locator('[data-column-header="blocked"]'))).toBeGreaterThan(1.9 * (await widthOf(page.locator('[data-column-header="done"]'))));
 });
 
 test.describe('with script off', () => {
@@ -119,6 +138,29 @@ test.describe('with script off', () => {
     await summary.click();
     await expect(cards).toHaveCount(4);
     await expect(summary).toHaveText(/Show all 30\s+26 more/, { useInnerText: true });
+  });
+
+  test('given a busy Done column, when the Board under /next is opened 3840 wide and its "Show all" is opened, then its rows run two across without a gap and the button stays below them', async ({ dashboard, page }) => {
+    const closed = Array.from({ length: 14 }, (_, index) => ({ number: 300 + index, title: `Closed ${index}`, url: `https://github.com/rameezk/forge/issues/${300 + index}`, parent: null, createdAt: NOW, closedAt: new Date(Date.now() - index).toISOString(), forHuman: false }));
+    dashboard.store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, requests: [], closed, tickets: [] });
+
+    await openBoard(page);
+
+    const column = page.locator('[data-column="done"]');
+    const rows = column.locator('article').filter({ visible: true });
+    const summary = column.locator('summary');
+    const expectPairs = async (count: number) => {
+      await expect(rows).toHaveCount(count);
+      const boxes = await Promise.all((await rows.all()).map(boxOf));
+      for (let index = 0; index + 1 < boxes.length; index += 2) expect(boxes[index + 1]!.y).toBe(boxes[index]!.y);
+      expect((await boxOf(summary)).y).toBeGreaterThan(boxes.at(-1)!.y);
+    };
+
+    await expectPairs(10);
+    await summary.click();
+    await expectPairs(14);
+    await summary.click();
+    await expectPairs(10);
   });
 
   test('given a double width column with no more cards than it has room for, when the Board under /next is opened 3840 wide, then every card shows and there is no "Show all"', async ({ dashboard, page }) => {

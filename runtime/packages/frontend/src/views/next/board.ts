@@ -219,9 +219,9 @@ const shownAtOnce = (stage: Stage): number => (stage === 'done' ? SHOWN_DONE_ROW
 
 const BUSY_STAGES = 3;
 
-const busyStages = ({ lanes, totals }: Board): Set<Stage> =>
+const busyStages = ({ totals }: Board): Set<Stage> =>
   new Set(
-    STAGES.filter((stage) => lanes.some((lane) => lane.stages[stage].length > shownAtOnce(stage)))
+    STAGES.filter((stage) => totals[stage] > shownAtOnce(stage))
       .sort((one, other) => totals[other] - totals[one])
       .slice(0, BUSY_STAGES),
   );
@@ -262,17 +262,17 @@ const renderStageHead = (stage: Stage, count: number, limit: Html | undefined): 
   </header>`;
 };
 
-const WIDE_FOLD = 'ultrawide:col-span-full ultrawide:not-open:flex ultrawide:not-open:flex-col ultrawide:details-content:[content-visibility:visible]';
+const WIDE_FOLD = 'ultrawide:contents ultrawide:details-content:contents';
 
 const renderHiddenCount = (hidden: number, wideHidden: number | null): Html | string =>
   wideHidden === null ? `${hidden} more` : html`<span class="ultrawide:hidden">${hidden}</span><span class="hidden ultrawide:inline">${wideHidden}</span> more`;
 
-const renderFold = (total: number, shown: number, rest: Html[], busy: boolean): Html => {
+const renderFold = (shown: number, rest: Html[], busy: boolean): Html => {
   const spill = busy ? shown : 0;
   const wideHidden = busy ? rest.length - spill : null;
   return html`<details class="group/more${busy ? ` ${WIDE_FOLD}` : ''}">
-    <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-[10px] border border-dashed border-line-strong px-2.5 py-1 text-xs hover:bg-raised lg:min-h-8 [&::-webkit-details-marker]:hidden${busy ? ' ultrawide:group-not-open/more:order-1' : ''}${wideHidden !== null && wideHidden <= 0 ? ' ultrawide:hidden' : ''}"><span class="font-semibold group-open/more:hidden">Show all ${total}</span> <span class="hidden font-semibold group-open/more:inline">Show fewer</span> <span class="text-muted group-open/more:hidden">${renderHiddenCount(rest.length, wideHidden)}</span></summary>
-    <div class="flex flex-col gap-2 pt-2${busy ? ' ultrawide:grid ultrawide:grid-cols-2 ultrawide:items-start ultrawide:group-not-open/more:pt-0 ultrawide:group-not-open/more:pb-2' : ''}">${busy
+    <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-[10px] border border-dashed border-line-strong px-2.5 py-1 text-xs hover:bg-raised lg:min-h-8 [&::-webkit-details-marker]:hidden${busy ? ' ultrawide:order-1 ultrawide:col-span-full' : ''}${wideHidden !== null && wideHidden <= 0 ? ' ultrawide:hidden' : ''}"><span class="font-semibold group-open/more:hidden">Show all ${shown + rest.length}</span> <span class="hidden font-semibold group-open/more:inline">Show fewer</span> <span class="text-muted group-open/more:hidden">${renderHiddenCount(rest.length, wideHidden)}</span></summary>
+    <div class="flex flex-col gap-2 pt-2${busy ? ' ultrawide:contents' : ''}">${busy
       ? [...rest.slice(0, spill), ...rest.slice(spill).map((item) => html`<div class="contents ultrawide:group-not-open/more:hidden">${item}</div>`)]
       : rest}</div>
   </details>`;
@@ -299,7 +299,7 @@ const renderColumnCards = (stage: Stage, cards: BoardCard[], context: CardContex
     : cards.flatMap((card) => (card.stage === 'done' ? [] : [renderCard(card, context)]));
   const shown = shownAtOnce(stage);
   if (rendered.length <= shown) return rendered;
-  return [...rendered.slice(0, shown), renderFold(rendered.length, shown, rendered.slice(shown), busy)];
+  return [...rendered.slice(0, shown), renderFold(shown, rendered.slice(shown), busy)];
 };
 
 const renderStripName = (stage: Stage): Html =>
@@ -325,7 +325,7 @@ const CALLOUT = 'm-0 mx-3.5 mb-2 rounded-lg bg-problem-soft px-2.5 py-2 text-xs 
 const renderLane = (lane: BoardLane, clock: ViewClock, full: boolean, limits: HeaderLimits, totals: Board['totals'], busy: Set<Stage>): Html => {
   const empty = STAGES.every((stage) => lane.stages[stage].length === 0);
   const { timeZone } = clock;
-  return html`<section id="${laneId(lane.repository)}" data-repository="${lane.repository}"${empty ? raw(' data-empty data-collapsed') : ''}${lane.lastError === null ? '' : raw(' data-stale')} class="group/lane border-t border-line first:border-t-0 ultrawide:scroll-mt-16">
+  return html`<section id="${laneId(lane.repository)}" data-repository="${lane.repository}"${empty ? raw(' data-empty data-collapsed') : ''}${lane.lastError === null ? '' : raw(' data-stale')} class="group/lane border-t border-line first:border-t-0 ultrawide:scroll-mt-20">
     <div class="bg-surface flow-root">
       <header data-lane-toggle role="button" tabindex="0" aria-expanded="${empty ? 'false' : 'true'}" class="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2 hover:bg-raised">
         <span data-lane-chevron aria-hidden="true" class="inline-block w-3 shrink-0 rotate-90 text-center text-[0.6rem] text-muted group-data-[collapsed]/lane:rotate-0">▶</span>
@@ -373,7 +373,7 @@ export const nextBoardPage = ({ display, board, now }: NextBoard): Html => {
     html`<h1 class="m-0 mb-4 text-[22px] leading-7 font-extrabold tracking-tight lg:text-[23px] lg:leading-[30px]">Board</h1>
       ${lanes.length === 0
         ? html`<p class="m-0 text-muted">No managed repositories have been polled yet.</p>`
-        : html`<div data-board style="--board-columns:${boardColumns(totals)};--board-wide-columns:${wideColumns(busy)}" class="overflow-clip rounded-xl border border-line bg-bg lg:max-ultrawide:min-h-80 lg:max-ultrawide:flex-1 lg:max-ultrawide:overflow-y-auto lg:max-ultrawide:scroll-pt-28">
+        : html`<div data-board style="--board-columns:${boardColumns(totals)};--board-wide-columns:${wideColumns(busy)}" class="overflow-clip rounded-xl border border-line bg-bg ultrawide:[&_:is(a,summary,[tabindex])]:scroll-mt-20 lg:max-ultrawide:min-h-80 lg:max-ultrawide:flex-1 lg:max-ultrawide:overflow-y-auto lg:max-ultrawide:scroll-pt-28">
             ${renderColumnHeaders(totals, limits)}
             ${lanes.map((lane) => renderLane(lane, clock, full, limits, totals, busy))}
           </div>`}`,
