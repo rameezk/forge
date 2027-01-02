@@ -1,7 +1,7 @@
 import { html, raw } from 'hono/html';
 import { GATE_LABELS, isGithubRepository, isGithubUrl, isInRepository, notGradedTitle, RETRIED_GRADING_FAILURES, type Assignee, type Blocker, type DispatchRecord, type FailingGate, type GradingAttempt, type PullRequestWorkloadRecord, type RiskLevel, type SpecRef, type Store, type Ticket, type UrgencyLevel } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { AUTO_MERGED_TITLE, AWAITING_REDISPATCH_TITLE, BOARD_STAGES, cardDestination, HOLD_TITLE, PAUSED_TITLE, REVIEW_HELD_TITLE, SAMPLED_TITLE } from '../board-card.ts';
+import { AUTO_MERGED_TITLE, BOARD_GROUPINGS, boardGroupingOf, boardGroupingQuery, AWAITING_REDISPATCH_TITLE, BOARD_STAGES, cardDestination, HOLD_TITLE, PAUSED_TITLE, REVIEW_HELD_TITLE, SAMPLED_TITLE, type BoardGrouping } from '../board-card.ts';
 import { readBoard, STAGES, type Board, type BoardCard, type BoardLane, type BoardSettings, type BoardStages, type CardUrgency, type SpecBand, type Stage } from '../board.ts';
 import { formatElapsed } from '../format.ts';
 import { laneId } from '../attention.ts';
@@ -367,17 +367,8 @@ const renderRunningLimit = ({ running, limit }: RunningSlots): Rendered => {
   return html`<span data-running-limit${full ? html` data-full` : ''} title="Workloads running, out of the global limit" class="${PILL} mb-3 ${full ? FULL_TONE : OPEN_TONE} tabular-nums">Running ${running} / ${limit}</span>`;
 };
 
-type Grouping = 'none' | 'spec';
-
-const GROUPINGS: readonly { value: Grouping; label: string; href: string }[] = [
-  { value: 'none', label: 'None', href: '/' },
-  { value: 'spec', label: 'Spec', href: '/?group=spec' },
-];
-
-const renderGroupControl = (grouping: Grouping): Rendered =>
-  html`<div class="mb-3">${renderSegmented('group', 'Group by', GROUPINGS.map(({ value, label, href }) => ({ label, href, current: value === grouping })))}</div>`;
-
-const groupingOf = (group: string | undefined): Grouping => (group === 'spec' ? 'spec' : 'none');
+const renderGroupControl = (grouping: BoardGrouping): Rendered =>
+  html`<div class="mb-3">${renderSegmented('group', 'Group by', BOARD_GROUPINGS.map(({ value, label }) => ({ label, href: `/${boardGroupingQuery(value)}`, current: value === grouping })))}</div>`;
 
 export interface BoardPageSettings extends BoardSettings {
   maxConcurrent: number;
@@ -395,7 +386,7 @@ export interface BoardInput {
 
 export const boardPage = ({ store, settings, now, group, display }: BoardInput): HtmlEscapedString | Promise<HtmlEscapedString> => {
   const at = now.toISOString();
-  const grouping = groupingOf(group);
+  const grouping = boardGroupingOf(group);
   const { lanes, totals } = readBoard(store, settings, now);
   const review: ReviewSlots = { ...store.workloads.reviewSlotsTaken(at), limit: settings.maxOpenPullRequests };
   const context: PageContext = { timeZone: display.timeZone, now };
@@ -408,5 +399,5 @@ export const boardPage = ({ store, settings, now, group, display }: BoardInput):
             ${lanes.map((lane) => renderLane(lane, grouping === 'spec', review, context))}
           </div>
         </div>`}`;
-  return layout('Board', 'board', true, display, body, 'always', '/next/board');
+  return layout('Board', 'board', true, display, body, 'always', `/next/board${boardGroupingQuery(grouping)}`);
 };

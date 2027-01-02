@@ -270,7 +270,7 @@ export const createApp = ({
     const now = clock();
     const board = readBoard(store, boardSettings, now);
     const shown = nextDisplayOf(c, readWhoActs(store, boardSettings, now, board), now);
-    return c.html(nextBoardPage({ display: shown, board, now }));
+    return c.html(nextBoardPage({ display: shown, board, now, group: c.req.query('group') }));
   });
 
   app.get('/next/runs/:id', (c) => {

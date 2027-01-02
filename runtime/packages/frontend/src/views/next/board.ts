@@ -2,14 +2,15 @@ import { GATE_LABELS, isGithubRepository, isGithubUrl, isInRepository, notGraded
 import { html, raw } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { laneId } from '../../attention.ts';
-import { AUTO_MERGED_TITLE, AWAITING_REDISPATCH_TITLE, BOARD_STAGES, cardDestination, HOLD_TITLE, PAUSED_TITLE, REVIEW_HELD_TITLE, SAMPLED_TITLE, type CardDestination } from '../../board-card.ts';
-import { STAGES, type Board, type BoardCard, type BoardLane, type CardUrgency, type Stage } from '../../board.ts';
+import { AUTO_MERGED_TITLE, AWAITING_REDISPATCH_TITLE, BOARD_GROUPINGS, BOARD_STAGES, boardGroupingOf, boardGroupingQuery, cardDestination, HOLD_TITLE, PAUSED_TITLE, REVIEW_HELD_TITLE, SAMPLED_TITLE, type BoardGrouping, type CardDestination } from '../../board-card.ts';
+import { STAGES, type Board, type BoardCard, type BoardLane, type BoardStages, type CardUrgency, type SpecBand, type Stage } from '../../board.ts';
 import type { Activity, NextDisplay } from '../../display.ts';
 import { formatDate, formatElapsed, formatStarted } from '../../format.ts';
 import { detailSuffix, failedTicketText, repeatedStart } from '../../outcome.ts';
 import { runnerUpOf, type PullRequestRisk } from '../../pull-request-review.ts';
 import { isHeldByReviewLimit, reviewFull, reviewTaken, type ReviewSlots } from '../../review-limit.ts';
 import { NOT_GRADED_TEXT } from '../../run-wording.ts';
+import { renderGroupBy } from './group-by.ts';
 import { personIcon } from './icons.ts';
 import { renderPlaces, renderSlots, reviewBreakdown, runningLimitState } from './limits.ts';
 import { nextLayout } from './layout.ts';
@@ -24,6 +25,7 @@ interface CardContext extends ViewClock {
   github: string;
   repository: string;
   reviewFull: boolean;
+  grouped: boolean;
 }
 
 const LINK = 'rounded-sm underline decoration-line-strong underline-offset-3 hover:decoration-fg';
@@ -175,7 +177,7 @@ const renderSpecLine = ({ number, title, url }: SpecRef): Html =>
 
 const renderCard = (card: BoardCard, context: CardContext): Html => {
   const { ticket } = card;
-  const parent = card.stage === 'to-refine' ? null : card.ticket.parent;
+  const parent = context.grouped || card.stage === 'to-refine' ? null : card.ticket.parent;
   const assignees = 'assignees' in ticket ? ticket.assignees : [];
   return html`<article data-ticket="${ticket.number}" class="relative isolate flex min-w-0 flex-col gap-1.5 rounded-[10px] border border-line bg-surface px-3 py-2.5 has-[[data-card-link]:hover]:border-line-strong lg:px-2.5 [&_a:not([data-card-link])]:relative [&_a:not([data-card-link])]:z-10">
     ${renderHeadline(ticket.title, cardDestination(card))}
@@ -213,19 +215,31 @@ type HeaderLimits = Partial<Record<Stage, Html | undefined>>;
 
 const headerLimits = (activity: Activity): HeaderLimits => ({ running: renderRunningLimit(activity), 'in-review': renderReviewLimit(activity.review) });
 
-const renderStageHead = (stage: Stage, count: number, limit: Html | undefined): Html => {
+const renderStageHead = (stage: Stage, count: number, limit: Html | undefined, grouped: boolean): Html => {
   const { title, subtitle, hint } = BOARD_STAGES[stage];
   return html`<header data-stage-header class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-y border-line bg-raised px-3.5 py-2 lg:hidden">
     ${stageMark(stage)}<h3 class="m-0 text-[13px] font-bold">${title}</h3> <span class="ml-auto font-bold tabular-nums">${count}</span>
-    ${limit === undefined ? html`<span title="${hint ?? subtitle}" class="basis-full ${MUTED}">${subtitle}</span>` : html`<span class="basis-full">${limit}</span>`}
+    ${limit !== undefined ? html`<span class="basis-full">${limit}</span>` : grouped ? '' : html`<span title="${hint ?? subtitle}" class="basis-full ${MUTED}">${subtitle}</span>`}
   </header>`;
 };
 
-const renderLaneStages = (lane: BoardLane, context: CardContext, limits: HeaderLimits): Html =>
-  html`<div class="${GRID} group-data-[collapsed]/lane:hidden">${STAGES.map((stage) => {
-    const cards = lane.stages[stage];
-    return html`<div data-column="${stage}" class="flex min-w-0 flex-col border-line lg:border-l lg:first:border-l-0${cards.length === 0 ? ' max-lg:hidden' : ''}">${renderStageHead(stage, cards.length, limits[stage])}<div class="flex flex-col gap-2 p-3 lg:p-2">${cards.map((card) => renderCard(card, context))}</div></div>`;
+const renderStages = (stages: BoardStages, context: CardContext, limits: HeaderLimits): Html =>
+  html`<div class="${GRID}">${STAGES.map((stage) => {
+    const cards = stages[stage];
+    return html`<div data-column="${stage}" class="flex min-w-0 flex-col border-line lg:border-l lg:first:border-l-0${cards.length === 0 ? ' max-lg:hidden' : ''}">${renderStageHead(stage, cards.length, limits[stage], context.grouped)}<div class="flex flex-col gap-2 p-3 lg:p-2">${cards.map((card) => renderCard(card, context))}</div></div>`;
   })}</div>`;
+
+const renderBand = ({ spec, stages, count }: SpecBand, context: CardContext, limits: HeaderLimits): Html =>
+  html`<div data-spec-band="${spec === null ? 'none' : spec.number}">
+    <header data-band-head class="border-t border-dashed border-line-strong px-3.5 py-2 text-[13px] leading-5 wrap-anywhere">
+      ${spec === null ? html`<span class="mr-1.5 font-bold text-muted">No spec</span>` : html`<span class="mr-1 tabular-nums">${linked(spec.url, `#${spec.number}`, '', LINK)}</span> <span class="mr-1.5 font-bold">${spec.title}</span>`}
+      <span class="${MUTED} whitespace-nowrap tabular-nums">${count} ${count === 1 ? 'ticket' : 'tickets'}</span>
+    </header>
+    ${renderStages(stages, context, limits)}
+  </div>`;
+
+const renderLaneBody = (lane: BoardLane, context: CardContext, limits: HeaderLimits): Html =>
+  html`<div class="group-data-[collapsed]/lane:hidden">${context.grouped ? lane.specBands.map((band) => renderBand(band, context, limits)) : renderStages(lane.stages, context, limits)}</div>`;
 
 const renderLaneCounts = ({ stages }: BoardLane): Html => {
   const populated = STAGES.filter((stage) => stages[stage].length > 0);
@@ -238,7 +252,7 @@ const renderLaneCounts = ({ stages }: BoardLane): Html => {
 
 const CALLOUT = 'm-0 mx-3.5 mb-2 rounded-lg bg-problem-soft px-2.5 py-2 text-xs break-words';
 
-const renderLane = (lane: BoardLane, clock: ViewClock, full: boolean, limits: HeaderLimits): Html => {
+const renderLane = (lane: BoardLane, clock: ViewClock, full: boolean, limits: HeaderLimits, grouped: boolean): Html => {
   const empty = STAGES.every((stage) => lane.stages[stage].length === 0);
   const { timeZone } = clock;
   return html`<section id="${laneId(lane.repository)}" data-repository="${lane.repository}"${empty ? raw(' data-empty data-collapsed') : ''}${lane.lastError === null ? '' : raw(' data-stale')} class="group/lane border-t border-line first:border-t-0">
@@ -253,7 +267,7 @@ const renderLane = (lane: BoardLane, clock: ViewClock, full: boolean, limits: He
       ${lane.lastError === null ? '' : html`<p data-poll-error class="${CALLOUT}">Last poll failed ${timestamp(lane.lastError.failedAt, formatStarted(lane.lastError.failedAt, timeZone))}: ${lane.lastError.message}</p>`}
       ${lane.branchRules === null || lane.branchRules.length === 0 ? '' : html`<p data-branch-rules class="${CALLOUT}">No new work starts here until a sync finds its default branch rules passing: ${lane.branchRules.join('; ')}</p>`}
     </div>
-    ${renderLaneStages(lane, { ...clock, github: lane.github, repository: lane.repository, reviewFull: full }, limits)}
+    ${renderLaneBody(lane, { ...clock, github: lane.github, repository: lane.repository, reviewFull: full, grouped }, limits)}
   </section>`;
 };
 
@@ -270,24 +284,30 @@ export interface NextBoard {
   display: NextDisplay;
   board: Board;
   now: Date;
+  group: string | undefined;
 }
 
-export const nextBoardPage = ({ display, board: { lanes, totals }, now }: NextBoard): Html => {
+export const nextBoardPage = ({ display, board: { lanes, totals }, now, group }: NextBoard): Html => {
   const clock = { timeZone: display.timeZone, now };
   const full = reviewFull(display.activity.review);
   const limits = headerLimits(display.activity);
+  const grouping = boardGroupingOf(group);
+  const choices = BOARD_GROUPINGS.map(({ value, label }) => ({ label, href: `/next/board${boardGroupingQuery(value)}`, current: value === grouping }));
   return nextLayout(
     'Board',
     'board',
-    '/',
+    `/${boardGroupingQuery(grouping)}`,
     display,
-    html`<h1 class="m-0 mb-4 text-[22px] leading-7 font-extrabold tracking-tight lg:text-[23px] lg:leading-[30px]">Board</h1>
+    html`<div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <h1 class="m-0 text-[22px] leading-7 font-extrabold tracking-tight lg:text-[23px] lg:leading-[30px]">Board</h1>
+        ${renderGroupBy(choices)}
+      </div>
       ${lanes.length === 0
         ? html`<p class="m-0 text-muted">No managed repositories have been polled yet.</p>`
         : html`<div data-board class="overflow-clip rounded-xl border border-line bg-bg lg:min-h-80 lg:flex-1 lg:overflow-auto lg:scroll-pt-28">
             <div class="lg:min-w-[76.5rem]">
               ${renderColumnHeaders(totals, limits)}
-              ${lanes.map((lane) => renderLane(lane, clock, full, limits))}
+              ${lanes.map((lane) => renderLane(lane, clock, full, limits, grouping === 'spec'))}
             </div>
           </div>`}`,
     { fits: 'lg' },
