@@ -59,3 +59,25 @@ test('given a phone, when a run with meters is opened under /next, then the mete
   expect(await filled('duration')).toBeCloseTo(1, 1);
   expect(await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 });
+
+for (const viewport of [{ width: 1024, height: 768 }, { width: 1728, height: 1000 }, { width: 3840, height: 1500 }]) {
+  test(`given a screen ${viewport.width}px wide, when a run with figures is opened under /next, then memory, CPU and killed commands sit beside cost and duration, above the other figures`, async ({ dashboard, page }) => {
+    await page.setViewportSize(viewport);
+    dashboard.store.runs.insertRun(run);
+    dashboard.store.runs.recordFigures('run-01', { memoryBytes: 1.5 * 1024 ** 3, cpuTimeUsec: 100_000_000, killedCommands: 1 });
+
+    await page.goto('/next/runs/run-01');
+
+    const boxes = await page.locator('[data-tile]').evaluateAll((tiles) =>
+      tiles.map((tile) => ({ name: tile.getAttribute('data-tile'), top: Math.round(tile.getBoundingClientRect().top), left: tile.getBoundingClientRect().left })),
+    );
+    const rows = [...new Set(boxes.map(({ top }) => top))]
+      .sort((first, second) => first - second)
+      .map((top) => boxes.filter((box) => box.top === top).sort((first, second) => first.left - second.left).map(({ name }) => name));
+    expect(rows).toEqual([
+      ['cost', 'duration', 'peak-memory', 'cpus-busy', 'killed-commands'],
+      ['tokens', 'cache-hit', 'tool-calls', 'pull-request'],
+    ]);
+    expect(await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  });
+}
