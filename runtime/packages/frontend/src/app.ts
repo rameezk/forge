@@ -22,6 +22,7 @@ import type { AssetHrefs, NextAssetHrefs, Display, NextDisplay, Activity } from 
 import { readBoard } from './board.ts';
 import { readLanded } from './landed.ts';
 import { readWhoActs, type WhoActs } from './who-acts.ts';
+import { groupingOf } from './overview-groups.ts';
 import { overviewPage } from './views/next/overview.ts';
 import { nextRunPage } from './views/next/run.ts';
 import { runOutcomeOf, type RunOutcome } from './outcome.ts';
@@ -160,6 +161,11 @@ export const createApp = ({
 
   const queueDigest = (): string => createHash('sha256').update(JSON.stringify(queue())).digest('hex');
 
+  const transcriptSizeOf = (run: RunRecord | undefined): number | undefined => {
+    const ref = run?.transcriptRef ?? null;
+    return ref === null ? undefined : transcripts.size(ref);
+  };
+
   const pageCheck = (...more: (() => unknown)[]): (() => Check) => () => ({
     version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding(), ...more.map((part) => part())]),
     finished: false,
@@ -172,16 +178,15 @@ export const createApp = ({
     if (path === '/insights' && new URL(page, 'http://dashboard').searchParams.get('tab') === 'box') return pageCheck(() => isOldSample(store.box.latestSample(), clock().getTime()));
     if (NAV_PAGES.has(path) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return pageCheck();
     const nextRunId = runOfPage(NEXT_RUN_PAGE, page);
-    if (nextRunId !== undefined) return store.runs.getRun(nextRunId) === undefined ? undefined : pageCheck(() => outcomeOfRun(nextRunId)?.state);
+    if (nextRunId !== undefined) return store.runs.getRun(nextRunId) === undefined ? undefined : pageCheck(() => outcomeOfRun(nextRunId)?.state, () => transcriptSizeOf(store.runs.getRun(nextRunId)));
     const runId = runOfPage(DETAIL_PAGE, page);
     if (runId === undefined || store.runs.getRun(runId) === undefined) return undefined;
     return () => {
       const run = store.runs.getRun(runId);
-      const ref = run?.transcriptRef ?? null;
       const held = holding();
       const outcome = outcomeOfRun(runId);
       return {
-        version: JSON.stringify([store.dataVersion(), ref === null ? undefined : transcripts.size(ref), held, outcome?.state]),
+        version: JSON.stringify([store.dataVersion(), transcriptSizeOf(run), held, outcome?.state]),
         finished: run !== undefined && isRunPageSettled(run, outcome) && !held,
       };
     };
@@ -257,7 +262,7 @@ export const createApp = ({
     const board = readBoard(store, boardSettings, now);
     const whoActs = readWhoActs(store, boardSettings, now, board);
     const queued = queue();
-    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now, queued), board, whoActs, landed: readLanded(board, timeZone, now), queue: queued, runningLimit: maxConcurrent, now }));
+    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now, queued), board, whoActs, landed: readLanded(board, timeZone, now), queue: queued, runningLimit: maxConcurrent, now, grouping: groupingOf(c.req.query('group')) }));
   });
 
   app.get('/next/runs/:id', (c) => {

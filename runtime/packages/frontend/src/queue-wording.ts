@@ -10,3 +10,5 @@ export const holdLine = (hold: QueueHold): string => {
       return `Its repository's default branch rules ${hold.failures === null ? 'have not been checked yet' : 'are not passing'}`;
   }
 };
+
+export const holdSentences = (holds: readonly Parameters<typeof holdLine>[0][]): string => holds.map(holdLine).join('. ');

@@ -1,11 +1,10 @@
 import { html } from 'hono/html';
-import type { HarnessEvent, RunRecord } from '@forge/shared';
+import type { RunRecord } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatTime } from '../format.ts';
 import { BADGE, EMPTY, LINK, SECTION_TITLE, type Rendered } from './shared.ts';
-import { widgetRows, type WidgetRow } from './transcript.ts';
-
-const WIDGET_LIMIT = 50;
+import type { RecentActivity } from '../run-page.ts';
+import type { WidgetRow } from './transcript.ts';
 
 const PHONE_LIMIT = 5;
 
@@ -28,22 +27,19 @@ const renderRow = (run: RunRecord, timeZone: string, { anchor, kind, summary, na
     </a>
   </li>`;
 
-const renderBody = (run: RunRecord, listed: WidgetRow[], timeZone: string): Rendered => {
-  if (listed.length === 0) return html`<p class="${EMPTY} px-4 py-3">No transcript captured.</p>`;
-  const rows = listed.toReversed().slice(0, WIDGET_LIMIT);
+const renderBody = (run: RunRecord, rows: WidgetRow[], timeZone: string): Rendered => {
+  if (rows.length === 0) return html`<p class="${EMPTY} px-4 py-3">No transcript captured.</p>`;
   return html`<ol class="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0" data-widget-rows>${rows.map((row, index) => renderRow(run, timeZone, row, index))}</ol>
     <p class="m-0 border-t border-line px-4 py-2.5 text-[0.9rem] sm:hidden"><a href="${transcriptPath(run)}" data-widget-open class="${LINK}">Open full transcript</a></p>`;
 };
 
-export const renderWidget = (run: RunRecord, events: HarnessEvent[], timeZone: string): HtmlEscapedString | Promise<HtmlEscapedString> => {
-  const listed = widgetRows(events);
-  const failed = listed.some((row) => row.failed);
+export const renderWidget = (run: RunRecord, { rows, failed }: RecentActivity, timeZone: string): HtmlEscapedString | Promise<HtmlEscapedString> => {
   return html`<section class="flex h-96 min-h-0 flex-col rounded-lg border border-line bg-surface max-sm:h-auto lg:h-full" data-widget>
     <header class="flex items-baseline gap-4 border-b border-line px-4 py-2.5">
       <h2 class="${SECTION_TITLE}">Transcript</h2>
-      ${listed.length === 0 ? '' : html`<a href="${transcriptPath(run)}" data-widget-expand class="${LINK} text-[0.9rem] max-sm:hidden">Expand</a>`}
+      ${rows.length === 0 ? '' : html`<a href="${transcriptPath(run)}" data-widget-expand class="${LINK} text-[0.9rem] max-sm:hidden">Expand</a>`}
       ${failed ? html`<a href="${transcriptPath(run)}?show=errors" data-widget-first-error class="${LINK} text-[0.9rem]">First error</a>` : ''}
     </header>
-    ${renderBody(run, listed, timeZone)}
+    ${renderBody(run, rows, timeZone)}
   </section>`;
 };
