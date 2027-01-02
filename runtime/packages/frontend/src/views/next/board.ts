@@ -11,7 +11,7 @@ import { runnerUpOf, type PullRequestRisk } from '../../pull-request-review.ts';
 import { isHeldByReviewLimit, reviewFull, reviewTaken, type ReviewSlots } from '../../review-limit.ts';
 import { NOT_GRADED_TEXT } from '../../run-wording.ts';
 import { personIcon } from './icons.ts';
-import { renderPlaces, renderSlots, reviewBreakdown } from './limits.ts';
+import { renderPlaces, renderSlots, reviewBreakdown, runningLimitState } from './limits.ts';
 import { nextLayout } from './layout.ts';
 import { linked, MUTED, RISK_TONE } from './list.ts';
 import type { ViewClock } from './short-time.ts';
@@ -198,8 +198,8 @@ const renderLimit = (name: string, full: boolean, title: string, marks: Html, te
 
 const renderRunningLimit = ({ running, runningLimit }: Activity): Html => {
   const used = running.length;
-  const full = used >= runningLimit;
-  return renderLimit('running', full, full ? 'Every running slot is in use' : 'Running slots in use', renderSlots(used, runningLimit), `${used} of ${runningLimit} ${runningLimit === 1 ? 'slot' : 'slots'}`);
+  const { full, title } = runningLimitState(used, runningLimit);
+  return renderLimit('running', full, title, renderSlots(used, runningLimit), `${used} of ${runningLimit} ${runningLimit === 1 ? 'slot' : 'slots'}`);
 };
 
 const renderReviewLimit = (review: ReviewSlots): Html | undefined => {

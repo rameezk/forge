@@ -6,7 +6,7 @@ import { formatElapsed } from '../../format.ts';
 import { reviewFull, reviewTaken, type ReviewSlots } from '../../review-limit.ts';
 import type { WhoActsCounts } from '../../who-acts.ts';
 import { ANVIL_ICON, CROSS_ICON, PERSON_ICON } from './icons.ts';
-import { renderPlaces, reviewBreakdown } from './limits.ts';
+import { renderPlaces, reviewBreakdown, runningLimitState } from './limits.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -58,8 +58,8 @@ const renderWorkload = ({ kind, repository, number, title, since, runId }: Runni
 };
 
 const renderRunningLimit = (used: number, limit: number): Html => {
-  const full = used >= limit;
-  return html`<div data-running-limit${full ? html` data-full` : ''} title="${full ? 'Every running slot is in use' : 'Running slots in use'}" class="${RUNNING_LIMIT}"><span class="hidden lg:block">Running</span> <span class="font-semibold group-data-[full]:text-held lg:font-bold lg:text-forge">${used} of ${limit} <span class="lg:hidden">running</span></span></div>`;
+  const { full, title } = runningLimitState(used, limit);
+  return html`<div data-running-limit${full ? html` data-full` : ''} title="${title}" class="${RUNNING_LIMIT}"><span class="hidden lg:block">Running</span> <span class="font-semibold group-data-[full]:text-held lg:font-bold lg:text-forge">${used} of ${limit} <span class="lg:hidden">running</span></span></div>`;
 };
 
 const renderWorkloads = (running: Activity['running'], now: number): Html =>

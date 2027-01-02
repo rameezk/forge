@@ -11,6 +11,11 @@ const SLOTS = {
 
 const renderSlot = (slot: keyof typeof SLOTS): Html => html`<i data-slot="${slot}" class="h-[9px] w-[13px] min-w-[5px] shrink rounded-[3px] ${SLOTS[slot]}"></i>`;
 
+export const runningLimitState = (used: number, limit: number): { full: boolean; title: string } => {
+  const full = used >= limit;
+  return { full, title: full ? 'Every running slot is in use' : 'Running slots in use' };
+};
+
 export const renderSlots = (used: number, limit: number): Html => {
   const slots = Array.from({ length: Math.max(used, limit) }, (_, index) => renderSlot(index < used ? 'used' : 'free'));
   return html`<span role="img" aria-label="${used} of ${limit} slots in use" class="flex min-w-0 gap-[3px]">${slots}</span>`;

@@ -1,43 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Store, type Ticket } from '@forge/shared';
+import { Store } from '@forge/shared';
 import { appOver } from './fixtures.ts';
 import { textOf } from './html.ts';
-
-const NOW = '2026-09-30T12:00:00.000Z';
-
-const ticket = (number: number, fields: Partial<Ticket> = {}): Ticket => ({
-  number,
-  title: `Ticket ${number}`,
-  url: `https://github.com/rameezk/forge/issues/${number}`,
-  parent: null,
-  createdAt: '2026-09-28T10:00:00.000Z',
-  forgeReady: true,
-  blocked: false,
-  forHuman: false,
-  unreadableBlockers: 0,
-  blockedBy: [],
-  assignees: [],
-  ...fields,
-});
+import { issueUrl, NOW, poll, pullUrl, ticket } from './queue-fixtures.ts';
 
 const storeWith = (...numbers: number[]): Store => {
   const store = Store.open(':memory:');
-  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, requests: [], closed: [], tickets: numbers.map((number) => ticket(number)) });
+  poll(store, 'forge', numbers.map((number) => ticket(number)));
   return store;
 };
 
 const dispatch = (store: Store, number: number): number => {
-  const start = store.workloads.startDispatch({ repository: 'forge', number, url: `https://github.com/rameezk/forge/issues/${number}` }, `run-${number}`, NOW, Number.POSITIVE_INFINITY, null);
+  const start = store.workloads.startDispatch({ repository: 'forge', number, url: issueUrl('forge', number) }, `run-${number}`, NOW.toISOString(), Number.POSITIVE_INFINITY, null);
   assert.ok('started' in start);
   return start.started;
 };
 
 const openPullRequest = (store: Store, number: number): void =>
-  store.workloads.endDispatch(dispatch(store, number), { state: 'done', pullRequest: { number: number + 100, url: `https://github.com/rameezk/forge/pull/${number + 100}` } }, NOW);
+  store.workloads.endDispatch(dispatch(store, number), { state: 'done', pullRequest: { number: number + 100, url: pullUrl('forge', number + 100) } }, NOW.toISOString());
 
 const boardAt = async (store: Store, maxConcurrent: number, maxOpenPullRequests: number | null): Promise<string> => {
-  const response = await appOver(store, undefined, { clock: () => new Date(NOW), maxConcurrent, maxOpenPullRequests }).request('/next/board');
+  const response = await appOver(store, undefined, { clock: () => NOW, maxConcurrent, maxOpenPullRequests }).request('/next/board');
   assert.equal(response.status, 200);
   return response.text();
 };
