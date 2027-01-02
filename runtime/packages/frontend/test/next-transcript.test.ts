@@ -104,17 +104,30 @@ test('given a run stopped by a signal, when its run page is opened under /next, 
   assert.equal(linkTo(body, 'data-signal-tool-call'), `${NEXT}#event-0`);
 });
 
-test('given a transcript where a subagent was called, when it is opened under /next, then the call shows at its anchor with its input and its report', async () => {
-  const body = await pageOf(
-    [
-      { type: 'tool_call', id: 'sub', name: 'subagent', arguments: { task: 'count the files' } },
-      say('child work', { subagent: 'sub' }),
-      answer('sub', 'there are nine'),
-    ] as HarnessEvent[],
-    NEXT,
-  );
+const delegating: HarnessEvent[] = [
+  { type: 'tool_call', id: 'sub', name: 'subagent', arguments: { task: 'count the files', cwd: '/srv/repo' } },
+  say('Listing them.', { subagent: 'sub', timestamp: '2026-09-21T10:00:06.000Z' }),
+  { type: 'tool_call', id: 'c1', name: 'bash', arguments: { command: 'ls' }, subagent: 'sub' },
+  { type: 'tool_result', id: 'c1', isError: true, text: 'denied', subagent: 'sub' },
+  say('there are nine', { subagent: 'sub' }),
+  answer('sub', 'there are nine'),
+  say('orphaned work', { subagent: 'unknown' }),
+] as HarnessEvent[];
 
-  assert.deepEqual(eventsOf(body).map(({ anchor, text }) => [anchor, text]), [['0', 'subagent count the files Arguments { &quot;task&quot;: &quot;count the files&quot; } Result there are nine']]);
+const figuresOf = (body: string): string[] =>
+  [...body.slice(0, body.indexOf('</main>')).matchAll(/<summary[^>]*>((?:(?!<\/summary>)[\s\S])*?data-subagent-figures[\s\S]*?)<\/summary>/g)].map((match) => textOf(match[1] ?? ''));
+
+test('given a run that used a subagent, when its full transcript is opened in both UIs, then both gather the subagent\'s events in the same group with the same figures', async () => {
+  const currentBody = await pageOf(delegating, '/runs/run-01/transcript');
+  const current = eventsOf(currentBody);
+  const nextBody = await pageOf(delegating, NEXT);
+
+  assert.deepEqual(current.map(({ anchor }) => anchor), ['0', '6']);
+  assert.match(current[0]!.text, /count the files Listing them\..*\/srv\/repo .*Listing them\. bash ls error Arguments .*denied report there are nine$/);
+  assert.deepEqual(eventsOf(nextBody), current);
+  assert.equal(figuresOf(nextBody).length, 2);
+  assert.deepEqual(figuresOf(nextBody), figuresOf(currentBody));
+  assert.equal([...nextBody.matchAll(/<details[^>]*\sdata-subagent-group/g)].length, 2);
 });
 
 test('given a run with no transcript, when its full transcript is opened under /next, then it says none was captured', async () => {
@@ -143,4 +156,54 @@ test('given a running workload\'s transcript open under /next, when the workload
   assert.match(page, /id="new-activity"/);
   assert.match(new TextDecoder().decode(value), /event: change/);
   assert.match(await (await app.request(NEXT)).text(), /second/);
+});
+
+const filtersOf = (body: string): { label: string; href: string; selected: boolean }[] =>
+  [...body.matchAll(/<a[^>]*\sdata-filter="[^"]*"[^>]*>([\s\S]*?)<\/a>/g)].map(([link, label]) => ({
+    label: textOf((label ?? '').replace(/</g, ' <')),
+    href: link.match(/href="([^"]*)"/)?.[1] ?? '',
+    selected: /\saria-current="page"/.test(link),
+  }));
+
+const emptyNoteOf = (body: string): string => textOf(body.match(/<p[^>]*\sdata-empty[^>]*>[\s\S]*?<\/p>/)?.[0] ?? '');
+
+const countedLength = (body: string): string | undefined => body.match(/\sdata-transcript="([^"]*)"/)?.[1];
+
+test('given a run with narration, thinking, tool calls and a subagent, when each filter is chosen in both UIs, then both offer the same counts and show the same events', async () => {
+  const app = appWith([...mixed, ...delegating]);
+  const read = async (path: string): Promise<string> => (await app.request(path)).text();
+
+  for (const query of ['', '?show=messages', '?show=tools', '?show=errors', '?show=subagents', '?show=bogus']) {
+    const current = await read(`/runs/run-01/transcript${query}`);
+    const next = await read(`${NEXT}${query}`);
+
+    assert.deepEqual(eventsOf(next), eventsOf(current), query);
+    assert.deepEqual(
+      filtersOf(next),
+      filtersOf(current).map((filter) => ({ ...filter, href: `/next${filter.href}` })),
+      query,
+    );
+    assert.equal(countedLength(next), countedLength(current), query);
+  }
+});
+
+test('given a run with narration, thinking and tool calls, when the operator hides tool calls under /next, then the address keeps that choice and the other events show', async () => {
+  const app = appWith(mixed);
+  const page = await (await app.request(NEXT)).text();
+
+  const href = filtersOf(page).find(({ label }) => label.startsWith('Messages'))?.href;
+  const filtered = await (await app.request(href!)).text();
+
+  assert.equal(href, `${NEXT}?show=messages`);
+  assert.doesNotMatch(filtered, /data-tool-call/);
+  assert.match(filtered, /Looking at the/);
+  assert.match(filtered, /Weighing the options/);
+  assert.equal(linkTo(filtered, 'data-ui-switch'), '/runs/run-01/transcript?show=messages');
+  assert.equal(linkTo(await (await app.request('/runs/run-01/transcript?show=messages')).text(), 'data-ui-switch'), href);
+});
+
+test('given a filter that no event matches, when it is chosen under /next, then the page says so', async () => {
+  const body = await pageOf([say('only talking')], `${NEXT}?show=tools`);
+
+  assert.equal(emptyNoteOf(body), 'No events match this filter.');
 });

@@ -14,7 +14,7 @@ import { workloadKindOf } from '../../workload-kind.ts';
 import { renderRecentActivity } from './activity.ts';
 import { ANVIL_ICON, CROSS_ICON, TICK_ICON } from './icons.ts';
 import { nextLayout } from './layout.ts';
-import { CHIP, LINK, renderStatusChip, STATUS_TEXT } from './common.ts';
+import { badge, CHIP, LINK, renderCost, renderStatusChip, STATUS_TEXT } from './common.ts';
 import { renderTrace } from './trace.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
@@ -96,21 +96,8 @@ const pending = html`<span class="font-normal italic text-muted">pending</span>`
 
 const notRecorded = html`<span class="font-normal italic text-muted">not recorded</span>`;
 
-const badge = (name: string, title: string): Html =>
-  html`<wbr><span class="${CHIP} ${name === 'unconfirmed' ? 'text-held' : 'text-fg'}" data-badge="${name}" title="${raw(title)}">${name}</span>`;
-
-const renderCostValue = ({ run, unbillable }: RunPage): Html => {
-  if (run.costStatus === 'subscription') return badge('subscription', SUBSCRIPTION_TITLE);
-  const withBudget = run.endTime === null && run.maxCostUsd !== null ? run.maxCostUsd : null;
-  if (withBudget === null && run.costStatus === 'pending' && !run.costEstimated && run.costUsd === 0) return pending;
-  const estimate = run.unconfirmedEstimateUsd > 0
-    ? html` <wbr>+ <span data-unconfirmed-estimate title="${UNCONFIRMED_ESTIMATE_TITLE}">~${formatCost(run.unconfirmedEstimateUsd)} unconfirmed estimate</span>`
-    : '';
-  const billed = withBudget !== null
-    ? html`<span data-spend>${formatSpend(run.costUsd)} / ${formatBudget(withBudget)}</span>`
-    : estimate === '' ? formatCost(run.costUsd) : html`${formatCost(run.costUsd)} billed`;
-  return html`${billed}${estimate}${run.costEstimated ? badge('estimated', ESTIMATED_TITLE) : run.costStatus === 'pending' ? badge('pending', PENDING_TITLE) : ''}${run.costStatus === 'unconfirmed' ? badge('unconfirmed', unbillable ? UNBILLABLE_TITLE : UNCONFIRMED_TITLE) : ''}`;
-};
+const renderCostValue = ({ run, unbillable }: RunPage): Html =>
+  renderCost(run, { unbillable, budget: run.endTime === null ? run.maxCostUsd : null });
 
 const renderListPrice = ({ listPriceTotal }: RunPage): Html | '' =>
   listPriceTotal === null

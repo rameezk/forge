@@ -5,9 +5,10 @@ import { aggregateRisk, autoMergeStatus, holdsNewWork, type DiskReading, summari
 import { mountApi } from './api.ts';
 import { assetPath } from './assets.ts';
 import { isDownloadable, type TranscriptSource } from './transcript.ts';
+import { parseTranscriptShow, readFullTranscript, type TranscriptShow } from './full-transcript.ts';
 import { renderTicketAttempts } from './views/attempts.ts';
 import { boardPage, type BoardPageSettings } from './views/board.ts';
-import { parseTranscriptShow, renderFullTranscript } from './views/full-transcript.ts';
+import { renderFullTranscript } from './views/full-transcript.ts';
 import { parsePeriod } from './periods.ts';
 import { queuePage } from './views/queue.ts';
 import { DEFAULT_INSIGHTS_TAB, defaultKindOf, INSIGHTS_TABS, renderBox, renderCohortPage, renderInsights, renderReviewableSize, renderRisk, renderUnknownCohortPage, type InsightsQuery } from './views/insights.ts';
@@ -170,6 +171,9 @@ export const createApp = ({
 
   const eventsOf = (run: RunRecord) => (run.transcriptRef === null ? [] : transcripts.read(run.transcriptRef));
 
+  const transcriptOf = (run: RunRecord, show: TranscriptShow) =>
+    readFullTranscript(run, eventsOf(run), store.runs.listGenerations(run.id), store.runs.listSkillLoads(run.id), show);
+
   const pageCheck = (...more: (() => unknown)[]): (() => Check) => () => ({
     version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding(), ...more.map((part) => part())]),
     finished: false,
@@ -287,9 +291,10 @@ export const createApp = ({
   app.get('/next/runs/:id/transcript', (c) => {
     const run = store.runs.getRun(c.req.param('id'));
     if (run === undefined) return c.notFound();
+    const show = parseTranscriptShow(c.req.query('show'));
     const at = clock();
     const shown = nextDisplayOf(c, readWhoActs(store, boardSettings, at), at);
-    return c.html(nextTranscriptPage(run, store.workloads.ticketTitleOfRun(run.id), eventsOf(run), shown));
+    return c.html(nextTranscriptPage(run, store.workloads.ticketTitleOfRun(run.id), transcriptOf(run, show), show, shown));
   });
 
   app.get(QUEUE_PATH, (c) => {
@@ -448,7 +453,8 @@ export const createApp = ({
     const shown = displayOf(c);
     const run = store.runs.getRun(c.req.param('id'));
     if (run === undefined) return c.notFound();
-    return c.html(renderFullTranscript(run, store.workloads.ticketTitleOfRun(run.id), eventsOf(run), store.runs.listGenerations(run.id), store.runs.listSkillLoads(run.id), parseTranscriptShow(c.req.query('show')), shown));
+    const show = parseTranscriptShow(c.req.query('show'));
+    return c.html(renderFullTranscript(run, store.workloads.ticketTitleOfRun(run.id), transcriptOf(run, show), show, shown));
   });
 
   const serveDownload = (path: `/runs/:id/${string}`, refOf: (run: RunRecord) => string | null): void => {

@@ -1,4 +1,5 @@
 import { html, raw } from 'hono/html';
+import type { Cost } from '../full-transcript.ts';
 import { QUEUE_PATH, cohortHref, cohortLabel, isGithubUrl, ticketPath, type AttentionItemView, type AutoMergeStatus, type ConfigFingerprint, type DispatchState, type PullRequestState, type RepositoryProblems, type RevisionState, type RunRecord, type RunStatus, type RunTicket, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { forgeCommitHref, isLatest, shortCommit, type DeployStatus } from '../deploy-status.ts';
@@ -215,7 +216,8 @@ export const pendingBadge = (title: string = PENDING_TITLE): Rendered =>
 
 const PENDING_BADGE = pendingBadge();
 
-export type Cost = Pick<RunRecord, 'costStatus' | 'costUsd' | 'costEstimated' | 'unconfirmedEstimateUsd'>;
+
+export type { Cost };
 
 export const renderUnconfirmedTotal = (usd: number): Rendered =>
   usd === 0
