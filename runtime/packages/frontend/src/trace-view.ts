@@ -38,6 +38,12 @@ export const UNNAMED_STEP = 'model not recorded';
 
 export const UNTIMED_NOTE = 'Recorded before step timings';
 
+export const DETAILS_LABEL = 'Step details';
+
+export const NO_STEP_CHOSEN = 'Select a step to see its details.';
+
+export const TRANSCRIPT_LINK_TEXT = 'Open in the full transcript';
+
 export interface TraceDetail {
   meta: { name: string; label: string; value: string | null }[];
   costed: boolean;
@@ -157,10 +163,11 @@ export const traceViewOf = (trace: Trace, subscription: boolean, runId: string, 
       };
     });
   const rows = rowsOf(trace.steps, '', 0, null);
+  const hitRate = cacheHitRate(trace.usage);
   return {
     calls: `${trace.calls} ${trace.calls === 1 ? 'call' : 'calls'}`,
     cost: `${formatCost(trace.total)}${subscription ? ' list price' : ''}`,
-    cacheHit: cacheHitRate(trace.usage),
+    cacheHit: hitRate === null ? null : `${hitRate} cache hit`,
     misses: trace.misses === 0 ? null : `${trace.misses} ${trace.misses === 1 ? 'miss' : 'misses'}`,
     timed: trace.timed,
     waterfall: axis !== null,

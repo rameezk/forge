@@ -1,7 +1,7 @@
 import { html, raw } from 'hono/html';
 import { formatCost } from '../format.ts';
 import type { Step, StepKind, Trace } from '../trace.ts';
-import { BILLED_TITLE, CACHE_MISS_NOTE, CACHE_MISS_TITLE, KIND_LABELS, KIND_TITLES, kindName, MISSES_TITLE, RETRY_TITLE, retryLabel, STEP_LIST_PRICE_TITLE, traceViewOf, UNNAMED_STEP, UNTIMED_NOTE, type TraceRow, type TraceView } from '../trace-view.ts';
+import { BILLED_TITLE, CACHE_MISS_NOTE, CACHE_MISS_TITLE, DETAILS_LABEL, KIND_LABELS, KIND_TITLES, kindName, MISSES_TITLE, NO_STEP_CHOSEN, RETRY_TITLE, retryLabel, STEP_LIST_PRICE_TITLE, TRANSCRIPT_LINK_TEXT, traceViewOf, UNNAMED_STEP, UNTIMED_NOTE, type TraceRow, type TraceView } from '../trace-view.ts';
 import { BADGE, BLOCK, CARD, CODE, DISCLOSURE, ESTIMATED_BADGE, LABEL, LINK, NOT_RECORDED, PENDING, SECTION_TITLE, SUBSCRIPTION_BADGE, SUMMARY_FIGURE, type Rendered } from './shared.ts';
 
 const BILLED_BADGE = html`<span class="${BADGE} ml-1.5 bg-line text-fg" data-badge="billed" title="${BILLED_TITLE}">billed</span>`;
@@ -121,13 +121,13 @@ const renderDetail = (row: TraceRow): Rendered => {
       ${renderMetadata(row)}
       ${renderTokens(row)}
       ${detail.excerpts.map(renderExcerpt)}
-      <a href="${detail.transcriptHref}" class="${LINK} text-[0.9rem]" data-detail-transcript>Open in the full transcript</a>
+      <a href="${detail.transcriptHref}" class="${LINK} text-[0.9rem]" data-detail-transcript>${TRANSCRIPT_LINK_TEXT}</a>
     </section>`;
 };
 
 const renderDetails = (rows: TraceRow[]): Rendered =>
-  html`<aside class="${CARD} min-w-0 p-4 @2xl:sticky @2xl:top-2 @2xl:self-start" aria-label="Step details" data-trace-detail>
-      <p class="m-0 text-[0.9rem] text-muted" data-detail-empty>Select a step to see its details.</p>
+  html`<aside class="${CARD} min-w-0 p-4 @2xl:sticky @2xl:top-2 @2xl:self-start" aria-label="${DETAILS_LABEL}" data-trace-detail>
+      <p class="m-0 text-[0.9rem] text-muted" data-detail-empty>${NO_STEP_CHOSEN}</p>
       ${rows.map(renderDetail)}
     </aside>`;
 
@@ -136,7 +136,7 @@ const renderSummary = ({ calls, cost, cacheHit, misses }: TraceView): Rendered =
       <span class="${SECTION_TITLE}">Trace</span>
       <span class="${SUMMARY_FIGURE}">${calls}</span>
       <span class="${SUMMARY_FIGURE}">${cost}</span>
-      ${cacheHit === null ? '' : html`<span class="${SUMMARY_FIGURE}">${cacheHit} cache hit</span>`}
+      ${cacheHit === null ? '' : html`<span class="${SUMMARY_FIGURE}">${cacheHit}</span>`}
       ${misses === null ? '' : html`<span class="${BADGE} bg-warning-soft text-warning" data-badge="cache-miss" title="${raw(MISSES_TITLE)}">${misses}</span>`}
     </summary>`;
 

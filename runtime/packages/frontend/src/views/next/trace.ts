@@ -3,7 +3,7 @@ import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatCost } from '../../format.ts';
 import { ESTIMATED_TITLE, SUBSCRIPTION_TITLE } from '../../run-wording.ts';
 import type { Step, StepKind } from '../../trace.ts';
-import { BILLED_TITLE, CACHE_MISS_NOTE, CACHE_MISS_TITLE, KIND_LABELS, KIND_TITLES, kindName, MISSES_TITLE, RETRY_TITLE, retryLabel, STEP_LIST_PRICE_TITLE, UNNAMED_STEP, UNTIMED_NOTE, type TraceRow, type TraceView } from '../../trace-view.ts';
+import { BILLED_TITLE, CACHE_MISS_NOTE, CACHE_MISS_TITLE, DETAILS_LABEL, KIND_LABELS, KIND_TITLES, kindName, MISSES_TITLE, NO_STEP_CHOSEN, RETRY_TITLE, retryLabel, STEP_LIST_PRICE_TITLE, TRANSCRIPT_LINK_TEXT, UNNAMED_STEP, UNTIMED_NOTE, type TraceRow, type TraceView } from '../../trace-view.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -122,7 +122,7 @@ const renderDetail = (row: TraceRow): Html => {
       <dl class="${TERMS}" data-detail-meta>${detail.meta.map(({ name, label, value }) => renderTerm(label, value ?? notRecorded, html`data-detail-${name}`))}${detail.costed ? renderTerm('Cost', html`${renderCost(step)}`, html`data-detail-cost`) : ''}</dl>
       ${renderTokens(row)}
       ${detail.excerpts.map(renderExcerpt)}
-      <a href="${detail.transcriptHref}" class="self-start rounded-sm text-fg underline decoration-line-strong underline-offset-3 hover:decoration-fg" data-detail-transcript>Open in the full transcript</a>
+      <a href="${detail.transcriptHref}" class="self-start rounded-sm text-fg underline decoration-line-strong underline-offset-3 hover:decoration-fg" data-detail-transcript>${TRANSCRIPT_LINK_TEXT}</a>
     </section>`;
 };
 
@@ -142,7 +142,7 @@ const renderSummary = ({ calls, cost, cacheHit, misses }: TraceView): Html =>
       <h2 class="m-0 text-sm font-extrabold">Trace</h2>
       <span class="text-xs text-muted tabular-nums">${calls}</span>
       <span class="text-xs text-muted tabular-nums">${cost}</span>
-      ${cacheHit === null ? '' : html`<span class="text-xs text-muted tabular-nums">${cacheHit} cache hit</span>`}
+      ${cacheHit === null ? '' : html`<span class="text-xs text-muted tabular-nums">${cacheHit}</span>`}
       ${misses === null ? '' : chip('cache-miss', MISSES_TITLE, misses, 'text-held')}
     </summary>`;
 
@@ -155,8 +155,8 @@ export const renderTrace = (view: TraceView, placement: string): Html =>
       ${renderViews(view)}
       <div class="grid min-w-0 @3xl:grid-cols-[minmax(0,1fr)_21.25rem]">
         <ul class="@container m-0 min-w-0 list-none p-0 py-1 lg:max-h-[20.625rem] lg:overflow-y-auto min-[150rem]:max-h-none" role="tree" aria-label="Trace steps">${view.rows.map((row) => renderStep(row, view.waterfall))}</ul>
-        <aside class="min-w-0 border-t border-line p-3.5 @3xl:sticky @3xl:top-0 @3xl:max-h-[80dvh] @3xl:self-start @3xl:overflow-y-auto @3xl:border-t-0 @3xl:border-l" aria-label="Step details" data-trace-detail>
-          <p class="m-0 text-muted" data-detail-empty>Select a step to see its details.</p>
+        <aside class="min-w-0 border-t border-line p-3.5 @3xl:sticky @3xl:top-0 @3xl:max-h-[80dvh] @3xl:self-start @3xl:overflow-y-auto @3xl:border-t-0 @3xl:border-l" aria-label="${DETAILS_LABEL}" data-trace-detail>
+          <p class="m-0 text-muted" data-detail-empty>${NO_STEP_CHOSEN}</p>
           ${view.all.map(renderDetail)}
         </aside>
       </div>
