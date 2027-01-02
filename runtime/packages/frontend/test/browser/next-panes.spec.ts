@@ -131,3 +131,29 @@ test('given every pane scrolled down, when a live update arrives, then each pane
   await expect(page.getByRole('region', { name: 'Needs attention' })).toBeVisible();
   expect(await scrollTops(page)).toEqual(left);
 });
+
+for (const [width, height] of [[2400, 1200], [3840, 1500]] as const) {
+  test(`given the Overview ${width} wide grouped by Repository, when more tickets than fit are shown, then the screen fits and the list scrolls beside the summary`, async ({ dashboard, page }) => {
+    seed(dashboard.store);
+    await page.setViewportSize({ width, height });
+    await page.goto('/next?group=repository');
+    await page.getByRole('region', { name: 'Tickets', exact: true }).getByText(/^Show all/).first().click();
+
+    const summary = (await page.getByRole('region', { name: 'Summary' }).boundingBox())!;
+    const tickets = (await page.getByRole('region', { name: 'Tickets', exact: true }).boundingBox())!;
+    const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+    const groupBy = (await page.getByRole('navigation', { name: 'Group by' }).boundingBox())!;
+    const list = page.locator('[data-pane="tickets"] [data-pane-body]');
+
+    expect(tickets.x).toBeGreaterThanOrEqual(summary.x + summary.width);
+    expect(groupBy.y).toBeGreaterThanOrEqual(heading.y + heading.height);
+    expect(groupBy.y + groupBy.height).toBeLessThanOrEqual(summary.y);
+    expect(await sidewaysOverflow(page)).toBe(0);
+    expect(await downwardOverflow(page)).toBe(0);
+    await list.hover();
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBe(120);
+    expect(await downwardOverflow(page)).toBe(0);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/grouped-${width}.png` });
+  });
+}
