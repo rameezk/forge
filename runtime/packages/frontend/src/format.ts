@@ -46,6 +46,8 @@ export const formatTime = (iso: string, timeZone: string): string => {
   return `${hour}:${minute}:${second}`;
 };
 
+export const formatClock = (iso: string, timeZone: string): string => formatTime(iso, timeZone).slice(0, 5);
+
 export const formatMinute = (iso: string, timeZone: string): string => {
   const time = Date.parse(iso);
   if (Number.isNaN(time)) return iso;

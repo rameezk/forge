@@ -6,7 +6,7 @@ import { AUTO_MERGED_TITLE, AWAITING_REDISPATCH_TITLE, BOARD_STAGES, cardDestina
 import { STAGES, type Board, type BoardCard, type BoardLane, type CardUrgency, type Stage } from '../../board.ts';
 import type { Activity, NextDisplay } from '../../display.ts';
 import { dayOf, formatDayHeading } from '../../days.ts';
-import { formatDate, formatElapsed, formatMinute, formatStarted } from '../../format.ts';
+import { formatClock, formatDate, formatElapsed, formatStarted } from '../../format.ts';
 import { detailSuffix, failedTicketText, repeatedStart } from '../../outcome.ts';
 import { runnerUpOf, type PullRequestRisk } from '../../pull-request-review.ts';
 import { isHeldByReviewLimit, reviewFull, reviewTaken, type ReviewSlots } from '../../review-limit.ts';
@@ -31,7 +31,7 @@ interface CardContext extends ViewClock {
 
 const LINK = 'rounded-sm underline decoration-line-strong underline-offset-3 hover:decoration-fg';
 
-const CHIP = 'inline-flex min-w-0 items-center rounded-[11px] bg-raised px-2 py-0.5 text-xs font-semibold lg:max-xl:px-0 lg:max-xl:text-[11px]';
+const CHIP = 'inline-flex min-w-0 items-center rounded-[11px] bg-raised px-2 py-0.5 text-xs font-semibold lg:max-xl:px-1 lg:max-xl:text-[11px]';
 
 const LINE = 'm-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted *:min-w-0 *:wrap-anywhere lg:max-xl:text-[11px]';
 
@@ -154,6 +154,8 @@ const STRETCHED = "after:absolute after:inset-0 after:rounded-[10px] after:conte
 
 const TITLE = 'line-clamp-4 text-sm leading-5 font-semibold wrap-anywhere lg:text-[12.5px] lg:leading-[18px]';
 
+const SHELL = 'relative isolate flex min-w-0 flex-col [&_a:not([data-card-link])]:relative [&_a:not([data-card-link])]:z-10';
+
 const destinationAttributes = (destination: CardDestination): Html =>
   destination.to === 'run'
     ? html`href="${runHref(destination.runId)}"`
@@ -182,9 +184,9 @@ const DONE_TITLE = 'line-clamp-4 text-[13.5px] leading-[19px] wrap-anywhere lg:l
 const renderDoneRow = (card: BoardCard & { stage: 'done' }, context: CardContext): Html => {
   const { ticket } = card;
   const { closedAt, parent } = ticket;
-  return html`<article data-ticket="${ticket.number}" class="relative isolate flex min-w-0 flex-col gap-0.5 rounded-sm px-0.5 py-px has-[[data-card-link]:hover]:bg-raised [&_a:not([data-card-link])]:relative [&_a:not([data-card-link])]:z-10">
+  return html`<article data-ticket="${ticket.number}" class="${SHELL} gap-0.5 rounded-sm px-0.5 py-px has-[[data-card-link]:hover]:bg-raised">
     ${renderHeadline(ticket.title, cardDestination(card), DONE_TITLE)}
-    <p class="${LINE}">${renderDoneOutcome(card)} ${timestamp(closedAt, formatMinute(closedAt, context.timeZone).split(' ')[1]!)} ${ticket.forHuman ? personIcon('size-3 text-person', 'Built by a person') : ''} ${renderReferences(card, context)}</p>
+    <p class="${LINE}">${renderDoneOutcome(card)} ${timestamp(closedAt, formatClock(closedAt, context.timeZone))} ${ticket.forHuman ? personIcon('size-3 text-person', 'Built by a person') : ''} ${renderReferences(card, context)}</p>
     ${parent === null ? '' : renderSpecLine(parent)}
   </article>`;
 };
@@ -193,7 +195,7 @@ const renderCard = (card: OpenCard, context: CardContext): Html => {
   const { ticket } = card;
   const parent = card.stage === 'to-refine' ? null : card.ticket.parent;
   const assignees = 'assignees' in ticket ? ticket.assignees : [];
-  return html`<article data-ticket="${ticket.number}" class="relative isolate flex min-w-0 flex-col gap-1.5 rounded-[10px] border border-line bg-surface px-3 py-2.5 has-[[data-card-link]:hover]:border-line-strong lg:px-2.5 lg:max-xl:px-1.5 [&_a:not([data-card-link])]:relative [&_a:not([data-card-link])]:z-10">
+  return html`<article data-ticket="${ticket.number}" class="${SHELL} gap-1.5 rounded-[10px] border border-line bg-surface px-3 py-2.5 has-[[data-card-link]:hover]:border-line-strong lg:px-2.5 lg:max-xl:px-1.5">
     ${renderHeadline(ticket.title, cardDestination(card))}
     <div class="${LINE}">${renderReferences(card, context)} ${assignees.length === 0 ? '' : html`<span class="flex shrink-0 -space-x-1.5">${assignees.map(renderAssignee)}</span>`} ${renderUrgency(card.urgency)}</div>
     ${parent === null ? '' : renderSpecLine(parent)}
