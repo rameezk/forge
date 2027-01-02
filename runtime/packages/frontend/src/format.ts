@@ -152,3 +152,8 @@ export const firstLine = (detail: string): string => detail.split('\n').find((li
 export const percentFree = (share: number): number => Math.floor(share * 100 + 1e-9);
 
 export const capitalised = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+
+export const formatCacheTokens = (read: number, write: number): string =>
+  `${formatTokens(read)} read / ${formatTokens(write)} write`;
+
+export const SHORT_SHA_LENGTH = 7;

@@ -1,13 +1,13 @@
 import { html, raw } from 'hono/html';
 import { isGithubUrl, type RunFingerprint, type GenerationRecord, type HarnessEvent, type DispatchRecord, type DiagnosisRecord, DIAGNOSIS_CATEGORY_LABELS, type PullRequestRecord, type RunPullRequestWorkload, type RunCounters, type RunFigures, type RunRecord, type RunSkillLoad, type SkillCoverage, type Ticket, type TicketTitle } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { cacheHitRate, formatCost, averageCpusBusy, formatCpusBusy, formatMemory, formatSpan, formatStepDuration, formatTime, formatTokens } from '../format.ts';
+import { cacheHitRate, formatCost, averageCpusBusy, formatCpusBusy, formatCacheTokens, formatMemory, formatSpan, formatStepDuration, formatTime, formatTokens, SHORT_SHA_LENGTH } from '../format.ts';
 import { renderTrace } from './trace.ts';
-import { summarizeSkillLoads, type SkillSummary } from '../skills.ts';
+import { summarizeSkillLoads } from '../skills.ts';
 import type { ToolDefinition, WorkloadContext } from '../request-record.ts';
 import { transcriptTurnHref, type Downloads, type RunPage } from '../run-page.ts';
-import { LIST_PRICE_TITLE, UNBILLABLE_IDS_WARNING, unrecognizedModelWarning } from '../run-wording.ts';
-import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, SHORT_SHA_LENGTH, type Display, PAGE_TITLE, renderRunLead, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE, renderTicketSpecLine, renderOutcome } from './shared.ts';
+import { COUNTER_ROWS, DOWNLOADS, LIST_PRICE_TITLE, PULL_REQUEST_WORKLOAD_TERMS, UNBILLABLE_IDS_WARNING, partialSkillLabel, partialSkillTitle, skillWhere, unrecognizedModelWarning } from '../run-wording.ts';
+import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, type Cost, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, type Display, PAGE_TITLE, renderRunLead, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE, renderTicketSpecLine, renderOutcome } from './shared.ts';
 import type { RunOutcome } from '../outcome.ts';
 import { renderWorkloadCell } from './workload-cell.ts';
 import { renderWidget } from './widget.ts';
@@ -20,7 +20,7 @@ const renderClock = (iso: string, timeZone: string): HtmlEscapedString | Promise
 const renderCache = (run: RunRecord): Rendered =>
   run.cacheReadTokens === null || run.cacheWriteTokens === null
     ? NOT_RECORDED
-    : html`${formatTokens(run.cacheReadTokens)} read / ${formatTokens(run.cacheWriteTokens)} write`;
+    : html`${formatCacheTokens(run.cacheReadTokens, run.cacheWriteTokens)}`;
 
 const renderListPriceTotal = ({ listPriceTotal }: RunPage): Rendered =>
   listPriceTotal === null
@@ -35,19 +35,10 @@ const renderListPriceEquivalent = (page: RunPage): Rendered => {
       <dd class="${META_VALUE}">${total}</dd>`;
 };
 
-const renderProviders = (run: RunRecord, generations: GenerationRecord[]): Rendered => {
-  if (run.costStatus === 'subscription') return html`anthropic`;
-  const providers = [
-    ...new Set(generations.flatMap(({ provider }) => (provider === null ? [] : [provider]))),
-  ];
-  if (providers.length > 0) {
-    return html`${providers.join(', ')}`;
-  }
-  const settling =
-    run.costStatus === 'pending' ||
-    generations.some(({ billedCostUsd, givenUpAt }) => billedCostUsd === null && givenUpAt === null);
-  return settling ? html`<span class="${PENDING}">pending</span>` : NOT_RECORDED;
-};
+const renderProviders = ({ providers }: RunPage): Rendered =>
+  providers === 'pending'
+    ? html`<span class="${PENDING}">pending</span>`
+    : providers === null ? NOT_RECORDED : html`${providers.join(', ')}`;
 
 const renderUnbillableIds = ({ run, unbillable }: RunPage): Rendered =>
   run.costStatus !== 'subscription' && unbillable
@@ -65,12 +56,6 @@ const renderExceeded = ({ stoppedNote }: RunPage): Rendered =>
 const META_TERM = 'text-muted';
 
 const META_VALUE = 'm-0 min-w-0 break-words tabular-nums';
-
-const DOWNLOADS: { key: keyof Downloads; path: string; label: string }[] = [
-  { key: 'transcript', path: 'transcript.jsonl', label: 'Transcript' },
-  { key: 'rawEvents', path: 'raw-events', label: 'Raw events' },
-  { key: 'requestRecord', path: 'request-record', label: 'Request record' },
-];
 
 const CONTEXT_BODY = 'rounded-b-[7px] border-t border-line bg-bg p-4 pt-3';
 
@@ -117,22 +102,15 @@ const renderPullRequestValue = (pullRequest: PullRequestRecord): Rendered =>
 const renderPullRequestWorkload = (runWorkload: RunPullRequestWorkload | null): Rendered => {
   if (runWorkload === null) return '';
   const { kind, workload } = runWorkload;
-  const [term, attribute] = kind === 'revision' ? ['Revises', 'data-revised-pull-request'] : ['Conflict resolution of', 'data-resolved-pull-request'];
+  const { term, attribute } = PULL_REQUEST_WORKLOAD_TERMS[kind];
   return html`<dt class="${META_TERM}">${term}</dt>
       <dd class="${META_VALUE} flex flex-wrap items-baseline gap-x-3 gap-y-1" ${raw(attribute)}><span class="text-muted">${workload.repository}</span>${isGithubUrl(workload.url)
         ? externalLink(workload.url, `#${workload.number}`)
         : html`#${workload.number}`}${renderOutcome(workload.state)}</dd>`;
 };
 
-const skillWhere = ({ prompt, parent, subagents }: SkillSummary): string =>
-  [
-    ...(prompt ? ['prompt'] : []),
-    ...(parent ? ['parent'] : []),
-    ...(subagents === 0 ? [] : [`${subagents} ${subagents === 1 ? 'subagent' : 'subagents'}`]),
-  ].join(', ');
-
-const renderPartialCoverage = ({ coveredLines, totalLines }: SkillCoverage): Rendered =>
-  html`<span class="rounded bg-warning-soft px-1.5 py-0.5 text-xs font-semibold text-warning" data-skill-partial title="This load read ${coveredLines} of the skill file's ${totalLines} lines">partial · ${coveredLines}/${totalLines}</span>`;
+const renderPartialCoverage = (coverage: SkillCoverage): Rendered =>
+  html`<span class="rounded bg-warning-soft px-1.5 py-0.5 text-xs font-semibold text-warning" data-skill-partial title="${partialSkillTitle(coverage)}">${partialSkillLabel(coverage)}</span>`;
 
 const renderSkills = (loads: RunSkillLoad[]): Rendered => {
   const skills = summarizeSkillLoads(loads);
@@ -153,13 +131,6 @@ const renderDownloads = (run: RunRecord, downloads: Downloads): Rendered => {
           html`<a href="/runs/${encodeURIComponent(run.id)}/${path}" download class="${LINK}" data-download="${path}">${label}</a>`,
       )}</dd>`;
 };
-
-const COUNTER_ROWS = [
-  { key: 'toolCalls', label: 'Tool calls', attribute: 'data-tool-calls' },
-  { key: 'failedToolResults', label: 'Failed tool results', attribute: 'data-failed-tool-results' },
-  { key: 'retries', label: 'Retries', attribute: 'data-retries' },
-  { key: 'compactions', label: 'Compactions', attribute: 'data-compactions' },
-] as const;
 
 const renderCounters = (counters: RunCounters | null): Rendered =>
   counters === null
@@ -212,7 +183,7 @@ const renderSummary = (run: RunRecord, effort: string, outcome: RunOutcome | nul
   </p>`;
 
 const renderRunDetails = (page: RunPage): Rendered => {
-  const { run, generations, workload, skillLoads, downloads, config } = page;
+  const { run, workload, skillLoads, downloads, config } = page;
   return html`<details open class="${BLOCK} mb-4 border-line" data-run-details data-collapsed-on-phone>
     <summary class="${DISCLOSURE}"><span class="${SECTION_TITLE}">Run details</span></summary>
     <dl class="m-0 grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-6 gap-y-2 border-t border-line px-4 py-3 text-[0.9rem]">
@@ -220,7 +191,7 @@ const renderRunDetails = (page: RunPage): Rendered => {
       <dd class="${META_VALUE}" data-harness>${run.harness}</dd>
       ${renderConfig(config)}
       <dt class="${META_TERM}">Providers</dt>
-      <dd class="${META_VALUE}">${renderProviders(run, generations)}</dd>
+      <dd class="${META_VALUE}">${renderProviders(page)}</dd>
       <dt class="${META_TERM}">Cache</dt>
       <dd class="${META_VALUE}">${renderCache(run)}</dd>
       ${renderListPriceEquivalent(page)}
