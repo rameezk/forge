@@ -108,7 +108,7 @@ for (const [state, { seed, transcripts = {}, terms }] of Object.entries(STATES))
     const { current, next } = await pagesOf(seed(), dir);
 
     assert.deepEqual(rowsOf(next).map(([term]) => term), terms);
-    assert.deepEqual(rowsOf(next), rowsOf(current));
+    assert.deepEqual(rowsOf(next), rowsOf(current).map(([term, value, links]) => [term, value, links.map(([label, href]) => [label, href.replace(/^\/cohorts\//, '/next/cohorts/')])]));
     if (terms.includes('Revises')) assert.equal(rowsOf(next).find(([term]) => term === 'Providers')?.[1], 'Anthropic, Google');
     const details = detailsBlock(next, 'data-run-details');
     assert.match(openingTag(details), /\sopen[\s>]/);

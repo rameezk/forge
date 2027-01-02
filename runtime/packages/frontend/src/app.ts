@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { aggregateRisk, autoMergeStatus, holdsNewWork, type DiskReading, summarizeRisk, type DispatchOrder, type ManagedRepositoriesView, type QueueSettings, INSIGHT_KIND_FILTERS, noFailures, rawEventsRef, readQueue, DEFAULT_QUIET_PERIOD_SECONDS, QUEUE_PATH, requestRecordRef, type Queue, UNKNOWN_COHORT, type InsightsFilter, type RunPullRequestWorkload, type AutoMergeStatus, type RunRecord, type Store } from '@forge/shared';
+import { aggregateRisk, autoMergeStatus, holdsNewWork, type DiskReading, summarizeRisk, type DispatchOrder, type ManagedRepositoriesView, type QueueSettings, INSIGHT_KIND_FILTERS, rawEventsRef, readQueue, DEFAULT_QUIET_PERIOD_SECONDS, QUEUE_PATH, requestRecordRef, type Queue, UNKNOWN_COHORT, type InsightsFilter, type RunPullRequestWorkload, type AutoMergeStatus, type RunRecord, type Store } from '@forge/shared';
 import { mountApi } from './api.ts';
 import { assetPath } from './assets.ts';
 import { isDownloadable, type TranscriptSource } from './transcript.ts';
@@ -22,6 +22,8 @@ import type { AssetHrefs, NextAssetHrefs, Display, NextDisplay, Activity } from 
 import { readBoard } from './board.ts';
 import { readLanded } from './landed.ts';
 import { readWhoActs, type WhoActs } from './who-acts.ts';
+import { readCohortPage } from './cohort-page.ts';
+import { nextCohortPage, nextUnknownCohortPage } from './views/next/cohort.ts';
 import { nextBoardPage } from './views/next/board.ts';
 import { groupingOf } from './overview-groups.ts';
 import { overviewPage } from './views/next/overview.ts';
@@ -39,7 +41,7 @@ const TICKET_NUMBER = /^[1-9]\d*$/;
 
 const ATTEMPTS_PAGE = /^\/tickets\/[^/]+\/[1-9]\d*$/;
 
-const COHORT_PAGE = new RegExp(`^/cohorts/(?:${UNKNOWN_COHORT}|[0-9a-f]{64})(?:\\?.*)?$`);
+const COHORT_PAGE = new RegExp(`^(?:/next)?/cohorts/(?:${UNKNOWN_COHORT}|[0-9a-f]{64})(?:\\?.*)?$`);
 
 const VERSION_ATTRIBUTE = / data-version="[^"]*"/;
 
@@ -419,11 +421,21 @@ export const createApp = ({
   app.get('/cohorts/:hash', (c) => {
     const shown = displayOf(c);
     const hash = c.req.param('hash');
-    const fingerprint = store.runs.getCohortFingerprint(hash);
-    if (fingerprint === null) return c.notFound();
-    const againstHash = c.req.query('against') ?? '';
-    const against = againstHash === hash ? null : store.runs.getCohortFingerprint(againstHash);
-    return c.html(renderCohortPage({ hash, fingerprint }, against === null ? null : { hash: againstHash, fingerprint: against }, store.runs.listCohortFingerprints(), store.insights.listCohorts({ kind: 'all', includeManual: false }).find((cohort) => cohort.hash === hash)?.failures ?? noFailures(), shown));
+    const page = readCohortPage(store, hash, c.req.query('against') ?? '');
+    return page === null ? c.notFound() : c.html(renderCohortPage(page, shown));
+  });
+
+  app.get(`/next/cohorts/${UNKNOWN_COHORT}`, (c) => {
+    if (!store.runs.hasUnknownConfigRuns()) return c.notFound();
+    const at = clock();
+    return c.html(nextUnknownCohortPage(nextDisplayOf(c, readWhoActs(store, boardSettings, at), at)));
+  });
+
+  app.get('/next/cohorts/:hash', (c) => {
+    const page = readCohortPage(store, c.req.param('hash'), c.req.query('against') ?? '');
+    if (page === null) return c.notFound();
+    const at = clock();
+    return c.html(nextCohortPage(page, nextDisplayOf(c, readWhoActs(store, boardSettings, at), at)));
   });
 
   app.get('/tickets/:repository/:number', (c) => {

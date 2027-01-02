@@ -202,7 +202,7 @@ test('given a ticket run, when its run page is opened under /next, then it shows
     ['Spec #1158 Queue page', 'https://github.com/rameezk/forge/issues/1158'],
     ['All attempts', '/tickets/forge/381'],
     ['#381', 'https://github.com/rameezk/forge/issues/381'],
-    ['unknown config', '/cohorts/unknown'],
+    ['unknown config', '/next/cohorts/unknown'],
   ]);
 });
 

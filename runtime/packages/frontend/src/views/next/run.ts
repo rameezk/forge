@@ -201,7 +201,7 @@ const renderProviders = ({ providers }: RunPage): Html | string =>
 
 const renderConfigRows = ({ config }: RunPage): Html => {
   const hash = config?.hash ?? null;
-  const cohort = html`<a href="${cohortHref(hash)}" class="${LINK}">${cohortLabel(config?.fingerprint ?? null, hash)}</a>`;
+  const cohort = html`<a href="/next${cohortHref(hash)}" class="${LINK}">${cohortLabel(config?.fingerprint ?? null, hash)}</a>`;
   const sha = config === null
     ? ''
     : renderRow('Forge', config.forgeGitSha === null
