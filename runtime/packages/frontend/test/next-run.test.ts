@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Store, type RunRecord } from '@forge/shared';
 import { appOver, runRecord } from './fixtures.ts';
-import { textOf } from './html.ts';
+import { linksIn, textOf } from './html.ts';
 
 const NOW = '2026-09-21T14:00:00.000Z';
 const STARTED = '2026-09-21T10:00:00.000Z';
@@ -184,9 +184,6 @@ for (const [state, seed] of Object.entries(STATES)) {
     assert.equal(links(next).length, state === 'a measured run with a pull request' ? 1 : 0);
   });
 }
-
-const linksIn = (markup: string): [string, string][] =>
-  [...markup.matchAll(/<a\s[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((match) => [textOf(match[2]!), match[1]!]);
 
 test('given a ticket run, when its run page is opened under /next, then it shows the title, ticket, kind, worker, model, effort and start time, and the links the current page has', async () => {
   const store = storeWith({ model: 'z-ai/glm-5', reasoningEffort: 'high' });

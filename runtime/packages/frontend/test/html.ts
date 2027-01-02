@@ -25,3 +25,6 @@ export const rowFor = (body: string, id: string): string =>
 
 export const cardFor = (body: string, id: string): string =>
   body.match(new RegExp(`<article[^>]*\\sdata-run-card="${id}"[\\s\\S]*?</article>`))?.[0] ?? 'missing';
+
+export const linksIn = (markup: string): [string, string][] =>
+  [...markup.matchAll(/<a\s[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((match) => [textOf(match[2]!), match[1]!]);

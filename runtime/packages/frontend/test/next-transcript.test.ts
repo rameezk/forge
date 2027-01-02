@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Store, transcriptLine, type HarnessEvent, type RunRecord } from '@forge/shared';
 import { appOver, runRecord } from './fixtures.ts';
-import { textOf } from './html.ts';
+import { linksIn, textOf } from './html.ts';
 
 const usage = { inputTokens: 5, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
@@ -75,9 +75,6 @@ test('given a run with narration, thinking and tool calls, when its full transcr
   assert.match(next, /<strong>build<\/strong>/);
   assert.match(next, /<details[^>]*\sdata-tool-call[^>]*\sdata-failed/);
 });
-
-const linksIn = (markup: string): [string, string][] =>
-  [...markup.matchAll(/<a\s[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((match) => [textOf(match[2]!), match[1]!]);
 
 const linkTo = (body: string, attribute: string): string | undefined => body.match(new RegExp(`<a\\s[^>]*\\b${attribute}[^>]*>`))?.[0].match(/href="([^"]*)"/)?.[1];
 

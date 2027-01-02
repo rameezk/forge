@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Store, transcriptLine, type HarnessEvent, type RunRecord } from '@forge/shared';
 import { appOver, runRecord } from './fixtures.ts';
-import { textOf } from './html.ts';
+import { linksIn, textOf } from './html.ts';
 
 const usage = { inputTokens: 5, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
@@ -38,9 +38,6 @@ const pageOf = async (events: HarnessEvent[], path = '/next/runs/run-01', run: P
 const activityOf = (body: string): string => body.match(/<section[^>]*\sdata-activity[\s>][\s\S]*?<\/section>/)?.[0] ?? '';
 
 const rowsOf = (body: string): string[] => activityOf(body).match(/<li[^>]*\sdata-activity-row[\s>][\s\S]*?<\/li>/g) ?? [];
-
-const linksIn = (markup: string): [string, string][] =>
-  [...markup.matchAll(/<a\s[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((match) => [textOf(match[2]!), match[1]!]);
 
 test('given a transcript of messages, thinking and tool calls, when its run page is opened under /next, then the recent activity lists them newest first with each message in full', async () => {
   const body = await pageOf([

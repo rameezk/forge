@@ -11,13 +11,11 @@ import { workloadKindOf } from '../../workload-kind.ts';
 import { renderRecentActivity } from './activity.ts';
 import { ANVIL_ICON, CROSS_ICON, TICK_ICON } from './icons.ts';
 import { nextLayout } from './layout.ts';
-import { CHIP, STATUS_TEXT } from './status.ts';
+import { CHIP, LINK, renderStatusChip, STATUS_TEXT } from './common.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
 const runHref = (runId: string): string => `/next/runs/${encodeURIComponent(runId)}`;
-
-const LINK = 'rounded-sm text-fg underline decoration-line-strong underline-offset-3 hover:decoration-fg';
 
 const OUTCOME_TEXT: Record<DispatchState, string> = {
   running: 'text-forge',
@@ -52,7 +50,7 @@ const renderLead = ({ run, outcome }: RunPage): Lead => {
     tone,
     mark: STATE_MARK[outcome.state],
     word: html`<strong class="${tone}" data-outcome="${outcome.state}" title="${OUTCOME_TITLE[outcome.state]}">${capitalised(outcome.state)}</strong>`,
-    beside: beside === null ? '' : html` <span class="${CHIP} ${STATUS_TEXT[run.status]}" data-status="${run.status}" title="${STATUS_TITLE[run.status]}">${beside}</span>`,
+    beside: beside === null ? '' : html` ${renderStatusChip(run.status, beside)}`,
   };
 };
 

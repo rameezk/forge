@@ -5,10 +5,9 @@ import type { NextDisplay } from '../../display.ts';
 import { firstLine } from '../../format.ts';
 import { renderMarkdown } from '../../markdown.ts';
 import { isSettled } from '../../run-page.ts';
-import { STATUS_TITLE } from '../../run-wording.ts';
 import { anchorId, anchorOf, argumentSummary, compactionText, isThinkingOnly, listedEntries, prettyArguments, retryText, type ToolResults, type TranscriptEntry } from '../../transcript-entries.ts';
 import { nextLayout } from './layout.ts';
-import { CHIP, STATUS_TEXT } from './status.ts';
+import { LINK, renderStatusChip } from './common.ts';
 import { renderTimeCell, renderToolHead, ROW_GRID, TOOL_BOX, TOOL_LINE, toolTone } from './transcript-rows.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
@@ -22,9 +21,6 @@ const TEXT = 'm-0 whitespace-pre-wrap wrap-anywhere';
 const CODE = `${TEXT} rounded-md bg-bg px-3 py-2.5 text-[12.5px] leading-relaxed`;
 
 const LABEL = 'text-xs text-muted';
-
-const statusChip = (status: RunRecord['status']): Html =>
-  html`<span class="${CHIP} ${STATUS_TEXT[status]}" data-status="${status}" title="${STATUS_TITLE[status]}">${status}</span>`;
 
 const renderRow = (timestamp: string | undefined, body: Html, timeZone: string, attributes: Html): Html =>
   html`<div ${attributes} class="${ROW_GRID}">${renderTimeCell(timestamp, timeZone)}<div class="min-w-0 leading-5">${body}</div></div>`;
@@ -96,7 +92,7 @@ const renderEntry = (entry: TranscriptEntry, prompt: MessageEvent | undefined, r
     case 'result':
       return renderRow(
         undefined,
-        html`<span class="flex items-baseline gap-2.5">${statusChip(entry.status)}${entry.error === null ? '' : html`<span class="min-w-0 wrap-anywhere">${entry.error}</span>`}</span>`,
+        html`<span class="flex items-baseline gap-2.5">${renderStatusChip(entry.status)}${entry.error === null ? '' : html`<span class="min-w-0 wrap-anywhere">${entry.error}</span>`}</span>`,
         timeZone,
         html`data-message="result"`,
       );
@@ -112,8 +108,8 @@ export const nextTranscriptPage = (run: RunRecord, ticketTitle: TicketTitle | nu
   const path = `/runs/${encodeURIComponent(run.id)}`;
   const body = html`<div class="flex min-w-0 flex-col gap-4">
     <header class="min-w-0">
-      <p class="m-0 mb-2 text-xs break-words"><a href="/next${path}" data-back-to-run class="rounded-sm text-fg underline decoration-line-strong underline-offset-3 hover:decoration-fg">&larr; ${ticketTitle?.title ?? run.worker}</a></p>
-      <h1 class="m-0 flex flex-wrap items-baseline gap-3 text-xl font-extrabold tracking-tight">Transcript ${statusChip(run.status)}</h1>
+      <p class="m-0 mb-2 text-xs break-words"><a href="/next${path}" data-back-to-run class="${LINK}">&larr; ${ticketTitle?.title ?? run.worker}</a></p>
+      <h1 class="m-0 flex flex-wrap items-baseline gap-3 text-xl font-extrabold tracking-tight">Transcript ${renderStatusChip(run.status)}</h1>
     </header>
     ${entries.length === 0
       ? html`<p class="m-0 text-muted italic" data-empty>${events.length === 0 ? 'No transcript captured.' : 'No events recorded.'}</p>`
