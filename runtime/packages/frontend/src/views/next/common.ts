@@ -1,5 +1,5 @@
 import { isGithubUrl, type DispatchState, type PullRequestRecord, type PullRequestState, type RunStatus, type TicketTitle } from '@forge/shared';
-import { html } from 'hono/html';
+import { html, raw } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { STATUS_TITLE } from '../../run-wording.ts';
 
@@ -39,3 +39,12 @@ export const renderSpecLine = ({ title, spec }: TicketTitle): Html | '' => {
   const label = spec.title === title ? `Spec #${spec.number}` : `Spec #${spec.number} ${spec.title}`;
   return html`<p class="m-0 mt-1 break-words text-xs text-muted" data-ticket-spec>${externalLink(spec.url, label)}</p>`;
 };
+
+export const runHref = (runId: string): string => `/next/runs/${encodeURIComponent(runId)}`;
+
+export const pending = html`<span class="font-normal italic text-muted">pending</span>`;
+
+export const notRecorded = html`<span class="font-normal italic text-muted">not recorded</span>`;
+
+export const badge = (name: string, title: string): Html =>
+  html`<wbr><span class="${CHIP} ${name === 'unconfirmed' ? 'text-held' : 'text-fg'}" data-badge="${name}" title="${raw(title)}">${name}</span>`;

@@ -154,3 +154,18 @@ test('given a ticket with no attempts, when its All attempts page is opened unde
   }
   assert.equal((await app.request('/next/tickets/forge/042')).status, 404);
 });
+
+test('given an attempted ticket on the Board under /next, when the operator follows its attempts, then its All attempts page opens under /next', async () => {
+  const store = retried();
+  store.frontier.replaceFrontier({
+    repository: 'forge',
+    github: 'rameezk/forge',
+    polledAt: '2026-09-26T10:00:00.000Z',
+    requests: [],
+    closed: [],
+    tickets: [{ ...TICKET, title: TITLE.title, parent: null, createdAt: '2026-09-20T10:00:00.000Z', forgeReady: true, blocked: false, forHuman: false, unreadableBlockers: 0, blockedBy: [], assignees: [] }],
+  });
+
+  assert.equal(hrefOf(await bodyOf(store, '/next/board'), 'data-attempts'), NEXT);
+  assert.equal(hrefOf(await bodyOf(store, '/'), 'data-attempts'), CURRENT);
+});

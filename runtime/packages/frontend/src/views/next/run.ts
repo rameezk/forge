@@ -14,13 +14,11 @@ import { workloadKindOf } from '../../workload-kind.ts';
 import { renderRecentActivity } from './activity.ts';
 import { ANVIL_ICON, CROSS_ICON, TICK_ICON } from './icons.ts';
 import { nextLayout } from './layout.ts';
-import { CHIP, externalLink, LINK, OUTCOME_TEXT, renderPullRequestState, renderSpecLine, renderStatusChip, STATUS_TEXT } from './common.ts';
-import { badge, notRecorded, pending, renderCostValue } from './run-cost.ts';
+import { CHIP, externalLink, LINK, OUTCOME_TEXT, renderPullRequestState, renderSpecLine, renderStatusChip, runHref, STATUS_TEXT, badge, notRecorded, pending } from './common.ts';
+import { renderCostValue } from './run-cost.ts';
 import { renderTrace } from './trace.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
-
-const runHref = (runId: string): string => `/next/runs/${encodeURIComponent(runId)}`;
 
 const withArticle = (amount: string): string => `${/^\$?(8|1[18](?!\d))/.test(amount) ? 'an' : 'a'} ${amount}`;
 

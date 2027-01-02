@@ -6,9 +6,9 @@ import { formatDate, formatDuration, SHORT_SHA_LENGTH } from '../../format.ts';
 import { dispatchFailureText, pullRequestFailureText, statusBesideOutcome } from '../../outcome.ts';
 import { attemptCounterTexts, NO_ATTEMPTS_TEXT, OUTCOME_TITLE } from '../../run-wording.ts';
 import type { TicketAttempts } from '../../ticket-attempts.ts';
-import { CHIP, LINK, OUTCOME_TEXT, renderPullRequestState, renderSpecLine, renderStatusChip } from './common.ts';
+import { CHIP, LINK, OUTCOME_TEXT, renderPullRequestState, renderSpecLine, renderStatusChip, runHref, notRecorded } from './common.ts';
 import { nextLayout } from './layout.ts';
-import { notRecorded, renderCostValue } from './run-cost.ts';
+import { renderCostValue } from './run-cost.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -37,8 +37,6 @@ const HEADINGS: { title: string; classes: string }[] = [
   { title: 'Pull request', classes: '' },
 ];
 
-const runHref = (run: RunRecord): string => `/next/runs/${encodeURIComponent(run.id)}`;
-
 const renderDate = (iso: string, timeZone: string): Html =>
   html`<time datetime="${iso}" title="${iso}" class="whitespace-nowrap">${formatDate(iso, timeZone)}</time>`;
 
@@ -60,7 +58,7 @@ const renderRunCell = (content: Html): Html => html`<td class="${CELL} max-lg:co
 
 const renderWorkload = (kind: WorkloadKind, workload: PullRequestWorkloadRecord, run: RunRecord | null, timeZone: string): Html => {
   const outcome = renderCell('Outcome', 'outcome', `${LABELLED} max-lg:col-span-2`, renderOutcome(workload, run, pullRequestFailureText(workload)));
-  const started = run === null ? renderDate(workload.endedAt ?? workload.startedAt, timeZone) : html`<a href="${runHref(run)}" class="${ROW_LINK}" data-row-link>${renderDate(run.startTime, timeZone)}</a>`;
+  const started = run === null ? renderDate(workload.endedAt ?? workload.startedAt, timeZone) : html`<a href="${runHref(run.id)}" class="${ROW_LINK}" data-row-link>${renderDate(run.startTime, timeZone)}</a>`;
   const attribute = run === null ? html`data-failed-start="${workload.id}"` : html`${raw(kind === 'revision' ? 'data-revision' : 'data-conflict-resolution')}="${run.id}"`;
   return html`<tr class="${run === null ? ROW : LINKED_ROW}" ${attribute}>${renderRunCell(html`<span class="lg:pl-4">${nested}${started} ${renderKind(kind)}</span>`)}${emptyCell}${emptyCell}${outcome}${run === null
     ? html`<td class="${CELL}" data-field="cost"></td><td class="${CELL}" data-field="duration"></td>`
@@ -71,7 +69,7 @@ const renderAttempt = ({ run, config, pullRequest, dispatch, revisions, conflict
   const hash = config?.hash ?? null;
   const commit = config?.baseCommit ?? null;
   const { counters } = run;
-  return html`<tr class="${LINKED_ROW}" data-attempt="${run.id}">${renderRunCell(html`<a href="${runHref(run)}" class="${ROW_LINK}" data-row-link>${renderDate(run.startTime, timeZone)}</a> ${renderKind('dispatch')}`)}${renderCell('Cohort', 'cohort', `${LABELLED} max-lg:col-span-2`, html`<a href="${cohortHref(hash)}" class="${LINK}">${cohortLabel(config?.fingerprint ?? null, hash)}</a>`)}${renderCell('Base commit', 'base-commit', `${LABELLED} tabular-nums lg:whitespace-nowrap`, commit === null ? notRecorded : html`<span title="${commit}">${commit.slice(0, SHORT_SHA_LENGTH)}</span>`)}${renderCell('Outcome', 'outcome', LABELLED, renderOutcome(dispatch, run, dispatchFailureText(dispatch)))}${renderCell('Cost', 'cost', FIGURE, html`<span data-cost>${renderCostValue(run)}</span>`)}${renderCell('Duration', 'duration', FIGURE, formatDuration(run.startTime, run.endTime))}${renderCell('Counters', 'counters', `${LABELLED} tabular-nums`, counters === null ? notRecorded : html`<span class="flex flex-wrap gap-x-3 gap-y-0.5">${attemptCounterTexts(counters).map((item) => html`<span data-counter class="whitespace-nowrap">${item}</span>`)}</span>`)}${pullRequest === null
+  return html`<tr class="${LINKED_ROW}" data-attempt="${run.id}">${renderRunCell(html`<a href="${runHref(run.id)}" class="${ROW_LINK}" data-row-link>${renderDate(run.startTime, timeZone)}</a> ${renderKind('dispatch')}`)}${renderCell('Cohort', 'cohort', `${LABELLED} max-lg:col-span-2`, html`<a href="${cohortHref(hash)}" class="${LINK}">${cohortLabel(config?.fingerprint ?? null, hash)}</a>`)}${renderCell('Base commit', 'base-commit', `${LABELLED} tabular-nums lg:whitespace-nowrap`, commit === null ? notRecorded : html`<span title="${commit}">${commit.slice(0, SHORT_SHA_LENGTH)}</span>`)}${renderCell('Outcome', 'outcome', LABELLED, renderOutcome(dispatch, run, dispatchFailureText(dispatch)))}${renderCell('Cost', 'cost', FIGURE, html`<span data-cost>${renderCostValue(run)}</span>`)}${renderCell('Duration', 'duration', FIGURE, formatDuration(run.startTime, run.endTime))}${renderCell('Counters', 'counters', `${LABELLED} tabular-nums`, counters === null ? notRecorded : html`<span class="flex flex-wrap gap-x-3 gap-y-0.5">${attemptCounterTexts(counters).map((item) => html`<span data-counter class="whitespace-nowrap">${item}</span>`)}</span>`)}${pullRequest === null
     ? html`<td class="${CELL}" data-field="pull-request"></td>`
     : renderCell('Pull request', 'pull-request', LABELLED, renderPullRequestState(pullRequest))}</tr>${revisions.map(({ revision, run: workloadRun }) => renderWorkload('revision', revision, workloadRun, timeZone))}${conflictResolutions.map(({ conflictResolution, run: workloadRun }) => renderWorkload('conflict resolution', conflictResolution, workloadRun, timeZone))}`;
 };

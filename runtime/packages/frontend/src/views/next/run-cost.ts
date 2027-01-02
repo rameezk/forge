@@ -1,18 +1,11 @@
 import type { RunRecord } from '@forge/shared';
-import { html, raw } from 'hono/html';
+import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatBudget, formatCost, formatSpend } from '../../format.ts';
 import { ESTIMATED_TITLE, PENDING_TITLE, SUBSCRIPTION_TITLE, UNBILLABLE_TITLE, UNCONFIRMED_ESTIMATE_TITLE, UNCONFIRMED_TITLE } from '../../run-wording.ts';
-import { CHIP } from './common.ts';
+import { badge, pending } from './common.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
-
-export const pending = html`<span class="font-normal italic text-muted">pending</span>`;
-
-export const notRecorded = html`<span class="font-normal italic text-muted">not recorded</span>`;
-
-export const badge = (name: string, title: string): Html =>
-  html`<wbr><span class="${CHIP} ${name === 'unconfirmed' ? 'text-held' : 'text-fg'}" data-badge="${name}" title="${raw(title)}">${name}</span>`;
 
 export const renderCostValue = (run: RunRecord, unbillable = false): Html => {
   if (run.costStatus === 'subscription') return badge('subscription', SUBSCRIPTION_TITLE);

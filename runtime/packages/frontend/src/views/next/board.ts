@@ -1,4 +1,4 @@
-import { GATE_LABELS, isGithubRepository, isGithubUrl, isInRepository, notGradedTitle, RETRIED_GRADING_FAILURES, type Assignee, type Blocker, type GradingAttempt, type PullRequestWorkloadRecord, type SpecRef, type Ticket } from '@forge/shared';
+import { GATE_LABELS, isGithubRepository, isGithubUrl, isInRepository, notGradedTitle, RETRIED_GRADING_FAILURES, type Assignee, type Blocker, type GradingAttempt, type PullRequestWorkloadRecord, type SpecRef, type Ticket, ticketPath } from '@forge/shared';
 import { html, raw } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { laneId } from '../../attention.ts';
@@ -19,6 +19,8 @@ import { linked, MUTED, RISK_TONE } from './list.ts';
 import type { ViewClock } from './short-time.ts';
 import { stageIcon } from './stages.ts';
 import { percent, URGENCY_TONE } from './urgency.ts';
+
+import { runHref } from './common.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -47,8 +49,6 @@ const pullRequestLink = ({ number, url }: { number: number; url: string }): Html
   const label = `PR #${number}`;
   return isGithubUrl(url) ? external(url, label) : label;
 };
-
-const runHref = (runId: string): string => `/next/runs/${encodeURIComponent(runId)}`;
 
 const renderNotGraded = ({ category, message }: Pick<GradingAttempt, 'category' | 'message'>, attribute: 'risk' | 'urgency'): Html => {
   const tone = category === 'setup' || category === 'bug' ? 'text-problem' : 'text-muted';
@@ -179,7 +179,7 @@ const renderSpecLine = ({ number, title, url }: SpecRef): Html =>
   html`<p title="#${number} ${title}" class="m-0 truncate text-xs text-muted">↳ ${linked(url, `#${number}`, '', LINK)} ${title}</p>`;
 
 const renderReferences = ({ ticket, attempted }: BoardCard, { repository }: CardContext): Html =>
-  html`${linked(ticket.url, `#${ticket.number}`, '', `${LINK} text-fg tabular-nums`)} ${attempted ? html`<a href="/tickets/${encodeURIComponent(repository)}/${ticket.number}" data-attempts class="${LINK}">attempts</a>` : ''}`;
+  html`${linked(ticket.url, `#${ticket.number}`, '', `${LINK} text-fg tabular-nums`)} ${attempted ? html`<a href="/next${ticketPath(repository, ticket.number)}" data-attempts class="${LINK}">attempts</a>` : ''}`;
 
 const DONE_TITLE = 'line-clamp-4 text-[13.5px] leading-[19px] wrap-anywhere lg:line-clamp-2 lg:text-[12.5px] lg:leading-[18px] ultrawide:line-clamp-4 ultrawide:text-[13px] ultrawide:leading-[19px]';
 
