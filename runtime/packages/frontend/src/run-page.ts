@@ -6,6 +6,8 @@ import { isCall, traceOf, type Trace } from './trace.ts';
 import { isDownloadable, type TranscriptSource } from './transcript.ts';
 import { anchorId, toolCallAnchor, widgetRows, type WidgetRow } from './transcript-entries.ts';
 
+export type Cost = Pick<RunRecord, 'costStatus' | 'costUsd' | 'costEstimated' | 'unconfirmedEstimateUsd'>;
+
 export interface Downloads {
   transcript: boolean;
   rawEvents: boolean;

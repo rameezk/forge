@@ -1,7 +1,9 @@
-import { isGithubUrl, type DispatchState, type PullRequestRecord, type PullRequestState, type RunStatus, type TicketTitle } from '@forge/shared';
+import { isGithubUrl, type DispatchState, type PullRequestRecord, type PullRequestState, type RunRecord, type RunStatus, type TicketTitle } from '@forge/shared';
 import { html, raw } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { STATUS_TITLE } from '../../run-wording.ts';
+import { formatBudget, formatCost, formatSpend } from '../../format.ts';
+import type { Cost } from '../../run-page.ts';
+import { ESTIMATED_TITLE, PENDING_TITLE, STATUS_TITLE, SUBSCRIPTION_TITLE, UNBILLABLE_TITLE, UNCONFIRMED_ESTIMATE_TITLE, UNCONFIRMED_TITLE } from '../../run-wording.ts';
 
 export const LINK = 'rounded-sm text-fg underline decoration-line-strong underline-offset-3 hover:decoration-fg';
 
@@ -48,3 +50,18 @@ export const notRecorded = html`<span class="font-normal italic text-muted">not 
 
 export const badge = (name: string, title: string): Html =>
   html`<wbr><span class="${CHIP} ${name === 'unconfirmed' ? 'text-held' : 'text-fg'}" data-badge="${name}" title="${raw(title)}">${name}</span>`;
+
+export const renderCost = (cost: Cost, { unbillable = false, budget = null }: { unbillable?: boolean; budget?: number | null } = {}): Html => {
+  if (cost.costStatus === 'subscription') return badge('subscription', SUBSCRIPTION_TITLE);
+  if (budget === null && cost.costStatus === 'pending' && !cost.costEstimated && cost.costUsd === 0) return pending;
+  const estimate = cost.unconfirmedEstimateUsd > 0
+    ? html` <wbr>+ <span data-unconfirmed-estimate title="${UNCONFIRMED_ESTIMATE_TITLE}">~${formatCost(cost.unconfirmedEstimateUsd)} unconfirmed estimate</span>`
+    : '';
+  const billed = budget !== null
+    ? html`<span data-spend>${formatSpend(cost.costUsd)} / ${formatBudget(budget)}</span>`
+    : estimate === '' ? formatCost(cost.costUsd) : html`${formatCost(cost.costUsd)} billed`;
+  return html`${billed}${estimate}${cost.costEstimated ? badge('estimated', ESTIMATED_TITLE) : cost.costStatus === 'pending' ? badge('pending', PENDING_TITLE) : ''}${cost.costStatus === 'unconfirmed' ? badge('unconfirmed', unbillable ? UNBILLABLE_TITLE : UNCONFIRMED_TITLE) : ''}`;
+};
+
+export const renderRunCost = (run: RunRecord, unbillable = false): Html =>
+  renderCost(run, { unbillable, budget: run.endTime === null ? run.maxCostUsd : null });

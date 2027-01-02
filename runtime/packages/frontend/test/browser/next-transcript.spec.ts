@@ -67,3 +67,40 @@ for (const [name, viewport] of [['a phone', { width: 393, height: 852 }], ['a la
     await page.screenshot({ path: `test-results/next-transcript-${viewport.width}.png` });
   });
 }
+
+for (const [name, viewport] of [['a phone', { width: 393, height: 852 }], ['a laptop', { width: 1728, height: 1000 }], ['an ultrawide screen', { width: 3840, height: 1500 }]] as const) {
+  test(`given a transcript under /next on ${name}, when tool calls are hidden and the address is opened again with script off, then they stay hidden and a subagent group opens without sideways scrolling`, async ({ dashboard, page, browser }) => {
+    await page.setViewportSize(viewport);
+    dashboard.store.runs.insertRun({ ...run, status: 'success', endTime: '2026-09-21T10:05:00.000Z' });
+    dashboard.appendEvents(
+      'run-01.jsonl',
+      say('Reading the ticket.'),
+      { type: 'tool_call', id: 'c1', name: 'bash', arguments: { command: 'ls' } },
+      { type: 'tool_result', id: 'c1', isError: false, text: 'README.md' },
+      { type: 'tool_call', id: 'sub', name: 'subagent', arguments: { task: `Review **${LONG}**`, cwd: `/srv/${'repository/'.repeat(30)}` } },
+      { ...say(`Reviewing \`${LONG}\``), subagent: 'sub' } as HarnessEvent,
+      { type: 'tool_call', id: 'c2', name: 'bash', arguments: { command: LONG }, subagent: 'sub' },
+      { type: 'tool_result', id: 'c2', isError: true, text: LONG, subagent: 'sub' },
+      { type: 'tool_result', id: 'sub', isError: false, text: 'Nothing to fix.' },
+    );
+    await page.goto('/next/runs/run-01/transcript');
+    await page.locator('[data-subagent-group] > summary').click();
+    await expect(page.locator('[data-subagent-group]').getByText('Nothing to fix.')).toBeVisible();
+    expect(await overflowsSideways(page)).toBe(false);
+    await page.screenshot({ path: `test-results/next-transcript-group-${viewport.width}.png` });
+
+    await page.locator('[data-filter="messages"]').click();
+    await expect(page.locator('[data-filter="messages"]')).toHaveAttribute('aria-current', 'page');
+
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport });
+    const scriptless = await context.newPage();
+    await scriptless.goto(page.url());
+    for (const shown of [page, scriptless]) {
+      await expect(shown.getByText('Reading the ticket.')).toBeVisible();
+      await expect(shown.locator('[data-tool-call], [data-subagent-call]')).toHaveCount(0);
+    }
+    expect(await overflowsSideways(scriptless)).toBe(false);
+    await scriptless.screenshot({ path: `test-results/next-transcript-filtered-${viewport.width}.png` });
+    await context.close();
+  });
+}

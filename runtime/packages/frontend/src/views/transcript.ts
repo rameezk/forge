@@ -1,9 +1,10 @@
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import type { GenerationRecord, HarnessEvent, CompactionEvent, MessageEvent, RetryEvent, RunSkillLoad, RunStatus, ToolCallEvent, ToolResultEvent } from '@forge/shared';
+import type { HarnessEvent, CompactionEvent, MessageEvent, RetryEvent, ToolCallEvent, ToolResultEvent } from '@forge/shared';
 import { firstLine, formatTime } from '../format.ts';
-import { anchorId, anchorOf, argumentFields, argumentSummary, compactionText, givenTask, isThinkingOnly, kindsOf, listedEntries, narrationOf, oneLine, prettyArguments, reportMessage, retryText, taskText, withoutToolOnlyPreambles, type ScopedEvent, type SubagentGroup, type ToolResults, type TranscriptFilter } from '../transcript-entries.ts';
-import { PROSE, BLOCK, LABEL, type Rendered, INLINE_DISCLOSURE, ERROR_CALLOUT, BADGE, DISCLOSURE, CODE, EMPTY, renderStatus, type Cost, renderTokens, renderCost, STACK, renderMarkdownBody } from './shared.ts';
+import { anchorId, argumentSummary, compactionText, isThinkingOnly, oneLine, prettyArguments, retryText, type ToolResults } from '../transcript-entries.ts';
+import type { FullTranscript, GatheredSubagent, SubagentCall, SubagentFigures } from '../full-transcript.ts';
+import { PROSE, BLOCK, LABEL, type Rendered, INLINE_DISCLOSURE, ERROR_CALLOUT, BADGE, DISCLOSURE, CODE, EMPTY, renderStatus, renderTokens, renderCost, STACK, renderMarkdownBody } from './shared.ts';
 
 const PATH = 'm-0 whitespace-pre-wrap break-words font-mono text-[0.85rem]';
 
@@ -170,11 +171,6 @@ const renderEvent = (
   }
 };
 
-const messageCount = (events: ScopedEvent[]): string => {
-  const messages = events.filter((event) => event.type === 'message').length;
-  return `${messages} ${messages === 1 ? 'message' : 'messages'}`;
-};
-
 const renderTaskSummary = (task: string, narration: string | undefined): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<span class="flex min-w-0 flex-1 basis-40 flex-col">
     <span class="truncate text-[0.9rem]" data-subagent-task title="${oneLine(task)}">${oneLine(task)}</span>${narration === undefined
@@ -184,53 +180,8 @@ const renderTaskSummary = (task: string, narration: string | undefined): HtmlEsc
 
 interface SubagentContext {
   results: ToolResults;
-  generations: GenerationRecord[];
-  runStatus: RunStatus;
-  subscription: boolean;
-  kinds: ReadonlyMap<string, string[]>;
   timeZone: string;
 }
-
-const subagentStatus = (
-  report: ToolResultEvent | undefined,
-  runStatus: RunStatus,
-): RunStatus => {
-  if (report !== undefined) return report.isError ? 'error' : 'success';
-  return runStatus === 'running' || runStatus === 'interrupted' ? runStatus : 'error';
-};
-
-const subagentCost = (
-  scope: string,
-  generations: GenerationRecord[],
-  runStatus: RunStatus,
-  subscription: boolean,
-): Cost => {
-  if (subscription) return { costStatus: 'subscription', costUsd: 0, costEstimated: false, unconfirmedEstimateUsd: 0 };
-  const own = generations.filter((generation) => generation.subagent === scope);
-  const awaiting = own.filter(
-    (generation) => generation.billedCostUsd === null && generation.givenUpAt === null,
-  );
-  const costEstimated =
-    awaiting.length > 0 &&
-    awaiting.every((generation) => generation.estimatedCostUsd !== null);
-  const billed = own.reduce((sum, generation) => sum + (generation.billedCostUsd ?? 0), 0);
-  const costUsd = costEstimated
-    ? awaiting.reduce((sum, generation) => sum + (generation.estimatedCostUsd ?? 0), billed)
-    : billed;
-  const unconfirmedEstimateUsd = own
-    .filter((generation) => generation.billedCostUsd === null && generation.givenUpAt !== null)
-    .reduce((sum, generation) => sum + (generation.estimatedCostUsd ?? 0), 0);
-  if (own.some((generation) => generation.givenUpAt !== null)) {
-    return { costStatus: 'unconfirmed', costUsd, costEstimated, unconfirmedEstimateUsd };
-  }
-  if (
-    runStatus === 'running' ||
-    own.some((generation) => generation.billedCostUsd === null)
-  ) {
-    return { costStatus: 'pending', costUsd, costEstimated, unconfirmedEstimateUsd };
-  }
-  return { costStatus: 'billed', costUsd, costEstimated, unconfirmedEstimateUsd };
-};
 
 const KIND_CHIP = 'whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[0.75rem]';
 
@@ -239,29 +190,14 @@ const renderKinds = (kinds: string[] | undefined): HtmlEscapedString | Promise<H
     ? html`<span class="${KIND_CHIP} border-dashed border-line italic" data-subagent-kind>unclassified</span>`
     : kinds.map((kind) => html`<span class="${KIND_CHIP} border-line bg-raised text-fg" data-subagent-kind>${kind}</span>`)}</span>`;
 
-const renderFigures = (
-  scope: string,
-  events: ScopedEvent[],
-  shown: ScopedEvent[],
-  report: ToolResultEvent | undefined,
-  { generations, runStatus, subscription, kinds }: SubagentContext,
-): HtmlEscapedString | Promise<HtmlEscapedString> => {
-  let inputTokens = 0;
-  let outputTokens = 0;
-  for (const event of events) {
-    if (event.type === 'message') {
-      inputTokens += event.usage.inputTokens;
-      outputTokens += event.usage.outputTokens;
-    }
-  }
-  return html`<span class="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[0.8rem] tabular-nums text-muted" data-subagent-figures>
-    ${renderKinds(kinds.get(scope))}
-    ${renderStatus(subagentStatus(report, runStatus))}
+const renderFigures = ({ kinds, status, inputTokens, outputTokens, cost, messages }: SubagentFigures): HtmlEscapedString | Promise<HtmlEscapedString> =>
+  html`<span class="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[0.8rem] tabular-nums text-muted" data-subagent-figures>
+    ${renderKinds(kinds)}
+    ${renderStatus(status)}
     <span class="whitespace-nowrap" data-subagent-tokens>${renderTokens({ inputTokens, outputTokens })}</span>
-    <span class="whitespace-nowrap" data-subagent-cost>${renderCost(subagentCost(scope, generations, runStatus, subscription))}</span>
-    <span class="whitespace-nowrap">${messageCount(shown)}</span>
+    <span class="whitespace-nowrap" data-subagent-cost>${renderCost(cost)}</span>
+    <span class="whitespace-nowrap">${messages}</span>
   </span>`;
-};
 
 const renderGroup = (
   frame: string,
@@ -280,104 +216,60 @@ const renderGroup = (
   </details>`;
 
 const renderSubagentCall = (
-  call: ToolCallEvent,
-  scope: string,
-  events: ScopedEvent[],
-  context: SubagentContext,
-): HtmlEscapedString | Promise<HtmlEscapedString> => {
-  const report = context.results.get(call);
-  const { results, timeZone } = context;
-  const failed = report?.isError === true;
-  const task = taskText(call.arguments);
-  const { cwd } = argumentFields(call.arguments);
-  const shown = withoutToolOnlyPreambles(events);
-  const reported = reportMessage(shown, report);
-  return html`<section class="${BLOCK} ${failed ? 'border-error' : 'border-line'}" data-subagent-call${failed ? html` data-failed` : ''}>
+  { call, failed, task, taskGiven, cwd, narration, report, reportMessage }: SubagentCall,
+  { events, figures }: GatheredSubagent,
+  { results, timeZone }: SubagentContext,
+): HtmlEscapedString | Promise<HtmlEscapedString> =>
+  html`<section class="${BLOCK} ${failed ? 'border-error' : 'border-line'}" data-subagent-call${failed ? html` data-failed` : ''}>
     <header class="flex items-center gap-2.5 px-4 py-2.5">
       ${toolName(call.name, failed)}
       ${failed ? ERROR_BADGE : ''}
     </header>
     ${renderGroup(
       'border-t border-line',
-      renderTaskSummary(task, narrationOf(events, report)),
-      renderFigures(scope, events, shown, report, context),
+      renderTaskSummary(task, narration),
+      renderFigures(figures),
       [
-        typeof cwd === 'string' ? renderText('cwd', cwd, PATH) : '',
-        (givenTask(call.arguments) === undefined ? renderText : renderProse)('task', task),
-        ...shown.filter((event) => event !== reported).map((event) => renderEvent(event, results, timeZone)),
+        cwd === undefined ? '' : renderText('cwd', cwd, PATH),
+        (taskGiven ? renderProse : renderText)('task', task),
+        ...events.map((event) => renderEvent(event, results, timeZone)),
         report === undefined
           ? html`<p class="${EMPTY}">No report recorded.</p>`
-          : failed ? renderText('error', report.text) : renderReport(report, reported, timeZone),
+          : failed ? renderText('error', report.text) : renderReport(report, reportMessage, timeZone),
       ],
     )}
   </section>`;
-};
 
 const renderSubagent = (
-  { scope, call, events }: SubagentGroup,
+  group: GatheredSubagent,
   context: SubagentContext,
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {
-  if (call !== undefined) {
-    return renderSubagentCall(call, scope, events, context);
+  const { scope, events, figures, spawned } = group;
+  if (spawned !== undefined) {
+    return renderSubagentCall(spawned, group, context);
   }
   const { results, timeZone } = context;
-  const shown = withoutToolOnlyPreambles(events);
   return renderGroup(
     `${BLOCK} border-line`,
     html`<span class="${LABEL} whitespace-nowrap">Subagent</span>
       <code class="${SUMMARY_CODE}" title="${scope}">${scope}</code>`,
-    renderFigures(scope, events, shown, undefined, context),
-    shown.map((event) => renderEvent(event, results, timeZone)),
+    renderFigures(figures),
+    events.map((event) => renderEvent(event, results, timeZone)),
   );
 };
-
-const subagentKinds = (loads: RunSkillLoad[]): Map<string, string[]> => {
-  const kinds = new Map<string, string[]>();
-  for (const { skill, subagent } of loads) {
-    if (subagent !== null) {
-      kinds.set(subagent, [...(kinds.get(subagent) ?? []), skill].sort((a, b) => a.localeCompare(b)));
-    }
-  }
-  return kinds;
-};
-
-export interface TranscriptItem {
-  anchor: number;
-  kinds: TranscriptFilter[];
-  rendered: Rendered;
-}
 
 const renderAnchored = (anchor: number, rendered: Rendered): Rendered =>
   html`<div id="${anchorId(anchor)}" data-event-anchor="${anchor}" class="scroll-mt-4">${rendered}</div>`;
 
-export const transcriptItems = (
-  events: HarnessEvent[],
-  generations: GenerationRecord[],
-  runStatus: RunStatus,
-  subscription: boolean,
-  skillLoads: RunSkillLoad[],
-  timeZone: string,
-): TranscriptItem[] => {
-  const { entries, positions, results, prompt } = listedEntries(events);
-  const context: SubagentContext = { results, generations, runStatus, subscription, kinds: subagentKinds(skillLoads), timeZone };
-  return entries.map((entry) => {
-    const anchor = anchorOf(entry, positions);
+export const transcriptItems = ({ rows, results, prompt }: FullTranscript, timeZone: string): Rendered[] => {
+  const context: SubagentContext = { results, timeZone };
+  return rows.map(({ anchor, entry }) => {
     const rendered =
       entry.type === 'subagent'
         ? renderSubagent(entry, context)
         : entry === prompt
           ? renderMessage('prompt', entry, timeZone)
           : renderEvent(entry, results, timeZone);
-    return { anchor, kinds: kindsOf(entry, results), rendered: renderAnchored(anchor, rendered) };
+    return renderAnchored(anchor, rendered);
   });
 };
-
-export const renderTranscript = (
-  events: HarnessEvent[],
-  generations: GenerationRecord[],
-  runStatus: RunStatus,
-  subscription: boolean,
-  skillLoads: RunSkillLoad[],
-  timeZone: string,
-): Rendered[] =>
-  transcriptItems(events, generations, runStatus, subscription, skillLoads, timeZone).map(({ rendered }) => rendered);
