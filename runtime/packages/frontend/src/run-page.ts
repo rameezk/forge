@@ -53,6 +53,7 @@ export interface RunPage {
   reason: RunPageReason | null;
   trace: Trace;
   effort: string;
+  providers: string[] | 'pending' | null;
   unbillable: boolean;
   listPriceTotal: ListPriceTotal | null;
   stoppedNote: string | null;
@@ -79,6 +80,16 @@ const summaryEffort = (run: RunRecord, sent: (string | undefined)[]): string =>
   sent.some((effort) => effort !== undefined && effort !== configuredEffort(run))
     ? 'varied'
     : configuredEffort(run);
+
+const providersOf = (run: RunRecord, generations: GenerationRecord[]): string[] | 'pending' | null => {
+  if (run.costStatus === 'subscription') return ['anthropic'];
+  const providers = [...new Set(generations.flatMap(({ provider }) => (provider === null ? [] : [provider])))];
+  if (providers.length > 0) return providers;
+  const settling =
+    run.costStatus === 'pending' ||
+    generations.some(({ billedCostUsd, givenUpAt }) => billedCostUsd === null && givenUpAt === null);
+  return settling ? 'pending' : null;
+};
 
 const listPriceTotalOf = (run: RunRecord, generations: GenerationRecord[]): ListPriceTotal | null => {
   if (run.costStatus !== 'subscription') return null;
@@ -169,6 +180,7 @@ export const readRunPage = (store: Store, transcripts: TranscriptSource, run: Ru
     reason: withInFlightCall(run.id, runReasonOf(run, outcome), events),
     trace: traceOf(events, generations, run.costStatus === 'subscription', run.endTime === null ? at.getTime() : null),
     effort: summaryEffort(run, sentEfforts(generations.filter(isCall), efforts)),
+    providers: providersOf(run, generations),
     unbillable: generations.some(hasUnbillableId),
     listPriceTotal: listPriceTotalOf(run, generations),
     stoppedNote: stoppedNoteOf(run),

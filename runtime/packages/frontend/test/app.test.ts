@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Store } from '@forge/shared';
 import type { HarnessEvent, LookupResult, RunRecord } from '@forge/shared';
 import { appOver, runRecord } from './fixtures.ts';
-import { openingTag, rowFor, textOf, tile, tileValue } from './html.ts';
+import { openingTag, rowFor, textOf, tile, tileValue, detailsBlocks } from './html.ts';
 
 const sampleRun = (overrides: Partial<RunRecord> = {}): RunRecord =>
   runRecord({ status: 'success', costStatus: 'billed', costEstimated: false, unconfirmedEstimateUsd: 0, ticket: null, maxCostUsd: null, error: null, ...overrides });
@@ -517,21 +517,6 @@ test('given no such run, when its detail is requested, then the response is 404'
   const res = await app.request('/runs/missing');
   assert.equal(res.status, 404);
 });
-
-const detailsBlocks = (body: string, opening: RegExp): string[] => {
-  const blocks: string[] = [];
-  for (const match of body.matchAll(opening)) {
-    let depth = 0;
-    for (const tag of body.slice(match.index).matchAll(/<details\b|<\/details>/g)) {
-      depth += tag[0] === '</details>' ? -1 : 1;
-      if (depth === 0) {
-        blocks.push(body.slice(match.index, match.index + tag.index + tag[0].length));
-        break;
-      }
-    }
-  }
-  return blocks;
-};
 
 const subagentGroups = (body: string): string[] => detailsBlocks(body, /<details[^>]*\sdata-subagent-group[\s>]/g);
 const subagentCalls = (body: string): string[] => body.match(/<section[^>]*\sdata-subagent-call[\s>][\s\S]*?<\/section>/g) ?? [];

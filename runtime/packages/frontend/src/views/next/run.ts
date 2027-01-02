@@ -1,12 +1,14 @@
 import { html, raw } from 'hono/html';
-import { DIAGNOSIS_CATEGORY_LABELS, isGithubUrl, ticketPath, type DiagnosisRecord, type DispatchState, type TicketTitle, type PullRequestRecord, type PullRequestState, type RunRecord } from '@forge/shared';
+import { cohortHref, cohortLabel, DIAGNOSIS_CATEGORY_LABELS, isGithubUrl, ticketPath, type DiagnosisRecord, type DispatchState, type TicketTitle, type PullRequestRecord, type PullRequestState, type RunRecord, type RunPullRequestWorkload, type RunSkillLoad } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { NextDisplay } from '../../display.ts';
-import { averageCpusBusy, cacheHitRate, capitalised, firstLine, formatBudget, formatCost, formatCpusBusy, formatDuration, formatElapsed, formatMemory, formatSpan, formatSpend, formatStarted, formatStepDuration, formatTime, formatTokens } from '../../format.ts';
+import { averageCpusBusy, cacheHitRate, capitalised, firstLine, formatBudget, formatCacheTokens, formatCost, formatCpusBusy, formatDuration, formatElapsed, formatMemory, formatSpan, SHORT_SHA_LENGTH, formatSpend, formatStarted, formatStepDuration, formatTime, formatTokens } from '../../format.ts';
 import { renderMarkdown } from '../../markdown.ts';
+import type { ToolDefinition } from '../../request-record.ts';
 import { runStateOf, statusBesideOutcome } from '../../outcome.ts';
 import { transcriptTurnHref, type LimitUse, type RunPage, type RunPageReason } from '../../run-page.ts';
-import { ESTIMATED_TITLE, LIST_PRICE_TITLE, OUTCOME_TITLE, PARTIAL_TITLE, PENDING_TITLE, STATUS_TITLE, SUBSCRIPTION_TITLE, UNBILLABLE_IDS_WARNING, UNBILLABLE_TITLE, UNCONFIRMED_ESTIMATE_TITLE, UNCONFIRMED_TITLE, unrecognizedModelWarning } from '../../run-wording.ts';
+import { COUNTER_ROWS, DOWNLOADS, PULL_REQUEST_WORKLOAD_TERMS, partialSkillLabel, partialSkillTitle, skillWhere, ESTIMATED_TITLE, LIST_PRICE_TITLE, OUTCOME_TITLE, PARTIAL_TITLE, PENDING_TITLE, STATUS_TITLE, SUBSCRIPTION_TITLE, UNBILLABLE_IDS_WARNING, UNBILLABLE_TITLE, UNCONFIRMED_ESTIMATE_TITLE, UNCONFIRMED_TITLE, unrecognizedModelWarning } from '../../run-wording.ts';
+import { summarizeSkillLoads } from '../../skills.ts';
 import { workloadKindOf } from '../../workload-kind.ts';
 import { renderRecentActivity } from './activity.ts';
 import { ANVIL_ICON, CROSS_ICON, TICK_ICON } from './icons.ts';
@@ -169,14 +171,109 @@ const PAGE = 'flex min-w-0 flex-col gap-4 lg:grid lg:min-h-[calc(100dvh-var(--sp
 
 const FIGURES = 'lg:col-span-2 min-[150rem]:col-span-1 min-[150rem]:col-start-1';
 
-const renderSide = (page: RunPage, timeZone: string): Html | '' => {
-  const { diagnosisOf, diagnoses } = page;
+const FOLD = 'group min-w-0 overflow-hidden rounded-xl border border-line bg-surface';
+
+const MARKER = "cursor-pointer list-none rounded-sm [&::-webkit-details-marker]:hidden before:inline-block before:w-3 before:text-center before:text-[0.65rem] before:text-muted before:content-['▶']";
+
+const renderFold = (attribute: string, title: string, body: Html, { open = false, beside = '' as Html | '' } = {}): Html =>
+  html`<details ${open ? raw('open ') : ''}class="${FOLD}" ${raw(attribute)}>
+    <summary class="${MARKER} flex min-h-11 items-center gap-2 px-3.5 -outline-offset-2 group-open:before:rotate-90 lg:px-4"><h2 class="m-0 text-sm font-extrabold">${title}</h2>${beside}</summary>
+    ${body}
+  </details>`;
+
+const renderRow = (term: string, value: Html | string, attribute = ''): Html =>
+  html`<dt class="text-muted">${term}</dt><dd class="m-0 min-w-0 break-words" ${raw(attribute)}>${value}</dd>`;
+
+const renderProviders = ({ providers }: RunPage): Html | string =>
+  providers === 'pending' ? pending : providers === null ? notRecorded : providers.join(', ');
+
+const renderConfigRows = ({ config }: RunPage): Html => {
+  const hash = config?.hash ?? null;
+  const cohort = html`<a href="${cohortHref(hash)}" class="${LINK}">${cohortLabel(config?.fingerprint ?? null, hash)}</a>`;
+  const sha = config === null
+    ? ''
+    : renderRow('Forge', config.forgeGitSha === null
+        ? html`<span class="text-muted">unknown</span>`
+        : html`<span title="${config.forgeGitSha}">${config.forgeGitSha.slice(0, SHORT_SHA_LENGTH)}</span>`, 'data-forge-sha');
+  return html`${renderRow('Config', cohort, 'data-cohort')}${sha}`;
+};
+
+const renderSkillRow = (loads: RunSkillLoad[]): Html | '' => {
+  const skills = summarizeSkillLoads(loads);
+  if (skills.length === 0) return '';
+  return renderRow('Skills', html`<ul class="m-0 flex list-none flex-col gap-1 p-0" data-skills>${skills.map(
+    (summary) => html`<li class="flex flex-wrap items-baseline gap-x-2.5" data-skill="${summary.skill}"><code class="font-bold">${summary.skill}</code><span class="text-muted" data-skill-where>${skillWhere(summary)}</span>${summary.partial.map(
+      (coverage) => html`<span class="${CHIP} text-held" data-skill-partial title="${partialSkillTitle(coverage)}">${partialSkillLabel(coverage)}</span>`,
+    )}</li>`,
+  )}</ul>`);
+};
+
+const renderPullRequestWorkload = (runWorkload: RunPullRequestWorkload | null): Html | '' => {
+  if (runWorkload === null) return '';
+  const { kind, workload: { repository, number, url, state } } = runWorkload;
+  const { term, attribute } = PULL_REQUEST_WORKLOAD_TERMS[kind];
+  return renderRow(term, html`<span class="flex flex-wrap items-baseline gap-x-3 gap-y-1"><span class="text-muted">${repository}</span>${externalLink(url, `#${number}`)}<span class="${CHIP} ${OUTCOME_TEXT[state]}" data-outcome="${state}" title="${OUTCOME_TITLE[state]}">${state}</span></span>`, attribute);
+};
+
+const renderDownloads = ({ run, downloads }: RunPage): Html | '' => {
+  const offered = DOWNLOADS.filter(({ key }) => downloads[key]);
+  if (offered.length === 0) return '';
+  return renderRow('Downloads', html`<span class="flex flex-wrap gap-x-3.5 gap-y-1">${offered.map(
+    ({ path, label }) => html`<a href="/runs/${encodeURIComponent(run.id)}/${path}" download class="${LINK}" data-download="${path}">${label}</a>`,
+  )}</span>`);
+};
+
+const renderRunDetails = (page: RunPage): Html => {
+  const { run, workload, skillLoads } = page;
+  const { counters, cacheReadTokens, cacheWriteTokens } = run;
+  const listPrice = renderListPrice(page);
+  return renderFold('data-run-details data-collapsed-on-phone', 'Run details', html`<dl class="m-0 grid grid-cols-[minmax(6.5rem,max-content)_minmax(0,1fr)] items-baseline gap-x-3.5 gap-y-1.5 px-3.5 pt-1 pb-3.5 tabular-nums lg:px-4">
+    ${renderRow('Harness', run.harness, 'data-harness')}
+    ${renderConfigRows(page)}
+    ${renderRow('Providers', renderProviders(page))}
+    ${renderRow('Cache', cacheReadTokens === null || cacheWriteTokens === null ? notRecorded : formatCacheTokens(cacheReadTokens, cacheWriteTokens))}
+    ${listPrice === '' ? '' : renderRow('List-price equivalent', listPrice)}
+    ${counters === null ? '' : COUNTER_ROWS.map(({ key, label, attribute }) => renderRow(label, `${counters[key]}`, attribute))}
+    ${renderSkillRow(skillLoads)}
+    ${renderPullRequestWorkload(workload)}
+    ${renderDownloads(page)}
+  </dl>`, { open: true });
+};
+
+const PRE = 'm-0 whitespace-pre-wrap break-words font-sans';
+
+const renderSystemPrompt = (systemPrompt: string | null): Html | '' =>
+  systemPrompt === null
+    ? ''
+    : renderFold('data-system-prompt', 'System prompt', html`<pre class="${PRE} max-w-[92ch] px-3.5 pt-1 pb-3.5 lg:px-4">${systemPrompt}</pre>`);
+
+const renderToolDefinition = ({ name, description, parameters }: ToolDefinition): Html =>
+  html`<li class="flex min-w-0 flex-col gap-1 border-t border-line pt-3 first:border-t-0 first:pt-0" data-tool>
+    <code class="font-bold break-words" data-tool-name>${name}</code>
+    ${description === '' ? '' : html`<pre class="${PRE}">${description}</pre>`}
+    ${parameters === null
+      ? ''
+      : html`<details class="group/parameters">
+          <summary class="${MARKER} inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-muted group-open/parameters:before:rotate-90 lg:min-h-7">Parameters</summary>
+          <pre class="${PRE} rounded-lg bg-raised px-3 py-2.5 text-xs/[18px]">${JSON.stringify(parameters, null, 2)}</pre>
+        </details>`}
+  </li>`;
+
+const renderTools = (tools: ToolDefinition[] | null): Html | '' =>
+  tools === null
+    ? ''
+    : renderFold('data-tools', 'Tools', html`<ul class="m-0 flex list-none flex-col gap-3 px-3.5 pt-1 pb-3.5 lg:px-4">${tools.map(renderToolDefinition)}</ul>`, {
+        beside: html`<span class="text-muted tabular-nums" data-tool-count>${tools.length}</span>`,
+      });
+
+const renderSide = (page: RunPage, timeZone: string): Html => {
+  const { diagnosisOf } = page;
   const warnings = warningsOf(page);
-  if (warnings.length === 0 && diagnosisOf === null && diagnoses.length === 0) return '';
-  return html`<div class="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-5 lg:overflow-y-auto lg:contain-size" data-run-side>
+  return html`<div class="contents lg:col-start-1 lg:row-start-5 lg:flex lg:min-w-0 lg:flex-col lg:gap-4 lg:overflow-y-auto lg:contain-size lg:*:shrink-0" data-run-side>
     ${warnings}
     ${diagnosisOf === null ? '' : html`<p class="m-0">Diagnosis of <a href="${runHref(diagnosisOf.failedRunId)}" class="${LINK}" data-diagnosis-of>${diagnosisOf.failedRunId}</a></p>`}
     ${renderDiagnosis(page, timeZone)}
+    <div class="flex min-w-0 flex-col gap-4 max-lg:order-last" data-run-more>${renderRunDetails(page)}${renderSystemPrompt(page.context.systemPrompt)}${renderTools(page.context.tools)}</div>
   </div>`;
 };
 
@@ -235,7 +332,6 @@ export const nextRunPage = (page: RunPage, display: NextDisplay, now: number): H
   const { run, ticketTitle, workload, dispatch, diagnosisOf } = page;
   const heading = ticketTitle?.title ?? run.worker;
   const kind = workloadKindOf(workload ?? undefined, dispatch ?? undefined, diagnosisOf !== null);
-  const side = renderSide(page, display.timeZone);
   const body = html`<div class="${PAGE}">
     <header class="min-w-0 lg:col-span-2" data-run-head>
       <p class="m-0 mb-2 text-xs"><a href="/workloads" class="${LINK}">&larr; Workloads</a></p>
@@ -245,8 +341,8 @@ export const nextRunPage = (page: RunPage, display: NextDisplay, now: number): H
     <div class="min-w-0 ${FIGURES}">${renderOutcomeCard(page, kind, now)}</div>
     <div class="min-w-0 ${FIGURES}">${renderFacts(page, kind, display)}</div>
     <div class="min-w-0 ${FIGURES}">${renderTiles(page)}</div>
-    ${side}
-    ${renderRecentActivity(run, page.activity, display.timeZone, side !== '')}
+    ${renderSide(page, display.timeZone)}
+    ${renderRecentActivity(run, page.activity, display.timeZone)}
   </div>`;
   return nextLayout(heading, 'workloads', `/runs/${encodeURIComponent(run.id)}`, display, body);
 };

@@ -94,7 +94,11 @@ for (const { name, width, height } of SIZES.slice(1)) {
     const activity = (await page.locator('[data-activity]').boundingBox())!;
     expect(activity.y + activity.height).toBeLessThanOrEqual(height);
     if (name === 'ultrawide') expect(tiles.x + tiles.width).toBeLessThanOrEqual(activity.x);
-    else expect(activity.width).toBeCloseTo(tiles.width, 0);
+    else {
+      const side = (await page.locator('[data-run-side]').boundingBox())!;
+      expect(side.x + side.width).toBeLessThanOrEqual(activity.x);
+      expect(activity.x + activity.width).toBeCloseTo(tiles.x + tiles.width, 0);
+    }
   });
 }
 

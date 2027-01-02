@@ -28,3 +28,18 @@ export const cardFor = (body: string, id: string): string =>
 
 export const linksIn = (markup: string): [string, string][] =>
   [...markup.matchAll(/<a\s[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((match) => [textOf(match[2]!), match[1]!]);
+
+export const detailsBlocks = (body: string, opening: RegExp): string[] => {
+  const blocks: string[] = [];
+  for (const match of body.matchAll(opening)) {
+    let depth = 0;
+    for (const tag of body.slice(match.index).matchAll(/<details\b|<\/details>/g)) {
+      depth += tag[0] === '</details>' ? -1 : 1;
+      if (depth === 0) {
+        blocks.push(body.slice(match.index, match.index + tag.index + tag[0].length));
+        break;
+      }
+    }
+  }
+  return blocks;
+};

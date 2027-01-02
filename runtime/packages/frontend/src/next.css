@@ -20,6 +20,7 @@
   --color-problem-soft: #3A1917;
   --color-held: #EBC46A;
   --color-held-soft: #33290F;
+  --breakpoint-ultrawide: 150rem;
   --spacing-masthead: 3.125rem;
   --spacing-tabs: 2.875rem;
   --spacing-rail: 13.5rem;
@@ -30,7 +31,7 @@
   html {
     font-variant-ligatures: none;
   }
-  @media (width >= 150rem) {
+  @media (width >= theme(--breakpoint-ultrawide)) {
     :root {
       --spacing-rail: 15rem;
     }

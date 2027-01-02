@@ -27,7 +27,8 @@ const gradingSucceeded = ({ grading }: AttentionInput): Html | string => {
 
 const renderRow = (item: AttentionItemView, input: AttentionInput, timeZone: string): Html => {
   const began = item.since === null ? '' : html` Began ${timestamp(item.since, timeZone)}.`;
-  const link = (label: string): Html => html`<a href="${item.dashboard}" class="rounded-sm font-semibold text-problem underline">${label}</a>`;
+  const href = item.dashboard.startsWith('/#') ? `/next/board${item.dashboard.slice(1)}` : item.dashboard;
+  const link = (label: string): Html => html`<a href="${href}" class="rounded-sm font-semibold text-problem underline">${label}</a>`;
   switch (item.kind) {
     case 'low-disk':
       return row(html`id="low-disk" data-low-disk`, html`${item.message}`);

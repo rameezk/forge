@@ -94,11 +94,11 @@ const renderStanding = (standing: QueueStanding, home: string, level: string, so
     ? html`<span data-age class="${level} text-fg">${standing.age}</span>`
     : html`<span data-urgency="${standing.level}" title="Urgency ${standing.level}" class="${level} ${URGENCY_TONE[standing.level]}">${standing.level}</span> <span data-urgency-source="${standing.source.from}" class="${source}">${sourceText(standing.source, home)}</span>`;
 
-const QUEUED_ROW = `${ROW} grid-cols-[auto_minmax(0,1fr)] [grid-template-areas:'title_title'_'urgency_source'_'tags_tags'] lg:[grid-template-areas:'urgency_title_title'_'urgency_source_tags']`;
+const QUEUED_ROW = `${ROW} grid-cols-[auto_minmax(0,1fr)] [grid-template-areas:'title_title'_'urgency_source'_'tags_tags'] lg:[grid-template-areas:'urgency_title_title'_'urgency_source_tags'] ultrawide:@max-[40rem]:[grid-template-areas:'urgency_title'_'urgency_source'_'urgency_tags']`;
 
 const URGENCY_COLUMN: Record<QueueStanding['order'], string> = {
-  urgency: 'lg:grid-cols-[92px_fit-content(50%)_minmax(0,1fr)]',
-  oldest: 'lg:grid-cols-[136px_fit-content(50%)_minmax(0,1fr)]',
+  urgency: 'lg:grid-cols-[92px_fit-content(50%)_minmax(0,1fr)] ultrawide:@max-[40rem]:grid-cols-[92px_minmax(0,1fr)]',
+  oldest: 'lg:grid-cols-[136px_fit-content(50%)_minmax(0,1fr)] ultrawide:@max-[40rem]:grid-cols-[136px_minmax(0,1fr)]',
 };
 
 const renderQueued = (work: Queued, clock: ViewClock, pastLimit: boolean, next: boolean): Html =>
@@ -166,8 +166,8 @@ export const renderTimeline = (queue: Queue, runningLimit: number, clock: ViewCl
   const count = running.length + queued.length + held.length;
   const startsFirst = renderStartsFirst(queue);
   if (count === 0 && (find !== null || startsFirst === '')) return '';
-  return html`<section id="with-forge" data-group aria-label="Running, then waiting for a slot" class="rounded-[10px] border border-line bg-surface">
-    <header class="flex min-h-[42px] flex-wrap items-center gap-x-2.5 gap-y-1 rounded-t-[9px] border-b border-line bg-raised px-3.5 py-2 lg:sticky lg:top-strip lg:z-[5] lg:px-4"><span aria-hidden="true" class="inline-flex size-4 items-center justify-center text-forge">${anvilIcon('size-4')}</span><h2 class="m-0 text-sm font-bold">Running, then waiting for a slot</h2> <span class="text-sm font-bold tabular-nums">${count}</span> <span class="hidden text-xs text-muted lg:inline">${queue.running.length} of ${runningLimit} running, then the start order</span> <a href="${QUEUE_PATH}" class="ml-auto rounded-sm text-[12.5px] font-semibold whitespace-nowrap text-forge no-underline hover:underline">See the Queue</a></header>
+  return html`<section id="with-forge" data-group aria-label="Running, then waiting for a slot" class="@container rounded-[10px] border border-line bg-surface">
+    <header class="flex min-h-[42px] flex-wrap items-center gap-x-2.5 gap-y-1 rounded-t-[9px] border-b border-line bg-raised px-3.5 py-2 lg:sticky lg:top-strip lg:z-[5] lg:px-4 ultrawide:top-0"><span aria-hidden="true" class="inline-flex size-4 items-center justify-center text-forge">${anvilIcon('size-4')}</span><h2 class="m-0 text-sm font-bold">Running, then waiting for a slot</h2> <span class="text-sm font-bold tabular-nums">${count}</span> <span class="hidden text-xs text-muted lg:inline">${queue.running.length} of ${runningLimit} running, then the start order</span> <a href="${QUEUE_PATH}" class="ml-auto rounded-sm text-[12.5px] font-semibold whitespace-nowrap text-forge no-underline hover:underline">See the Queue</a></header>
     <ol class="m-0 list-none p-0">${running.map((work) => renderRunning(work, clock))}${startsFirst}${renderStartOrder(queue, clock, find)}${held.map((work) => renderHeld(work, clock))}</ol>
   </section>`;
 };
