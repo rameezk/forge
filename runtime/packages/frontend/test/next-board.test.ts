@@ -111,11 +111,11 @@ const columnsOf = (lane: string): [string, string[]][] => columnsIn(lane).map(([
 const wordsOf = (markup: string): string[] => textOf(markup.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<time datetime="([^"]*)"[^>]*>[^<]*<\/time>/g, ' $1 ').replace(/(<span[^>]*data-elapsed-since[^>]*>)[^<]*/g, '$1')).split(' ').filter(Boolean).sort();
 
 const linksOf = (card: string): string[] =>
-  [...card.matchAll(/<a\s[^>]*\bhref="([^"]*)"/g)].map((match) => match[1]!.replace(/^\/next(?=\/runs\/)/, '')).sort();
+  [...card.matchAll(/<a\s[^>]*\bhref="([^"]*)"/g)].map((match) => match[1]!.replace(/^\/next(?=\/(?:runs|tickets)\/)/, '')).sort();
 
 const destinationOf = (card: string): [string, string] => {
   const link = card.match(/<a\s[^>]*\bdata-card-link\b[^>]*>/)?.[0] ?? '';
-  return [attributeOf(link, 'href').replace(/^\/next(?=\/runs\/)/, ''), attributeOf(link, 'aria-label').split(':')[0]!];
+  return [attributeOf(link, 'href').replace(/^\/next(?=\/(?:runs|tickets)\/)/, ''), attributeOf(link, 'aria-label').split(':')[0]!];
 };
 
 const cardContent = (card: string) => ({

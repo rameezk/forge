@@ -1,5 +1,5 @@
 import { html, raw } from 'hono/html';
-import { cohortHref, cohortLabel, DIAGNOSIS_CATEGORY_LABELS, isGithubUrl, ticketPath, type DiagnosisRecord, type DispatchState, type TicketTitle, type PullRequestRecord, type PullRequestState, type RunRecord, type RunPullRequestWorkload, type RunSkillLoad } from '@forge/shared';
+import { cohortHref, cohortLabel, DIAGNOSIS_CATEGORY_LABELS, ticketPath, type DiagnosisRecord, type DispatchState, type PullRequestRecord, type RunRecord, type RunPullRequestWorkload, type RunSkillLoad } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { NextDisplay } from '../../display.ts';
 import { averageCpusBusy, cacheHitRate, capitalised, firstLine, formatBudget, formatCacheTokens, formatCost, formatCpusBusy, formatDuration, formatElapsed, formatMemory, formatSpan, SHORT_SHA_LENGTH, formatStarted, formatStepDuration, formatTime, formatTokens } from '../../format.ts';
@@ -14,18 +14,10 @@ import { workloadKindOf } from '../../workload-kind.ts';
 import { renderRecentActivity } from './activity.ts';
 import { ANVIL_ICON, CROSS_ICON, TICK_ICON } from './icons.ts';
 import { nextLayout } from './layout.ts';
-import { badge, CHIP, LINK, renderCost, renderStatusChip, STATUS_TEXT } from './common.ts';
+import { CHIP, externalLink, LINK, OUTCOME_TEXT, renderPullRequestState, renderRunCost, renderSpecLine, renderStatusChip, runHref, STATUS_TEXT, badge, notRecorded, pending } from './common.ts';
 import { renderTrace } from './trace.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
-
-const runHref = (runId: string): string => `/next/runs/${encodeURIComponent(runId)}`;
-
-const OUTCOME_TEXT: Record<DispatchState, string> = {
-  running: 'text-forge',
-  done: 'text-landed',
-  failed: 'text-problem',
-};
 
 const withArticle = (amount: string): string => `${/^\$?(8|1[18](?!\d))/.test(amount) ? 'an' : 'a'} ${amount}`;
 
@@ -75,9 +67,6 @@ const renderReason = ({ label, detail, stopped, toolCall }: RunPageReason): Html
   </details>`;
 };
 
-const externalLink = (url: string, label: string): Html | string =>
-  isGithubUrl(url) ? html`<a href="${url}" target="_blank" rel="noopener noreferrer" class="${LINK}">${label}</a>` : label;
-
 const renderOutcomeCard = (page: RunPage, kind: string | null, now: number): Html => {
   const { run, reason } = page;
   const { ticket } = run;
@@ -88,16 +77,9 @@ const renderOutcomeCard = (page: RunPage, kind: string | null, now: number): Htm
       <p class="m-0 text-[15px]/6" data-outcome-sentence>${word} a ${kind ?? 'run'} ${renderRanFor(run, now)}${run.timeoutSeconds === null ? '' : html`, with ${withArticle(formatSpan(run.timeoutSeconds))} timeout`}.${beside}</p>
       ${reason === null ? '' : renderReason(reason)}
     </div>
-    ${ticket === null ? '' : html`<a href="${ticketPath(ticket.repository, ticket.number)}" data-attempts class="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-line-strong px-3 text-fg no-underline hover:bg-raised">All attempts</a>`}
+    ${ticket === null ? '' : html`<a href="/next${ticketPath(ticket.repository, ticket.number)}" data-attempts class="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-line-strong px-3 text-fg no-underline hover:bg-raised">All attempts</a>`}
   </section>`;
 };
-
-const pending = html`<span class="font-normal italic text-muted">pending</span>`;
-
-const notRecorded = html`<span class="font-normal italic text-muted">not recorded</span>`;
-
-const renderCostValue = ({ run, unbillable }: RunPage): Html =>
-  renderCost(run, { unbillable, budget: run.endTime === null ? run.maxCostUsd : null });
 
 const renderListPrice = ({ listPriceTotal }: RunPage): Html | '' =>
   listPriceTotal === null
@@ -125,10 +107,8 @@ const renderTile = (name: string, label: string, value: Html | string, note: Htm
     ${meter}
   </div>`;
 
-const PULL_REQUEST_TEXT: Record<PullRequestState, string> = { open: 'text-fg', merged: 'text-landed', closed: 'text-held' };
-
-const renderPullRequest = ({ url, number, state, rework }: PullRequestRecord): Html =>
-  html`<span class="flex flex-wrap items-baseline gap-x-3 gap-y-1" data-pull-request>${externalLink(url, `#${number}`)}<span class="${CHIP} ${PULL_REQUEST_TEXT[state]}" data-pull-request-state="${state}">${state}</span>${rework === null ? '' : html`<span class="text-xs font-normal text-muted">rework ${rework}</span>`}</span>`;
+const renderPullRequest = ({ rework, ...pullRequest }: PullRequestRecord): Html =>
+  html`<span class="flex flex-wrap items-baseline gap-x-3 gap-y-1" data-pull-request>${renderPullRequestState(pullRequest)}${rework === null ? '' : html`<span class="text-xs font-normal text-muted">rework ${rework}</span>`}</span>`;
 
 const renderTiles = (page: RunPage): Html => {
   const { run, pullRequest, figures, trace, budgetUse, timeoutUse } = page;
@@ -136,7 +116,7 @@ const renderTiles = (page: RunPage): Html => {
   const average = figures === null ? null : averageCpusBusy(run, figures);
   const { counters, maxCostUsd, timeoutSeconds } = run;
   return html`<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:last-child]:col-span-2" data-tiles>
-    ${renderTile('cost', 'Cost', renderCostValue(page), renderListPrice(page), maxCostUsd === null ? '' : renderMeter('cost', 'Cost', `${formatBudget(maxCostUsd)} budget`, budgetUse))}
+    ${renderTile('cost', 'Cost', renderRunCost(page.run, page.unbillable), renderListPrice(page), maxCostUsd === null ? '' : renderMeter('cost', 'Cost', `${formatBudget(maxCostUsd)} budget`, budgetUse))}
     ${renderTile('duration', 'Duration', renderDurationValue(run), run.endTime === null || timeoutSeconds === null ? '' : `timeout ${formatSpan(timeoutSeconds)}`, timeoutSeconds === null ? '' : renderMeter('duration', 'Duration', `${formatSpan(timeoutSeconds)} timeout`, timeoutUse))}
     ${renderTile('tokens', 'Tokens', `${formatTokens(run.inputTokens)} in`, `${formatTokens(run.outputTokens)} out`)}
     ${renderTile('cache-hit', 'Cache hit', cacheHitRate(run) ?? notRecorded, trace.calls > 0 ? `${trace.misses} ${trace.misses === 1 ? 'miss' : 'misses'}` : '')}
@@ -275,12 +255,6 @@ const renderSide = (page: RunPage, timeZone: string, trace: Html | ''): Html => 
     ${renderDiagnosis(page, timeZone)}
     <div class="flex min-w-0 flex-col gap-4 max-ultrawide:order-2" data-run-more>${renderRunDetails(page)}${renderSystemPrompt(page.context.systemPrompt)}${renderTools(page.context.tools)}</div>
   </div>`;
-};
-
-const renderSpecLine = ({ title, spec }: TicketTitle): Html | '' => {
-  if (spec === null) return '';
-  const label = spec.title === title ? `Spec #${spec.number}` : `Spec #${spec.number} ${spec.title}`;
-  return html`<p class="m-0 mt-1 break-words text-xs text-muted" data-ticket-spec>${externalLink(spec.url, label)}</p>`;
 };
 
 const renderFact = (term: string, value: Html | string): Html =>

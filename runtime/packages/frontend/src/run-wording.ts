@@ -1,4 +1,4 @@
-import type { DispatchState, GradingAttempt, RunPullRequestWorkload, RunStatus, SkillCoverage } from '@forge/shared';
+import type { DispatchState, GradingAttempt, RunPullRequestWorkload, RunStatus, SkillCoverage, RunCounters } from '@forge/shared';
 import type { SkillSummary } from './skills.ts';
 
 export const UNCONFIRMED_TITLE = "forge could not confirm OpenRouter's billed cost for every generation, so this may not be the whole cost";
@@ -74,3 +74,14 @@ export const partialSkillTitle = ({ coveredLines, totalLines }: SkillCoverage): 
 
 export const partialSkillLabel = ({ coveredLines, totalLines }: SkillCoverage): string =>
   `partial · ${coveredLines}/${totalLines}`;
+
+export const NO_ATTEMPTS_TEXT = 'No attempts have run against this ticket.';
+
+const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
+
+export const attemptCounterTexts = ({ toolCalls, failedToolResults, retries, compactions }: RunCounters): string[] => [
+  plural(toolCalls, 'tool call', 'tool calls'),
+  `${failedToolResults} failed`,
+  plural(retries, 'retry', 'retries'),
+  plural(compactions, 'compaction', 'compactions'),
+];

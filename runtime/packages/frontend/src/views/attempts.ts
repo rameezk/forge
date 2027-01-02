@@ -1,21 +1,16 @@
 import { html, raw } from 'hono/html';
-import { isGithubUrl, type AttemptConflictResolution, type AttemptRevision, type PullRequestRecord, type PullRequestWorkloadRecord, type RunFingerprint, type RunRecord, type RunCounters, type TicketAttempt, type TicketTitle } from '@forge/shared';
+import { isGithubUrl, ticketPath, type AttemptConflictResolution, type AttemptRevision, type PullRequestRecord, type PullRequestWorkloadRecord, type RunFingerprint, type RunRecord, type RunCounters, type TicketAttempt } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatDuration, SHORT_SHA_LENGTH } from '../format.ts';
 import { renderStatusBeside, PULL_REQUEST_TONE, type Rendered, PILL, NOT_RECORDED, ROW, CLICKABLE_ROW, STRETCHED_LINK, TD, LINK, renderDate, renderCohortLink, NUMERIC, renderRunCost, externalLink, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, layout, renderTicketSpecLine, renderOutcome } from './shared.ts';
+import { attemptCounterTexts, NO_ATTEMPTS_TEXT } from '../run-wording.ts';
+import type { TicketAttempts } from '../ticket-attempts.ts';
 import { dispatchFailureText, pullRequestFailureText } from '../outcome.ts';
-
-const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
 const renderAttemptCounters = (counters: RunCounters | null): Rendered =>
   counters === null
     ? NOT_RECORDED
-    : html`<div class="flex flex-wrap gap-x-3 gap-y-0.5">${[
-        plural(counters.toolCalls, 'tool call', 'tool calls'),
-        `${counters.failedToolResults} failed`,
-        plural(counters.retries, 'retry', 'retries'),
-        plural(counters.compactions, 'compaction', 'compactions'),
-      ].map((item) => html`<span data-counter class="whitespace-nowrap">${item}</span>`)}</div>`;
+    : html`<div class="flex flex-wrap gap-x-3 gap-y-0.5">${attemptCounterTexts(counters).map((item) => html`<span data-counter class="whitespace-nowrap">${item}</span>`)}</div>`;
 
 const renderBaseCommit = (config: RunFingerprint | null): Rendered =>
   config?.baseCommit == null
@@ -88,9 +83,7 @@ const renderAttempt = (attempt: TicketAttempt, timeZone: string): HtmlEscapedStr
 };
 
 export const renderTicketAttempts = (
-  ticket: { repository: string; number: number },
-  attempts: TicketAttempt[],
-  ticketTitle: TicketTitle | null,
+  { ticket, attempts, ticketTitle }: TicketAttempts,
   display: Display,
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {
   const reference = `${ticket.repository} #${ticket.number}`;
@@ -101,7 +94,7 @@ export const renderTicketAttempts = (
       : html`<p class="m-0 -mt-2 mb-3 text-[0.9rem] break-words" data-attempts-ticket>${reference}</p>
           ${renderTicketSpecLine(ticketTitle)}`}
     ${attempts.length === 0
-      ? html`<p class="${EMPTY}" data-empty>No attempts have run against this ticket.</p>`
+      ? html`<p class="${EMPTY}" data-empty>${NO_ATTEMPTS_TEXT}</p>`
       : html`<div class="${CARD}" data-attempts-table role="region" aria-label="Attempts" tabindex="0">
           <table class="${TABLE}">
             <thead>
@@ -119,5 +112,5 @@ export const renderTicketAttempts = (
             <tbody>${attempts.map((attempt) => renderAttempt(attempt, display.timeZone))}</tbody>
           </table>
         </div>`}`;
-  return layout(reference, null, true, display, body);
+  return layout(reference, null, true, display, body, 'scroll', `/next${ticketPath(ticket.repository, ticket.number)}`);
 };
