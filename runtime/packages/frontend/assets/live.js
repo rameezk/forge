@@ -42,8 +42,25 @@ const collapseOnPhone = () => {
   }
 };
 
+const ultrawide = matchMedia('(min-width: 150rem)');
+
+const openOnUltrawide = () => {
+  for (const details of document.querySelectorAll('details[data-open-on-ultrawide]')) {
+    const summary = details.querySelector(':scope > summary');
+    if (ultrawide.matches) {
+      details.open = true;
+      summary.tabIndex = -1;
+    } else {
+      summary.removeAttribute('tabindex');
+    }
+  }
+};
+
+ultrawide.addEventListener('change', openOnUltrawide);
+
 const rememberRendered = () => {
   collapseOnPhone();
+  openOnUltrawide();
   for (const details of document.querySelectorAll('details')) {
     if (!toggled.has(details)) rendered.set(details, details.open);
   }
@@ -233,6 +250,7 @@ const selectStep = (step) => {
   selectedStep = step.dataset.stepKey;
   stoppedStep = selectedStep;
   applyTrace();
+  step.scrollIntoView({ block: 'nearest' });
 };
 
 document.addEventListener('click', (event) => {

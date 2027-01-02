@@ -70,7 +70,7 @@ const renderRow = (row: TraceRow, waterfall: boolean): Html => {
   return html`<span class="${COLUMNS}"><span class="col-span-3 flex min-w-0 items-center gap-2 @lg:col-span-1">${step.cacheMiss ? chip('cache-miss', CACHE_MISS_TITLE, 'miss', 'text-held') : ''}${renderKind(step.kind)}${renderRetries(step.retries)}${renderName(step, 'truncate')}</span>${renderBars(row, waterfall)}${waterfall ? html`<span class="col-start-2 row-start-2 whitespace-nowrap text-right text-xs text-muted tabular-nums @lg:col-start-3 @lg:row-start-1" data-step-duration>${row.duration}</span>` : ''}<span class="col-start-3 row-start-2 whitespace-nowrap text-right text-xs text-muted tabular-nums @lg:col-start-4 @lg:row-start-1" data-step-cost>${renderCost(step)}</span></span>`;
 };
 
-const ROW = 'flex min-h-8 cursor-pointer items-start py-1.5 pr-3.5 hover:bg-raised aria-selected:bg-raised aria-selected:shadow-[inset_3px_0_0_var(--color-fg)] focus-visible:-outline-offset-2';
+const ROW = 'flex min-h-8 ultrawide:@max-3xl:scroll-mb-[45dvh] cursor-pointer items-start py-1.5 pr-3.5 hover:bg-raised aria-selected:bg-raised aria-selected:shadow-[inset_3px_0_0_var(--color-fg)] focus-visible:-outline-offset-2';
 
 const indent = (depth: number, leaf: boolean): string => `padding-left: ${0.875 + depth + (leaf ? 1.125 : 0)}rem`;
 
@@ -150,7 +150,7 @@ const renderSummary = ({ calls, cost, cacheHit, misses }: TraceView): Html =>
 const BAR_VIEWS = '[&[data-bars=time]_[data-step-track]]:hidden [&[data-bars=cost]_[data-step-timeline]]:hidden';
 
 export const renderTrace = (view: TraceView, placement: string): Html =>
-  html`<details class="group/trace min-w-0 rounded-xl border border-line bg-surface ultrawide:details-content:block ultrawide:details-content:[content-visibility:visible] ${placement}" data-trace-section>
+  html`<details class="group/trace min-w-0 rounded-xl border border-line bg-surface ultrawide:details-content:block ultrawide:details-content:[content-visibility:visible] ${placement}" data-trace-section data-open-on-ultrawide>
     ${renderSummary(view)}
     <div class="${BAR_VIEWS} @container border-t border-line" data-trace data-bars="${view.waterfall ? 'time' : 'cost'}">
       ${renderViews(view)}

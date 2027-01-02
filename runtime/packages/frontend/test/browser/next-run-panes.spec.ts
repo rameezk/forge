@@ -154,3 +154,39 @@ for (const [width, height] of [[2400, 1200], [3840, 1500]] as const) {
     expect(await overflow(page)).toEqual({ down: 0, sideways: 0 });
   });
 }
+
+test('given the trace 2400 wide, when steps low in the pane are chosen by pointer and by keyboard, then the chosen step stays above its details', async ({ dashboard, page }) => {
+  seed(dashboard);
+  await page.setViewportSize({ width: 2400, height: 1200 });
+  await page.goto('/next/runs/run-01');
+  const clear = async (): Promise<boolean> => {
+    const row = (await page.locator('[data-step][aria-selected="true"]').boundingBox())!;
+    const details = (await page.locator('[data-trace-detail]').boundingBox())!;
+    return row.y + row.height <= details.y + 1;
+  };
+
+  const box = (await page.locator('[data-trace-section]').boundingBox())!;
+  await page.mouse.click(box.x + 200, box.y + box.height - 120);
+  await expect(page.locator('[data-step-detail]:visible')).toBeVisible();
+  expect(await clear()).toBe(true);
+
+  for (let index = 0; index < 12; index += 1) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  expect(await clear()).toBe(true);
+});
+
+test('given the run page on an ultrawide screen, when it is read or tabbed through, then the trace is open and its heading is no toggle', async ({ dashboard, page }) => {
+  seed(dashboard);
+  await page.setViewportSize({ width: 3840, height: 1500 });
+  await page.goto('/next/runs/run-01');
+  await expect(page.getByRole('status')).toHaveText('Live');
+  const trace = page.locator('[data-trace-section]');
+  await expect(trace).toHaveAttribute('open');
+  await expect(page.locator('[data-trace-summary]')).toHaveAttribute('tabindex', '-1');
+
+  record(dashboard, 'gen-late', 'Committing the change now.');
+
+  await expect(page.locator('[data-activity-row]').first()).toContainText('Committing the change now.');
+  await expect(trace).toHaveAttribute('open');
+  await expect(page.locator('[data-trace-summary]')).toHaveAttribute('tabindex', '-1');
+});
