@@ -8,7 +8,6 @@ import type { ToolDefinition, WorkloadContext } from '../request-record.ts';
 import { transcriptTurnHref, type Downloads, type RunPage } from '../run-page.ts';
 import { COUNTER_ROWS, DOWNLOADS, LIST_PRICE_TITLE, PULL_REQUEST_WORKLOAD_TERMS, UNBILLABLE_IDS_WARNING, partialSkillLabel, partialSkillTitle, skillWhere, unrecognizedModelWarning } from '../run-wording.ts';
 import { CALLOUT, type Rendered, NOT_RECORDED, PARTIAL_BADGE, PENDING, BADGE, SUBSCRIPTION_BADGE, ESTIMATED_BADGE, ROW, TD, NUMERIC, NUMERIC_WRAPPING, SECTION_TITLE, CARD, TABLE, TH, BLOCK, DISCLOSURE, LABEL, PROSE, STACK, INLINE_DISCLOSURE, CODE, externalLink, PILL, PULL_REQUEST_TONE, LINK, renderAttemptsLink, renderCohortLink, type Display, PAGE_TITLE, renderRunLead, renderReasonBlock, renderTimestamp, renderDuration, renderRunCost, renderCacheHitRate, layout, renderTile, SUMMARY_FIGURE, renderTicketSpecLine, renderOutcome } from './shared.ts';
-import type { Cost } from '../run-page.ts';
 import type { RunOutcome } from '../outcome.ts';
 import { renderWorkloadCell } from './workload-cell.ts';
 import { renderWidget } from './widget.ts';

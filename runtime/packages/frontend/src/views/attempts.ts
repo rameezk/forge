@@ -3,7 +3,6 @@ import { isGithubUrl, type AttemptConflictResolution, type AttemptRevision, type
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatDuration, SHORT_SHA_LENGTH } from '../format.ts';
 import { renderStatusBeside, PULL_REQUEST_TONE, type Rendered, PILL, NOT_RECORDED, ROW, CLICKABLE_ROW, STRETCHED_LINK, TD, LINK, renderDate, renderCohortLink, NUMERIC, renderRunCost, externalLink, type Display, PAGE_TITLE, EMPTY, CARD, TABLE, TH, layout, renderTicketSpecLine, renderOutcome } from './shared.ts';
-import type { Cost } from '../run-page.ts';
 import { dispatchFailureText, pullRequestFailureText } from '../outcome.ts';
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
