@@ -4,13 +4,14 @@ import type { HtmlEscapedString } from 'hono/utils/html';
 import { laneId } from '../../attention.ts';
 import { AUTO_MERGED_TITLE, AWAITING_REDISPATCH_TITLE, BOARD_STAGES, cardDestination, HOLD_TITLE, PAUSED_TITLE, REVIEW_HELD_TITLE, SAMPLED_TITLE, type CardDestination } from '../../board-card.ts';
 import { STAGES, type Board, type BoardCard, type BoardLane, type CardUrgency, type Stage } from '../../board.ts';
-import type { NextDisplay } from '../../display.ts';
+import type { Activity, NextDisplay } from '../../display.ts';
 import { formatDate, formatElapsed, formatStarted } from '../../format.ts';
 import { detailSuffix, failedTicketText, repeatedStart } from '../../outcome.ts';
 import { runnerUpOf, type PullRequestRisk } from '../../pull-request-review.ts';
-import { isHeldByReviewLimit, reviewFull } from '../../review-limit.ts';
+import { isHeldByReviewLimit, reviewFull, reviewTaken, type ReviewSlots } from '../../review-limit.ts';
 import { NOT_GRADED_TEXT } from '../../run-wording.ts';
 import { personIcon } from './icons.ts';
+import { renderPlaces, renderSlots, reviewBreakdown, runningLimitState } from './limits.ts';
 import { nextLayout } from './layout.ts';
 import { linked, MUTED, RISK_TONE } from './list.ts';
 import type { ViewClock } from './short-time.ts';
@@ -192,18 +193,38 @@ const stageMark = (stage: Stage): Html | '' => {
   return icon === '' ? '' : html`<span class="inline-flex h-[18px] shrink-0 items-center">${icon}</span>`;
 };
 
-const renderStageHead = (stage: Stage, count: number): Html => {
+const renderLimit = (name: string, full: boolean, title: string, marks: Html, text: string): Html =>
+  html`<span data-header-limit="${name}"${full ? raw(' data-full') : ''} title="${title}" class="group flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 ${MUTED} tabular-nums">${marks} <span class="group-data-[full]:font-semibold group-data-[full]:text-held">${text}</span></span>`;
+
+const renderRunningLimit = ({ running, runningLimit }: Activity): Html => {
+  const used = running.length;
+  const { full, title } = runningLimitState(used, runningLimit);
+  return renderLimit('running', full, title, renderSlots(used, runningLimit), `${used} of ${runningLimit} ${runningLimit === 1 ? 'slot' : 'slots'}`);
+};
+
+const renderReviewLimit = (review: ReviewSlots): Html | undefined => {
+  const { limit } = review;
+  if (limit === null) return undefined;
+  const limited = { ...review, limit };
+  return renderLimit('review', reviewFull(review), reviewBreakdown(limited), renderPlaces(limited), `${reviewTaken(review)} of ${limit} ${limit === 1 ? 'place' : 'places'}`);
+};
+
+type HeaderLimits = Partial<Record<Stage, Html | undefined>>;
+
+const headerLimits = (activity: Activity): HeaderLimits => ({ running: renderRunningLimit(activity), 'in-review': renderReviewLimit(activity.review) });
+
+const renderStageHead = (stage: Stage, count: number, limit: Html | undefined): Html => {
   const { title, subtitle, hint } = BOARD_STAGES[stage];
   return html`<header data-stage-header class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-y border-line bg-raised px-3.5 py-2 lg:hidden">
     ${stageMark(stage)}<h3 class="m-0 text-[13px] font-bold">${title}</h3> <span class="ml-auto font-bold tabular-nums">${count}</span>
-    <span title="${hint ?? subtitle}" class="basis-full ${MUTED}">${subtitle}</span>
+    ${limit === undefined ? html`<span title="${hint ?? subtitle}" class="basis-full ${MUTED}">${subtitle}</span>` : html`<span class="basis-full">${limit}</span>`}
   </header>`;
 };
 
-const renderLaneStages = (lane: BoardLane, context: CardContext): Html =>
+const renderLaneStages = (lane: BoardLane, context: CardContext, limits: HeaderLimits): Html =>
   html`<div class="${GRID} group-data-[collapsed]/lane:hidden">${STAGES.map((stage) => {
     const cards = lane.stages[stage];
-    return html`<div data-column="${stage}" class="flex min-w-0 flex-col border-line lg:border-l lg:first:border-l-0${cards.length === 0 ? ' max-lg:hidden' : ''}">${renderStageHead(stage, cards.length)}<div class="flex flex-col gap-2 p-3 lg:p-2">${cards.map((card) => renderCard(card, context))}</div></div>`;
+    return html`<div data-column="${stage}" class="flex min-w-0 flex-col border-line lg:border-l lg:first:border-l-0${cards.length === 0 ? ' max-lg:hidden' : ''}">${renderStageHead(stage, cards.length, limits[stage])}<div class="flex flex-col gap-2 p-3 lg:p-2">${cards.map((card) => renderCard(card, context))}</div></div>`;
   })}</div>`;
 
 const renderLaneCounts = ({ stages }: BoardLane): Html => {
@@ -217,7 +238,7 @@ const renderLaneCounts = ({ stages }: BoardLane): Html => {
 
 const CALLOUT = 'm-0 mx-3.5 mb-2 rounded-lg bg-problem-soft px-2.5 py-2 text-xs break-words';
 
-const renderLane = (lane: BoardLane, clock: ViewClock, full: boolean): Html => {
+const renderLane = (lane: BoardLane, clock: ViewClock, full: boolean, limits: HeaderLimits): Html => {
   const empty = STAGES.every((stage) => lane.stages[stage].length === 0);
   const { timeZone } = clock;
   return html`<section id="${laneId(lane.repository)}" data-repository="${lane.repository}"${empty ? raw(' data-empty data-collapsed') : ''}${lane.lastError === null ? '' : raw(' data-stale')} class="group/lane border-t border-line first:border-t-0">
@@ -232,16 +253,16 @@ const renderLane = (lane: BoardLane, clock: ViewClock, full: boolean): Html => {
       ${lane.lastError === null ? '' : html`<p data-poll-error class="${CALLOUT}">Last poll failed ${timestamp(lane.lastError.failedAt, formatStarted(lane.lastError.failedAt, timeZone))}: ${lane.lastError.message}</p>`}
       ${lane.branchRules === null || lane.branchRules.length === 0 ? '' : html`<p data-branch-rules class="${CALLOUT}">No new work starts here until a sync finds its default branch rules passing: ${lane.branchRules.join('; ')}</p>`}
     </div>
-    ${renderLaneStages(lane, { ...clock, github: lane.github, repository: lane.repository, reviewFull: full })}
+    ${renderLaneStages(lane, { ...clock, github: lane.github, repository: lane.repository, reviewFull: full }, limits)}
   </section>`;
 };
 
-const renderColumnHeaders = (totals: Board['totals']): Html =>
+const renderColumnHeaders = (totals: Board['totals'], limits: HeaderLimits): Html =>
   html`<div class="sticky top-0 z-20 hidden border-b border-line-strong bg-surface ${GRID}">${STAGES.map((stage) => {
     const { title, subtitle, hint } = BOARD_STAGES[stage];
     return html`<div data-column-header="${stage}" class="flex min-w-0 flex-col gap-0.5 border-l border-line px-2 py-2 first:border-l-0">
       <span class="flex items-start gap-1.5 text-[12.5px] leading-[18px] font-bold">${stageMark(stage)}<span data-column-title class="min-w-0 wrap-anywhere">${title}</span> <span data-column-total class="ml-auto tabular-nums">${totals[stage]}</span></span>
-      <span data-column-subtitle title="${hint ?? subtitle}" class="${MUTED}">${subtitle}</span>
+      ${limits[stage] ?? html`<span data-column-subtitle title="${hint ?? subtitle}" class="${MUTED}">${subtitle}</span>`}
     </div>`;
   })}</div>`;
 
@@ -254,6 +275,7 @@ export interface NextBoard {
 export const nextBoardPage = ({ display, board: { lanes, totals }, now }: NextBoard): Html => {
   const clock = { timeZone: display.timeZone, now };
   const full = reviewFull(display.activity.review);
+  const limits = headerLimits(display.activity);
   return nextLayout(
     'Board',
     'board',
@@ -264,8 +286,8 @@ export const nextBoardPage = ({ display, board: { lanes, totals }, now }: NextBo
         ? html`<p class="m-0 text-muted">No managed repositories have been polled yet.</p>`
         : html`<div data-board class="overflow-clip rounded-xl border border-line bg-bg lg:min-h-80 lg:flex-1 lg:overflow-auto lg:scroll-pt-28">
             <div class="lg:min-w-[76.5rem]">
-              ${renderColumnHeaders(totals)}
-              ${lanes.map((lane) => renderLane(lane, clock, full))}
+              ${renderColumnHeaders(totals, limits)}
+              ${lanes.map((lane) => renderLane(lane, clock, full, limits))}
             </div>
           </div>`}`,
     { fits: 'lg' },
