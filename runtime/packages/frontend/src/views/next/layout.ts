@@ -65,6 +65,11 @@ const FITS = {
     column: 'lg:flex lg:min-h-0 lg:flex-col',
     box: 'lg:flex lg:min-h-0 lg:flex-1 lg:flex-col',
   },
+  laptop: {
+    body: 'lg:max-ultrawide:h-dvh lg:max-ultrawide:grid-rows-[minmax(0,1fr)]',
+    column: 'lg:max-ultrawide:flex lg:max-ultrawide:min-h-0 lg:max-ultrawide:flex-col',
+    box: 'lg:max-ultrawide:flex lg:max-ultrawide:min-h-0 lg:max-ultrawide:flex-1 lg:max-ultrawide:flex-col',
+  },
   ultrawide: {
     body: '',
     column: 'ultrawide:flex ultrawide:flex-col',
@@ -72,7 +77,7 @@ const FITS = {
   },
 };
 
-export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: NextDisplay, body: Html, { fits = 'none' }: { fits?: 'lg' | 'ultrawide' | 'none' } = {}): Html => {
+export const nextLayout = (title: string, current: NextPage, currentUiHref: string, display: NextDisplay, body: Html, { fits = 'none' }: { fits?: 'lg' | 'laptop' | 'ultrawide' | 'none' } = {}): Html => {
   const fit = FITS[fits];
   return html`<!doctype html>
     <html lang="en" class="scheme-dark">
