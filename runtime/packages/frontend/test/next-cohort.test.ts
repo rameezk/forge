@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fingerprintHash, Store } from '@forge/shared';
 import { appOver } from './fixtures.ts';
-import { linksIn, textOf } from './html.ts';
+import { cohortUnderNext, linksIn, textOf } from './html.ts';
 import { dashboard, GLM, SONNET, seedStore, type Seed } from './insights-seed.ts';
 
 const quick = { seconds: 60, cost: 0.1, toolCalls: 1, retries: 0 };
@@ -29,7 +29,7 @@ const pageOf = async (app: ReturnType<typeof dashboard>['app'], path: string): P
 const mainOf = (page: string): string => page.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '';
 
 const underNext = (links: [string, string][]): [string, string][] =>
-  links.map(([label, href]) => [label, href.replace(/^\/cohorts\//, '/next/cohorts/')]);
+  links.map(([label, href]) => [label, cohortUnderNext(href)]);
 
 for (const [name, query] of [['on its own', ''], ['compared with another', `?against=${otherHash}`]] as const) {
   test(`given a cohort with runs, when its page is opened ${name} in both UIs, then both show the same figures, tables and links`, async () => {

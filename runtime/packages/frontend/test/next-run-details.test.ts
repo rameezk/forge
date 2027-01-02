@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store, type NewGeneration, type RunRecord, type RunSkillLoad } from '@forge/shared';
 import { appOver, runRecord } from './fixtures.ts';
-import { detailsBlocks, openingTag, textOf } from './html.ts';
+import { detailsBlocks, openingTag, textOf, cohortUnderNext } from './html.ts';
 
 const STARTED = '2026-09-21T10:00:00.000Z';
 const ENDED = '2026-09-21T12:00:00.000Z';
@@ -108,7 +108,7 @@ for (const [state, { seed, transcripts = {}, terms }] of Object.entries(STATES))
     const { current, next } = await pagesOf(seed(), dir);
 
     assert.deepEqual(rowsOf(next).map(([term]) => term), terms);
-    assert.deepEqual(rowsOf(next), rowsOf(current).map(([term, value, links]) => [term, value, links.map(([label, href]) => [label, href.replace(/^\/cohorts\//, '/next/cohorts/')])]));
+    assert.deepEqual(rowsOf(next), rowsOf(current).map(([term, value, links]) => [term, value, links.map(([label, href]) => [label, cohortUnderNext(href)])]));
     if (terms.includes('Revises')) assert.equal(rowsOf(next).find(([term]) => term === 'Providers')?.[1], 'Anthropic, Google');
     const details = detailsBlock(next, 'data-run-details');
     assert.match(openingTag(details), /\sopen[\s>]/);
