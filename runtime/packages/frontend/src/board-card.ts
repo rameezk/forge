@@ -3,6 +3,17 @@ import { isUntracked, type BoardCard, type Stage } from './board.ts';
 
 const HUMAN = 'Needs a human in the loop';
 
+export type BoardGrouping = 'none' | 'spec';
+
+export const boardGroupingOf = (value: string | undefined): BoardGrouping => (value === 'spec' ? 'spec' : 'none');
+
+export const BOARD_GROUPINGS: readonly { value: BoardGrouping; label: string }[] = [
+  { value: 'none', label: 'None' },
+  { value: 'spec', label: 'Spec' },
+];
+
+export const boardGroupingQuery = (grouping: BoardGrouping): string => (grouping === 'none' ? '' : `?group=${grouping}`);
+
 export const BOARD_STAGES: Record<Stage, { title: string; subtitle: string; hint: string | null }> = {
   'to-refine': { title: 'To refine', subtitle: HUMAN, hint: null },
   blocked: { title: 'Blocked', subtitle: 'Waiting on open blockers', hint: null },
