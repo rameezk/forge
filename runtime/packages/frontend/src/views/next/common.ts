@@ -1,4 +1,4 @@
-import type { RunStatus } from '@forge/shared';
+import { isGithubUrl, type DispatchState, type PullRequestRecord, type PullRequestState, type RunStatus, type TicketTitle } from '@forge/shared';
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { STATUS_TITLE } from '../../run-wording.ts';
@@ -17,3 +17,25 @@ export const STATUS_TEXT: Record<RunStatus, string> = {
 
 export const renderStatusChip = (status: RunStatus, label: string = status): HtmlEscapedString | Promise<HtmlEscapedString> =>
   html`<span class="${CHIP} ${STATUS_TEXT[status]}" data-status="${status}" title="${STATUS_TITLE[status]}">${label}</span>`;
+
+type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
+
+export const OUTCOME_TEXT: Record<DispatchState, string> = {
+  running: 'text-forge',
+  done: 'text-landed',
+  failed: 'text-problem',
+};
+
+export const externalLink = (url: string, label: string): Html | string =>
+  isGithubUrl(url) ? html`<a href="${url}" target="_blank" rel="noopener noreferrer" class="${LINK}">${label}</a>` : label;
+
+const PULL_REQUEST_TEXT: Record<PullRequestState, string> = { open: 'text-fg', merged: 'text-landed', closed: 'text-held' };
+
+export const renderPullRequestState = ({ url, number, state }: Pick<PullRequestRecord, 'url' | 'number' | 'state'>): Html =>
+  html`${externalLink(url, `#${number}`)} <span class="${CHIP} ${PULL_REQUEST_TEXT[state]}" data-pull-request-state="${state}">${state}</span>`;
+
+export const renderSpecLine = ({ title, spec }: TicketTitle): Html | '' => {
+  if (spec === null) return '';
+  const label = spec.title === title ? `Spec #${spec.number}` : `Spec #${spec.number} ${spec.title}`;
+  return html`<p class="m-0 mt-1 break-words text-xs text-muted" data-ticket-spec>${externalLink(spec.url, label)}</p>`;
+};

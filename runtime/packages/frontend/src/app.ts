@@ -6,6 +6,8 @@ import { mountApi } from './api.ts';
 import { assetPath } from './assets.ts';
 import { isDownloadable, type TranscriptSource } from './transcript.ts';
 import { renderTicketAttempts } from './views/attempts.ts';
+import { nextAttemptsPage } from './views/next/attempts.ts';
+import { readTicketAttempts } from './ticket-attempts.ts';
 import { boardPage, type BoardPageSettings } from './views/board.ts';
 import { parseTranscriptShow, renderFullTranscript } from './views/full-transcript.ts';
 import { parsePeriod } from './periods.ts';
@@ -35,9 +37,7 @@ import { dayRange, parseDay } from './days.ts';
 import { automaticDays, isAutomatic, parsePage, parseRange, parseWorkloadFilter, rangeDays } from './workload-filter.ts';
 import { renderList } from './views/workloads.ts';
 
-const TICKET_NUMBER = /^[1-9]\d*$/;
-
-const ATTEMPTS_PAGE = /^\/tickets\/[^/]+\/[1-9]\d*$/;
+const ATTEMPTS_PAGE = /^(?:\/next)?\/tickets\/[^/]+\/[1-9]\d*$/;
 
 const COHORT_PAGE = new RegExp(`^/cohorts/(?:${UNKNOWN_COHORT}|[0-9a-f]{64})(?:\\?.*)?$`);
 
@@ -292,6 +292,14 @@ export const createApp = ({
     return c.html(nextTranscriptPage(run, store.workloads.ticketTitleOfRun(run.id), eventsOf(run), shown));
   });
 
+  app.get('/next/tickets/:repository/:number', (c) => {
+    const at = clock();
+    const read = readTicketAttempts(store, c.req.param('repository'), c.req.param('number'), at);
+    if (read === undefined) return c.notFound();
+    const shown = nextDisplayOf(c, readWhoActs(store, boardSettings, at), at);
+    return c.html(nextAttemptsPage(read, shown));
+  });
+
   app.get(QUEUE_PATH, (c) => {
     const shown = displayOf(c);
     return c.html(queuePage(queue(), shown));
@@ -428,13 +436,8 @@ export const createApp = ({
 
   app.get('/tickets/:repository/:number', (c) => {
     const shown = displayOf(c);
-    const number = Number(c.req.param('number'));
-    if (!TICKET_NUMBER.test(c.req.param('number')) || !Number.isSafeInteger(number)) return c.notFound();
-    const ticket = { repository: c.req.param('repository'), number };
-    const attempts = store.workloads.listAttempts(ticket, clock().toISOString());
-    const newest = attempts[0];
-    const ticketTitle = newest === undefined ? null : store.workloads.ticketTitleOfRun(newest.run.id);
-    return c.html(renderTicketAttempts(ticket, attempts, ticketTitle, shown));
+    const read = readTicketAttempts(store, c.req.param('repository'), c.req.param('number'), clock());
+    return read === undefined ? c.notFound() : c.html(renderTicketAttempts(read, shown));
   });
 
   app.get('/runs/:id', (c) => {
