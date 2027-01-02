@@ -190,3 +190,53 @@ test('given the run page on an ultrawide screen, when it is read or tabbed throu
   await expect(trace).toHaveAttribute('open');
   await expect(page.locator('[data-trace-summary]')).toHaveAttribute('tabindex', '-1');
 });
+
+test('given the trace on a laptop, when a step cut off by the foot of the list is clicked, then the list does not move', async ({ dashboard, page }) => {
+  seed(dashboard);
+  await page.setViewportSize({ width: 1728, height: 1000 });
+  await page.goto('/next/runs/run-01');
+  await page.locator('[data-trace-summary]').click();
+  const tree = page.getByRole('tree', { name: 'Trace steps' });
+  await tree.scrollIntoViewIfNeeded();
+  const box = (await tree.boundingBox())!;
+
+  await page.mouse.click(box.x + 200, box.y + box.height - 3);
+
+  await expect(page.locator('[data-step][aria-selected="true"]')).toHaveCount(1);
+  expect(await tree.evaluate((element) => element.scrollTop)).toBe(0);
+});
+
+test('given the details beside the steps 3440 wide, when a step low in the pane is clicked, then the pane does not move', async ({ dashboard, page }) => {
+  seed(dashboard);
+  await page.setViewportSize({ width: 3440, height: 1440 });
+  await page.goto('/next/runs/run-01');
+  const trace = page.locator('[data-trace-section]');
+  const box = (await trace.boundingBox())!;
+
+  await page.mouse.click(box.x + 200, box.y + box.height - 60);
+
+  await expect(page.locator('[data-step][aria-selected="true"]')).toHaveCount(1);
+  expect(await trace.evaluate((element) => element.scrollTop)).toBe(0);
+});
+
+for (const start of [1728, 3840]) {
+  test(`given a run page opened ${start} wide, when the screen is widened and narrowed to a laptop, then the trace is folded as before`, async ({ dashboard, page }) => {
+    seed(dashboard);
+    await page.setViewportSize({ width: start, height: 1000 });
+    await page.goto('/next/runs/run-01');
+    await expect(page.getByRole('status')).toHaveText('Live');
+    const trace = page.locator('[data-trace-section]');
+    await page.setViewportSize({ width: 3840, height: 1000 });
+    await expect(trace).toHaveAttribute('open');
+    record(dashboard, 'gen-late', 'Committing the change now.');
+    await expect(page.locator('[data-activity-row]').first()).toContainText('Committing the change now.');
+
+    await page.setViewportSize({ width: 1728, height: 1000 });
+
+    await expect(trace).not.toHaveAttribute('open');
+    await expect(page.locator('[data-trace-summary]')).not.toHaveAttribute('tabindex');
+    record(dashboard, 'gen-later', 'Pushing the branch.');
+    await expect(page.locator('[data-activity-row]').first()).toContainText('Pushing the branch.');
+    await expect(trace).not.toHaveAttribute('open');
+  });
+}

@@ -44,19 +44,22 @@ const collapseOnPhone = () => {
 
 const ultrawide = matchMedia('(min-width: 150rem)');
 
+const openBeforeUltrawide = new WeakMap();
+
 const openOnUltrawide = () => {
   for (const details of document.querySelectorAll('details[data-open-on-ultrawide]')) {
     const summary = details.querySelector(':scope > summary');
     if (ultrawide.matches) {
+      if (!openBeforeUltrawide.has(details)) openBeforeUltrawide.set(details, details.open);
       details.open = true;
       summary.tabIndex = -1;
-    } else {
+    } else if (openBeforeUltrawide.has(details)) {
+      details.open = openBeforeUltrawide.get(details);
+      openBeforeUltrawide.delete(details);
       summary.removeAttribute('tabindex');
     }
   }
 };
-
-ultrawide.addEventListener('change', openOnUltrawide);
 
 const rememberRendered = () => {
   collapseOnPhone();
@@ -67,6 +70,8 @@ const rememberRendered = () => {
 };
 
 rememberRendered();
+
+ultrawide.addEventListener('change', rememberRendered);
 
 const operatorChose = (details) => {
   if (details.open !== rendered.get(details)) toggled.add(details);
@@ -250,7 +255,7 @@ const selectStep = (step) => {
   selectedStep = step.dataset.stepKey;
   stoppedStep = selectedStep;
   applyTrace();
-  step.scrollIntoView({ block: 'nearest' });
+  if (ultrawide.matches && step.closest('[data-open-on-ultrawide]') !== null) step.scrollIntoView({ block: 'nearest' });
 };
 
 document.addEventListener('click', (event) => {
