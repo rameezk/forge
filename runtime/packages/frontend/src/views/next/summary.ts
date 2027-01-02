@@ -88,7 +88,7 @@ const renderLandedPanel = (landed: Landed, listPage: string): Html =>
   </div>`);
 
 export const renderSummary = (board: Board, whoActs: WhoActs, landed: Landed, runningLimit: number, listPage: string): Html =>
-  html`<section data-summary aria-label="Summary" class="flex flex-col gap-px overflow-hidden rounded-xl border border-line bg-line leading-[18px] lg:grid lg:grid-cols-[minmax(0,1.56fr)_minmax(0,1.25fr)_minmax(0,1fr)]">
+  html`<section data-summary aria-label="Summary" class="flex flex-col gap-px overflow-hidden rounded-xl border border-line bg-line leading-[18px] lg:grid lg:grid-cols-[minmax(0,1.56fr)_minmax(0,1.25fr)_minmax(0,1fr)] ultrawide:flex">
     ${renderPersonPanel(whoActs, listPage)}
     ${renderForgePanel(board, whoActs, runningLimit, listPage)}
     ${renderLandedPanel(landed, listPage)}

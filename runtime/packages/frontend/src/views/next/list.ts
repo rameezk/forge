@@ -260,16 +260,18 @@ export const renderGroupedList = (groups: readonly OverviewGroup[], clock: ViewC
     ),
   );
 
-export const renderList = (list: OverviewList, timeline: Html | '', clock: ViewClock): Html =>
-  html`${renderCard(html`id="needs-you" aria-label="Needs you"`, [
+export const renderList = (list: OverviewList, clock: ViewClock): { needsYou: Html | ''; blocked: Html | ''; done: Html | '' } => ({
+  needsYou: renderCard(html`id="needs-you" aria-label="Needs you"`, [
     renderGroup(personGroup('in-review', 'In review', reviewSummary(list.inReview)), list.inReview.map((row) => renderInReviewRow(row))),
     renderGroup({ id: 'failed', name: 'Failed', summary: 'The run did not land. Retry it or fix the ticket.', icon: crossIcon('size-[13px]'), tone: 'text-problem', shown: SHOWN_WHERE_A_PERSON_ACTS }, list.failed.map((row) => renderFailedRow(row))),
     renderGroup(personGroup('ready-for-human', 'Ready for human', 'Tickets to do by hand'), list.readyForHuman.map((row) => renderByHandRow(row, clock))),
     renderGroup(personGroup('ready-for-agent', 'Ready for agent', 'Tickets to hand off to forge'), list.readyForAgent.map((row) => renderHandOffRow(row, clock))),
     renderGroup(personGroup('to-refine', 'To refine', 'Requests waiting to be refined into tickets'), list.toRefine.map((row) => renderWaitingRow(row, clock))),
-  ])}
-  ${timeline}
-  ${renderCard(html`aria-label="Blocked and done"`, [
+  ]),
+  blocked: renderCard(html`data-blocked`, [
     renderGroup({ id: 'blocked', name: 'Blocked', summary: 'Waiting on open blockers', icon: '', tone: 'text-fg', shown: SHOWN_IN_BLOCKED_AND_DONE }, list.blocked.map((row) => renderBlockedRow(row))),
+  ]),
+  done: renderCard(html`data-done`, [
     renderGroup({ id: 'done', name: 'Done', summary: 'Closed in the last 7 days, newest first', icon: tickIcon('size-[13px]'), tone: 'text-landed', shown: SHOWN_IN_BLOCKED_AND_DONE }, list.done.map((row) => renderDoneRow(row, clock))),
-  ])}`;
+  ]),
+});

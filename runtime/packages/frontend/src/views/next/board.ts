@@ -268,6 +268,6 @@ export const nextBoardPage = ({ display, board: { lanes, totals }, now }: NextBo
               ${lanes.map((lane) => renderLane(lane, clock, full))}
             </div>
           </div>`}`,
-    true,
+    { fits: 'lg' },
   );
 };
