@@ -35,6 +35,7 @@ The values live in the `@theme` block of `runtime/packages/frontend/src/next.css
 - Every focusable element shows a 2px outline in the text colour, `fg`, when focused from the keyboard. Orange means a person acts, so it does not mark focus.
 - Charts use the forge blue as their main colour. Their other series colours measure at least 3:1 against the card they are drawn on, and every pair of series colours differs by at least 15 in normal vision and at least 8 under protanopia and deuteranopia. A difference is the OKLab distance times 100, and both are simulated with the Machado 2009 matrices at full severity, applied to linear RGB. A change to a series colour measures every pair again.
 - Inside a chart a legend says what each colour means, so the five roles apply to the interface around a chart and not inside it.
+- The run page's trace draws a model call in `forge`, a tool run in `series-3` (#629F9A, a series colour only, with no role), a subagent in `fg` and a cache miss in `held`, and every row names its kind in words.
 
 ## Contrast
 

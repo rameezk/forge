@@ -47,7 +47,7 @@ test('given a phone, when a run page is opened under /next, then its activity co
   expect(await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 });
 
-for (const [size, width, height] of [['a laptop', 1728, 1000], ['an ultrawide screen', 3840, 1500]] as const) {
+for (const [size, width, height, pane] of [['a laptop', 1728, 1000, '[data-run-side]'], ['an ultrawide screen', 3840, 1500, '[data-run-notes]']] as const) {
   test(`given ${size}, when the run details are longer than the screen, then their pane scrolls and the page does not`, async ({ dashboard, page }) => {
     await page.setViewportSize({ width, height });
     dashboard.store.runs.insertRun(run);
@@ -58,7 +58,7 @@ for (const [size, width, height] of [['a laptop', 1728, 1000], ['an ultrawide sc
     await page.goto('/next/runs/run-01');
 
     await expect(page.locator('[data-run-details]')).toHaveAttribute('open');
-    const side = page.locator('[data-run-side]');
+    const side = page.locator(pane);
     expect(await side.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(0);
     for (const axis of [['scrollHeight', 'clientHeight'], ['scrollWidth', 'clientWidth']] as const) {
       expect(await page.locator('html').evaluate((element, [all, shown]) => element[all] - element[shown], axis)).toBe(0);
