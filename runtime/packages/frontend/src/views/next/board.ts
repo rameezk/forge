@@ -291,7 +291,7 @@ const renderStages = (stages: BoardStages, context: CardContext, limits: HeaderL
   })}</div>`;
 
 const renderBand = ({ spec, stages, count }: SpecBand, context: CardContext, limits: HeaderLimits, totals: Board['totals']): Html =>
-  html`<div data-spec-band="${spec === null ? 'none' : spec.number}">
+  html`<div id="${laneId(context.repository)}-spec-${spec === null ? 'none' : spec.number}" data-spec-band="${spec === null ? 'none' : spec.number}">
     <header data-band-head class="border-t border-dashed border-line-strong px-3.5 py-2 text-[13px] leading-5 wrap-anywhere">
       ${spec === null ? html`<span class="mr-1.5 font-bold text-muted">No spec</span>` : html`<span class="mr-1 tabular-nums">${linked(spec.url, `#${spec.number}`, '', LINK)}</span> <span class="mr-1.5 font-bold">${spec.title}</span>`}
       <span class="${MUTED} whitespace-nowrap tabular-nums">${count} ${count === 1 ? 'ticket' : 'tickets'}</span>
@@ -315,9 +315,9 @@ const CALLOUT = 'm-0 mx-3.5 mb-2 rounded-lg bg-problem-soft px-2.5 py-2 text-xs 
 
 type BoardContext = Omit<CardContext, 'github' | 'repository'>;
 
-const renderLane = (lane: BoardLane, board: BoardContext, limits: HeaderLimits, totals: Board['totals']): Html => {
+const renderLane = (lane: BoardLane, shared: BoardContext, limits: HeaderLimits, totals: Board['totals']): Html => {
   const empty = STAGES.every((stage) => lane.stages[stage].length === 0);
-  const { timeZone } = board;
+  const { timeZone } = shared;
   return html`<section id="${laneId(lane.repository)}" data-repository="${lane.repository}"${empty ? raw(' data-empty data-collapsed') : ''}${lane.lastError === null ? '' : raw(' data-stale')} class="group/lane border-t border-line first:border-t-0">
     <div class="bg-surface flow-root">
       <header data-lane-toggle role="button" tabindex="0" aria-expanded="${empty ? 'false' : 'true'}" class="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2 hover:bg-raised">
@@ -330,7 +330,7 @@ const renderLane = (lane: BoardLane, board: BoardContext, limits: HeaderLimits, 
       ${lane.lastError === null ? '' : html`<p data-poll-error class="${CALLOUT}">Last poll failed ${timestamp(lane.lastError.failedAt, formatStarted(lane.lastError.failedAt, timeZone))}: ${lane.lastError.message}</p>`}
       ${lane.branchRules === null || lane.branchRules.length === 0 ? '' : html`<p data-branch-rules class="${CALLOUT}">No new work starts here until a sync finds its default branch rules passing: ${lane.branchRules.join('; ')}</p>`}
     </div>
-    ${renderLaneBody(lane, { ...board, github: lane.github, repository: lane.repository }, limits, totals)}
+    ${renderLaneBody(lane, { ...shared, github: lane.github, repository: lane.repository }, limits, totals)}
   </section>`;
 };
 

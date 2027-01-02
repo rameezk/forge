@@ -81,3 +81,18 @@ test('given the Board under /next grouped by Spec on a phone, when it is opened,
   expect(await sidewaysOverflow(page.locator('html'))).toBe(0);
   expect(await sidewaysOverflow(page.locator('[data-board]'))).toBe(0);
 });
+
+test('given an opened "Show all" under one spec, when a live update adds a spec above it, then it stays open under its own spec and the new one is closed', async ({ dashboard, page }) => {
+  const sevenUnder = (number: number, from: number) => Array.from({ length: 7 }, (_, index) => ticket(from + index, { parent: spec(number, `Spec ${number}`), blocked: true }));
+  const replace = (tickets: Ticket[]) => dashboard.store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: '2026-09-28T10:00:00.000Z', requests: [], closed: [], tickets });
+  replace(sevenUnder(455, 10));
+  await page.setViewportSize({ width: 1728, height: 1000 });
+  await page.goto('/next/board?group=spec');
+  await page.locator('[data-spec-band="455"]').getByText('Show all 7').click();
+
+  replace([...sevenUnder(440, 20), ...sevenUnder(455, 10)]);
+
+  await expect(page.locator('[data-spec-band]')).toHaveCount(2);
+  await expect(page.locator('[data-spec-band="455"] article').filter({ visible: true })).toHaveCount(7);
+  await expect(page.locator('[data-spec-band="440"] article').filter({ visible: true })).toHaveCount(4);
+});
