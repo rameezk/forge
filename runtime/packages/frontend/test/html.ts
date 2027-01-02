@@ -43,3 +43,5 @@ export const detailsBlocks = (body: string, opening: RegExp): string[] => {
   }
   return blocks;
 };
+
+export const cohortUnderNext = (href: string): string => href.replace(/^\/cohorts\//, '/next/cohorts/');

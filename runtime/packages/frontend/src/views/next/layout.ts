@@ -10,14 +10,14 @@ import { renderForgeStatus } from './forge-status.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
-export type NextPage = 'overview' | 'board' | 'workloads';
+export type NextPage = 'overview' | 'board' | 'workloads' | 'insights';
 
 const PAGES: { page: NextPage | null; href: string; label: string }[] = [
   { page: 'overview', href: '/next', label: 'Overview' },
   { page: 'board', href: '/next/board', label: 'Board' },
   { page: null, href: QUEUE_PATH, label: 'Queue' },
   { page: 'workloads', href: '/workloads', label: 'Workloads' },
-  { page: null, href: '/insights', label: 'Insights' },
+  { page: 'insights', href: '/insights', label: 'Insights' },
 ];
 
 const MENU_LINK = 'flex h-tabs items-center justify-center whitespace-nowrap text-[12.5px] no-underline lg:block lg:h-auto lg:rounded-md lg:px-3 lg:py-1.5 lg:text-[length:inherit] lg:hover:bg-raised';

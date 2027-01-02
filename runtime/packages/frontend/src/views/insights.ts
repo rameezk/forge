@@ -5,6 +5,7 @@ import { renderSpendTiles } from '../spend-tiles.ts';
 import { renderSpendChart, spendPanels } from '../spend-chart.ts';
 import { dayOf, formatDayRange, type CoveredDays } from '../days.ts';
 import type { Period } from '../periods.ts';
+import { cohortPagePath, UNKNOWN_COHORT_NOTE, UNKNOWN_COHORT_PATH, type CohortConfig, type CohortPage } from '../cohort-page.ts';
 import { GROUP_HEADER, renderCollapsedGroup } from '../cohort-group.ts';
 import { isGithubUrl, cohortHref, DIAGNOSIS_CATEGORIES, DIAGNOSIS_CATEGORY_LABELS, INSIGHT_KIND_FILTERS, sumFailures, UNKNOWN_COHORT, type CohortFailures, type DiagnosisCategory, type InsightKindFilter, cohortLabel, type CohortInsight, type RunSpend, type RanPair, type InsightPoint, type ConfigRun, type InsightsFilter, type InsightsOptions, type ProviderShare, RISK_GROUPS, REVIEW_BUDGET, type InsightPullRequestSize, sampleRateIn, PAUSE_BAR_PERCENT, PAUSE_WINDOW, WARM_UP_SETTLED, type AutoMergeCounts, type AutoMergeState, type AutoMergeStatus, type RiskOptions, type RiskRow, type RiskSummary, GRADING_FAILURES, type GradingFailure, type SupersedeCause, type ConfigFingerprint } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
@@ -639,11 +640,6 @@ const renderFingerprintRow = (
   </tr>`;
 };
 
-interface CohortConfig {
-  hash: string;
-  fingerprint: ConfigFingerprint;
-}
-
 const renderCompareForm = (current: CohortConfig, against: CohortConfig | null, cohorts: CohortConfig[]): Rendered =>
   html`<form method="get" action="/cohorts/${current.hash}" class="mb-4 flex flex-wrap items-end gap-3" data-compare>
     <label class="${FIELD} max-w-full">Compare against
@@ -667,12 +663,10 @@ const renderCohortFailures = (subject: FailureSubject): HtmlEscapedString | Prom
   </section>`;
 
 export const renderCohortPage = (
-  { hash, fingerprint }: CohortConfig,
-  against: CohortConfig | null,
-  cohorts: CohortConfig[],
-  failures: CohortFailures,
+  page: CohortPage,
   display: Display,
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {
+  const { current: { hash, fingerprint }, against, cohorts, failures } = page;
   const body = html`<p class="m-0 mb-4 text-[0.9rem]"><a href="/insights" class="${LINK}">&larr; Insights</a></p>
     <h1 class="${PAGE_TITLE} break-words" data-cohort-label>${cohortLabel(fingerprint, hash)}</h1>
     <p class="m-0 mb-4 break-all text-[0.9rem] text-muted tabular-nums" data-cohort-hash>${hash}</p>
@@ -692,12 +686,12 @@ export const renderCohortPage = (
         <tbody>${FINGERPRINT_FIELDS.map((field) => renderFingerprintRow(field, fingerprint, against?.fingerprint ?? null))}</tbody>
       </table>
     </div>`;
-  return layout(cohortLabel(fingerprint, hash), 'insights', true, display, body);
+  return layout(cohortLabel(fingerprint, hash), 'insights', true, display, body, 'scroll', `/next${cohortPagePath(page)}`);
 };
 
 export const renderUnknownCohortPage = (display: Display): HtmlEscapedString | Promise<HtmlEscapedString> => {
   const body = html`<p class="m-0 mb-4 text-[0.9rem]"><a href="/insights" class="${LINK}">&larr; Insights</a></p>
     <h1 class="${PAGE_TITLE} break-words" data-cohort-label>${cohortLabel(null, null)}</h1>
-    <p class="${EMPTY}" data-unknown-cohort>These workloads were recorded before fingerprints existed, so their config is not known and there is nothing to compare.</p>`;
-  return layout(cohortLabel(null, null), 'insights', true, display, body);
+    <p class="${EMPTY}" data-unknown-cohort>${UNKNOWN_COHORT_NOTE}</p>`;
+  return layout(cohortLabel(null, null), 'insights', true, display, body, 'scroll', `/next${UNKNOWN_COHORT_PATH}`);
 };
