@@ -42,8 +42,28 @@ const collapseOnPhone = () => {
   }
 };
 
+const ultrawide = matchMedia('(min-width: 150rem)');
+
+const openBeforeUltrawide = new WeakMap();
+
+const openOnUltrawide = () => {
+  for (const details of document.querySelectorAll('details[data-open-on-ultrawide]')) {
+    const summary = details.querySelector(':scope > summary');
+    if (ultrawide.matches) {
+      if (!openBeforeUltrawide.has(details)) openBeforeUltrawide.set(details, details.open);
+      details.open = true;
+      summary.tabIndex = -1;
+    } else if (openBeforeUltrawide.has(details)) {
+      details.open = openBeforeUltrawide.get(details);
+      openBeforeUltrawide.delete(details);
+      summary.removeAttribute('tabindex');
+    }
+  }
+};
+
 const rememberRendered = () => {
   collapseOnPhone();
+  openOnUltrawide();
   for (const details of document.querySelectorAll('details')) {
     if (!toggled.has(details)) rendered.set(details, details.open);
   }
@@ -55,6 +75,11 @@ const operatorChose = (details) => {
   if (details.open !== rendered.get(details)) toggled.add(details);
   return toggled.has(details);
 };
+
+ultrawide.addEventListener('change', () => {
+  for (const details of document.querySelectorAll('details')) operatorChose(details);
+  rememberRendered();
+});
 
 const renderedControls = new WeakMap();
 
@@ -233,6 +258,7 @@ const selectStep = (step) => {
   selectedStep = step.dataset.stepKey;
   stoppedStep = selectedStep;
   applyTrace();
+  if (ultrawide.matches && step.closest('[data-open-on-ultrawide]') !== null) step.scrollIntoView({ block: 'nearest' });
 };
 
 document.addEventListener('click', (event) => {

@@ -169,19 +169,19 @@ const warningsOf = ({ run, unbillable, stoppedNote }: RunPage): Html[] => [
   ...(run.unrecognizedModel === null ? [] : [html`<p class="${WARNING}" data-unrecognized-model>${unrecognizedModelWarning(run.unrecognizedModel)}</p>`]),
 ];
 
-const PAGE = 'flex min-w-0 flex-col gap-4 lg:grid lg:min-h-[calc(100dvh-var(--spacing-strip)-2.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_auto_minmax(18.75rem,1fr)]';
+const PAGE = 'flex min-w-0 flex-col gap-4 lg:grid lg:flex-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_auto_minmax(18.75rem,1fr)] ultrawide:relative ultrawide:grid-rows-[auto_minmax(18.75rem,1fr)]';
 
-const TWO_PANES = 'min-[150rem]:grid-cols-[48.75rem_minmax(0,1fr)]';
+const TWO_PANES = 'ultrawide:grid-cols-[48.75rem_minmax(0,1fr)]';
 
-const THREE_PANES = 'min-[150rem]:grid-cols-[48.75rem_minmax(0,1fr)_minmax(0,1.2fr)]';
+const THREE_PANES = 'ultrawide:grid-cols-[48.75rem_minmax(0,1fr)_minmax(0,1.2fr)]';
 
-const FIGURES = 'lg:col-span-2 min-[150rem]:col-span-1 min-[150rem]:col-start-1';
+const FIGURES_PANE = 'contents ultrawide:col-start-1 ultrawide:row-start-2 ultrawide:flex ultrawide:min-w-0 ultrawide:flex-col ultrawide:gap-4 ultrawide:overflow-y-auto ultrawide:contain-size ultrawide:*:shrink-0';
 
-const SIDE = 'contents lg:max-[150rem]:col-start-1 lg:max-[150rem]:row-start-5 lg:max-[150rem]:flex lg:max-[150rem]:min-w-0 lg:max-[150rem]:flex-col lg:max-[150rem]:gap-4 lg:max-[150rem]:overflow-y-auto lg:max-[150rem]:contain-size lg:max-[150rem]:*:shrink-0';
+const FIGURES = 'lg:col-span-2';
 
-const NOTES = 'contents min-[150rem]:col-start-1 min-[150rem]:row-start-5 min-[150rem]:flex min-[150rem]:min-w-0 min-[150rem]:flex-col min-[150rem]:gap-4 min-[150rem]:overflow-y-auto min-[150rem]:contain-size min-[150rem]:*:shrink-0';
+const SIDE = 'contents lg:max-ultrawide:col-start-1 lg:max-ultrawide:row-start-5 lg:max-ultrawide:flex lg:max-ultrawide:min-w-0 lg:max-ultrawide:flex-col lg:max-ultrawide:gap-4 lg:max-ultrawide:overflow-y-auto lg:max-ultrawide:contain-size lg:max-ultrawide:*:shrink-0';
 
-const TRACE_PANE = 'max-[150rem]:order-1 min-[150rem]:col-start-2 min-[150rem]:row-start-2 min-[150rem]:row-end-[-1] min-[150rem]:overflow-y-auto min-[150rem]:contain-size';
+const TRACE_PANE = 'max-ultrawide:order-1 ultrawide:absolute ultrawide:inset-0 ultrawide:col-start-2 ultrawide:col-end-3 ultrawide:row-start-2 ultrawide:row-end-3 ultrawide:overflow-y-auto';
 
 const FOLD = 'group min-w-0 overflow-hidden rounded-xl border border-line bg-surface';
 
@@ -283,12 +283,10 @@ const renderSide = (page: RunPage, timeZone: string, trace: Html | ''): Html => 
   const warnings = warningsOf(page);
   return html`<div class="${SIDE}" data-run-side>
     ${trace}
-    <div class="${NOTES}" data-run-notes>
-      ${warnings}
-      ${diagnosisOf === null ? '' : html`<p class="m-0">Diagnosis of <a href="${runHref(diagnosisOf.failedRunId)}" class="${LINK}" data-diagnosis-of>${diagnosisOf.failedRunId}</a></p>`}
-      ${renderDiagnosis(page, timeZone)}
-      <div class="flex min-w-0 flex-col gap-4 max-[150rem]:order-2" data-run-more>${renderRunDetails(page)}${renderSystemPrompt(page.context.systemPrompt)}${renderTools(page.context.tools)}</div>
-    </div>
+    ${warnings}
+    ${diagnosisOf === null ? '' : html`<p class="m-0">Diagnosis of <a href="${runHref(diagnosisOf.failedRunId)}" class="${LINK}" data-diagnosis-of>${diagnosisOf.failedRunId}</a></p>`}
+    ${renderDiagnosis(page, timeZone)}
+    <div class="flex min-w-0 flex-col gap-4 max-ultrawide:order-2" data-run-more>${renderRunDetails(page)}${renderSystemPrompt(page.context.systemPrompt)}${renderTools(page.context.tools)}</div>
   </div>`;
 };
 
@@ -355,11 +353,13 @@ export const nextRunPage = (page: RunPage, display: NextDisplay, now: number): H
       <h1 class="m-0 break-words text-xl font-extrabold tracking-tight">${heading}</h1>
       ${ticketTitle === null ? '' : renderSpecLine(ticketTitle)}
     </header>
-    <div class="min-w-0 ${FIGURES}">${renderOutcomeCard(page, kind, now)}</div>
-    <div class="min-w-0 ${FIGURES}">${renderFacts(page, kind, display)}</div>
-    <div class="min-w-0 ${FIGURES}">${renderTiles(page)}</div>
-    ${renderSide(page, display.timeZone, trace)}
+    <div class="${FIGURES_PANE}" data-run-figures>
+      <div class="min-w-0 ${FIGURES}">${renderOutcomeCard(page, kind, now)}</div>
+      <div class="min-w-0 ${FIGURES}">${renderFacts(page, kind, display)}</div>
+      <div class="min-w-0 ${FIGURES}">${renderTiles(page)}</div>
+      ${renderSide(page, display.timeZone, trace)}
+    </div>
     ${renderRecentActivity(run, page.activity, display.timeZone, traced)}
   </div>`;
-  return nextLayout(heading, 'workloads', `/runs/${encodeURIComponent(run.id)}`, display, body);
+  return nextLayout(heading, 'workloads', `/runs/${encodeURIComponent(run.id)}`, display, body, { fits: 'grow' });
 };

@@ -70,7 +70,7 @@ const renderRow = (row: TraceRow, waterfall: boolean): Html => {
   return html`<span class="${COLUMNS}"><span class="col-span-3 flex min-w-0 items-center gap-2 @lg:col-span-1">${step.cacheMiss ? chip('cache-miss', CACHE_MISS_TITLE, 'miss', 'text-held') : ''}${renderKind(step.kind)}${renderRetries(step.retries)}${renderName(step, 'truncate')}</span>${renderBars(row, waterfall)}${waterfall ? html`<span class="col-start-2 row-start-2 whitespace-nowrap text-right text-xs text-muted tabular-nums @lg:col-start-3 @lg:row-start-1" data-step-duration>${row.duration}</span>` : ''}<span class="col-start-3 row-start-2 whitespace-nowrap text-right text-xs text-muted tabular-nums @lg:col-start-4 @lg:row-start-1" data-step-cost>${renderCost(step)}</span></span>`;
 };
 
-const ROW = 'flex min-h-8 cursor-pointer items-start py-1.5 pr-3.5 hover:bg-raised aria-selected:bg-raised aria-selected:shadow-[inset_3px_0_0_var(--color-fg)] focus-visible:-outline-offset-2';
+const ROW = 'flex min-h-8 ultrawide:@max-3xl/trace:scroll-mb-[45dvh] cursor-pointer items-start py-1.5 pr-3.5 hover:bg-raised aria-selected:bg-raised aria-selected:shadow-[inset_3px_0_0_var(--color-fg)] focus-visible:-outline-offset-2';
 
 const indent = (depth: number, leaf: boolean): string => `padding-left: ${0.875 + depth + (leaf ? 1.125 : 0)}rem`;
 
@@ -139,7 +139,7 @@ const renderViews = ({ timed }: TraceView): Html =>
     </div>`;
 
 const renderSummary = ({ calls, cost, cacheHit, misses }: TraceView): Html =>
-  html`<summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden before:w-3 before:text-center before:text-[0.65rem] before:text-muted before:content-['▶'] group-open/trace:before:rotate-90 lg:px-4" data-trace-summary>
+  html`<summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden before:w-3 before:text-center before:text-[0.65rem] before:text-muted before:content-['▶'] group-open/trace:before:rotate-90 lg:px-4 ultrawide:pointer-events-none ultrawide:before:hidden" data-trace-summary>
       <h2 class="m-0 text-sm font-extrabold">Trace</h2>
       <span class="text-xs text-muted tabular-nums">${calls}</span>
       <span class="text-xs text-muted tabular-nums">${cost}</span>
@@ -150,13 +150,13 @@ const renderSummary = ({ calls, cost, cacheHit, misses }: TraceView): Html =>
 const BAR_VIEWS = '[&[data-bars=time]_[data-step-track]]:hidden [&[data-bars=cost]_[data-step-timeline]]:hidden';
 
 export const renderTrace = (view: TraceView, placement: string): Html =>
-  html`<details class="group/trace min-w-0 rounded-xl border border-line bg-surface ${placement}" data-trace-section>
+  html`<details class="group/trace min-w-0 rounded-xl border border-line bg-surface ultrawide:details-content:block ultrawide:details-content:[content-visibility:visible] ${placement}" data-trace-section data-open-on-ultrawide>
     ${renderSummary(view)}
-    <div class="${BAR_VIEWS} @container border-t border-line" data-trace data-bars="${view.waterfall ? 'time' : 'cost'}">
+    <div class="${BAR_VIEWS} @container/trace border-t border-line" data-trace data-bars="${view.waterfall ? 'time' : 'cost'}">
       ${renderViews(view)}
-      <div class="grid min-w-0 @3xl:grid-cols-[minmax(0,1fr)_21.25rem]">
-        <ul class="@container m-0 min-w-0 list-none p-0 py-1 lg:max-h-[20.625rem] lg:overflow-y-auto min-[150rem]:max-h-none" role="tree" aria-label="Trace steps">${view.rows.map((row) => renderStep(row, view.waterfall))}</ul>
-        <aside class="min-w-0 border-t border-line p-3.5 @3xl:sticky @3xl:top-0 @3xl:max-h-[80dvh] @3xl:self-start @3xl:overflow-y-auto @3xl:border-t-0 @3xl:border-l" aria-label="${DETAILS_LABEL}" data-trace-detail>
+      <div class="grid min-w-0 @3xl:grid-cols-[minmax(0,1fr)_21.25rem] ultrawide:@max-3xl:block">
+        <ul class="@container m-0 min-w-0 list-none p-0 py-1 lg:max-h-[20.625rem] lg:overflow-y-auto ultrawide:max-h-none" role="tree" aria-label="Trace steps">${view.rows.map((row) => renderStep(row, view.waterfall))}</ul>
+        <aside class="min-w-0 border-t border-line p-3.5 @3xl:sticky @3xl:top-0 @3xl:max-h-[80dvh] @3xl:self-start @3xl:overflow-y-auto @3xl:border-t-0 @3xl:border-l ultrawide:@max-3xl:sticky ultrawide:@max-3xl:bottom-0 ultrawide:@max-3xl:max-h-[45dvh] ultrawide:@max-3xl:overflow-y-auto ultrawide:@max-3xl:bg-surface" aria-label="${DETAILS_LABEL}" data-trace-detail>
           <p class="m-0 text-muted" data-detail-empty>${NO_STEP_CHOSEN}</p>
           ${view.all.map(renderDetail)}
         </aside>
