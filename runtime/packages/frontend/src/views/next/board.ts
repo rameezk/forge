@@ -204,6 +204,8 @@ const renderCard = (card: OpenCard, context: CardContext): Html => {
   </article>`;
 };
 
+const TWO_ACROSS = 'ultrawide:grid ultrawide:grid-cols-2 ultrawide:items-start';
+
 const GRID = 'lg:grid lg:grid-cols-[var(--board-columns)] ultrawide:grid-cols-[var(--board-wide-columns)]';
 
 const STRIP_WIDTH = '2.75rem';
@@ -273,7 +275,7 @@ const renderFold = (cards: Html[], shown: number, busy: boolean): Html[] => {
   const wideHidden = busy ? rest.length : null;
   const fold = html`<details class="group/more${busy ? ' ultrawide:col-span-full' : ''}${wideHidden === 0 ? ' ultrawide:hidden' : ''}">
     <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-[10px] border border-dashed border-line-strong px-2.5 py-1 text-xs hover:bg-raised lg:min-h-8 [&::-webkit-details-marker]:hidden"><span class="font-semibold group-open/more:hidden">Show all ${cards.length}</span> <span class="hidden font-semibold group-open/more:inline">Show fewer</span> <span class="text-muted group-open/more:hidden">${renderHiddenCount(cards.length - shown, wideHidden)}</span></summary>
-    <div class="flex flex-col gap-2 pt-2${busy ? ' ultrawide:grid ultrawide:grid-cols-2 ultrawide:items-start' : ''}">${rest}</div>
+    <div class="flex flex-col gap-2 pt-2${busy ? ` ${TWO_ACROSS}` : ''}">${rest}</div>
   </details>`;
   return [...cards.slice(0, shown), ...spill.map(renderSpill), fold];
 };
@@ -308,7 +310,7 @@ const renderStripName = (stage: Stage): Html =>
 const renderLaneStages = (lane: BoardLane, context: CardContext, limits: HeaderLimits, totals: Board['totals'], busy: Set<Stage>): Html =>
   html`<div class="${GRID} group-data-[collapsed]/lane:hidden">${STAGES.map((stage) => {
     const cards = lane.stages[stage];
-    return html`<div data-column="${stage}" class="flex min-w-0 flex-col border-line lg:border-l lg:first:border-l-0${cards.length === 0 ? ' max-lg:hidden' : ''}">${renderStageHead(stage, cards.length, limits[stage])}${totals[stage] === 0 ? renderStripName(stage) : ''}<div class="group/cards flex flex-col gap-2 p-3 lg:p-2 lg:max-xl:px-1 ultrawide:p-2.5${totals[stage] === 0 ? ' lg:max-ultrawide:hidden' : ''}${busy.has(stage) ? ' ultrawide:grid ultrawide:grid-cols-2 ultrawide:items-start' : ''}">${renderColumnCards(stage, cards, context, busy.has(stage))}</div></div>`;
+    return html`<div data-column="${stage}" class="flex min-w-0 flex-col border-line lg:border-l lg:first:border-l-0${cards.length === 0 ? ' max-lg:hidden' : ''}">${renderStageHead(stage, cards.length, limits[stage])}${totals[stage] === 0 ? renderStripName(stage) : ''}<div class="group/cards flex flex-col gap-2 p-3 lg:p-2 lg:max-xl:px-1 ultrawide:p-2.5${totals[stage] === 0 ? ' lg:max-ultrawide:hidden' : ''}${busy.has(stage) ? ` ${TWO_ACROSS}` : ''}">${renderColumnCards(stage, cards, context, busy.has(stage))}</div></div>`;
   })}</div>`;
 
 const renderLaneCounts = ({ stages }: BoardLane): Html => {
