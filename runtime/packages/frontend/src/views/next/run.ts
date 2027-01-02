@@ -2,19 +2,19 @@ import { html, raw } from 'hono/html';
 import { cohortHref, cohortLabel, DIAGNOSIS_CATEGORY_LABELS, isGithubUrl, ticketPath, type DiagnosisRecord, type DispatchState, type TicketTitle, type PullRequestRecord, type PullRequestState, type RunRecord, type RunPullRequestWorkload, type RunSkillLoad } from '@forge/shared';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { NextDisplay } from '../../display.ts';
-import { averageCpusBusy, cacheHitRate, capitalised, firstLine, formatBudget, formatCacheTokens, formatCost, formatCpusBusy, formatDuration, formatElapsed, formatMemory, formatSpan, SHORT_SHA_LENGTH, formatSpend, formatStarted, formatStepDuration, formatTime, formatTokens } from '../../format.ts';
+import { averageCpusBusy, cacheHitRate, capitalised, firstLine, formatBudget, formatCacheTokens, formatCost, formatCpusBusy, formatDuration, formatElapsed, formatMemory, formatSpan, SHORT_SHA_LENGTH, formatStarted, formatStepDuration, formatTime, formatTokens } from '../../format.ts';
 import { renderMarkdown } from '../../markdown.ts';
 import type { ToolDefinition } from '../../request-record.ts';
 import { runStateOf, statusBesideOutcome } from '../../outcome.ts';
 import { transcriptTurnHref, type LimitUse, type RunPage, type RunPageReason } from '../../run-page.ts';
-import { COUNTER_ROWS, DOWNLOADS, PULL_REQUEST_WORKLOAD_TERMS, partialSkillLabel, partialSkillTitle, skillWhere, ESTIMATED_TITLE, LIST_PRICE_TITLE, OUTCOME_TITLE, PARTIAL_TITLE, PENDING_TITLE, STATUS_TITLE, SUBSCRIPTION_TITLE, UNBILLABLE_IDS_WARNING, UNBILLABLE_TITLE, UNCONFIRMED_ESTIMATE_TITLE, UNCONFIRMED_TITLE, unrecognizedModelWarning } from '../../run-wording.ts';
+import { COUNTER_ROWS, DOWNLOADS, PULL_REQUEST_WORKLOAD_TERMS, partialSkillLabel, partialSkillTitle, skillWhere, LIST_PRICE_TITLE, OUTCOME_TITLE, PARTIAL_TITLE, STATUS_TITLE, UNBILLABLE_IDS_WARNING, unrecognizedModelWarning } from '../../run-wording.ts';
 import { summarizeSkillLoads } from '../../skills.ts';
 import { traceViewOf } from '../../trace-view.ts';
 import { workloadKindOf } from '../../workload-kind.ts';
 import { renderRecentActivity } from './activity.ts';
 import { ANVIL_ICON, CROSS_ICON, TICK_ICON } from './icons.ts';
 import { nextLayout } from './layout.ts';
-import { CHIP, LINK, renderStatusChip, STATUS_TEXT } from './common.ts';
+import { badge, CHIP, LINK, renderCost, renderStatusChip, STATUS_TEXT } from './common.ts';
 import { renderTrace } from './trace.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
@@ -96,21 +96,8 @@ const pending = html`<span class="font-normal italic text-muted">pending</span>`
 
 const notRecorded = html`<span class="font-normal italic text-muted">not recorded</span>`;
 
-const badge = (name: string, title: string): Html =>
-  html`<wbr><span class="${CHIP} ${name === 'unconfirmed' ? 'text-held' : 'text-fg'}" data-badge="${name}" title="${raw(title)}">${name}</span>`;
-
-const renderCostValue = ({ run, unbillable }: RunPage): Html => {
-  if (run.costStatus === 'subscription') return badge('subscription', SUBSCRIPTION_TITLE);
-  const withBudget = run.endTime === null && run.maxCostUsd !== null ? run.maxCostUsd : null;
-  if (withBudget === null && run.costStatus === 'pending' && !run.costEstimated && run.costUsd === 0) return pending;
-  const estimate = run.unconfirmedEstimateUsd > 0
-    ? html` <wbr>+ <span data-unconfirmed-estimate title="${UNCONFIRMED_ESTIMATE_TITLE}">~${formatCost(run.unconfirmedEstimateUsd)} unconfirmed estimate</span>`
-    : '';
-  const billed = withBudget !== null
-    ? html`<span data-spend>${formatSpend(run.costUsd)} / ${formatBudget(withBudget)}</span>`
-    : estimate === '' ? formatCost(run.costUsd) : html`${formatCost(run.costUsd)} billed`;
-  return html`${billed}${estimate}${run.costEstimated ? badge('estimated', ESTIMATED_TITLE) : run.costStatus === 'pending' ? badge('pending', PENDING_TITLE) : ''}${run.costStatus === 'unconfirmed' ? badge('unconfirmed', unbillable ? UNBILLABLE_TITLE : UNCONFIRMED_TITLE) : ''}`;
-};
+const renderCostValue = ({ run, unbillable }: RunPage): Html =>
+  renderCost(run, { unbillable, budget: run.endTime === null ? run.maxCostUsd : null });
 
 const renderListPrice = ({ listPriceTotal }: RunPage): Html | '' =>
   listPriceTotal === null
