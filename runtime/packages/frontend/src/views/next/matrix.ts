@@ -75,7 +75,7 @@ const table = ({ lanes, totals }: Board, clock: ViewClock): Html =>
       <tr data-matrix-totals>
         <th scope="row" class="bg-raised py-2.5 pr-2 pl-4 text-left font-bold">All repositories</th>
         ${countCells(totals, TOTAL_CELL)}
-        <td class="${TOTAL_CELL} text-xs font-normal text-muted">${lanes.length} ${lanes.length === 1 ? 'repo' : 'repos'}</td>
+        <td class="${TOTAL_CELL} text-xs font-normal whitespace-nowrap text-muted">${lanes.length} ${lanes.length === 1 ? 'repo' : 'repos'}</td>
       </tr>
     </tfoot>
   </table>`;
