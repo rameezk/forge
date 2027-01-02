@@ -62,7 +62,7 @@ const row = (lane: BoardLane, clock: ViewClock): Html =>
   </tr>`;
 
 const table = ({ lanes, totals }: Board, clock: ViewClock): Html =>
-  html`<table class="hidden w-full table-fixed border-separate border-spacing-0 lg:table">
+  html`<table class="hidden w-full table-fixed border-separate border-spacing-0 lg:table ultrawide:min-w-[760px]">
     <thead>
       <tr>
         <th scope="col" class="w-1/5 border-b border-line-strong pt-2.5 pr-2 pb-2 pl-4 text-left align-bottom text-xs font-semibold text-muted">Repository</th>
@@ -75,7 +75,7 @@ const table = ({ lanes, totals }: Board, clock: ViewClock): Html =>
       <tr data-matrix-totals>
         <th scope="row" class="bg-raised py-2.5 pr-2 pl-4 text-left font-bold">All repositories</th>
         ${countCells(totals, TOTAL_CELL)}
-        <td class="${TOTAL_CELL} text-xs font-normal text-muted">${lanes.length} ${lanes.length === 1 ? 'repo' : 'repos'}</td>
+        <td class="${TOTAL_CELL} text-xs font-normal whitespace-nowrap text-muted">${lanes.length} ${lanes.length === 1 ? 'repo' : 'repos'}</td>
       </tr>
     </tfoot>
   </table>`;
@@ -114,4 +114,4 @@ const foldedList = ({ lanes }: Board, clock: ViewClock): Html => {
 export const renderMatrix = (board: Board, clock: ViewClock): Html | '' =>
   board.lanes.length === 0
     ? ''
-    : html`<section data-matrix aria-label="Tickets by repository and stage" class="overflow-hidden rounded-[10px] border border-line bg-surface">${table(board, clock)}${foldedList(board, clock)}</section>`;
+    : html`<section data-matrix aria-label="Tickets by repository and stage" class="overflow-hidden rounded-[10px] border border-line bg-surface ultrawide:relative ultrawide:overflow-x-auto">${table(board, clock)}${foldedList(board, clock)}</section>`;
