@@ -4,7 +4,7 @@ import { runOutcomeOf, runReasonOf, type RunOutcome, type RunReason } from './ou
 import { configuredEffort, readRequestRecord, type CallEfforts, type WorkloadContext } from './request-record.ts';
 import { isCall, traceOf, type Trace } from './trace.ts';
 import { isDownloadable, type TranscriptSource } from './transcript.ts';
-import { anchorId, toolCallAnchor } from './views/transcript.ts';
+import { anchorId, toolCallAnchor, widgetRows, type WidgetRow } from './views/transcript.ts';
 
 export interface Downloads {
   transcript: boolean;
@@ -26,10 +26,17 @@ export interface LimitUse {
   limit: number;
 }
 
+export interface RecentActivity {
+  rows: WidgetRow[];
+  failed: boolean;
+}
+
+const ACTIVITY_LIMIT = 50;
+
 export interface RunPage {
   run: RunRecord;
   ticketTitle: TicketTitle | null;
-  events: HarnessEvent[];
+  activity: RecentActivity;
   context: WorkloadContext;
   generations: GenerationRecord[];
   pullRequest: PullRequestRecord | null;
@@ -124,6 +131,11 @@ const withInFlightCall = (runId: string, reason: RunReason | null, events: Harne
   };
 };
 
+const recentActivityOf = (events: HarnessEvent[]): RecentActivity => {
+  const rows = widgetRows(events);
+  return { rows: rows.toReversed().slice(0, ACTIVITY_LIMIT), failed: rows.some((row) => row.failed) };
+};
+
 export const readRunPage = (store: Store, transcripts: TranscriptSource, run: RunRecord, at: Date): RunPage => {
   const now = at.toISOString();
   const events = run.transcriptRef === null ? [] : transcripts.read(run.transcriptRef);
@@ -136,7 +148,7 @@ export const readRunPage = (store: Store, transcripts: TranscriptSource, run: Ru
   return {
     run,
     ticketTitle: store.workloads.ticketTitleOfRun(run.id),
-    events,
+    activity: recentActivityOf(events),
     context,
     generations,
     pullRequest: store.workloads.pullRequestOfRun(run.id),

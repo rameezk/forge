@@ -150,3 +150,5 @@ export const joinNames = (names: string[]): string =>
 export const firstLine = (detail: string): string => detail.split('\n').find((line) => line.trim() !== '')?.trim() ?? '';
 
 export const percentFree = (share: number): number => Math.floor(share * 100 + 1e-9);
+
+export const capitalised = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);

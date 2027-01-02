@@ -132,7 +132,7 @@ const TILES = ['cost', 'duration', 'tokens', 'cache-hit', 'tool-calls', 'pull-re
 const tileTexts = (body: string): string[] =>
   TILES.map((name) => {
     const opening = body.search(new RegExp(`<div[^>]*\\sdata-tile="${name}"`));
-    const tile = body.slice(opening).match(/^[\s\S]*?(?=<div[^>]*\sdata-tile="|<p [^>]*data-exceeded|<p [^>]*data-unbillable|<p [^>]*data-unrecognized|<details|<\/main>)/)?.[0] ?? '';
+    const tile = body.slice(opening).match(/^[\s\S]*?(?=<div[^>]*\sdata-tile="|<p [^>]*data-exceeded|<p [^>]*data-unbillable|<p [^>]*data-unrecognized|<section|<details|<\/main>)/)?.[0] ?? '';
     return opening === -1 ? `${name} is missing` : textOf(tile);
   });
 
