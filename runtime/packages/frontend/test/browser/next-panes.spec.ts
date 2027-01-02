@@ -157,3 +157,19 @@ for (const [width, height] of [[2400, 1200], [3840, 1500]] as const) {
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/grouped-${width}.png` });
   });
 }
+
+test('given the grouped list scrolled down 3840 wide, when a live update arrives, then the list is where the operator left it', async ({ dashboard, page }) => {
+  seed(dashboard.store);
+  await page.setViewportSize({ width: 3840, height: 700 });
+  await page.goto('/next?group=repository');
+  await page.getByRole('region', { name: 'Tickets', exact: true }).getByText(/^Show all/).first().click();
+  const list = page.locator('[data-pane="tickets"] [data-pane-body]');
+  await list.hover();
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBe(120);
+
+  seedRepository(dashboard.store, 'forge', 31);
+
+  await expect(page.getByRole('heading', { name: '31 things need you' })).toBeAttached();
+  expect(await list.evaluate((element) => element.scrollTop)).toBe(120);
+});
