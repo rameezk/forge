@@ -76,3 +76,12 @@ export const formatDayRange = (from: string, to: string): string => {
   const yearOf = (day: string): string => (from.slice(0, 4) === to.slice(0, 4) && day === from ? '' : `, ${day.slice(0, 4)}`);
   return [from, to].map((day) => `${formatDay(day)}${yearOf(day)}`).join(' - ');
 };
+
+const dayHeading = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+export const formatDayHeading = (day: string, today: string): string => {
+  if (day === today) return 'Today';
+  if (day === addDays(today, -1)) return 'Yesterday';
+  const parts = new Map(dayHeading.formatToParts(new Date(day)).map(({ type, value }) => [type, value]));
+  return `${parts.get('weekday')} ${parts.get('day')} ${parts.get('month')}`;
+};

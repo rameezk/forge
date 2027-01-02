@@ -108,7 +108,7 @@ const columnsIn = (lane: string): [string, string][] =>
 
 const columnsOf = (lane: string): [string, string[]][] => columnsIn(lane).map(([stage, column]) => [stage, column.match(/<article[\s\S]*?<\/article>/g) ?? []]);
 
-const wordsOf = (markup: string): string[] => textOf(markup.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/(<span[^>]*data-elapsed-since[^>]*>)[^<]*/g, '$1')).split(' ').filter(Boolean).sort();
+const wordsOf = (markup: string): string[] => textOf(markup.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<time datetime="([^"]*)"[^>]*>[^<]*<\/time>/g, ' $1 ').replace(/(<span[^>]*data-elapsed-since[^>]*>)[^<]*/g, '$1')).split(' ').filter(Boolean).sort();
 
 const linksOf = (card: string): string[] =>
   [...card.matchAll(/<a\s[^>]*\bhref="([^"]*)"/g)].map((match) => match[1]!.replace(/^\/next(?=\/runs\/)/, '')).sort();
@@ -276,4 +276,25 @@ test('given the Board under /next, when it is opened with each grouping, then th
   assert.deepEqual(groupControlOf(await boardAt(store, '/next/board')), [['None', '/next/board', 'current'], ['Spec', '/next/board?group=spec', '']]);
   assert.deepEqual(groupControlOf(await boardAt(store, '/next/board?group=spec')), [['None', '/next/board', ''], ['Spec', '/next/board?group=spec', 'current']]);
   assert.doesNotMatch(await boardAt(store, '/next/board?group=bogus'), /data-spec-band/);
+});
+
+const doneColumn = async (closedTickets: ClosedTicket[]): Promise<string> => {
+  const store = Store.open(':memory:');
+  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, requests: [], tickets: [], closed: closedTickets });
+  return columnsIn(lanesIn(await boardAt(store, '/next/board'))[0]!).find(([stage]) => stage === 'done')![1];
+};
+
+const doneOutline = (column: string): string[] =>
+  [...column.matchAll(/data-done-day="[^"]*"[^>]*>([^<]*)<|<article data-ticket="(\d+)"/g)].map((match) => match[1] ?? `#${match[2]}`);
+
+test('given tickets closed today, yesterday and earlier, when the Board under /next is requested, then Done lists them as compact rows under a label for each day', async () => {
+  const column = await doneColumn([
+    closed(1, { closedAt: '2026-09-30T09:05:00.000Z' }),
+    closed(2, { closedAt: '2026-09-30T08:00:00.000Z' }),
+    closed(3, { closedAt: '2026-09-29T19:59:00.000Z' }),
+    closed(4, { closedAt: '2026-09-27T10:00:00.000Z' }),
+  ]);
+
+  assert.deepEqual(doneOutline(column), ['Today', '#1', '#2', 'Yesterday', '#3', 'Sun 27 Sep', '#4']);
+  assert.match(column, /<time datetime="2026-09-30T09:05:00.000Z"[^>]*>09:05<\/time>/);
 });

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Store, type RunRecord } from '@forge/shared';
 import { appOver, runRecord } from './fixtures.ts';
-import { textOf } from './html.ts';
+import { linksIn, textOf } from './html.ts';
 
 const NOW = '2026-09-21T14:00:00.000Z';
 const STARTED = '2026-09-21T10:00:00.000Z';
@@ -185,9 +185,6 @@ for (const [state, seed] of Object.entries(STATES)) {
   });
 }
 
-const linksIn = (markup: string): [string, string][] =>
-  [...markup.matchAll(/<a\s[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((match) => [textOf(match[2]!), match[1]!]);
-
 test('given a ticket run, when its run page is opened under /next, then it shows the title, ticket, kind, worker, model, effort and start time, and the links the current page has', async () => {
   const store = storeWith({ model: 'z-ai/glm-5', reasoningEffort: 'high' });
   dispatchOf(store, { state: 'failed', reason: 'exceeded', detail: 'its 2h timeout' }, { title: 'Queue page lists running work', spec: { number: 1158, title: 'Queue page', url: 'https://github.com/rameezk/forge/issues/1158' } });
@@ -227,7 +224,7 @@ test('given a failed run with a diagnosis, when each run is opened under /next, 
   const diagnosing = await pageOf(store, NOW, '/next/runs/diagnosing');
 
   assert.match(textOf(diagnosed), /Diagnosis workload .*Turn 3 npm was missing Suggested fix Add nodejs to the devShell/);
-  assert.deepEqual(linksIn(diagnosed), [['workload', '/next/runs/diagnosing'], ['Turn 3', '/runs/run-01/transcript#event-2']]);
+  assert.deepEqual(linksIn(diagnosed), [['workload', '/next/runs/diagnosing'], ['Turn 3', '/next/runs/run-01/transcript#event-2']]);
   assert.match(diagnosing, /href="\/next\/runs\/run-01"[^>]*data-diagnosis-of>run-01</);
 });
 

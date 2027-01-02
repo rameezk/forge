@@ -6,10 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Store } from '@forge/shared';
 import { appOver } from './fixtures.ts';
-import { textOf } from './html.ts';
-
-const linksIn = (markup: string): [string, string][] =>
-  [...markup.matchAll(/<a\s[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((match) => [textOf(match[2]!), match[1]!]);
+import { linksIn, textOf } from './html.ts';
 
 const elementWith = (body: string, tag: string, attribute: string): string =>
   body.match(new RegExp(`<${tag}[^>]*\\s${attribute}[^>]*>[\\s\\S]*?</${tag}>`))?.[0] ?? '';
