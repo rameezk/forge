@@ -125,3 +125,32 @@ test('given rows that name a pull request, when its number is submitted, then th
   assert.deepEqual(titlesIn(await found(store, '20')), ['Ticket 2']);
   assert.deepEqual(titlesIn(await found(store, '#30')), ['Ticket 3']);
 });
+
+test('given the list grouped by repository or spec, when a term is submitted, then only matching rows are grouped, queued ones included, and a term matching none says so', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1, { title: 'Offline maps' }), ticket(2, { title: 'Route cards', forHuman: true })]);
+  poll(store, 'dotfiles', [ticket(7, { title: 'Offline sync', forHuman: true }), ticket(8, { title: 'Statement import' })]);
+
+  for (const group of ['repository', 'spec']) {
+    const grouped = (term: string) => overviewOf(store, `/next?${new URLSearchParams({ group, find: term })}`);
+
+    assert.deepEqual(titlesIn(await grouped('offline')).toSorted(), ['Offline maps', 'Offline sync']);
+    assert.equal(noMatchOf(await grouped('offline')), '');
+    assert.equal(noMatchOf(await grouped('zebra')), 'Nothing matches “zebra”.');
+  }
+});
+
+const groupByTargetsOf = (body: string): string[] =>
+  [...(body.match(/<nav[^>]*aria-label="Group by"[\s\S]*?<\/nav>/)?.[0] ?? '').matchAll(/href="([^"]*)"/g)].map((match) => match[1]!.replaceAll('&amp;', '&'));
+
+test('given a grouping and a term, when another term is submitted or another grouping followed, then the other of the two is kept', async () => {
+  const store = Store.open(':memory:');
+  poll(store, 'forge', [ticket(1)]);
+
+  const grouped = await overviewOf(store, '/next?group=spec&find=a+%26+b');
+
+  assert.match(findBoxOf(grouped), /<input[^>]*type="hidden"[^>]*name="group"[^>]*value="spec"/);
+  assert.deepEqual(groupByTargetsOf(grouped), ['/next?find=a+%26+b', '/next?group=repository&find=a+%26+b', '/next?group=spec&find=a+%26+b']);
+  assert.doesNotMatch(findBoxOf(await overviewOf(store)), /name="group"/);
+  assert.deepEqual(groupByTargetsOf(await overviewOf(store)), ['/next', '/next?group=repository', '/next?group=spec']);
+});

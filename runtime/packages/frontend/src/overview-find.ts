@@ -1,4 +1,4 @@
-import { ticketKey, type SpecRef } from '@forge/shared';
+import { ticketKey, type Queue, type SpecRef } from '@forge/shared';
 import { runningPullRequestOf, type Board } from './board.ts';
 import type { OverviewList, RowSubject } from './overview-list.ts';
 
@@ -22,6 +22,7 @@ export interface OverviewFind {
   inList: (list: OverviewList) => OverviewList;
   ticket: (ticket: FindableTicket) => boolean;
   running: (work: FindableRunning) => boolean;
+  inQueue: (queue: Queue) => Queue;
 }
 
 const matcherOf = (term: string): ((item: Findable) => boolean) => {
@@ -49,6 +50,8 @@ export const overviewFind = (term: string, board: Board): OverviewFind | null =>
   const matches = matcherOf(term);
   const runningTickets = runningTicketsOf(board);
   const found = <Row extends RowSubject>(rows: Row[]): Row[] => rows.filter(matches);
+  const ticket: OverviewFind['ticket'] = (queued) => matches({ ...queued, spec: queued.parent });
+  const running: OverviewFind['running'] = (work) => [work, ...(runningTickets.get(ticketKey(work.repository, work.number)) ?? [])].some(matches);
   return {
     inList: (list) => ({
       inReview: list.inReview.filter((row) => matches({ ...row, pullRequestNumber: row.pullRequest.number })),
@@ -59,7 +62,13 @@ export const overviewFind = (term: string, board: Board): OverviewFind | null =>
       readyForAgent: found(list.readyForAgent),
       toRefine: found(list.toRefine),
     }),
-    ticket: (ticket) => matches({ ...ticket, spec: ticket.parent }),
-    running: (work) => [work, ...(runningTickets.get(ticketKey(work.repository, work.number)) ?? [])].some(matches),
+    ticket,
+    running,
+    inQueue: (queue) => ({
+      ...queue,
+      running: queue.running.filter(running),
+      entries: queue.entries.filter((entry) => entry.kind !== 'dispatch' || ticket(entry)),
+      held: queue.held.filter((entry) => entry.kind !== 'dispatch' || ticket(entry)),
+    }),
   };
 };
