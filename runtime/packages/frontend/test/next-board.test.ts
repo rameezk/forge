@@ -149,7 +149,7 @@ test('given requests and tickets across two repositories, when both Boards are r
 });
 
 test('given no repository has been polled, when the Board under /next is requested, then it says so', async () => {
-  assert.match(textOf(await boardAt(Store.open(':memory:'), '/next/board')), /Board No managed repositories have been polled yet\./);
+  assert.match(textOf(await boardAt(Store.open(':memory:'), '/next/board')), /Board Group by None Spec No managed repositories have been polled yet\./);
 });
 
 const ICONS = [
@@ -185,7 +185,8 @@ test('given either Board, when its switch and the new menu bar are read, then ea
 
   assert.equal(switchOf(next), '/');
   assert.equal(switchOf(await boardAt(store, '/')), '/next/board');
-  assert.equal(switchOf(await boardAt(store, '/?group=spec')), '/next/board');
+  assert.equal(switchOf(await boardAt(store, '/?group=spec')), '/next/board?group=spec');
+  assert.equal(switchOf(await boardAt(store, '/next/board?group=spec')), '/?group=spec');
   assert.match(next.match(/<nav[^>]*data-menu-bar[\s\S]*?<\/nav>/)![0], /<a href="\/next\/board" aria-current="page"[^>]*>Board<\/a>/);
 });
 
@@ -227,6 +228,54 @@ test('given a card, when the Board under /next is requested, then the link stret
 
   assert.doesNotMatch(card.match(/<a\s[^>]*data-card-link[^>]*>/)![0], /\stitle=/);
   assert.match(card, /<span title="Ticket 5"[^>]*>Ticket 5<\/span>/);
+});
+
+const specRef = (number: number) => ({ number, title: `Spec ${number}`, url: `https://github.com/rameezk/forge/issues/${number}` });
+
+const underSpecs = (): Store => {
+  const store = Store.open(':memory:');
+  store.frontier.replaceFrontier({
+    repository: 'forge',
+    github: 'rameezk/forge',
+    polledAt: NOW,
+    requests: [request(1)],
+    tickets: [ticket(2, { parent: specRef(455) }), ticket(3, { parent: specRef(440), forgeReady: true }), ticket(4, { parent: specRef(440) })],
+    closed: [closed(10, { parent: specRef(440) })],
+  });
+  return store;
+};
+
+const bandsOf = (lane: string) =>
+  lane
+    .split(/(?=<div[^>]*\sdata-spec-band=")/)
+    .slice(1)
+    .map((band) => ({
+      spec: attributeOf(band, 'data-spec-band'),
+      head: textOf(band.match(/<header[^>]*\sdata-band-head[^>]*>[\s\S]*?<\/header>/)?.[0] ?? ''),
+      columns: columnsOf(band).map(([stage, cards]): [string, string[]] => [stage, cards.map((card) => attributeOf(card, 'data-ticket'))]),
+    }));
+
+test('given tickets under two specs and loose ones, when both Boards are requested grouped by Spec, then they gather the same cards under the same specs', async () => {
+  const store = underSpecs();
+
+  const current = bandsOf(lanesIn(await boardAt(store, '/?group=spec'))[0]!);
+  const next = lanesIn(await boardAt(store, '/next/board?group=spec'))[0]!;
+
+  assert.deepEqual(current.map((band) => band.head), ['#440 Spec 440 3 tickets', '#455 Spec 455 1 ticket', 'No spec 1 ticket']);
+  assert.deepEqual(bandsOf(next), current);
+  assert.match(next, /<a href="https:\/\/github\.com\/rameezk\/forge\/issues\/440"[^>]*>#440<\/a>/);
+  assert.doesNotMatch(next, /↳/);
+});
+
+const groupControlOf = (body: string): string[][] =>
+  [...(body.match(/<nav aria-label="Group by"[\s\S]*?<\/nav>/)?.[0] ?? '').matchAll(/<a href="([^"]*)"([^>]*)>([^<]*)<\/a>/g)].map(([, href, attributes, label]) => [label ?? '', href ?? '', /aria-current="true"/.test(attributes ?? '') ? 'current' : '']);
+
+test('given the Board under /next, when it is opened with each grouping, then the control marks the one in the address and an unknown one draws no bands', async () => {
+  const store = underSpecs();
+
+  assert.deepEqual(groupControlOf(await boardAt(store, '/next/board')), [['None', '/next/board', 'current'], ['Spec', '/next/board?group=spec', '']]);
+  assert.deepEqual(groupControlOf(await boardAt(store, '/next/board?group=spec')), [['None', '/next/board', ''], ['Spec', '/next/board?group=spec', 'current']]);
+  assert.doesNotMatch(await boardAt(store, '/next/board?group=bogus'), /data-spec-band/);
 });
 
 const doneColumn = async (closedTickets: ClosedTicket[]): Promise<string> => {
