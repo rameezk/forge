@@ -115,7 +115,7 @@ const renderTiles = (page: RunPage): Html => {
   const absent = run.endTime === null ? pending : notRecorded;
   const average = figures === null ? null : averageCpusBusy(run, figures);
   const { counters, maxCostUsd, timeoutSeconds } = run;
-  return html`<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:last-child]:col-span-2 lg:grid-cols-20 lg:*:col-span-4 lg:[&>:nth-child(n+6)]:col-span-5" data-tiles>
+  return html`<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:last-child]:col-span-2 lg:max-ultrawide:grid-cols-20 lg:max-ultrawide:*:col-span-4 lg:max-ultrawide:[&>:nth-child(n+6)]:col-span-5" data-tiles>
     ${renderTile('cost', 'Cost', renderRunCost(page.run, page.unbillable), renderListPrice(page), maxCostUsd === null ? '' : renderMeter('cost', 'Cost', `${formatBudget(maxCostUsd)} budget`, budgetUse))}
     ${renderTile('duration', 'Duration', renderDurationValue(run), run.endTime === null || timeoutSeconds === null ? '' : `timeout ${formatSpan(timeoutSeconds)}`, timeoutSeconds === null ? '' : renderMeter('duration', 'Duration', `${formatSpan(timeoutSeconds)} timeout`, timeoutUse))}
     ${renderTile('peak-memory', 'Peak memory', figures === null ? absent : formatMemory(figures.peakMemoryBytes))}

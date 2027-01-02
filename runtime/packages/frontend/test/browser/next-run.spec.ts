@@ -60,9 +60,24 @@ test('given a phone, when a run with meters is opened under /next, then the mete
   expect(await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 });
 
-for (const viewport of [{ width: 1024, height: 768 }, { width: 1728, height: 1000 }, { width: 3840, height: 1500 }]) {
-  test(`given a screen ${viewport.width}px wide, when a run with figures is opened under /next, then memory, CPU and killed commands sit beside cost and duration, above the other figures`, async ({ dashboard, page }) => {
-    await page.setViewportSize(viewport);
+const FIVE_ACROSS = [
+  ['cost', 'duration', 'peak-memory', 'cpus-busy', 'killed-commands'],
+  ['tokens', 'cache-hit', 'tool-calls', 'pull-request'],
+];
+
+const THREE_ACROSS = [
+  ['cost', 'duration', 'peak-memory'],
+  ['cpus-busy', 'killed-commands', 'tokens'],
+  ['cache-hit', 'tool-calls', 'pull-request'],
+];
+
+for (const { width, height, across, expected } of [
+  { width: 1024, height: 768, across: 'five', expected: FIVE_ACROSS },
+  { width: 1728, height: 1000, across: 'five', expected: FIVE_ACROSS },
+  { width: 3840, height: 1500, across: 'three', expected: THREE_ACROSS },
+]) {
+  test(`given a screen ${width}px wide, when a run with figures is opened under /next, then its figures run ${across} across with memory, CPU and killed commands following cost and duration`, async ({ dashboard, page }) => {
+    await page.setViewportSize({ width, height });
     dashboard.store.runs.insertRun(run);
     dashboard.store.runs.recordFigures('run-01', { memoryBytes: 1.5 * 1024 ** 3, cpuTimeUsec: 100_000_000, killedCommands: 1 });
 
@@ -74,10 +89,7 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1728, height: 100
     const rows = [...new Set(boxes.map(({ top }) => top))]
       .sort((first, second) => first - second)
       .map((top) => boxes.filter((box) => box.top === top).sort((first, second) => first.left - second.left).map(({ name }) => name));
-    expect(rows).toEqual([
-      ['cost', 'duration', 'peak-memory', 'cpus-busy', 'killed-commands'],
-      ['tokens', 'cache-hit', 'tool-calls', 'pull-request'],
-    ]);
+    expect(rows).toEqual(expected);
     expect(await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
   });
 }
