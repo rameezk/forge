@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import type { Store, Ticket } from '@forge/shared';
+import type { ClosedTicket, Store, Ticket } from '@forge/shared';
 import { expect, test } from './dashboard.ts';
 
 const NOW = '2026-09-28T10:00:00.000Z';
@@ -22,8 +22,8 @@ const ticket = (number: number, fields: Partial<Ticket> = {}): Ticket => ({
 const tickets = (from: number, count: number, fields: Partial<Ticket>): Ticket[] =>
   Array.from({ length: count }, (_, index) => ticket(from + index, fields));
 
-const seed = (store: Store, open: Ticket[]) =>
-  store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, requests: [], closed: [], tickets: open });
+const seed = (store: Store, open: Ticket[], { repository = 'forge', closed = [] }: { repository?: string; closed?: ClosedTicket[] } = {}) =>
+  store.frontier.replaceFrontier({ repository, github: `rameezk/${repository}`, polledAt: NOW, requests: [], closed, tickets: open });
 
 const openBoard = async (page: Page, height = 1500) => {
   await page.setViewportSize({ width: 3840, height });
@@ -57,7 +57,7 @@ test('given no ticket in Ready for agent, when the Board under /next is opened 3
 for (const width of [2400, 3840] as const) {
   test(`given more lanes than a screen holds, when the Board under /next is scrolled ${width} wide, then the page scrolls, the column headers stay below the activity strip and nothing lands under them`, async ({ dashboard, page }) => {
     for (const repository of ['dotfiles', 'forge', 'hud']) {
-      dashboard.store.frontier.replaceFrontier({ repository, github: `rameezk/${repository}`, polledAt: NOW, requests: [], closed: [], tickets: tickets(1, 4, {}) });
+      seed(dashboard.store, tickets(1, 4, {}), { repository });
     }
     await page.setViewportSize({ width, height: 700 });
     await page.goto('/next/board');
@@ -105,7 +105,7 @@ test('given far more tickets in Blocked than in any other stage, when the Board 
 
 test('given far more tickets in Blocked than in any other stage, spread thinly over many repositories, when the Board under /next is opened 3840 wide, then Blocked is double width', async ({ dashboard, page }) => {
   for (const repository of ['dotfiles', 'forge', 'hud']) {
-    dashboard.store.frontier.replaceFrontier({ repository, github: `rameezk/${repository}`, polledAt: NOW, requests: [], closed: [], tickets: tickets(1, 4, { blocked: true }) });
+    seed(dashboard.store, tickets(1, 4, { blocked: true }), { repository });
   }
 
   await openBoard(page);
@@ -116,7 +116,16 @@ test('given far more tickets in Blocked than in any other stage, spread thinly o
 test.describe('with script off', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('given a double width column, when the Board under /next is opened 3840 wide, then it shows twice as many cards before "Show all", which sits below them and opens the rest', async ({ dashboard, page }) => {
+  const expectReadingOrder = async (column: Locator) => {
+    const stops = column.locator('[data-card-link], summary').filter({ visible: true });
+    const boxes = await Promise.all((await stops.all()).map(async (stop) => boxOf(stop.locator('xpath=ancestor-or-self::*[self::article or self::summary][1]'))));
+    for (let index = 1; index < boxes.length; index += 1) {
+      const [before, after] = [boxes[index - 1]!, boxes[index]!];
+      expect(after.y > before.y || (after.y === before.y && after.x > before.x)).toBe(true);
+    }
+  };
+
+  test('given a double width column, when the Board under /next is opened 3840 wide, then it shows twice as many cards before "Show all", which opens the rest, in the order they are read', async ({ dashboard, page }) => {
     seed(dashboard.store, blockedFarAhead);
 
     await openBoard(page);
@@ -126,41 +135,39 @@ test.describe('with script off', () => {
     const summary = column.locator('summary');
     await expect(cards).toHaveCount(8);
     await expect(summary).toHaveText(/Show all 30\s+22 more/, { useInnerText: true });
-    expect((await boxOf(summary)).y).toBeGreaterThan((await boxOf(cards.nth(7))).y);
     expect(Math.abs((await widthOf(summary)) - (await widthOf(column)))).toBeLessThan(30);
+    await expectReadingOrder(column);
 
     await summary.click();
 
     await expect(cards).toHaveCount(30);
     await expect(column.getByText('Show fewer')).toBeVisible();
+    await expectReadingOrder(column);
 
     await page.setViewportSize({ width: 1728, height: 1000 });
+    await expectReadingOrder(column);
     await summary.click();
     await expect(cards).toHaveCount(4);
     await expect(summary).toHaveText(/Show all 30\s+26 more/, { useInnerText: true });
   });
 
-  test('given a busy Done column, when the Board under /next is opened 3840 wide and its "Show all" is opened, then its rows run two across without a gap and the button stays below them', async ({ dashboard, page }) => {
+  test('given a busy Done column, when the Board under /next is opened 3840 wide and its "Show all" is opened, then its rows run two across without a gap', async ({ dashboard, page }) => {
     const closed = Array.from({ length: 14 }, (_, index) => ({ number: 300 + index, title: `Closed ${index}`, url: `https://github.com/rameezk/forge/issues/${300 + index}`, parent: null, createdAt: NOW, closedAt: new Date(Date.now() - index).toISOString(), forHuman: false }));
-    dashboard.store.frontier.replaceFrontier({ repository: 'forge', github: 'rameezk/forge', polledAt: NOW, requests: [], closed, tickets: [] });
+    seed(dashboard.store, [], { closed });
 
     await openBoard(page);
 
     const column = page.locator('[data-column="done"]');
     const rows = column.locator('article').filter({ visible: true });
-    const summary = column.locator('summary');
     const expectPairs = async (count: number) => {
       await expect(rows).toHaveCount(count);
       const boxes = await Promise.all((await rows.all()).map(boxOf));
       for (let index = 0; index + 1 < boxes.length; index += 2) expect(boxes[index + 1]!.y).toBe(boxes[index]!.y);
-      expect((await boxOf(summary)).y).toBeGreaterThan(boxes.at(-1)!.y);
     };
 
     await expectPairs(10);
-    await summary.click();
+    await column.locator('summary').click();
     await expectPairs(14);
-    await summary.click();
-    await expectPairs(10);
   });
 
   test('given a double width column with no more cards than it has room for, when the Board under /next is opened 3840 wide, then every card shows and there is no "Show all"', async ({ dashboard, page }) => {

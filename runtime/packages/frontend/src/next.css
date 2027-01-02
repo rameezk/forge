@@ -27,6 +27,7 @@
   --spacing-rail: 13.5rem;
   --spacing-strip: 3.875rem;
   --spacing-rail-foot: 11rem;
+  --spacing-board-head: 5rem;
 }
 @layer base {
   html {
