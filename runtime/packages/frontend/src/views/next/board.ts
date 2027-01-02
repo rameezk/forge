@@ -2,8 +2,8 @@ import { GATE_LABELS, isGithubRepository, isGithubUrl, isInRepository, notGraded
 import { html, raw } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import { laneId } from '../../attention.ts';
-import { AUTO_MERGED_TITLE, AWAITING_REDISPATCH_TITLE, BOARD_STAGES, cardDestination, HOLD_TITLE, PAUSED_TITLE, REVIEW_HELD_TITLE, SAMPLED_TITLE, type CardDestination } from '../../board-card.ts';
-import { STAGES, type Board, type BoardCard, type BoardLane, type CardUrgency, type Stage } from '../../board.ts';
+import { AUTO_MERGED_TITLE, AWAITING_REDISPATCH_TITLE, BOARD_GROUPINGS, BOARD_STAGES, boardGroupingOf, boardGroupingQuery, cardDestination, HOLD_TITLE, PAUSED_TITLE, REVIEW_HELD_TITLE, SAMPLED_TITLE, type CardDestination } from '../../board-card.ts';
+import { STAGES, type Board, type BoardCard, type BoardLane, type BoardStages, type CardUrgency, type SpecBand, type Stage } from '../../board.ts';
 import type { Activity, NextDisplay } from '../../display.ts';
 import { dayOf, formatDayHeading } from '../../days.ts';
 import { formatClock, formatDate, formatElapsed, formatStarted } from '../../format.ts';
@@ -11,6 +11,7 @@ import { detailSuffix, failedTicketText, repeatedStart } from '../../outcome.ts'
 import { runnerUpOf, type PullRequestRisk } from '../../pull-request-review.ts';
 import { isHeldByReviewLimit, reviewFull, reviewTaken, type ReviewSlots } from '../../review-limit.ts';
 import { NOT_GRADED_TEXT } from '../../run-wording.ts';
+import { renderGroupBy } from './group-by.ts';
 import { personIcon } from './icons.ts';
 import { renderPlaces, renderSlots, reviewBreakdown, runningLimitState } from './limits.ts';
 import { nextLayout } from './layout.ts';
@@ -27,6 +28,7 @@ interface CardContext extends ViewClock {
   github: string;
   repository: string;
   reviewFull: boolean;
+  grouped: boolean;
 }
 
 const LINK = 'rounded-sm underline decoration-line-strong underline-offset-3 hover:decoration-fg';
@@ -152,7 +154,7 @@ const renderDetails = (card: OpenCard, { github, timeZone, now }: CardContext): 
 
 const STRETCHED = "after:absolute after:inset-0 after:rounded-[10px] after:content-['']";
 
-const TITLE = 'line-clamp-4 text-sm leading-5 font-semibold wrap-anywhere lg:text-[12.5px] lg:leading-[18px]';
+const TITLE = 'line-clamp-4 text-sm leading-5 font-semibold wrap-anywhere lg:text-[12.5px] lg:leading-[18px] ultrawide:text-[13.5px] ultrawide:leading-5';
 
 const SHELL = 'relative isolate flex min-w-0 flex-col [&_a:not([data-card-link])]:relative [&_a:not([data-card-link])]:z-10';
 
@@ -179,11 +181,12 @@ const renderSpecLine = ({ number, title, url }: SpecRef): Html =>
 const renderReferences = ({ ticket, attempted }: BoardCard, { repository }: CardContext): Html =>
   html`${linked(ticket.url, `#${ticket.number}`, '', `${LINK} text-fg tabular-nums`)} ${attempted ? html`<a href="/tickets/${encodeURIComponent(repository)}/${ticket.number}" data-attempts class="${LINK}">attempts</a>` : ''}`;
 
-const DONE_TITLE = 'line-clamp-4 text-[13.5px] leading-[19px] wrap-anywhere lg:line-clamp-2 lg:text-[12.5px] lg:leading-[18px]';
+const DONE_TITLE = 'line-clamp-4 text-[13.5px] leading-[19px] wrap-anywhere lg:line-clamp-2 lg:text-[12.5px] lg:leading-[18px] ultrawide:line-clamp-4 ultrawide:text-[13px] ultrawide:leading-[19px]';
 
 const renderDoneRow = (card: BoardCard & { stage: 'done' }, context: CardContext): Html => {
   const { ticket } = card;
-  const { closedAt, parent } = ticket;
+  const { closedAt } = ticket;
+  const parent = context.grouped ? null : ticket.parent;
   return html`<article data-ticket="${ticket.number}" class="${SHELL} gap-0.5 rounded-sm px-0.5 py-px has-[[data-card-link]:hover]:bg-raised">
     ${renderHeadline(ticket.title, cardDestination(card), DONE_TITLE)}
     <p class="${LINE}">${renderDoneOutcome(card)} ${timestamp(closedAt, formatClock(closedAt, context.timeZone))} ${ticket.forHuman ? personIcon('size-3 text-person', 'Built by a person') : ''} ${renderReferences(card, context)}</p>
@@ -193,7 +196,7 @@ const renderDoneRow = (card: BoardCard & { stage: 'done' }, context: CardContext
 
 const renderCard = (card: OpenCard, context: CardContext): Html => {
   const { ticket } = card;
-  const parent = card.stage === 'to-refine' ? null : card.ticket.parent;
+  const parent = context.grouped || card.stage === 'to-refine' ? null : card.ticket.parent;
   const assignees = 'assignees' in ticket ? ticket.assignees : [];
   return html`<article data-ticket="${ticket.number}" class="${SHELL} gap-1.5 rounded-[10px] border border-line bg-surface px-3 py-2.5 has-[[data-card-link]:hover]:border-line-strong lg:px-2.5 lg:max-xl:px-1.5">
     ${renderHeadline(ticket.title, cardDestination(card))}
@@ -204,12 +207,32 @@ const renderCard = (card: OpenCard, context: CardContext): Html => {
   </article>`;
 };
 
-const GRID = 'lg:grid lg:grid-cols-[var(--board-columns)] ultrawide:grid-cols-[repeat(9,minmax(0,1fr))]';
+const TWO_ACROSS = 'ultrawide:grid ultrawide:grid-cols-2 ultrawide:items-start';
+
+const GRID = 'lg:grid lg:grid-cols-[var(--board-columns)] ultrawide:grid-cols-[var(--board-wide-columns)]';
 
 const STRIP_WIDTH = '2.75rem';
 
 const boardColumns = (totals: Board['totals']): string =>
   STAGES.map((stage) => (totals[stage] === 0 ? STRIP_WIDTH : 'minmax(0,1fr)')).join(' ');
+
+const SHOWN_CARDS = 4;
+
+const SHOWN_DONE_ROWS = 5;
+
+const shownAtOnce = (stage: Stage): number => (stage === 'done' ? SHOWN_DONE_ROWS : SHOWN_CARDS);
+
+const BUSY_STAGES = 3;
+
+const busyStages = ({ totals }: Board): Set<Stage> =>
+  new Set(
+    STAGES.filter((stage) => totals[stage] > shownAtOnce(stage))
+      .sort((one, other) => totals[other] - totals[one])
+      .slice(0, BUSY_STAGES),
+  );
+
+const wideColumns = (busy: Set<Stage>): string =>
+  STAGES.map((stage) => (busy.has(stage) ? 'minmax(0,2fr)' : 'minmax(0,1fr)')).join(' ');
 
 const stageMark = (stage: Stage): Html | '' => {
   const icon = stageIcon(stage);
@@ -236,26 +259,32 @@ type HeaderLimits = Partial<Record<Stage, Html | undefined>>;
 
 const headerLimits = (activity: Activity): HeaderLimits => ({ running: renderRunningLimit(activity), 'in-review': renderReviewLimit(activity.review) });
 
-const renderStageHead = (stage: Stage, count: number, limit: Html | undefined): Html => {
+const renderStageHead = (stage: Stage, count: number, limit: Html | undefined, grouped: boolean): Html => {
   const { title, subtitle, hint } = BOARD_STAGES[stage];
   return html`<header data-stage-header class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-y border-line bg-raised px-3.5 py-2 lg:hidden">
     ${stageMark(stage)}<h3 class="m-0 text-[13px] font-bold">${title}</h3> <span class="ml-auto font-bold tabular-nums">${count}</span>
-    ${limit === undefined ? html`<span title="${hint ?? subtitle}" class="basis-full ${MUTED}">${subtitle}</span>` : html`<span class="basis-full">${limit}</span>`}
+    ${limit !== undefined ? html`<span class="basis-full">${limit}</span>` : grouped ? '' : html`<span title="${hint ?? subtitle}" class="basis-full ${MUTED}">${subtitle}</span>`}
   </header>`;
 };
 
-const SHOWN_CARDS = 4;
+const renderHiddenCount = (hidden: number, wideHidden: number | null): Html | string =>
+  wideHidden === null ? `${hidden} more` : html`<span class="ultrawide:hidden">${hidden}</span><span class="hidden ultrawide:inline">${wideHidden}</span> more`;
 
-const renderFold = (total: number, hidden: number, rest: Html[]): Html =>
-  html`<details class="group/more">
-    <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-[10px] border border-dashed border-line-strong px-2.5 py-1 text-xs hover:bg-raised lg:min-h-8 [&::-webkit-details-marker]:hidden"><span class="font-semibold group-open/more:hidden">Show all ${total}</span> <span class="hidden font-semibold group-open/more:inline">Show fewer</span> <span class="text-muted group-open/more:hidden">${hidden} more</span></summary>
-    <div class="flex flex-col gap-2 pt-2">${rest}</div>
+const renderSpill = (item: Html): Html => html`<div class="hidden group-has-[details[open]]/cards:contents ultrawide:contents">${item}</div>`;
+
+const renderFold = (cards: Html[], shown: number, busy: boolean): Html[] => {
+  const spill = busy ? cards.slice(shown, 2 * shown) : [];
+  const rest = cards.slice(shown + spill.length);
+  const wideHidden = busy ? rest.length : null;
+  const fold = html`<details class="group/more${busy ? ' ultrawide:col-span-full' : ''}${wideHidden === 0 ? ' ultrawide:hidden' : ''}">
+    <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-[10px] border border-dashed border-line-strong px-2.5 py-1 text-xs hover:bg-raised lg:min-h-8 [&::-webkit-details-marker]:hidden"><span class="font-semibold group-open/more:hidden">Show all ${cards.length}</span> <span class="hidden font-semibold group-open/more:inline">Show fewer</span> <span class="text-muted group-open/more:hidden">${renderHiddenCount(cards.length - shown, wideHidden)}</span></summary>
+    <div class="flex flex-col gap-2 pt-2${busy ? ` ${TWO_ACROSS}` : ''}">${rest}</div>
   </details>`;
-
-const SHOWN_DONE_ROWS = 5;
+  return [...cards.slice(0, shown), ...spill.map(renderSpill), fold];
+};
 
 const renderDayLabel = (day: string, today: string): Html =>
-  html`<h4 data-done-day="${day}" class="m-0 px-0.5 pt-1 text-xs font-bold text-muted">${formatDayHeading(day, today)}</h4>`;
+  html`<h4 data-done-day="${day}" class="m-0 px-0.5 pt-1 ultrawide:col-span-full text-xs font-bold text-muted">${formatDayHeading(day, today)}</h4>`;
 
 const renderDoneRows = (cards: BoardCard[], context: CardContext): Html[] => {
   const today = dayOf(context.now.getTime(), context.timeZone);
@@ -269,23 +298,35 @@ const renderDoneRows = (cards: BoardCard[], context: CardContext): Html[] => {
   });
 };
 
-const renderColumnCards = (stage: Stage, cards: BoardCard[], context: CardContext): Html[] => {
-  const [rendered, shown] = stage === 'done'
-    ? [renderDoneRows(cards, context), SHOWN_DONE_ROWS]
-    : [cards.flatMap((card) => (card.stage === 'done' ? [] : [renderCard(card, context)])), SHOWN_CARDS];
+const renderColumnCards = (stage: Stage, cards: BoardCard[], context: CardContext, busy: boolean): Html[] => {
+  const rendered = stage === 'done'
+    ? renderDoneRows(cards, context)
+    : cards.flatMap((card) => (card.stage === 'done' ? [] : [renderCard(card, context)]));
+  const shown = shownAtOnce(stage);
   if (rendered.length <= shown) return rendered;
-  const rest = rendered.slice(shown);
-  return [...rendered.slice(0, shown), renderFold(rendered.length, rest.length, rest)];
+  return renderFold(rendered, shown, busy);
 };
 
 const renderStripName = (stage: Stage): Html =>
   html`<span data-stage-strip aria-hidden="true" class="hidden self-center pt-2.5 pb-2.5 text-xs whitespace-nowrap text-muted [writing-mode:vertical-rl] lg:max-ultrawide:block">${BOARD_STAGES[stage].title}</span>`;
 
-const renderLaneStages = (lane: BoardLane, context: CardContext, limits: HeaderLimits, totals: Board['totals']): Html =>
-  html`<div class="${GRID} group-data-[collapsed]/lane:hidden">${STAGES.map((stage) => {
-    const cards = lane.stages[stage];
-    return html`<div data-column="${stage}" class="flex min-w-0 flex-col border-line lg:border-l lg:first:border-l-0${cards.length === 0 ? ' max-lg:hidden' : ''}">${renderStageHead(stage, cards.length, limits[stage])}${totals[stage] === 0 ? renderStripName(stage) : ''}<div class="flex flex-col gap-2 p-3 lg:p-2 lg:max-xl:px-1${totals[stage] === 0 ? ' lg:max-ultrawide:hidden' : ''}">${renderColumnCards(stage, cards, context)}</div></div>`;
+const renderStages = (stages: BoardStages, context: CardContext, limits: HeaderLimits, totals: Board['totals'], busy: Set<Stage>): Html =>
+  html`<div class="${GRID}">${STAGES.map((stage) => {
+    const cards = stages[stage];
+    return html`<div data-column="${stage}" class="flex min-w-0 flex-col border-line lg:border-l lg:first:border-l-0${cards.length === 0 ? ' max-lg:hidden' : ''}">${renderStageHead(stage, cards.length, limits[stage], context.grouped)}${totals[stage] === 0 ? renderStripName(stage) : ''}<div class="group/cards flex flex-col gap-2 p-3 lg:p-2 lg:max-xl:px-1 ultrawide:p-2.5${totals[stage] === 0 ? ' lg:max-ultrawide:hidden' : ''}${busy.has(stage) ? ` ${TWO_ACROSS}` : ''}">${renderColumnCards(stage, cards, context, busy.has(stage))}</div></div>`;
   })}</div>`;
+
+const renderBand = ({ spec, stages, count }: SpecBand, context: CardContext, limits: HeaderLimits, totals: Board['totals'], busy: Set<Stage>): Html =>
+  html`<div id="${laneId(context.repository)}-spec-${spec === null ? 'none' : spec.number}" data-spec-band="${spec === null ? 'none' : spec.number}" class="ultrawide:scroll-mt-board-head">
+    <header data-band-head class="border-t border-dashed border-line-strong px-3.5 py-2 text-[13px] leading-5 wrap-anywhere">
+      ${spec === null ? html`<span class="mr-1.5 font-bold text-muted">No spec</span>` : html`<span class="mr-1 tabular-nums">${linked(spec.url, `#${spec.number}`, '', LINK)}</span> <span class="mr-1.5 font-bold">${spec.title}</span>`}
+      <span class="${MUTED} whitespace-nowrap tabular-nums">${count} ${count === 1 ? 'ticket' : 'tickets'}</span>
+    </header>
+    ${renderStages(stages, context, limits, totals, busy)}
+  </div>`;
+
+const renderLaneBody = (lane: BoardLane, context: CardContext, limits: HeaderLimits, totals: Board['totals'], busy: Set<Stage>): Html =>
+  html`<div class="group-data-[collapsed]/lane:hidden">${context.grouped ? lane.specBands.map((band) => renderBand(band, context, limits, totals, busy)) : renderStages(lane.stages, context, limits, totals, busy)}</div>`;
 
 const renderLaneCounts = ({ stages }: BoardLane): Html => {
   const populated = STAGES.filter((stage) => stages[stage].length > 0);
@@ -298,10 +339,12 @@ const renderLaneCounts = ({ stages }: BoardLane): Html => {
 
 const CALLOUT = 'm-0 mx-3.5 mb-2 rounded-lg bg-problem-soft px-2.5 py-2 text-xs break-words';
 
-const renderLane = (lane: BoardLane, clock: ViewClock, full: boolean, limits: HeaderLimits, totals: Board['totals']): Html => {
+type BoardContext = Omit<CardContext, 'github' | 'repository'>;
+
+const renderLane = (lane: BoardLane, shared: BoardContext, limits: HeaderLimits, totals: Board['totals'], busy: Set<Stage>): Html => {
   const empty = STAGES.every((stage) => lane.stages[stage].length === 0);
-  const { timeZone } = clock;
-  return html`<section id="${laneId(lane.repository)}" data-repository="${lane.repository}"${empty ? raw(' data-empty data-collapsed') : ''}${lane.lastError === null ? '' : raw(' data-stale')} class="group/lane border-t border-line first:border-t-0">
+  const { timeZone } = shared;
+  return html`<section id="${laneId(lane.repository)}" data-repository="${lane.repository}"${empty ? raw(' data-empty data-collapsed') : ''}${lane.lastError === null ? '' : raw(' data-stale')} class="group/lane border-t border-line first:border-t-0 ultrawide:scroll-mt-board-head">
     <div class="bg-surface flow-root">
       <header data-lane-toggle role="button" tabindex="0" aria-expanded="${empty ? 'false' : 'true'}" class="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2 hover:bg-raised">
         <span data-lane-chevron aria-hidden="true" class="inline-block w-3 shrink-0 rotate-90 text-center text-[0.6rem] text-muted group-data-[collapsed]/lane:rotate-0">▶</span>
@@ -313,44 +356,51 @@ const renderLane = (lane: BoardLane, clock: ViewClock, full: boolean, limits: He
       ${lane.lastError === null ? '' : html`<p data-poll-error class="${CALLOUT}">Last poll failed ${timestamp(lane.lastError.failedAt, formatStarted(lane.lastError.failedAt, timeZone))}: ${lane.lastError.message}</p>`}
       ${lane.branchRules === null || lane.branchRules.length === 0 ? '' : html`<p data-branch-rules class="${CALLOUT}">No new work starts here until a sync finds its default branch rules passing: ${lane.branchRules.join('; ')}</p>`}
     </div>
-    ${renderLaneStages(lane, { ...clock, github: lane.github, repository: lane.repository, reviewFull: full }, limits, totals)}
+    ${renderLaneBody(lane, { ...shared, github: lane.github, repository: lane.repository }, limits, totals, busy)}
   </section>`;
 };
 
 const renderColumnHeader = (stage: Stage, count: number, limit: Html | undefined): Html => {
   const { title, subtitle, hint } = BOARD_STAGES[stage];
   const vacant = count === 0;
-  return html`<div data-column-header="${stage}"${vacant ? html` data-vacant title="${title}: none"` : ''} class="group/head flex min-w-0 flex-col gap-0.5 border-l border-line px-2 py-2 first:border-l-0 lg:max-ultrawide:data-vacant:items-center lg:max-ultrawide:data-vacant:px-0">
+  return html`<div data-column-header="${stage}"${vacant ? html` data-vacant title="${title}: none"` : ''} class="group/head flex min-w-0 flex-col gap-0.5 border-l border-line px-2 py-2 ultrawide:px-3 ultrawide:pt-2.5 first:border-l-0 lg:max-ultrawide:data-vacant:items-center lg:max-ultrawide:data-vacant:px-0">
       <span class="flex flex-wrap items-start gap-x-1.5 text-[12.5px] leading-[18px] font-bold lg:max-ultrawide:group-data-vacant/head:flex-col lg:max-ultrawide:group-data-vacant/head:items-center">${stageMark(stage)}<span data-column-title class="min-w-0 wrap-anywhere lg:max-ultrawide:group-data-vacant/head:sr-only">${title}</span> <span data-column-total class="ml-auto tabular-nums lg:max-ultrawide:group-data-vacant/head:ml-0 lg:max-ultrawide:group-data-vacant/head:text-muted">${count}</span></span>
       ${limit ?? html`<span data-column-subtitle title="${hint ?? subtitle}" class="${MUTED} wrap-anywhere lg:max-ultrawide:group-data-vacant/head:hidden">${subtitle}</span>`}
     </div>`;
 };
 
 const renderColumnHeaders = (totals: Board['totals'], limits: HeaderLimits): Html =>
-  html`<div class="sticky top-0 z-20 hidden border-b border-line-strong bg-surface ${GRID}">${STAGES.map((stage) => renderColumnHeader(stage, totals[stage], limits[stage]))}</div>`;
+  html`<div class="sticky top-0 z-[5] ultrawide:top-strip hidden border-b border-line-strong bg-surface ${GRID}">${STAGES.map((stage) => renderColumnHeader(stage, totals[stage], limits[stage]))}</div>`;
 
 export interface NextBoard {
   display: NextDisplay;
   board: Board;
   now: Date;
+  group: string | undefined;
 }
 
-export const nextBoardPage = ({ display, board: { lanes, totals }, now }: NextBoard): Html => {
-  const clock = { timeZone: display.timeZone, now };
-  const full = reviewFull(display.activity.review);
+export const nextBoardPage = ({ display, board, now, group }: NextBoard): Html => {
+  const { lanes, totals } = board;
+  const busy = busyStages(board);
   const limits = headerLimits(display.activity);
+  const grouping = boardGroupingOf(group);
+  const context: BoardContext = { timeZone: display.timeZone, now, reviewFull: reviewFull(display.activity.review), grouped: grouping === 'spec' };
+  const choices = BOARD_GROUPINGS.map(({ value, label }) => ({ label, href: `/next/board${boardGroupingQuery(value)}`, current: value === grouping }));
   return nextLayout(
     'Board',
     'board',
-    '/',
+    `/${boardGroupingQuery(grouping)}`,
     display,
-    html`<h1 class="m-0 mb-4 text-[22px] leading-7 font-extrabold tracking-tight lg:text-[23px] lg:leading-[30px]">Board</h1>
+    html`<div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <h1 class="m-0 text-[22px] leading-7 font-extrabold tracking-tight lg:text-[23px] lg:leading-[30px]">Board</h1>
+        ${renderGroupBy(choices)}
+      </div>
       ${lanes.length === 0
         ? html`<p class="m-0 text-muted">No managed repositories have been polled yet.</p>`
-        : html`<div data-board style="--board-columns:${boardColumns(totals)}" class="overflow-clip rounded-xl border border-line bg-bg lg:min-h-80 lg:flex-1 lg:overflow-y-auto lg:scroll-pt-28">
+        : html`<div data-board style="--board-columns:${boardColumns(totals)};--board-wide-columns:${wideColumns(busy)}" class="overflow-clip rounded-xl border border-line bg-bg ultrawide:[&_:is(a,summary,[tabindex])]:scroll-mt-board-head lg:max-ultrawide:min-h-80 lg:max-ultrawide:flex-1 lg:max-ultrawide:overflow-y-auto lg:max-ultrawide:scroll-pt-28">
             ${renderColumnHeaders(totals, limits)}
-            ${lanes.map((lane) => renderLane(lane, clock, full, limits, totals))}
+            ${lanes.map((lane) => renderLane(lane, context, limits, totals, busy))}
           </div>`}`,
-    { fits: 'lg' },
+    { fits: 'laptop' },
   );
 };

@@ -9,7 +9,7 @@ import { readOverviewList } from '../../overview-list.ts';
 import type { WhoActs } from '../../who-acts.ts';
 import { renderFind, renderNoMatch } from './find.ts';
 import { nextLayout } from './layout.ts';
-import { renderGroupBy } from './group-by.ts';
+import { renderGroupBy, type GroupChoice } from './group-by.ts';
 import { renderGroupedList, renderList } from './list.ts';
 import { renderMatrix } from './matrix.ts';
 import { renderListPane, renderSummaryPane, renderTicketsPane } from './panes.ts';
@@ -27,6 +27,23 @@ export interface Overview {
   find: string;
   grouping: Grouping;
 }
+
+const GROUPINGS: readonly { value: Grouping; label: string }[] = [
+  { value: 'stage', label: 'Stage' },
+  { value: 'repository', label: 'Repository' },
+  { value: 'spec', label: 'Spec' },
+];
+
+const groupingHref = (grouping: Grouping, term: string): string => {
+  const params = new URLSearchParams();
+  if (grouping !== 'stage') params.set('group', grouping);
+  if (term !== '') params.set('find', term);
+  const query = params.toString();
+  return query === '' ? '/next' : `/next?${query}`;
+};
+
+const groupChoices = (current: Grouping, term: string): GroupChoice[] =>
+  GROUPINGS.map(({ value, label }) => ({ label, href: groupingHref(value, term), current: value === current }));
 
 export const overviewPage = ({ display, board, whoActs, landed, queue, runningLimit, now, find, grouping }: Overview) => {
   const { needsAPerson } = whoActs.counts;
@@ -57,7 +74,7 @@ export const overviewPage = ({ display, board, whoActs, landed, queue, runningLi
           ${renderSummary(board, whoActs, landed, runningLimit, narrowed === null && grouping === 'stage' ? '' : '/next')}
           ${renderMatrix(board, clock)}
           ${renderFind(term, grouping)}
-          <div class="ultrawide:-order-1">${renderGroupBy(grouping, term)}</div>`,
+          <div class="ultrawide:-order-1">${renderGroupBy(groupChoices(grouping, term))}</div>`,
       )}
       ${nothingMatches ? renderTicketsPane(renderNoMatch(term)) : groups === null ? renderStagePanes() : renderTicketsPane(renderGroupedList(groups, clock))}
     </div></div>`,
