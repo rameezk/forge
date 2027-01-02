@@ -21,6 +21,9 @@ export const tickIcon = (classes: string): Html =>
 export const lockIcon = (classes: string): Html =>
   html`<svg data-icon="lock" viewBox="0 0 16 16" aria-hidden="true" class="${classes} fill-none stroke-current stroke-[1.6]"><rect x="3" y="7" width="10" height="6.5" rx="1.5" /><path d="M5.5 7 V5 a2.5 2.5 0 0 1 5 0 V7" /></svg>`;
 
+export const searchIcon = (classes: string): Html =>
+  html`<svg data-icon="search" viewBox="0 0 16 16" aria-hidden="true" class="${classes} fill-none stroke-current stroke-[1.6]" stroke-linecap="round"><circle cx="7" cy="7" r="4.2" /><path d="M10.2 10.2 L13.5 13.5" /></svg>`;
+
 const SMALL_ICON = 'size-[52%]';
 
 export const PERSON_ICON = personIcon(SMALL_ICON);
