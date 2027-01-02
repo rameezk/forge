@@ -240,3 +240,20 @@ for (const start of [1728, 3840]) {
     await expect(trace).not.toHaveAttribute('open');
   });
 }
+
+test('given a trace the operator opened on a laptop, when the screen is widened and narrowed before an update, then the update leaves it open', async ({ dashboard, page }) => {
+  seed(dashboard);
+  await page.setViewportSize({ width: 1728, height: 1000 });
+  await page.goto('/next/runs/run-01');
+  await expect(page.getByRole('status')).toHaveText('Live');
+  await page.locator('[data-trace-summary]').click();
+
+  await page.setViewportSize({ width: 3840, height: 1000 });
+  await expect(page.locator('[data-trace-summary]')).toHaveAttribute('tabindex', '-1');
+  await page.setViewportSize({ width: 1728, height: 1000 });
+  await expect(page.locator('[data-trace-summary]')).not.toHaveAttribute('tabindex');
+  record(dashboard, 'gen-late', 'Committing the change now.');
+
+  await expect(page.locator('[data-activity-row]').first()).toContainText('Committing the change now.');
+  await expect(page.locator('[data-trace-section]')).toHaveAttribute('open');
+});

@@ -71,12 +71,15 @@ const rememberRendered = () => {
 
 rememberRendered();
 
-ultrawide.addEventListener('change', rememberRendered);
-
 const operatorChose = (details) => {
   if (details.open !== rendered.get(details)) toggled.add(details);
   return toggled.has(details);
 };
+
+ultrawide.addEventListener('change', () => {
+  for (const details of document.querySelectorAll('details')) operatorChose(details);
+  rememberRendered();
+});
 
 const renderedControls = new WeakMap();
 
