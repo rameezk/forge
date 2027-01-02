@@ -1,5 +1,5 @@
 import type { GenerationKind, GenerationRecord, HarnessEvent, TokenUsage } from '@forge/shared';
-import { eventAnchors } from './views/transcript.ts';
+import { eventAnchors } from './transcript-entries.ts';
 
 export const isCall = ({ generationId, usage }: GenerationRecord): boolean =>
   generationId !== null || usage !== null;

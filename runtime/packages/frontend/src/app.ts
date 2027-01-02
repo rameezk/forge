@@ -25,6 +25,7 @@ import { readWhoActs, type WhoActs } from './who-acts.ts';
 import { groupingOf } from './overview-groups.ts';
 import { overviewPage } from './views/next/overview.ts';
 import { nextRunPage } from './views/next/run.ts';
+import { nextTranscriptPage } from './views/next/transcript.ts';
 import { runOutcomeOf, type RunOutcome } from './outcome.ts';
 import type { DeployStatus } from './deploy-status.ts';
 import { attentionItems, type AttentionInput } from './attention.ts';
@@ -41,7 +42,7 @@ const COHORT_PAGE = new RegExp(`^/cohorts/(?:${UNKNOWN_COHORT}|[0-9a-f]{64})(?:\
 
 const VERSION_ATTRIBUTE = / data-version="[^"]*"/;
 
-const NEXT_RUN_PAGE = /^\/next\/runs\/([^/?]+)(?:\?.*)?$/;
+const NEXT_RUN_PAGE = /^\/next\/runs\/([^/?]+)(?:\/transcript)?(?:\?.*)?$/;
 
 const DETAIL_PAGE = /^\/runs\/([^/?]+)(?:\/transcript)?(?:\?.*)?$/;
 
@@ -166,6 +167,8 @@ export const createApp = ({
     return ref === null ? undefined : transcripts.size(ref);
   };
 
+  const eventsOf = (run: RunRecord) => (run.transcriptRef === null ? [] : transcripts.read(run.transcriptRef));
+
   const pageCheck = (...more: (() => unknown)[]): (() => Check) => () => ({
     version: JSON.stringify([store.dataVersion(), deployStatus(), escalatedGrading(), holding(), ...more.map((part) => part())]),
     finished: false,
@@ -271,6 +274,14 @@ export const createApp = ({
     const at = clock();
     const shown = nextDisplayOf(c, readWhoActs(store, boardSettings, at), at);
     return c.html(nextRunPage(readRunPage(store, transcripts, run, at), shown, at.getTime()));
+  });
+
+  app.get('/next/runs/:id/transcript', (c) => {
+    const run = store.runs.getRun(c.req.param('id'));
+    if (run === undefined) return c.notFound();
+    const at = clock();
+    const shown = nextDisplayOf(c, readWhoActs(store, boardSettings, at), at);
+    return c.html(nextTranscriptPage(run, store.workloads.ticketTitleOfRun(run.id), eventsOf(run), shown));
   });
 
   app.get(QUEUE_PATH, (c) => {
@@ -429,8 +440,7 @@ export const createApp = ({
     const shown = displayOf(c);
     const run = store.runs.getRun(c.req.param('id'));
     if (run === undefined) return c.notFound();
-    const events = run.transcriptRef === null ? [] : transcripts.read(run.transcriptRef);
-    return c.html(renderFullTranscript(run, store.workloads.ticketTitleOfRun(run.id), events, store.runs.listGenerations(run.id), store.runs.listSkillLoads(run.id), parseTranscriptShow(c.req.query('show')), shown));
+    return c.html(renderFullTranscript(run, store.workloads.ticketTitleOfRun(run.id), eventsOf(run), store.runs.listGenerations(run.id), store.runs.listSkillLoads(run.id), parseTranscriptShow(c.req.query('show')), shown));
   });
 
   const serveDownload = (path: `/runs/:id/${string}`, refOf: (run: RunRecord) => string | null): void => {

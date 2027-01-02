@@ -74,7 +74,7 @@ for (const { name, width, height } of SIZES) {
     await page.goto('/next/runs/run-01');
 
     expect(await linesOf(page, '[data-activity-row][data-kind="assistant"] [data-activity-text]')).toBe(3);
-    const argument = page.locator('[data-activity-argument]');
+    const argument = page.locator('[data-tool-argument]');
     expect(await argument.evaluate((element) => (element as unknown as { scrollWidth: number; clientWidth: number }).scrollWidth > (element as unknown as { clientWidth: number }).clientWidth)).toBe(true);
     expect((await argument.boundingBox())!.height).toBeLessThan(24);
     expect((await overflow(page)).sideways).toBe(0);
@@ -105,7 +105,7 @@ test('given a phone, when a run page with a long transcript is opened under /nex
   await page.goto('/next/runs/run-01');
 
   await expect(page.locator('[data-activity-row]:visible')).toHaveCount(5);
-  await expect(page.getByRole('link', { name: 'Open full transcript' })).toHaveAttribute('href', '/runs/run-01/transcript');
+  await expect(page.getByRole('link', { name: 'Open full transcript' })).toHaveAttribute('href', '/next/runs/run-01/transcript');
 });
 
 test("given a running workload's page open under /next, when it writes a new event, then the event shows at the top without a reload", async ({ dashboard, page }) => {

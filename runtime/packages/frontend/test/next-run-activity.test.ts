@@ -70,8 +70,8 @@ test('given a run with more events than the recent activity shows, when its run 
   const rows = rowsOf(body);
   assert.equal(rows.length, 50);
   assert.deepEqual([textOf(rows[0]!), textOf(rows[49]!)], ['step 60', 'step 11']);
-  assert.deepEqual(linksIn(rows[0]!), [['step 60', '/runs/run-01/transcript#event-59']]);
-  assert.ok(linksIn(activityOf(body)).some(([label, href]) => label === 'Open full transcript' && href === '/runs/run-01/transcript'));
+  assert.deepEqual(linksIn(rows[0]!), [['step 60', '/next/runs/run-01/transcript#event-59']]);
+  assert.ok(linksIn(activityOf(body)).some(([label, href]) => label === 'Open full transcript' && href === '/next/runs/run-01/transcript'));
   assert.doesNotMatch(body, /data-transcript=|data-message=/);
 });
 
@@ -106,7 +106,7 @@ test('given a run page in both UIs, when they are opened, then both list the sam
   const next = eventsLinked(await pageOf(events));
 
   assert.equal(next.length, 4);
-  assert.deepEqual(next, eventsLinked(await pageOf(events, '/runs/run-01')));
+  assert.deepEqual(next, eventsLinked(await pageOf(events, '/runs/run-01')).map((href) => `/next${href}`));
 });
 
 test("given a running workload's page open under /next, when it writes a new event, then a live update is signalled", async (t) => {

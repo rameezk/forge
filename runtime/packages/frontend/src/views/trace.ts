@@ -2,7 +2,7 @@ import { html } from 'hono/html';
 import { cacheHitRate, formatCost, formatStepDuration, formatTokens } from '../format.ts';
 import type { Step, StepKind, Trace } from '../trace.ts';
 import { BADGE, BLOCK, CARD, CODE, DISCLOSURE, ESTIMATED_BADGE, LABEL, LINK, NOT_RECORDED, PENDING, SECTION_TITLE, SUBSCRIPTION_BADGE, SUMMARY_FIGURE, type Rendered } from './shared.ts';
-import { anchorId } from './transcript.ts';
+import { anchorId } from '../transcript-entries.ts';
 
 const BILLED_BADGE = html`<span class="${BADGE} ml-1.5 bg-line text-fg" data-badge="billed" title="The cost OpenRouter billed for this generation">billed</span>`;
 

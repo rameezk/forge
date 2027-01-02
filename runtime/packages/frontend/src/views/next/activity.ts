@@ -1,9 +1,10 @@
 import type { RunRecord } from '@forge/shared';
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { capitalised, formatTime } from '../../format.ts';
+import { capitalised } from '../../format.ts';
 import type { RecentActivity } from '../../run-page.ts';
-import type { WidgetRow } from '../transcript.ts';
+import type { WidgetRow } from '../../transcript-entries.ts';
+import { errorChip, renderTimeCell, renderToolHead, ROW_GRID, TOOL_BOX, TOOL_LINE, toolTone } from './transcript-rows.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -19,17 +20,14 @@ const ROW_LINK = 'text-fg no-underline focus-visible:-outline-offset-2';
 const CLAMPED = 'line-clamp-3 min-w-0 leading-5 wrap-anywhere';
 const HEAD_LINK = 'rounded-sm text-[12.5px] font-semibold whitespace-nowrap underline decoration-line-strong underline-offset-3 hover:decoration-fg';
 
-const transcriptPath = (run: RunRecord): string => `/runs/${encodeURIComponent(run.id)}/transcript`;
+const currentTranscriptPath = (run: RunRecord): string => `/runs/${encodeURIComponent(run.id)}/transcript`;
 
-const errorChip = (failed: boolean): Html | '' =>
-  failed ? html`<span class="inline-flex shrink-0 items-center rounded-full bg-surface px-2 text-[11.5px]/[19px] font-semibold text-problem" data-badge="error">error</span>` : '';
+const transcriptPath = (run: RunRecord): string => `/next${currentTranscriptPath(run)}`;
 
 const renderTool = (href: string, { name, argument: whole }: NonNullable<WidgetRow['tool']>, failed: boolean): Html => {
   const argument = cut(whole);
-  return html`<a href="${href}" title="${name} ${argument}" class="${ROW_LINK} mx-3.5 my-[3px] flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg px-[11px] py-1.5 hover:brightness-115 lg:mx-4 lg:min-h-8 ${failed ? 'bg-problem-soft' : 'bg-raised'}">
-    <span class="font-bold whitespace-nowrap ${failed ? 'text-problem' : ''}">${name}</span>
-    <code class="min-w-0 flex-auto truncate text-[12.5px] ${failed ? 'text-problem' : 'text-muted'}" data-activity-argument>${argument}</code>
-    ${errorChip(failed)}
+  return html`<a href="${href}" title="${name} ${argument}" class="${ROW_LINK} ${TOOL_BOX} ${TOOL_LINE} ${toolTone(failed)}">
+    ${renderToolHead(name, argument, failed)}
   </a>`;
 };
 
@@ -48,8 +46,8 @@ const renderSubagent = (href: string, { summary, narration, failed }: WidgetRow)
 const renderSaid = (href: string, { kind, summary, text = summary, timestamp, failed }: WidgetRow, timeZone: string): Html => {
   const label = NAMED_BY_SUMMARY.has(kind) || (kind === 'assistant' && text !== '') ? '' : capitalised(kind);
   const quiet = kind === 'thinking' || kind === 'prompt';
-  return html`<a href="${href}" class="${ROW_LINK} grid grid-cols-[minmax(0,1fr)] gap-x-3 gap-y-0.5 px-3.5 py-2.5 hover:bg-raised lg:grid-cols-[4.125rem_minmax(0,1fr)] lg:px-4">
-    <span class="text-xs/5 whitespace-nowrap text-muted tabular-nums max-lg:empty:hidden">${timestamp === undefined ? '' : html`<time datetime="${timestamp}" title="${timestamp}">${formatTime(timestamp, timeZone)}</time>`}</span>
+  return html`<a href="${href}" class="${ROW_LINK} ${ROW_GRID} hover:bg-raised">
+    ${renderTimeCell(timestamp, timeZone)}
     <span class="${CLAMPED} ${quiet ? 'text-muted' : ''}" data-activity-text>${label === '' ? '' : html`<strong>${label} </strong>`}${cut(text)}</span>
     ${failed ? html`<span class="justify-self-start lg:col-start-2">${errorChip(failed)}</span>` : ''}
   </a>`;
@@ -71,7 +69,7 @@ export const renderRecentActivity = (run: RunRecord, { rows, failed }: RecentAct
       <h2 class="m-0 text-sm font-extrabold">Recent activity</h2>
       <span class="text-xs text-muted">newest first</span>
       <span class="ml-auto flex gap-3.5">
-        ${failed ? html`<a href="${transcriptPath(run)}?show=errors" data-activity-first-error class="${HEAD_LINK} text-problem">First error</a>` : ''}
+        ${failed ? html`<a href="${currentTranscriptPath(run)}?show=errors" data-activity-first-error class="${HEAD_LINK} text-problem">First error</a>` : ''}
         ${rows.length === 0 ? '' : html`<a href="${transcriptPath(run)}" data-activity-open class="${HEAD_LINK} text-fg max-lg:hidden">Open full transcript</a>`}
       </span>
     </header>

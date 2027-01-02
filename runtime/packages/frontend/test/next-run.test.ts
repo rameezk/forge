@@ -226,7 +226,7 @@ test('given a failed run with a diagnosis, when each run is opened under /next, 
   const diagnosing = await pageOf(store, NOW, '/next/runs/diagnosing');
 
   assert.match(textOf(diagnosed), /Diagnosis workload .*Turn 3 npm was missing Suggested fix Add nodejs to the devShell/);
-  assert.deepEqual(linksIn(diagnosed), [['workload', '/next/runs/diagnosing'], ['Turn 3', '/runs/run-01/transcript#event-2']]);
+  assert.deepEqual(linksIn(diagnosed), [['workload', '/next/runs/diagnosing'], ['Turn 3', '/next/runs/run-01/transcript#event-2']]);
   assert.match(diagnosing, /href="\/next\/runs\/run-01"[^>]*data-diagnosis-of>run-01</);
 });
 

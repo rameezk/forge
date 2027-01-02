@@ -4,7 +4,7 @@ import { runOutcomeOf, runReasonOf, type RunOutcome, type RunReason } from './ou
 import { configuredEffort, readRequestRecord, type CallEfforts, type WorkloadContext } from './request-record.ts';
 import { isCall, traceOf, type Trace } from './trace.ts';
 import { isDownloadable, type TranscriptSource } from './transcript.ts';
-import { anchorId, toolCallAnchor, widgetRows, type WidgetRow } from './views/transcript.ts';
+import { anchorId, toolCallAnchor, widgetRows, type WidgetRow } from './transcript-entries.ts';
 
 export interface Downloads {
   transcript: boolean;

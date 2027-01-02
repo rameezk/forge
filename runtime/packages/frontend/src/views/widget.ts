@@ -4,7 +4,7 @@ import type { HtmlEscapedString } from 'hono/utils/html';
 import { formatTime } from '../format.ts';
 import { BADGE, EMPTY, LINK, SECTION_TITLE, type Rendered } from './shared.ts';
 import type { RecentActivity } from '../run-page.ts';
-import type { WidgetRow } from './transcript.ts';
+import type { WidgetRow } from '../transcript-entries.ts';
 
 const PHONE_LIMIT = 5;
 
