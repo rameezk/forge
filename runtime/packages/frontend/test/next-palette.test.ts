@@ -8,7 +8,7 @@ const SURFACES = ['bg', 'surface', 'raised', 'problem-soft', 'held-soft'];
 const DIVIDERS = ['line', 'line-strong'];
 const USES = [
   { use: 'text', minimum: 4.5, colours: ['fg', 'muted', 'person', 'forge', 'landed', 'problem', 'held'] },
-  { use: 'graphic', minimum: 3, colours: ['fg', 'person', 'forge', 'landed', 'landed-dim', 'problem', 'held'] },
+  { use: 'graphic', minimum: 3, colours: ['fg', 'person', 'forge', 'landed', 'landed-dim', 'problem', 'held', 'series-3'] },
 ];
 
 const coloursIn = (css: string): Map<string, string> =>
