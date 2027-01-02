@@ -115,16 +115,16 @@ const renderTiles = (page: RunPage): Html => {
   const absent = run.endTime === null ? pending : notRecorded;
   const average = figures === null ? null : averageCpusBusy(run, figures);
   const { counters, maxCostUsd, timeoutSeconds } = run;
-  return html`<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:last-child]:col-span-2" data-tiles>
+  return html`<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:last-child]:col-span-2 lg:max-ultrawide:grid-cols-20 lg:max-ultrawide:*:col-span-4 lg:max-ultrawide:[&>:nth-child(n+6)]:col-span-5" data-tiles>
     ${renderTile('cost', 'Cost', renderRunCost(page.run, page.unbillable), renderListPrice(page), maxCostUsd === null ? '' : renderMeter('cost', 'Cost', `${formatBudget(maxCostUsd)} budget`, budgetUse))}
     ${renderTile('duration', 'Duration', renderDurationValue(run), run.endTime === null || timeoutSeconds === null ? '' : `timeout ${formatSpan(timeoutSeconds)}`, timeoutSeconds === null ? '' : renderMeter('duration', 'Duration', `${formatSpan(timeoutSeconds)} timeout`, timeoutUse))}
+    ${renderTile('peak-memory', 'Peak memory', figures === null ? absent : formatMemory(figures.peakMemoryBytes))}
+    ${renderTile('cpus-busy', 'CPUs busy', average === null ? absent : formatCpusBusy(average), figures === null ? '' : `${formatStepDuration(figures.cpuTimeUsec / 1000)} CPU time`)}
+    ${renderTile('killed-commands', 'Killed commands', figures === null ? absent : `${figures.killedCommands}`, figures === null ? '' : 'out of memory')}
     ${renderTile('tokens', 'Tokens', `${formatTokens(run.inputTokens)} in`, `${formatTokens(run.outputTokens)} out`)}
     ${renderTile('cache-hit', 'Cache hit', cacheHitRate(run) ?? notRecorded, trace.calls > 0 ? `${trace.misses} ${trace.misses === 1 ? 'miss' : 'misses'}` : '')}
     ${renderTile('tool-calls', 'Tool calls', counters === null ? notRecorded : `${counters.toolCalls}`, counters === null ? '' : `${counters.failedToolResults} failed`)}
     ${renderTile('pull-request', 'Pull request', pullRequest === null ? html`<span class="font-normal italic text-muted">none</span>` : renderPullRequest(pullRequest))}
-    ${renderTile('peak-memory', 'Peak memory', figures === null ? absent : formatMemory(figures.peakMemoryBytes))}
-    ${renderTile('cpus-busy', 'CPUs busy', average === null ? absent : formatCpusBusy(average), figures === null ? '' : `${formatStepDuration(figures.cpuTimeUsec / 1000)} CPU time`)}
-    ${renderTile('killed-commands', 'Killed commands', figures === null ? absent : `${figures.killedCommands}`, figures === null ? '' : 'out of memory')}
   </div>`;
 };
 
