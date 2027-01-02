@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store, type NewGeneration, type RunRecord, type RunSkillLoad } from '@forge/shared';
 import { appOver, runRecord } from './fixtures.ts';
-import { openingTag, textOf } from './html.ts';
+import { detailsBlocks, openingTag, textOf } from './html.ts';
 
 const STARTED = '2026-09-21T10:00:00.000Z';
 const ENDED = '2026-09-21T12:00:00.000Z';
@@ -13,16 +13,8 @@ const NOW = '2026-09-21T14:00:00.000Z';
 const TICKET = { repository: 'forge', number: 381, url: 'https://github.com/rameezk/forge/issues/381' };
 const PULL_REQUEST = { repository: 'forge', number: 400, url: 'https://github.com/rameezk/forge/pull/400' };
 
-const detailsBlock = (body: string, attribute: string): string => {
-  const opening = body.search(new RegExp(`<details[^>]*\\s${attribute}(?=[\\s>=])`));
-  if (opening === -1) return '';
-  let depth = 0;
-  for (const tag of body.slice(opening).matchAll(/<details\b|<\/details>/g)) {
-    depth += tag[0] === '</details>' ? -1 : 1;
-    if (depth === 0) return body.slice(opening, opening + tag.index + tag[0].length);
-  }
-  return '';
-};
+const detailsBlock = (body: string, attribute: string): string =>
+  detailsBlocks(body, new RegExp(`<details[^>]*\\s${attribute}(?=[\\s>=])[^>]*>`, 'g'))[0] ?? '';
 
 const pagesOf = async (store: Store, transcriptDir?: string): Promise<{ current: string; next: string }> => {
   const app = appOver(store, transcriptDir, { clock: () => new Date(NOW) });
