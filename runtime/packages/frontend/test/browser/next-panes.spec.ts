@@ -173,3 +173,22 @@ test('given the grouped list scrolled down 3840 wide, when a live update arrives
   await expect(page.getByRole('heading', { name: '31 things need you' })).toBeAttached();
   expect(await list.evaluate((element) => element.scrollTop)).toBe(120);
 });
+
+test('given the Overview 3840 wide, when the operator searches, then the panes list only what matches and a search for nothing says so across them', async ({ dashboard, page }) => {
+  seed(dashboard.store);
+  await page.setViewportSize({ width: 3840, height: 1500 });
+  await page.goto('/next?find=529');
+  const needsYou = page.getByRole('region', { name: 'Needs you' });
+
+  await expect(page.getByRole('article')).toHaveCount(await needsYou.getByRole('article').count());
+  await expect(needsYou.getByRole('article')).toHaveCount(1);
+
+  await page.goto('/next?find=nowhere');
+  const summary = (await page.getByRole('region', { name: 'Summary' }).boundingBox())!;
+  const message = (await page.getByText('Nothing matches “nowhere”.').boundingBox())!;
+
+  expect(message.x).toBeGreaterThanOrEqual(summary.x + summary.width);
+  expect(message.x + message.width).toBeGreaterThan(3840 - 40);
+  expect(await sidewaysOverflow(page)).toBe(0);
+  expect(await downwardOverflow(page)).toBe(0);
+});
