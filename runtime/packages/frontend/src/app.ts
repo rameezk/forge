@@ -22,6 +22,7 @@ import type { AssetHrefs, NextAssetHrefs, Display, NextDisplay, Activity } from 
 import { readBoard } from './board.ts';
 import { readLanded } from './landed.ts';
 import { readWhoActs, type WhoActs } from './who-acts.ts';
+import { groupingOf } from './overview-groups.ts';
 import { overviewPage } from './views/next/overview.ts';
 import { nextRunPage } from './views/next/run.ts';
 import { runOutcomeOf, type RunOutcome } from './outcome.ts';
@@ -257,7 +258,7 @@ export const createApp = ({
     const board = readBoard(store, boardSettings, now);
     const whoActs = readWhoActs(store, boardSettings, now, board);
     const queued = queue();
-    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now, queued), board, whoActs, landed: readLanded(board, timeZone, now), queue: queued, runningLimit: maxConcurrent, now }));
+    return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now, queued), board, whoActs, landed: readLanded(board, timeZone, now), queue: queued, runningLimit: maxConcurrent, now, grouping: groupingOf(c.req.query('group')) }));
   });
 
   app.get('/next/runs/:id', (c) => {

@@ -1,12 +1,11 @@
 import { isGithubUrl, QUEUE_PATH, type Queue, type QueueStanding, type UrgencySource } from '@forge/shared';
 import { html } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
-import { formatElapsed } from '../../format.ts';
-import { holdLine } from '../../queue-wording.ts';
+import { holdSentences } from '../../queue-wording.ts';
 import { KIND_LABELS } from './activity-strip.ts';
 import { anvilIcon, lockIcon } from './icons.ts';
 import { percent, URGENCY_TONE } from './urgency.ts';
-import { renderSince, type ViewClock } from './short-time.ts';
+import { renderRunningFor, renderSince, type ViewClock } from './short-time.ts';
 
 type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
 
@@ -57,7 +56,7 @@ const renderRunning = (work: Running, clock: ViewClock): Html => {
   const run = work.runId === null ? null : `/next/runs/${encodeURIComponent(work.runId)}`;
   return html`<li data-timeline-row="running" class="${ACTION_ROW}"><span aria-hidden="true" class="${RUNNING_MARK}"></span>
     ${renderTitle(work, run ?? work.url)}
-    ${renderTags(work, html`<span class="${CHIP} text-forge">${KIND_LABELS[work.kind]}</span> <span class="whitespace-nowrap tabular-nums">running <span data-elapsed-since="${work.since}">${formatElapsed(clock.now.getTime() - Date.parse(work.since))}</span></span> ${renderSince(work.since, clock, 'Started')}`)}
+    ${renderTags(work, html`<span class="${CHIP} text-forge">${KIND_LABELS[work.kind]}</span> <span class="whitespace-nowrap tabular-nums">${renderRunningFor(work.since, clock)}</span> ${renderSince(work.since, clock, 'Started')}`)}
     ${run === null ? '' : renderOpenRun(run)}
   </li>`;
 };
@@ -76,7 +75,7 @@ const SLOT_CHIP = 'mt-1.5 mr-[9px] inline-flex h-6 min-w-[74px] items-center jus
 
 const SOURCE = 'mt-1.5 min-w-0 self-center text-xs break-words [grid-area:source] lg:mt-1 lg:mr-[9px]';
 
-const sourceText = (source: UrgencySource, home: string): string => {
+export const sourceText = (source: UrgencySource, home: string): string => {
   switch (source.from) {
     case 'grade':
       return `graded by Jev, ${percent(source.confidence)} sure`;
@@ -152,7 +151,7 @@ const renderHeld = (work: Held, clock: ViewClock): Html =>
   html`<li data-timeline-row="held" class="${QUEUED_ROW} ${URGENCY_COLUMN[work.standing.order]} before:border-dashed"><span aria-hidden="true" class="${QUEUED_MARK} border-held bg-surface"></span>
     <span class="${SLOT_CHIP} text-held">held</span>
     ${renderTitle(work, work.url)}
-    <span class="${SOURCE} text-held">${work.holds.map(holdLine).join('. ')}</span>
+    <span class="${SOURCE} text-held">${holdSentences(work.holds)}</span>
     ${renderTags(work, html`${renderSpec(work)} ${renderStanding(work.standing, work.repository, 'font-bold whitespace-nowrap', 'min-w-0 break-words')} ${renderSince(work.createdAt, clock, 'Opened')}`)}
   </li>`;
 
