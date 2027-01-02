@@ -12,6 +12,7 @@ import { nextLayout } from './layout.ts';
 import { renderGroupBy } from './group-by.ts';
 import { renderGroupedList, renderList } from './list.ts';
 import { renderMatrix } from './matrix.ts';
+import { renderListPane, renderSummaryPane, renderTicketsPane } from './panes.ts';
 import { renderSummary } from './summary.ts';
 import { renderTimeline } from './timeline.ts';
 
@@ -37,18 +38,29 @@ export const overviewPage = ({ display, board, whoActs, landed, queue, runningLi
   const timeline = renderTimeline(queue, runningLimit, clock, narrowed);
   const groups = grouping === 'stage' ? null : groupOverview(listed, narrowed?.inQueue(queue) ?? queue, board, grouping);
   const nothingMatches = narrowed !== null && (groups === null ? timeline === '' && Object.values(listed).every((rows) => rows.length === 0) : groups.length === 0);
+  const renderStagePanes = () => {
+    const { needsYou, blocked, done } = renderList(listed, clock);
+    return [
+      renderListPane('needs-you', needsAPerson, 'a person acts', [needsYou]),
+      renderListPane('with-forge', whoActs.counts.withForge, 'an agent acts, or will', [timeline, blocked]),
+      renderListPane('landed', landed.total, `closed in the last ${landed.days.length} days`, [done]),
+    ];
+  };
   return nextLayout(
     'Overview',
     'overview',
     '/',
     display,
-    html`<div class="flex flex-col gap-4 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-x-8 lg:*:col-span-2">
-      <h1 class="m-0 text-[22px] leading-7 font-extrabold tracking-tight lg:col-[1/2]! lg:row-start-1 lg:text-[23px] lg:leading-[30px] lg:whitespace-nowrap">${needsAPerson} ${needsAPerson === 1 ? 'thing needs' : 'things need'} you</h1>
-      ${renderSummary(board, whoActs, landed, runningLimit, narrowed === null && grouping === 'stage' ? '' : '/next')}
-      ${renderMatrix(board, clock)}
-      ${renderFind(term, grouping)}
-      ${renderGroupBy(grouping, term)}
-      ${nothingMatches ? renderNoMatch(term) : groups === null ? renderList(listed, timeline, clock) : renderGroupedList(groups, clock)}
-    </div>`,
+    html`<div class="ultrawide:relative ultrawide:min-h-[30rem] ultrawide:flex-1"><div class="flex flex-col gap-4 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-x-8 ultrawide:absolute ultrawide:inset-0 ultrawide:grid-cols-[minmax(0,1.05fr)_repeat(3,minmax(0,1fr))] ultrawide:grid-rows-[minmax(0,1fr)] ultrawide:items-stretch ultrawide:gap-5">
+      ${renderSummaryPane(
+        html`<h1 class="m-0 text-[22px] leading-7 font-extrabold tracking-tight lg:col-[1/2]! lg:row-start-1 lg:text-[23px] lg:leading-[30px] lg:whitespace-nowrap ultrawide:-order-2 ultrawide:w-auto!">${needsAPerson} ${needsAPerson === 1 ? 'thing needs' : 'things need'} you</h1>
+          ${renderSummary(board, whoActs, landed, runningLimit, narrowed === null && grouping === 'stage' ? '' : '/next')}
+          ${renderMatrix(board, clock)}
+          ${renderFind(term, grouping)}
+          <div class="ultrawide:-order-1">${renderGroupBy(grouping, term)}</div>`,
+      )}
+      ${nothingMatches ? renderTicketsPane(renderNoMatch(term)) : groups === null ? renderStagePanes() : renderTicketsPane(renderGroupedList(groups, clock))}
+    </div></div>`,
+    { fitsUltrawide: true },
   );
 };
