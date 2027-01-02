@@ -126,6 +126,9 @@ test('given a phone, when the trace is opened under /next, then its steps are th
 
   await expect(page.locator('[data-step-detail]:visible')).toContainText('total 0');
   await expect(step(page, '1-0-0')).toBeVisible();
+  const [activity, trace, details] = await Promise.all(['[data-activity]', '[data-trace-section]', '[data-run-details]'].map(async (selector) => (await page.locator(selector).boundingBox())!));
+  expect(activity!.y + activity!.height).toBeLessThan(trace!.y);
+  expect(trace!.y + trace!.height).toBeLessThan(details!.y);
   expect(await sideways(page)).toBe(0);
 });
 
@@ -137,11 +140,15 @@ test('given a laptop and an ultrawide screen, when a run is opened under /next, 
   await openTrace(page);
   const laptop = [await box('[data-trace-section]'), await box('[data-activity]')] as const;
   expect(laptop[0].x + laptop[0].width).toBeLessThan(laptop[1].x);
+  expect(laptop[0].y + laptop[0].height).toBeLessThan((await box('[data-run-details]')).y);
   expect(await sideways(page)).toBe(0);
 
   await page.setViewportSize({ width: 3840, height: 1500 });
   const [tiles, trace, activity] = [await box('[data-tiles]'), await box('[data-trace-section]'), await box('[data-activity]')];
   expect(tiles.x + tiles.width).toBeLessThan(trace.x);
   expect(trace.x + trace.width).toBeLessThan(activity.x);
+  const details = await box('[data-run-details]');
+  expect(details.y).toBeGreaterThan(tiles.y + tiles.height);
+  expect(details.x + details.width).toBeLessThan(trace.x);
   expect(await sideways(page)).toBe(0);
 });

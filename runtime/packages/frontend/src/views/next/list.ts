@@ -19,11 +19,11 @@ const BUTTON = 'inline-flex min-h-11 shrink-0 items-center justify-center whites
 
 const CHIP = 'inline-flex shrink-0 items-center rounded-full bg-raised px-2 py-0.5 text-xs font-semibold whitespace-nowrap';
 
-const MUTED = 'text-xs text-muted';
+export const MUTED = 'text-xs text-muted';
 
 const REFERENCE = 'rounded-sm text-xs font-semibold whitespace-nowrap tabular-nums text-fg no-underline hover:underline';
 
-const linked = (url: string, content: string, attributes: Html | '', classes: string): Html =>
+export const linked = (url: string, content: string, attributes: Html | '', classes: string): Html =>
   isGithubUrl(url)
     ? html`<a href="${url}" target="_blank" rel="noopener noreferrer"${attributes} class="${classes}">${content}</a>`
     : html`<span${attributes} class="${classes}">${content}</span>`;
@@ -34,7 +34,7 @@ const renderNotGraded = (attribute: 'risk' | 'urgency', category: GradingFailure
   return html`<span data-${attribute}="${category}" class="${CHIP} ${tone}">${NOT_GRADED_TEXT[category]}</span>${retrying}`;
 };
 
-const RISK_TONE: Record<RiskLevel, string> = {
+export const RISK_TONE: Record<RiskLevel, string> = {
   trivial: 'text-landed',
   low: 'text-fg',
   moderate: 'text-held',

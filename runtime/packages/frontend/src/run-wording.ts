@@ -1,4 +1,5 @@
-import type { DispatchState, GradingAttempt, RunStatus } from '@forge/shared';
+import type { DispatchState, GradingAttempt, RunPullRequestWorkload, RunStatus, SkillCoverage } from '@forge/shared';
+import type { SkillSummary } from './skills.ts';
 
 export const UNCONFIRMED_TITLE = "forge could not confirm OpenRouter's billed cost for every generation, so this may not be the whole cost";
 
@@ -42,3 +43,34 @@ export const NOT_GRADED_TEXT: Record<GradingAttempt['category'], string> = {
   declined: 'declined',
   'too-large': 'too large',
 };
+
+export const DOWNLOADS = [
+  { key: 'transcript', path: 'transcript.jsonl', label: 'Transcript' },
+  { key: 'rawEvents', path: 'raw-events', label: 'Raw events' },
+  { key: 'requestRecord', path: 'request-record', label: 'Request record' },
+] as const;
+
+export const COUNTER_ROWS = [
+  { key: 'toolCalls', label: 'Tool calls', attribute: 'data-tool-calls' },
+  { key: 'failedToolResults', label: 'Failed tool results', attribute: 'data-failed-tool-results' },
+  { key: 'retries', label: 'Retries', attribute: 'data-retries' },
+  { key: 'compactions', label: 'Compactions', attribute: 'data-compactions' },
+] as const;
+
+export const PULL_REQUEST_WORKLOAD_TERMS: Record<RunPullRequestWorkload['kind'], { term: string; attribute: string }> = {
+  revision: { term: 'Revises', attribute: 'data-revised-pull-request' },
+  'conflict-resolution': { term: 'Conflict resolution of', attribute: 'data-resolved-pull-request' },
+};
+
+export const skillWhere = ({ prompt, parent, subagents }: SkillSummary): string =>
+  [
+    ...(prompt ? ['prompt'] : []),
+    ...(parent ? ['parent'] : []),
+    ...(subagents === 0 ? [] : [`${subagents} ${subagents === 1 ? 'subagent' : 'subagents'}`]),
+  ].join(', ');
+
+export const partialSkillTitle = ({ coveredLines, totalLines }: SkillCoverage): string =>
+  `This load read ${coveredLines} of the skill file's ${totalLines} lines`;
+
+export const partialSkillLabel = ({ coveredLines, totalLines }: SkillCoverage): string =>
+  `partial · ${coveredLines}/${totalLines}`;

@@ -22,6 +22,7 @@ import type { AssetHrefs, NextAssetHrefs, Display, NextDisplay, Activity } from 
 import { readBoard } from './board.ts';
 import { readLanded } from './landed.ts';
 import { readWhoActs, type WhoActs } from './who-acts.ts';
+import { nextBoardPage } from './views/next/board.ts';
 import { groupingOf } from './overview-groups.ts';
 import { overviewPage } from './views/next/overview.ts';
 import { nextRunPage } from './views/next/run.ts';
@@ -174,7 +175,7 @@ export const createApp = ({
   const watch = (page: string | undefined): (() => Check) | undefined => {
     if (page === undefined) return undefined;
     const path = page.split('?')[0]!;
-    if (path === '/next' || path === QUEUE_PATH) return pageCheck(queueDigest);
+    if (path === '/next' || path === '/next/board' || path === QUEUE_PATH) return pageCheck(queueDigest);
     if (path === '/insights' && new URL(page, 'http://dashboard').searchParams.get('tab') === 'box') return pageCheck(() => isOldSample(store.box.latestSample(), clock().getTime()));
     if (NAV_PAGES.has(path) || ATTEMPTS_PAGE.test(page) || COHORT_PAGE.test(page)) return pageCheck();
     const nextRunId = runOfPage(NEXT_RUN_PAGE, page);
@@ -263,6 +264,13 @@ export const createApp = ({
     const whoActs = readWhoActs(store, boardSettings, now, board);
     const queued = queue();
     return c.html(overviewPage({ display: nextDisplayOf(c, whoActs, now, queued), board, whoActs, landed: readLanded(board, timeZone, now), queue: queued, runningLimit: maxConcurrent, now, find: c.req.query('find') ?? '', grouping: groupingOf(c.req.query('group')) }));
+  });
+
+  app.get('/next/board', (c) => {
+    const now = clock();
+    const board = readBoard(store, boardSettings, now);
+    const shown = nextDisplayOf(c, readWhoActs(store, boardSettings, now, board), now);
+    return c.html(nextBoardPage({ display: shown, board, now }));
   });
 
   app.get('/next/runs/:id', (c) => {

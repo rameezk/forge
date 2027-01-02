@@ -61,6 +61,6 @@ export const overviewPage = ({ display, board, whoActs, landed, queue, runningLi
       )}
       ${nothingMatches ? renderTicketsPane(renderNoMatch(term)) : groups === null ? renderStagePanes() : renderTicketsPane(renderGroupedList(groups, clock))}
     </div></div>`,
-    { fitsUltrawide: true },
+    { fits: 'ultrawide' },
   );
 };

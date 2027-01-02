@@ -341,8 +341,6 @@ export const PULL_REQUEST_TONE: Record<PullRequestState, string> = {
   closed: 'bg-warning-soft text-warning',
 };
 
-export const SHORT_SHA_LENGTH = 7;
-
 export const renderAttemptsLink = (ticket: { repository: string; number: number }, label: string): Rendered =>
   html`<a href="${ticketPath(ticket.repository, ticket.number)}" data-attempts class="${LINK}">${label}</a>`;
 
