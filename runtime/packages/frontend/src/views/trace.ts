@@ -51,7 +51,7 @@ const DURATION = 'shrink-0 text-right text-[0.85rem] tabular-nums text-muted w-1
 
 const BAR_VIEWS = '[&[data-bars=time]_[data-step-track]]:hidden [&[data-bars=cost]_[data-step-timeline]]:hidden';
 
-const UNNAMED = html`<span class="min-w-0 truncate text-[0.9rem] italic text-muted" data-step-name>${UNNAMED_STEP}</span>`;
+const UNNAMED = html`<span class="min-w-0 truncate pr-0.5 text-[0.9rem] italic text-muted" data-step-name>${UNNAMED_STEP}</span>`;
 
 const renderRow = (row: TraceRow, waterfall: boolean): Rendered => {
   const { step } = row;

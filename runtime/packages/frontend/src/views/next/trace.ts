@@ -48,7 +48,7 @@ const renderRetries = (retries: number): Html | '' =>
 
 const renderName = ({ name }: Step, shape: string): Html =>
   name === ''
-    ? html`<span class="min-w-0 truncate italic text-muted" data-step-name>${UNNAMED_STEP}</span>`
+    ? html`<span class="min-w-0 truncate pr-0.5 italic text-muted" data-step-name>${UNNAMED_STEP}</span>`
     : html`<span class="min-w-0 ${shape}" data-step-name title="${name}">${name}</span>`;
 
 const TRACK = 'relative col-start-1 row-start-2 block h-2 rounded-sm bg-raised @lg:col-start-2 @lg:row-start-1';
